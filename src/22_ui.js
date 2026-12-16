@@ -1,0 +1,341 @@
+/* ---- ui — 대화·시트·해도·메뉴·치트·게임 시작 ---- */
+const dlgState = { typing: null, opts: [] };
+function say(name, text, opts, role) {
+  const d = $('#dlg');
+  d.classList.remove('hidden');
+  $('#dlgName').textContent = tr(name);
+  $('#dlgRole').textContent = tr(role || '');
+  $('#dlgRole').style.display = role ? 'block' : 'none';
+  $('#dlgOpts').innerHTML = '';
+  typeText(tr(text), () => {
+    renderOpts(opts || [{ label: '닫기', fn: closeDialog }]);
+  });
+}
+function typeText(text, done) {
+  const t = $('#dlgText');
+  let i = 0;
+  t.textContent = '';
+  clearInterval(dlgState.typing);
+  dlgState.typing = setInterval(() => {
+    i += 2;
+    t.textContent = text.slice(0, i);
+    if (i >= text.length) { clearInterval(dlgState.typing); if (done) done(); }
+  }, 16);
+}
+function renderOpts(opts) {
+  const box = $('#dlgOpts');
+  box.innerHTML = '';
+  opts.forEach((o, i) => {
+    const b = document.createElement('div');
+    b.className = 'opt';
+    b.innerHTML = (o.icon ? '<img src="' + iconURI(o.icon) + '">' : '<span class="n">▸</span>') + '<span>' + tr(o.label) + '</span>';
+    b.onclick = () => { if (dlgState.typing) { clearInterval(dlgState.typing); } o.fn(); };
+    box.appendChild(b);
+  });
+  dlgState.opts = opts;
+}
+function closeDialog() {
+  clearInterval(dlgState.typing);
+  $('#dlg').classList.add('hidden');
+  if (S.mode === 'port') lonSetActs();
+  if (S.mode === 'tavern') tavernSetActs();
+  /* M8 — 유럽 항구·항구 실내 */
+  if (S.mode === 'm8port' && typeof m8SetActs === 'function') m8SetActs();
+  else if (typeof S.mode === 'string' && S.mode.indexOf('m8r_') === 0 && typeof T !== 'undefined') {
+    const key = S.mode, kind = key.slice(key.lastIndexOf('_') + 1);
+    const nm = M8_ROOMNAME[kind] || M8_ROOMNAME.trade;
+    setActs([
+      { id: 'act', kind: 'act', label: T(nm.label_ko, nm.label_en), svg: SVG_TALK, fn: () => m8RoomTalk(key, kind) },
+      { id: 'map', kind: 'chip', label: '지도', icon: 'chart', fn: openM8Map },
+      { id: 'menu', kind: 'chip', label: '메뉴', icon: 'chest', fn: openMenu }
+    ]);
+  }
+}
+
+/* ---------------- 모달 공통 ---------------- */
+function openSheet(title, html, buttons) {
+  const m = $('#modal'), b = $('#modalBody');
+  b.innerHTML = '<h3>' + tr(title) + '</h3><div class="sep"></div>' + html + '<div id="mbtns" style="margin-top:calc(var(--u)*14)"></div>';
+  const bb = b.querySelector('#mbtns');
+  for (const [label, fn, cls] of buttons) {
+    const el = document.createElement('button');
+    el.className = 'btn ' + (cls || '');
+    el.textContent = tr(label);
+    el.onclick = fn;
+    bb.appendChild(el);
+  }
+  m.classList.remove('hidden');
+}
+function closeSheet() { $('#modal').classList.add('hidden'); const b = $('#modalBody'); if (b) b.classList.remove('m7parch'); }
+
+function openMap() {
+  const rows = [
+    ['런던', '발견 · 왕실 특허 심사 · 보험 거래소'],
+    ['리스본', '안개 너머 · 소문으로만 들음'],
+    ['미지의 항구', '안개 너머 · 좌표 미확인'],
+  ];
+  openSheet('바다 지도', '<p style="color:#8d7f5e;font-size:calc(var(--u)*16)">발견한 항구만 표시됩니다.</p><div class="sep"></div>' +
+    rows.map(r => '<p><b class="gold">' + r[0] + '</b><br><span style="font-size:calc(var(--u)*16);color:#a99a76">' + r[1] + '</span></p>').join(''),
+    [['닫기', closeSheet, 'ghost']]);
+}
+function openMenu() {
+  const cls = (typeof shipClassName === 'function') ? shipClassName(shipClassNow()) : '캐러벨';
+  trInit();
+  const used = trCargoUsed(), cmax = trCargoMax(), cnt = trCargoCount();
+  const avg = trAvgBuyAll();
+  let cargoLine = '<p>' + T('화물', 'Cargo') + ' <b class="gold">' + used + ' / ' + cmax + T('칸', ' load') + '</b>' +
+    (cnt ? ' · ' + T('평균 매입가 ', 'avg. buy ') + '<b class="gold">' + Math.round(avg) + ' G</b>' : '') + '</p>';
+  if (cnt) {
+    const bs = trBestSell();
+    const exp = bs.exp;
+    cargoLine += '<p style="margin-top:calc(var(--u)*2)">' + T('예상 순익', 'Est. profit') + ' <b style="color:' + (exp >= 0 ? '#8ee39a' : '#ff9d7a') + '">' +
+      (exp >= 0 ? '+' : '') + num(exp) + ' G</b> <span style="font-size:calc(var(--u)*14);color:#8d7f5e">(' + trPortName(bs.pid) + ' ' + T('시세 기준', 'prices') + ')</span></p>';
+  }
+  openSheet('선장의 기록', '<p>이름 <b class="gold">에드워드 호크</b> · 24세</p><p>선박 <b class="gold">' +
+    (LANG === 'en' ? 'the ' + cls : cls) + '</b>' + (LANG === 'en' ? '' : ' (호크 가문)') + ' · ' + T('화물칸 ', 'hold ') + trCargoMax() + '</p>' +
+    '<div class="sep"></div>' + cargoLine +
+    '<div class="sep"></div><p>빚 <b style="color:#ff9d7a">1,800 G</b> · 만기 30일</p><p>선원 6명 · 장교 1명(마틴 홀)</p>' +
+    '<div class="sep"></div><p>' + T('악명', 'Notoriety') + ' <b class="gold">' + Math.round(S.notoriety || 0) + ' / 100</b> · ' +
+    T('내 현상금', 'Your bounty') + ' <b class="gold">' + num(typeof m5OwnBounty === 'function' ? m5OwnBounty() : 0) + ' G</b> · ' +
+    T('명성', 'Fame') + ' <b class="gold">' + num(S.fame || 0) + '</b></p>' +
+    '<div class="sep"></div><p>풍향 <b class="gold">' + windName() + '</b>' + (typeof seaWeatherName === 'function' ? ' · 날씨 <b class="gold">' + seaWeatherName() + '</b>' : '') + '</p>' +
+    '<div class="sep"></div><p style="font-size:calc(var(--u)*15);color:#8d7f5e">© 2026 흑풍동자(wins1983). All rights reserved.</p>',
+    [[T('⛵ 선박 5클래스 · 구매·교체', '⛵ Ship classes · buy & board'), () => { openShipDock(); }, 'primary'],
+     [T('⚓ 함대 편성 — 최대 ' + fleetMax() + '척', '⚓ Fleet formation — up to ' + fleetMax()), () => { openFleetSheet(); }, 'ghost'],
+     [T('📜 현상수배 수배서', '📜 Wanted posters'), () => { openBountyBoard(); }, 'ghost'],
+     [T('🛠 선박 개조 · 5슬롯', '🛠 Ship refit · 5 slots'), () => { openShipyardMod('mod'); }, 'ghost'],
+     [T('🎨 외형 커스텀', '🎨 Exterior look'), () => { openShipyardMod('look'); }, 'ghost'],
+     [T('화물 장부 보기', 'Cargo ledger'), () => { openCargoSheet(); }, 'ghost'],
+     [T('닫기', 'Close'), closeSheet, 'ghost']]);
+}
+
+/* ---------------- 치트 ---------------- */
+/* 금화 칸 2번 연속 터치(더블탭/더블클릭) → 치트 입력창 */
+function bindCheatTap(el) {
+  if (!el) return;
+  let last = 0;
+  const hit = e => {
+    const now = Date.now();
+    if (now - last < 420) { last = 0; if (e && e.preventDefault) e.preventDefault(); openCheat(); }
+    else last = now;
+  };
+  el.addEventListener('pointerdown', e => { e.stopPropagation(); hit(e); }, { passive: false });
+  el.addEventListener('dblclick', e => { e.preventDefault(); e.stopPropagation(); openCheat(); });
+}
+bindCheatTap(document.getElementById('goldHit'));
+bindCheatTap(document.getElementById('seaDateBox'));
+
+function openCheat() {
+  $('#cheat').classList.remove('hidden');
+  $('#cheatLog').textContent = '';
+  setTimeout(() => $('#cheatInput').focus(), 60);
+}
+function closeCheat() { $('#cheat').classList.add('hidden'); $('#cheatInput').value = ''; }
+$('#cheatClose').onclick = closeCheat;
+$('#cheatRun').onclick = () => runCheat($('#cheatInput').value);
+$('#cheatInput').addEventListener('keydown', e => { if (e.key === 'Enter') { runCheat(e.target.value); } });
+/* ---- 치트 항구 즉시 이동 (2026-12-16 #28892 “M2때 넣어”) ---- */
+const CHEAT_PORTS = [
+  { id: 'london', ko: '런던', en: 'london' },
+  { id: 'plymouth', ko: '플리머스', en: 'plymouth' },
+  { id: 'lisbon', ko: '리스본', en: 'lisbon' },
+  { id: 'unknown', ko: '미지의항구', en: 'unknown', alt: ['미지', '미지의항구', 'unknownport'] },
+  { id: 'cove', ko: '해적은신처', en: 'cove', alt: ['해적은신처', '은신처', 'cove', 'piratecove'] },
+];
+function cheatPortLookup(raw) {
+  const c = (raw || '').trim().toLowerCase().replace(/[\s"'`·_\-]/g, '').replace(/^(항구|항로|이동|입항|입항하기|go|tp|goto)/, '');
+  if (!c) return null;
+  for (const p of CHEAT_PORTS) {
+    if (c === p.id || c === p.ko || c === p.en) return p.id;
+    if (p.alt && p.alt.indexOf(c) >= 0) return p.id;
+  }
+  for (const p of SEA.ports) if (c === String(p.id).toLowerCase()) return p.id;
+  return null;
+}
+function cheatPortName(id) {
+  const p = (SEA.ports || []).find(x => x.id === id);
+  if (p && LANG === 'en' && p.id === 'london') return 'London';
+  if (p && LANG === 'en' && p.id === 'plymouth') return 'Plymouth';
+  if (p && LANG === 'en' && p.id === 'lisbon') return 'Lisbon';
+  return p ? p.name : id;
+}
+function cheatEnterPort(id) {
+  const p = SEA.ports.find(x => x.id === id);
+  if (!p) return false;
+  p.seen = true;
+  SEA.lastPort = id;
+  /* 대양의 내 배 위치도 그 항구 앞 바다(정박지)로 맞춰 둔다 */
+  try {
+    seaLandBuild(); seaDockPoint(p);
+    SEA.ship.x = p.dx; SEA.ship.y = p.dy; SEA.ship.a = -Math.PI / 2; SEA.ship.v = 0; SEA.ship.sail = .72;
+    if (SEA.fog) seaReveal(p.dx, p.dy, 900, true);
+  } catch (e) { }
+  closeCheat();
+  fadeTo(() => {
+    if (id === 'london') SCENES.port.enter();
+    else if (id === 'plymouth') SCENES.plymouth.enter();
+    else {
+      /* 런던·플리머스 외 항구는 아직 항내가 없다 — 그 항구 앞 바다로 바로 입항 */
+      SCENES.sea.enter({ depart: id });
+      if (SCENES.sea && SCENES.sea.revealAll) SCENES.sea.revealAll();
+      SEA.launch = 0; SEA.ship.v = 0;
+      /* M5 — 해적 은신처는 입항 즉시 은신처 장부를 연다 */
+      if (id === 'cove' && typeof openCoveSheet === 'function') setTimeout(() => { if (S.mode === 'sea') openCoveSheet(); }, 80);
+    }
+  });
+  return true;
+}
+
+function runCheat(raw) {
+  const code = (raw || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const out = $('#cheatLog');
+  const ok = m => { out.style.color = '#8ee39a'; out.textContent = m; };
+  const no = m => { out.style.color = '#ff9d7a'; out.textContent = m; };
+  /* 항구 즉시 이동 — 항구 한글/영문명 또는 id */
+  const pid = (typeof cheatPortLookup === 'function') ? cheatPortLookup(raw) : null;
+  if (pid) {
+    const nm = cheatPortName(pid);
+    if (pid === 'london' || pid === 'plymouth') {
+      ok(nm + (LANG === 'en' ? ' — sailing there at once.' : ' — 즉시 입항합니다.'));
+      toast((LANG === 'en' ? 'Cheat · enter ' : '치트 · ') + nm + (LANG === 'en' ? '' : ' 즉시 입항'), 1600);
+    } else {
+      ok(nm + (LANG === 'en' ? ' — moving to the sea before the port.' : (pid === 'lisbon' ? ' — 리스본 앞바다로 이동합니다. 「입항」을 누르세요.' : ' — 해당 항구 앞 바다로 이동합니다.')));
+      toast((LANG === 'en' ? 'Cheat · ' : '치트 · ') + nm, 1600);
+    }
+    cheatEnterPort(pid);
+    return;
+  }
+  /* ---- M5 치트: 해전 테스트 · 현상수배 · 악명 ---- */
+  if (/^(해전|전투|battle|bat)(\s|$)/.test(code)) {
+    const sub = code.replace(/^(해전|전투|battle|bat)\s*/, '');
+    let kind = 'sloop';
+    if (/두목|boss/.test(sub)) kind = 'boss';
+    else if (/갤리온|galleon/.test(sub)) kind = 'galleon';
+    else if (/상선|merchant/.test(sub)) kind = 'merchant';
+    else if (/순찰|patrol/.test(sub)) kind = 'patrol';
+    else if (/브리그|brig/.test(sub)) kind = 'brig';
+    closeCheat();
+    const label = (BAT_ENEMY_TYPES[kind] || BAT_ENEMY_TYPES.sloop);
+    toast(T('치트 · 해전 테스트 — ' + label.ko, 'Cheat · battle test — ' + label.en), 1600);
+    fadeTo(() => SCENES.battle.enter({ testKind: kind }));
+    return;
+  }
+  if (/^(현상범|현상금|수배서|수배|wanted)(\s|$)/.test(code)) {
+    const sub = code.replace(/^(현상범|현상금|수배서|수배|wanted)\s*/, '');
+    closeCheat();
+    if (sub) {
+      const w = (typeof m5WantedLookup === 'function') ? m5WantedLookup(sub) : null;
+      if (w) {
+        toast(T('치트 · 수배 해적 「' + w.ko + '」와 교전', 'Cheat · engaging wanted “' + w.en + '”'), 1600);
+        fadeTo(() => SCENES.battle.enter({ testWanted: w.id }));
+        return;
+      }
+    }
+    openBountyBoard();
+    return;
+  }
+  if (/^(악명|notoriety)(\s|$)/.test(code)) {
+    const sub = code.replace(/^(악명|notoriety)\s*/, '');
+    if (sub && /^\d+$/.test(sub)) S.notoriety = clamp(parseInt(sub, 10), 0, 100);
+    else S.notoriety = clamp((S.notoriety || 0) + 25, 0, 100);
+    if (typeof m5SyncPatrols === 'function') m5SyncPatrols();
+    syncHUD();
+    const np = (typeof m5SyncPatrols === 'function') ? m5SyncPatrols() : 0;
+    ok((LANG === 'en' ? 'Notoriety ' : '악명 ') + S.notoriety + (LANG === 'en' ? ' — royal patrols: ' + np : ' — 왕실 순찰대 ' + np + '척 추격'));
+    toast((LANG === 'en' ? 'Cheat · notoriety ' : '치트 · 악명 ') + S.notoriety, 1600);
+    return;
+  }
+  if (/^(함대|fleet)(\s|$)/.test(code)) {
+    const sub = code.replace(/^(함대|fleet)\s*/, '');
+    closeCheat();
+    if (/^(해제|비우|해산|clear|off|0)$/.test(sub)) {
+      S.fleetShips = []; fleetSave();
+      ok((LANG === 'en' ? 'Fleet cleared' : '함대를 비웠습니다'));
+      toast(LANG === 'en' ? 'Fleet cleared' : '함대 해제', 1600);
+      syncHUD(); return;
+    }
+    if (!S.shipOwned) S.shipOwned = {};
+    const pool = ['frigate', 'galleon', 'bark', 'ship_of_line'];
+    let added = 0;
+    for (const k of pool) {
+      if (fleetFree() <= 0) break;
+      S.shipOwned[k] = true;
+      if (fleetAdd(k, 'escort').ok) added++;
+    }
+    shipM4Save();
+    ok((LANG === 'en' ? 'Fleet ' : '함대 ') + fleetSize() + ' / ' + fleetMax() + (LANG === 'en' ? ' ships' : '척') + (added ? ' (+' + added + ')' : ''));
+    toast((LANG === 'en' ? 'Cheat · fleet ' : '치트 · 함대 ') + fleetSize() + '척', 1800);
+    return;
+  }
+  /* ---- M6 치트: 주점 테이블 · 길드 · 성당 · 알현실 · 유물 ---- */
+  if (/^(주점게임|주점|테이블|블랙잭|주사위|tavern|blackjack|dice)(\s|$)/.test(code)) {
+    const sub = code.replace(/^(주점게임|주점|테이블|블랙잭|주사위|tavern|blackjack|dice)\s*/, '');
+    closeCheat();
+    TAVX.where = (typeof TAVX !== 'undefined') ? TAVX.where : 'london';
+    TAVX.from = 'room';
+    toast(T('치트 · 주점 테이블', 'Cheat · tavern table'), 1400);
+    if (/주사위|dice/.test(sub + code)) tavOpen('dice', 'room');
+    else tavOpen('bj', 'room');
+    return;
+  }
+  if (/^(길드|guild)(\s|$)/.test(code)) {
+    closeCheat();
+    toast(T('치트 · 모험가 길드', 'Cheat · adventurers’ guild'), 1400);
+    m6GuildOpen('crew');
+    return;
+  }
+  if (/^(성당|대성당|temple|cathedral)(\s|$)/.test(code)) {
+    closeCheat();
+    toast(T('치트 · 세인트 폴 대성당', 'Cheat · St Paul’s Cathedral'), 1400);
+    templeAltar();
+    return;
+  }
+  if (/^(알현실|알현|여왕|왕실|audience|throne|queen)(\s|$)/.test(code)) {
+    closeCheat();
+    toast(T('치트 · 화이트홀 알현실', 'Cheat · Whitehall presence chamber'), 1400);
+    openAudience();
+    return;
+  }
+  if (/^(유물|relic)(\s|$)/.test(code)) {
+    const sub = code.replace(/^(유물|relic)\s*/, '');
+    closeCheat();
+    if (/^(감정|appraise)/.test(sub)) {
+      for (const r of S.relics) if (!r.appraised) r.appraised = true;
+      ok(T('모든 유물을 감정했습니다', 'All relics appraised'));
+    } else {
+      m6AddRelic();
+      ok(T('미감정 유물 +1 — 대성당에서 감정하세요', 'Unidentified relic +1 — appraise at the cathedral'));
+    }
+    toast(T('치트 · 유물', 'Cheat · relic'), 1400);
+    return;
+  }
+  /* ---- M7 치트: 유적 「뱀의 계단」 즉시 진입 ---- */
+  if (/^(유적|뱀|뱀의계단|뱀의 계단|ruin|serpent)/.test(code)) {
+    const sub = code.replace(/^(유적|뱀의계단|뱀의 계단|뱀|ruin|serpent)\s*/, '');
+    const f = /3/.test(sub + code) ? 3 : /2/.test(sub + code) ? 2 : 1;
+    closeCheat();
+    toast(T('치트 · 유적 지하 ' + f + '층', 'Cheat · the ruin, B' + f), 1600);
+    try { m7Ensure(); M7_RUIN.seen = true; } catch (e) { }
+    fadeTo(() => m7Enter(f));
+    return;
+  }
+  if (code === '쇼미더머니' || code === 'show me the money') {
+    S.gold += 10000; S.cheat.money = true; syncHUD(); ok('금화 +10,000 G — 지갑이 무거워졌습니다. (현재 ' + num(S.gold) + ' G)'); toast('+10,000 G · 현재 ' + num(S.gold) + ' G');
+  } else if (code === '지도열기' || code === 'black sheep wall') {
+    S.cheat.map = true; if (SCENES.sea && SCENES.sea.revealAll) SCENES.sea.revealAll();
+    ok('안개가 걷혔습니다. 모든 해역이 지도에 드러납니다.'); toast('지도 열기');
+  } else if (code === '무적' || code === 'power overwhelming') {
+    S.cheat.inv = true; ok('선체가 빛납니다. 어떤 포탄도 뚫지 못합니다.'); toast('무적 활성');
+  } else if (code === '즉시건조' || code === 'operation cwal') {
+    S.cheat.build = true;
+    if (SCENES.battle && SCENES.battle.repairAll) SCENES.battle.repairAll();
+    ok('즉시 건조 — 선체·돛·선원이 완전히 회복됩니다.'); toast('즉시 건조');
+  } else if (!code) { no('암호를 입력하세요.'); }
+  else { no('알 수 없는 암호입니다. (' + raw + ')'); }
+}
+
+/* ---------------- 게임 시작 ---------------- */
+function startGame() {
+  $('#title').classList.add('hidden');
+  fadeTo(() => SCENES.port.enter());
+}

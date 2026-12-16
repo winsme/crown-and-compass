@@ -1,0 +1,977 @@
+/* =========================================================================
+   29 — M3 교역 : 교역품 35종 · 항구별 시세(평상/호황/폭등/폭락) · 적재/손익 · 항구 투자(발전도)
+   · 데이터 원본: data/ports_v3.json (1단계 35교역품) + data/goods.json (무게·변동성) + PHASE1_PLAN 5.1
+   · 항구별 특산품 -22%(발전도 해금 특산 포함) / 수요품 매입 +12% / 타 권역 수입품 매도 +35%
+   · 세율: 매입 3% → 1%(발전도 5), 매도 7% → 5%(발전도 5)
+   · 투자 5등급: 2,000 / 8,000 / 25,000 / 60,000 / 150,000 G (PHASE1_PLAN 5.1)
+   © 2026 흑풍동자(wins1983). All rights reserved.
+   ========================================================================= */
+'use strict';
+
+/* ---------------- 분류 ---------------- */
+const TR_CATS = {
+  grain_salt: { ko: '식량·소금', en: 'Food & Salt' },
+  spice: { ko: '향신료', en: 'Spices' },
+  textile: { ko: '섬유', en: 'Textiles' },
+  metal: { ko: '금속', en: 'Metals' },
+  craft: { ko: '공예·사치', en: 'Craft & Luxury' },
+  material: { ko: '자재', en: 'Naval Stores' },
+  misc: { ko: '기타', en: 'Sundries' }
+};
+const TR_CAT_KEYS = ['grain_salt', 'spice', 'textile', 'metal', 'craft', 'material', 'misc'];
+
+/* ---------------- 교역품 35종 (data/ports_v3.json · data/goods.json) ---------------- */
+const TR_GOODS = [
+  { id: 'wheat', ko: '밀', en: 'Wheat', cat: 'grain_salt', base: 12, vol: 1, vola: 'L' },
+  { id: 'pickled_herring', ko: '청어절임', en: 'Pickled herring', cat: 'grain_salt', base: 18, vol: 1, vola: 'L' },
+  { id: 'dried_cod', ko: '건조대구', en: 'Dried cod', cat: 'grain_salt', base: 22, vol: 1, vola: 'L' },
+  { id: 'salt', ko: '소금', en: 'Salt', cat: 'grain_salt', base: 14, vol: 1, vola: 'L' },
+  { id: 'olive_oil', ko: '올리브유', en: 'Olive oil', cat: 'grain_salt', base: 30, vol: 2, vola: 'M' },
+  { id: 'sugar', ko: '설탕', en: 'Sugar', cat: 'grain_salt', base: 56, vol: 3, vola: 'M' },
+  { id: 'pepper', ko: '후추', en: 'Pepper', cat: 'spice', base: 90, vol: 2, vola: 'H' },
+  { id: 'cinnamon', ko: '계피', en: 'Cinnamon', cat: 'spice', base: 110, vol: 2, vola: 'H' },
+  { id: 'saffron', ko: '사프란', en: 'Saffron', cat: 'spice', base: 320, vol: 1, vola: 'H' },
+  { id: 'wool_cloth', ko: '모직물', en: 'Wool cloth', cat: 'textile', base: 46, vol: 2, vola: 'M' },
+  { id: 'linen', ko: '리넨', en: 'Linen', cat: 'textile', base: 52, vol: 2, vola: 'M' },
+  { id: 'silk', ko: '비단', en: 'Silk', cat: 'textile', base: 150, vol: 1, vola: 'H' },
+  { id: 'hemp_cloth', ko: '삼베', en: 'Hemp cloth', cat: 'textile', base: 30, vol: 2, vola: 'L' },
+  { id: 'carpet', ko: '카펫', en: 'Carpet', cat: 'textile', base: 88, vol: 4, vola: 'M' },
+  { id: 'iron', ko: '철', en: 'Iron', cat: 'metal', base: 26, vol: 3, vola: 'L' },
+  { id: 'copper', ko: '구리', en: 'Copper', cat: 'metal', base: 34, vol: 3, vola: 'M' },
+  { id: 'tin', ko: '주석', en: 'Tin', cat: 'metal', base: 40, vol: 3, vola: 'M' },
+  { id: 'silver_ingot', ko: '은괴', en: 'Silver ingot', cat: 'metal', base: 210, vol: 2, vola: 'H' },
+  { id: 'glassware', ko: '유리그릇', en: 'Glassware', cat: 'craft', base: 74, vol: 2, vola: 'M' },
+  { id: 'clock', ko: '시계', en: 'Clock', cat: 'craft', base: 180, vol: 1, vola: 'H' },
+  { id: 'instrument', ko: '악기', en: 'Musical instrument', cat: 'craft', base: 96, vol: 3, vola: 'M' },
+  { id: 'sea_chart', ko: '해도', en: 'Sea chart', cat: 'craft', base: 240, vol: 1, vola: 'H' },
+  { id: 'perfume', ko: '향유', en: 'Perfume', cat: 'craft', base: 68, vol: 1, vola: 'M' },
+  { id: 'coral', ko: '산호', en: 'Coral', cat: 'craft', base: 150, vol: 2, vola: 'H' },
+  { id: 'timber', ko: '목재', en: 'Timber', cat: 'material', base: 16, vol: 4, vola: 'L' },
+  { id: 'oak', ko: '참나무', en: 'Oak', cat: 'material', base: 26, vol: 4, vola: 'L' },
+  { id: 'tar', ko: '타르', en: 'Tar', cat: 'material', base: 22, vol: 3, vola: 'L' },
+  { id: 'hemp', ko: '대마', en: 'Hemp', cat: 'material', base: 30, vol: 3, vola: 'M' },
+  { id: 'rope', ko: '밧줄', en: 'Rope', cat: 'material', base: 36, vol: 2, vola: 'L' },
+  { id: 'canvas', ko: '돛천', en: 'Sailcloth', cat: 'material', base: 44, vol: 2, vola: 'M' },
+  { id: 'ironware', ko: '철물', en: 'Ironware', cat: 'material', base: 24, vol: 1, vola: 'L' },
+  { id: 'gunpowder', ko: '화약', en: 'Gunpowder', cat: 'misc', base: 70, vol: 1, vola: 'H' },
+  { id: 'amber', ko: '호박', en: 'Amber', cat: 'misc', base: 130, vol: 1, vola: 'H' },
+  { id: 'tobacco', ko: '담배', en: 'Tobacco', cat: 'misc', base: 84, vol: 2, vola: 'H' },
+  { id: 'furniture', ko: '가구', en: 'Furniture', cat: 'misc', base: 58, vol: 4, vola: 'L' }
+];
+const TR_GOOD_BY_ID = {};
+for (const g of TR_GOODS) TR_GOOD_BY_ID[g.id] = g;
+function trGood(gid) { return TR_GOOD_BY_ID[gid]; }
+function trGoodName(g) { return LANG === 'en' ? g.en : g.ko; }
+function trCatName(cat) { const c = TR_CATS[cat]; return c ? (LANG === 'en' ? c.en : c.ko) : cat; }
+
+/* ---------------- 항구 3곳 (런던 · 플리머스 · 리스본) ----------------
+   region: west_eu / iberia — 타 권역 수입품은 매도 +35%(먼 권역 수요지)
+   local : 그 권역에서 나는 물건 — 같은 권역이면 수입 프리미엄 없음
+   hidden: 발전도로 열리는 숨겨진 특산품(해금 후 특산 -22% 할인 적용) */
+const TR_PORTS = {
+  london: {
+    id: 'london', ko: '런던', en: 'London', region: 'west_eu',
+    spec: ['wool_cloth', 'clock'], dem: ['silk', 'pepper'], hidden: { 2: 'sea_chart', 3: 'saffron' },
+    local: ['wheat', 'pickled_herring', 'dried_cod', 'wool_cloth', 'linen', 'hemp_cloth', 'iron', 'tin',
+      'clock', 'instrument', 'tar', 'oak', 'rope', 'canvas', 'ironware', 'gunpowder', 'tobacco',
+      'furniture', 'sea_chart', 'glassware', 'perfume', 'amber']
+  },
+  plymouth: {
+    id: 'plymouth', ko: '플리머스', en: 'Plymouth', region: 'west_eu',
+    spec: ['pickled_herring', 'wool_cloth'], dem: ['timber', 'tar'], hidden: { 2: 'amber', 3: 'silver_ingot' },
+    local: ['wheat', 'pickled_herring', 'dried_cod', 'wool_cloth', 'linen', 'hemp_cloth', 'iron', 'tin',
+      'clock', 'instrument', 'tar', 'oak', 'rope', 'canvas', 'ironware', 'gunpowder', 'tobacco',
+      'furniture', 'sea_chart', 'glassware', 'perfume', 'amber']
+  },
+  lisbon: {
+    id: 'lisbon', ko: '리스본', en: 'Lisbon', region: 'iberia',
+    spec: ['salt', 'sugar'], dem: ['timber', 'wheat'], hidden: { 2: 'coral', 3: 'silk' },
+    local: ['salt', 'sugar', 'olive_oil', 'silver_ingot', 'coral', 'silk', 'carpet', 'pepper',
+      'cinnamon', 'saffron', 'copper', 'hemp_cloth', 'hemp']
+  }
+};
+const TR_PORT_IDS = ['london', 'plymouth', 'lisbon'];
+function trPortDef(pid) { return TR_PORTS[pid]; }
+function trPortName(pid) { const p = TR_PORTS[pid]; return p ? (LANG === 'en' ? p.en : p.ko) : pid; }
+
+/* ---------------- 발전도(투자 등급) ---------------- */
+const TR_INVEST_COST = [2000, 8000, 25000, 60000, 150000];   /* 1→2, 2→3, 3→4, 4→5 */
+const TR_LEVEL_NAMES = [
+  { ko: '조그마한 포구', en: 'Small Haven' },
+  { ko: '교역항', en: 'Trading Port' },
+  { ko: '번화항', en: 'Bustling Port' },
+  { ko: '대항', en: 'Great Port' },
+  { ko: '왕실 항구', en: 'Royal Haven' }
+];
+function trLevel(pid) { trInit(); return clamp(S.invest[pid] || 1, 1, 5); }
+function trLevelName(lv) { const n = TR_LEVEL_NAMES[clamp(lv, 1, 5) - 1]; return LANG === 'en' ? n.en : n.ko; }
+function trInvestCost(lv) { return lv >= 5 ? null : TR_INVEST_COST[lv - 1]; }
+
+/* ---------------- 시세 상태 ---------------- */
+const TR_STATES = {
+  calm: { ko: '평상', en: 'Calm', mult: 1.00, color: '#a99a76' },
+  boom: { ko: '호황', en: 'Boom', mult: 1.18, color: '#8ee39a' },
+  spike: { ko: '폭등', en: 'Spike', mult: 1.42, color: '#ffd980' },
+  crash: { ko: '폭락', en: 'Crash', mult: 0.76, color: '#ff9d7a' }
+};
+function trStateInfo(st) { return TR_STATES[st] || TR_STATES.calm; }
+function trStateLabel(st) { const s = trStateInfo(st); return LANG === 'en' ? s.en : s.ko; }
+
+/* ---------------- 상태 초기화 ---------------- */
+function trDayOrd() { return S.year * 360 + (S.mon - 1) * 30 + S.day; }
+function trRng() {
+  S.mkt.seed = (Math.imul(S.mkt.seed, 1103515245) + 12345) & 0x7fffffff;
+  return S.mkt.seed / 0x7fffffff;
+}
+function trBaseS(pid, gid) {
+  const p = TR_PORTS[pid];
+  if (p.spec.indexOf(gid) >= 0) return 0.86;
+  if (p.dem.indexOf(gid) >= 0) return 1.10;
+  return 1.0;
+}
+function trPortMkt(pid) {
+  if (!S.mkt.p[pid]) S.mkt.p[pid] = { s: {}, used: {}, cat: {} };
+  const m = S.mkt.p[pid];
+  for (const g of TR_GOODS) if (m.s[g.id] == null) m.s[g.id] = trBaseS(pid, g.id);
+  for (const c of TR_CAT_KEYS) if (!m.cat[c]) m.cat[c] = { st: 'calm', until: S.mkt.day + 2 };
+  return m;
+}
+function trInit() {
+  if (typeof S === 'undefined' || !S) return;
+  if (!S.cargo) S.cargo = {};
+  if (!S.invest) S.invest = { london: 1, plymouth: 1, lisbon: 1 };
+  if (S.lastVoyage === undefined) S.lastVoyage = null;
+  if (!S.mkt) S.mkt = { seed: 15880412, day: trDayOrd(), p: {} };
+  for (const pid of TR_PORT_IDS) trPortMkt(pid);
+}
+function trRollState() {
+  const r = trRng();
+  const days = 1 + Math.floor(trRng() * 3);
+  let st = 'calm';
+  if (r < 0.50) st = 'calm';
+  else if (r < 0.70) st = 'boom';
+  else if (r < 0.83) st = 'spike';
+  else if (r < 0.94) st = 'crash';
+  return { st: st, until: S.mkt.day + days };
+}
+function trCatState(pid, cat) {
+  trInit();
+  const m = trPortMkt(pid);
+  let cs = m.cat[cat];
+  if (!cs || S.mkt.day >= cs.until) {
+    cs = m.cat[cat] = trRollState();
+  }
+  return cs;
+}
+function trCatMult(pid, cat) { return trStateInfo(trCatState(pid, cat).st).mult; }
+function trSeasonMult(cat) {
+  const i = TR_CAT_KEYS.indexOf(cat);
+  return 1 + 0.025 * Math.sin((S.mon / 12) * TAU + i * 0.9);
+}
+/* 하루가 지날 때 — 수급(S) 0.06 회복 · 재고 한도 리셋 · 시세 상태 재추첨 */
+function trOnNewDay() {
+  trInit();
+  const today = trDayOrd();
+  if (today <= S.mkt.day) return;
+  let steps = Math.min(30, today - S.mkt.day);
+  while (steps-- > 0) {
+    S.mkt.day++;
+    for (const pid of TR_PORT_IDS) {
+      const m = trPortMkt(pid);
+      for (const g of TR_GOODS) {
+        const base = trBaseS(pid, g.id);
+        const cur = m.s[g.id];
+        const d = base - cur;
+        m.s[g.id] = clamp(cur + clamp(d, -0.06, 0.06), 0.65, 1.55);
+        m.used[g.id] = 0;
+      }
+      for (const c of TR_CAT_KEYS) {
+        const cs = m.cat[c];
+        if (!cs || S.mkt.day >= cs.until) m.cat[c] = trRollState();
+      }
+    }
+  }
+}
+function mktOnDayChange() { if (typeof trOnNewDay === 'function') { try { trOnNewDay(); } catch (e) { } } }
+/* QA·이벤트용 — 특정 항구·분류 시세를 강제로 지정 */
+function trForceState(pid, cat, st, days) {
+  trInit();
+  const m = trPortMkt(pid);
+  m.cat[cat] = { st: TR_STATES[st] ? st : 'calm', until: S.mkt.day + (days || 2) };
+  return m.cat[cat];
+}
+
+/* ---------------- 해금 · 가격 ---------------- */
+function trUnlockLv(pid, gid) {
+  const p = TR_PORTS[pid], g = TR_GOOD_BY_ID[gid];
+  if (!p || !g) return 1;
+  let need = g.base >= 300 ? 3 : g.base >= 130 ? 2 : 1;
+  if (p.spec.indexOf(gid) >= 0) need = 1;            /* 그 항구의 대표 특산품은 처음부터 */
+  if (p.hidden[2] === gid) need = 2;                 /* 숨겨진 특산품 — 발전도 2 */
+  if (p.hidden[3] === gid) need = 3;                 /* 숨겨진 특산품 — 발전도 3 */
+  return need;
+}
+function trUnlocked(pid, gid) { return trLevel(pid) >= trUnlockLv(pid, gid); }
+function trIsSpec(pid, gid) {
+  const p = TR_PORTS[pid];
+  return p.spec.indexOf(gid) >= 0 || p.hidden[2] === gid || p.hidden[3] === gid;
+}
+function trFeeBuy(pid) {
+  let f = 0.03 - 0.005 * (trLevel(pid) - 1);
+  if (typeof m6TradeFeeCut === 'function') { try { f -= m6TradeFeeCut() + m6RelicBonus('trade'); } catch (e) { } }
+  return Math.max(0.004, f);
+}
+function trFeeSell(pid) {
+  let f = 0.07 - 0.005 * (trLevel(pid) - 1);
+  if (typeof m6TradeFeeCut === 'function') { try { f -= m6TradeFeeCut(); } catch (e) { } }
+  return Math.max(0.01, f);
+}
+function trLimit(pid) { return 20 + 10 * (trLevel(pid) - 1); }
+function trStockLeft(pid, gid) {
+  trInit();
+  const m = trPortMkt(pid);
+  return Math.max(0, trLimit(pid) - (m.used[gid] || 0));
+}
+function trBuyPrice(pid, gid, svOv) {
+  trInit();
+  const g = TR_GOOD_BY_ID[gid]; if (!g) return 0;
+  const p = TR_PORTS[pid], m = trPortMkt(pid);
+  const sv = svOv != null ? svOv : (m.s[gid] == null ? trBaseS(pid, gid) : m.s[gid]);
+  let mult = sv * trCatMult(pid, g.cat) * trSeasonMult(g.cat);
+  if (trIsSpec(pid, gid)) mult *= 0.78;
+  if (p.dem.indexOf(gid) >= 0) mult *= 1.12;
+  return Math.max(1, Math.round(g.base * mult * (1 + trFeeBuy(pid))));
+}
+function trSellPrice(pid, gid, svOv) {
+  trInit();
+  const g = TR_GOOD_BY_ID[gid]; if (!g) return 0;
+  const p = TR_PORTS[pid], m = trPortMkt(pid);
+  const sv = svOv != null ? svOv : (m.s[gid] == null ? trBaseS(pid, gid) : m.s[gid]);
+  let mult = sv * trCatMult(pid, g.cat) * trSeasonMult(g.cat);
+  if (p.dem.indexOf(gid) >= 0) mult *= 1.12;
+  if (p.local.indexOf(gid) < 0) mult *= 1.35;          /* 타 권역 수입품 매도 우대 */
+  if (trIsSpec(pid, gid)) mult *= 0.85;                /* 특산품을 원산지에 되팔면 값이 눌린다 */
+  mult *= 1 + 0.02 * (trLevel(pid) - 1);               /* 번영도 */
+  let sellBonus = 0;
+  if (typeof m6SellBonus === 'function') { try { sellBonus = m6SellBonus(); } catch (e) { } }
+  return Math.max(1, Math.round(g.base * mult * (1 - trFeeSell(pid)) * (1 + sellBonus)));
+}
+/* 수량 전량을 팔 때의 실수령 합계 — 매도할수록 시세(S)가 내려가는 것을 그대로 계산 */
+function trSimSellRev(pid, gid, qty) {
+  trInit();
+  const m = trPortMkt(pid);
+  let sv = m.s[gid] == null ? trBaseS(pid, gid) : m.s[gid], rev = 0;
+  for (let i = 0; i < qty; i++) {
+    rev += trSellPrice(pid, gid, sv);
+    sv = clamp(sv - 0.015, 0.65, 1.55);
+  }
+  return rev;
+}
+
+/* ---------------- 적재 · 손익 ---------------- */
+function trCargoUsed() { trInit(); let u = 0; for (const gid in S.cargo) u += S.cargo[gid].qty * TR_GOOD_BY_ID[gid].vol; return u; }
+function trCargoCount() { trInit(); let n = 0; for (const gid in S.cargo) n += S.cargo[gid].qty; return n; }
+function trCargoMax() {
+  const base = (typeof shipCargoMaxFor === 'function') ? shipCargoMaxFor(shipClassNow()) : 48;
+  /* M6 함대 — 호위·나포선의 화물칸을 합산한다 */
+  const fleet = (typeof fleetCargoBonus === 'function') ? fleetCargoBonus() : 0;
+  return base + fleet;
+}
+function trAvgBuyAll() {
+  trInit(); let q = 0, c = 0;
+  for (const gid in S.cargo) { q += S.cargo[gid].qty; c += S.cargo[gid].qty * S.cargo[gid].avg; }
+  return q ? c / q : 0;
+}
+function trSellAllValue(pid) {
+  trInit(); let v = 0;
+  for (const gid in S.cargo) { const n = S.cargo[gid].qty; v += n * trSellPrice(pid, gid); }
+  return v;
+}
+function trExpectedProfit(pid) {
+  trInit(); let p = 0;
+  for (const gid in S.cargo) {
+    const c = S.cargo[gid];
+    if (!c || c.qty <= 0) continue;
+    p += trSimSellRev(pid, gid, c.qty) - c.avg * c.qty;
+  }
+  return Math.round(p);
+}
+/* 세 항구 중 가장 유리한 매도처와 그 예상 순익 */
+function trBestSell() {
+  trInit();
+  let best = null, be = -Infinity;
+  for (const pid of TR_PORT_IDS) {
+    const e = trExpectedProfit(pid);
+    if (e > be) { be = e; best = pid; }
+  }
+  return { pid: best, exp: Math.round(be) };
+}
+function trCargoRows(pid) {
+  trInit();
+  const rows = [];
+  for (const gid in S.cargo) {
+    const c = S.cargo[gid], g = TR_GOOD_BY_ID[gid];
+    if (!c || c.qty <= 0 || !g) continue;
+    const sell = trSellPrice(pid, gid);
+    const rev = trSimSellRev(pid, gid, c.qty);
+    const total = rev - c.avg * c.qty;
+    rows.push({ id: gid, g: g, qty: c.qty, avg: c.avg, vol: g.vol, sell: sell,
+      unit: total / c.qty, total: total });
+  }
+  rows.sort((a, b) => b.total - a.total);
+  return rows;
+}
+function trBuyMax(pid, gid, goldCap) {
+  trInit();
+  const g = TR_GOOD_BY_ID[gid]; if (!g) return 0;
+  if (!trUnlocked(pid, gid)) return 0;
+  const n = Math.min(trStockLeft(pid, gid), Math.floor((trCargoMax() - trCargoUsed()) / g.vol));
+  const m = trPortMkt(pid);
+  let sv = m.s[gid] == null ? trBaseS(pid, gid) : m.s[gid];
+  let gold = goldCap == null ? S.gold : goldCap;
+  let cnt = 0;
+  for (let i = 0; i < n; i++) {
+    const pr = trBuyPrice(pid, gid, sv);
+    if (gold < pr) break;
+    gold -= pr; cnt++;
+    sv = clamp(sv + 0.012, 0.65, 1.55);
+  }
+  return cnt;
+}
+function tradeBuy(pid, gid, qty) {
+  trInit();
+  const g = TR_GOOD_BY_ID[gid]; if (!g || !TR_PORTS[pid]) return { ok: false, why: 'bad' };
+  if (!trUnlocked(pid, gid)) {
+    toast(T(trPortName(pid) + '는 아직 이 물건을 팔지 않습니다 — 발전도 Lv.' + trUnlockLv(pid, gid) + ' 해금',
+      trPortName(pid) + ' does not sell this yet — unlocks at development Lv.' + trUnlockLv(pid, gid)));
+    return { ok: false, why: 'locked' };
+  }
+  const m = trPortMkt(pid);
+  const left = trStockLeft(pid, gid);
+  const space = Math.floor((trCargoMax() - trCargoUsed()) / g.vol);
+  let want = Math.min(qty, left, space);
+  if (want <= 0) {
+    let why = 'gold';
+    if (left <= 0) why = 'limit'; else if (space <= 0) why = 'cargo';
+    toast(why === 'limit' ? T('오늘 거래 한도를 다 채웠습니다', 'Today\'s trade limit is used up')
+      : why === 'cargo' ? T('화물칸이 부족합니다', 'Not enough cargo space')
+      : T('금화가 부족합니다', 'Not enough gold'));
+    return { ok: false, why: why };
+  }
+  let cost = 0, bought = 0;
+  for (let i = 0; i < want; i++) {
+    const pr = trBuyPrice(pid, gid);
+    if (S.gold - cost < pr) break;
+    cost += pr; bought++;
+    const base = trBaseS(pid, gid);
+    m.s[gid] = clamp((m.s[gid] == null ? base : m.s[gid]) + 0.012, 0.65, 1.55);
+  }
+  if (!bought) { toast(T('금화가 부족합니다', 'Not enough gold')); return { ok: false, why: 'gold' }; }
+  S.gold -= cost;
+  const c = S.cargo[gid] || (S.cargo[gid] = { qty: 0, avg: 0 });
+  c.avg = (c.avg * c.qty + cost) / (c.qty + bought);
+  c.qty += bought;
+  m.used[gid] = (m.used[gid] || 0) + bought;
+  syncHUD();
+  if (typeof sfx === 'function') sfx('coin', .3);
+  toast(T(trGoodName(g) + ' ×' + bought + ' 매입 — ' + num(cost) + ' G (1개 ' + Math.round(cost / bought) + ' G)',
+    trGoodName(g) + ' ×' + bought + ' bought — ' + num(cost) + ' G (' + Math.round(cost / bought) + ' G each)'), 1800);
+  return { ok: true, qty: bought, cost: cost };
+}
+function tradeSell(pid, gid, qty) {
+  trInit();
+  const g = TR_GOOD_BY_ID[gid]; const c = S.cargo[gid];
+  if (!g || !c || c.qty <= 0) return { ok: false, why: 'none' };
+  const n = Math.min(qty, c.qty);
+  if (n <= 0) return { ok: false, why: 'qty' };
+  const m = trPortMkt(pid);
+  let rev = 0;
+  for (let i = 0; i < n; i++) {
+    rev += trSellPrice(pid, gid);
+    const base = trBaseS(pid, gid);
+    m.s[gid] = clamp((m.s[gid] == null ? base : m.s[gid]) - 0.015, 0.65, 1.55);
+  }
+  const costBasis = c.avg * n;
+  const profit = Math.round(rev - costBasis);
+  c.qty -= n;
+  S.gold += rev;
+  if (c.qty <= 0) delete S.cargo[gid];
+  syncHUD();
+  if (typeof sfx === 'function') sfx('coin', .35);
+  toast(T(trGoodName(g) + ' ×' + n + ' 매도 — +' + num(rev) + ' G (순익 ' + (profit >= 0 ? '+' : '') + num(profit) + ' G)',
+    trGoodName(g) + ' ×' + n + ' sold — +' + num(rev) + ' G (profit ' + (profit >= 0 ? '+' : '') + num(profit) + ' G)'), 1900);
+  return { ok: true, qty: n, rev: rev, profit: profit };
+}
+
+/* ---------------- 항차 비용 (식량 · 물 · 수리비) ---------------- */
+const TR_ROUTE_DIST = {};
+function trRouteDist(a, b) {
+  if (a === b) return 0;
+  if (!Object.keys(TR_ROUTE_DIST).length && typeof PORTSV3 !== 'undefined' && PORTSV3.routes) {
+    for (const r of PORTSV3.routes) {
+      const k1 = r.a + '|' + r.b, k2 = r.b + '|' + r.a;
+      if (!TR_ROUTE_DIST[k1] || r.dist < TR_ROUTE_DIST[k1]) { TR_ROUTE_DIST[k1] = r.dist; TR_ROUTE_DIST[k2] = r.dist; }
+    }
+  }
+  /* 다익스트라(소규모) */
+  const dist = {}, seen = {};
+  const nodes = {};
+  nodes[a] = 1;
+  for (const k in TR_ROUTE_DIST) { const p = k.split('|'); nodes[p[0]] = 1; nodes[p[1]] = 1; }
+  dist[a] = 0;
+  for (;;) {
+    let u = null, best = 1e9;
+    for (const n in nodes) if (!seen[n] && dist[n] != null && dist[n] < best) { best = dist[n]; u = n; }
+    if (u == null) break;
+    seen[u] = 1;
+    if (u === b) return dist[u];
+    for (const k in TR_ROUTE_DIST) {
+      const p = k.split('|');
+      const v = p[0] === u ? p[1] : (p[1] === u ? p[0] : null);
+      if (!v || seen[v]) continue;
+      const nd = dist[u] + TR_ROUTE_DIST[k];
+      if (dist[v] == null || nd < dist[v]) dist[v] = nd;
+    }
+  }
+  /* 항로표에 없으면 대양 좌표 직선거리로 어림 */
+  if (typeof SEA !== 'undefined' && SEA.ports) {
+    const pa = SEA.ports.find(x => x.id === a), pb = SEA.ports.find(x => x.id === b);
+    if (pa && pb) return Math.round(Math.hypot(pa.x - pb.x, pa.y - pb.y) * 0.85);
+  }
+  return 300;
+}
+function trVoyageCost(from, to) {
+  const dist = trRouteDist(from, to);
+  if (!dist) return { dist: 0, food: 0, water: 0, repair: 0, days: 0 };
+  /* M4 보급창·선실 개조 — 항차 식량·물 소모 절감 (수리비는 그대로) */
+  const sf = (typeof shipSupplyFactor === 'function') ? shipSupplyFactor() : 1;
+  /* M6 함대 — 호위선이 늘면 식량·물 소모가 척당 +32% */
+  const ff = (typeof fleetSupplyMult === 'function') ? fleetSupplyMult() : 1;
+  const rawFood = Math.ceil((Math.ceil(dist / 70) + 2) * ff);
+  const rawWater = Math.ceil((Math.ceil(dist / 85) + 2) * ff);
+  return {
+    dist: dist,
+    food: Math.max(1, Math.ceil(rawFood * sf - 1e-9)),
+    water: Math.max(1, Math.ceil(rawWater * sf - 1e-9)),
+    repair: Math.max(4, Math.round(dist * 0.05) + 4),
+    days: Math.max(1, Math.ceil(dist / 300))
+  };
+}
+function voyageSettle(from, to) {
+  trInit();
+  if (!from || !to || from === to) return null;
+  const c = trVoyageCost(from, to);
+  if (!c.dist) return null;
+  if (typeof m6BlessStormMul === 'function') { try { c.repair = Math.max(0, Math.round(c.repair * m6BlessStormMul())); } catch (e) { } }
+  const f = Math.min(Math.round(S.food), c.food), w = Math.min(Math.round(S.water), c.water);
+  const g = Math.min(S.gold, c.repair);
+  S.food -= f; S.water -= w; S.gold -= g;
+  S.lastVoyage = { from: from, to: to, dist: c.dist, food: c.food, water: c.water, repair: c.repair, day: trDayOrd() };
+  syncHUD();
+  toast(T('항차 결산 — 식량 -' + c.food + ' · 물 -' + c.water + ' · 수리비 -' + c.repair + ' G (항차 이익에서 차감)',
+    'Voyage costs — food -' + c.food + ' · water -' + c.water + ' · repair -' + c.repair + ' G'), 2600);
+  return S.lastVoyage;
+}
+
+/* ---------------- 항구 투자 ---------------- */
+function doInvest(pid) {
+  trInit();
+  const lv = trLevel(pid), cost = trInvestCost(lv);
+  if (!cost) { toast(T('이미 최고 등급입니다', 'Already at the highest grade')); return false; }
+  if (S.gold < cost) { toast(T('금화가 부족합니다 — ' + num(cost) + ' G 필요', 'Not enough gold — ' + num(cost) + ' G needed')); return false; }
+  S.gold -= cost;
+  S.invest[pid] = lv + 1;
+  syncHUD();
+  if (typeof sfx === 'function') sfx('coin', .45);
+  toast(T(trPortName(pid) + ' 투자 완료 — 발전도 Lv.' + (lv + 1) + ' 「' + trLevelName(lv + 1) + '」',
+    trPortName(pid) + ' invested — development Lv.' + (lv + 1) + ' “' + trLevelName(lv + 1) + '”'), 2600);
+  return true;
+}
+
+/* ---------------- 소문 ---------------- */
+function trMarketRumor() {
+  trInit();
+  const cands = [];
+  for (const pid of TR_PORT_IDS) for (const cat of TR_CAT_KEYS) {
+    const cs = trCatState(pid, cat);
+    if (cs.st !== 'calm') cands.push({ pid: pid, cat: cat, st: cs.st });
+  }
+  if (!cands.length) return null;
+  const c = cands[Math.floor(Math.random() * cands.length)];
+  const pn = trPortName(c.pid), cn = trCatName(c.cat), sn = trStateLabel(c.st);
+  const sign = TR_STATES[c.st].mult >= 1 ? '+' : '-';
+  const pct = Math.round(Math.abs(TR_STATES[c.st].mult - 1) * 100);
+  return T(pn + ' 교역소 소식 — ' + cn + ' 시세가 ' + sn + '(' + sign + pct + '%)이라더군. 시세표를 확인하게.',
+    pn + ' trade news — ' + cn + ' prices are in a ' + sn.toLowerCase() + ' (' + sign + pct + '%). Check the board.');
+}
+function trHotCat(pid) {
+  trInit();
+  let hot = null, best = 1;
+  for (const cat of TR_CAT_KEYS) {
+    const m = trCatMult(pid, cat);
+    if (Math.abs(m - 1) > Math.abs(best - 1)) { best = m; hot = cat; }
+  }
+  return hot;
+}
+
+/* =========================================================================
+   M3 교역 UI — 매입 / 매도 / 시세 / 투자 (기존 양피지·황동 프레임 .sheet 공용)
+   ========================================================================= */
+function trTagHTML(txt, col) {
+  return '<span style="display:inline-block;font-size:calc(var(--u)*21);line-height:1.25;padding:calc(var(--u)*1) calc(var(--u)*6);' +
+    'border-radius:calc(var(--u)*4);border:calc(var(--u)*1) solid ' + (col || '#a99a76') + ';color:' + (col || '#a99a76') +
+    ';vertical-align:middle;margin-left:calc(var(--u)*5);white-space:nowrap">' + txt + '</span>';
+}
+function trBtnHTML(attr, label, dis) {
+  return '<button class="trb' + (dis ? ' dis' : '') + '" ' + attr + '>' + label + '</button>';
+}
+function trTabsHTML(pid, tab) {
+  const tabs = [['buy', T('매입', 'Buy')], ['sell', T('매도', 'Sell')], ['prices', T('시세', 'Prices')], ['invest', T('투자', 'Invest')]];
+  let h = '<div style="display:flex;gap:calc(var(--u)*4);margin-bottom:calc(var(--u)*8)">';
+  for (const [k, lab] of tabs) {
+    h += '<button class="trtab' + (tab === k ? ' on' : '') + '" data-ttab="' + k + '">' + lab + '</button>';
+  }
+  return h + '</div>';
+}
+function trSummaryHTML(pid) {
+  trInit();
+  const used = trCargoUsed(), max = trCargoMax(), cnt = trCargoCount();
+  const avg = trAvgBuyAll();
+  const bs = cnt ? trBestSell() : null;
+  const exp = bs ? bs.exp : 0;
+  const ecol = exp >= 0 ? '#8ee39a' : '#ff9d7a';
+  let h = '<div class="trcard">' +
+    '<div class="trkv"><span>' + T('금화', 'Gold') + '</span><b>' + num(S.gold) + ' G</b></div>' +
+    '<div class="trkv"><span>' + T('적재', 'Cargo') + '</span><b>' + used + ' / ' + max + ' ' + T('칸', 'load') + '</b></div>' +
+    '<div class="trkv"><span>' + T('평균 매입가', 'Avg. buy') + '</span><b>' + (cnt ? (Math.round(avg) + ' G / ' + T('개', 'unit')) : '—') + '</b></div>' +
+    '<div class="trkv"><span>' + T('예상 순익', 'Est. profit') + '</span><b style="color:' + ecol + '">' +
+      (cnt ? ((exp >= 0 ? '+' : '') + num(exp) + ' G') : '—') + '</b></div>' +
+    '</div>';
+  h += '<div class="trnote">' +
+    T('예상 순익 = 세 항구 중 가장 유리한 매도가(수수료 ' + (trFeeSell(bs ? bs.pid : pid) * 100).toFixed(1) + '% 차감) 기준' + (bs ? ' · 최적 ' + trPortName(bs.pid) : '') +
+      ' · 매입 수수료 ' + (trFeeBuy(pid) * 100).toFixed(1) + '% · 교역 한도 품목당 ' + trLimit(pid) + '개',
+      'Est. profit = best sell price across the three ports (less ' + (trFeeSell(bs ? bs.pid : pid) * 100).toFixed(1) + '% fee)' + (bs ? ' · best: ' + trPortName(bs.pid) : '') +
+      ' · buy fee ' + (trFeeBuy(pid) * 100).toFixed(1) + '% · limit ' + trLimit(pid) + ' per good') +
+    '</div>';
+  if (S.lastVoyage) {
+    const v = S.lastVoyage;
+    h += '<div class="trnote" style="color:#c9b98f">' +
+      T('직전 항차 ' + trPortName(v.from) + '→' + trPortName(v.to) + ' (' + v.dist + '해리) — 식량 -' + v.food + ' · 물 -' + v.water + ' · 수리비 -' + v.repair + ' G',
+        'Last voyage ' + trPortName(v.from) + '→' + trPortName(v.to) + ' (' + v.dist + ' nm) — food -' + v.food + ' · water -' + v.water + ' · repair -' + v.repair + ' G') +
+      '</div>';
+  }
+  return h;
+}
+
+/* =========================================================================
+   M3.5 교역 수량 카운터 — 품목별 [−10][−][수량][+][+10][최대] + 하단 확정 바
+   ========================================================================= */
+const TR_CART = { pid: null, tab: null, buy: {}, sell: {} };
+function trCartMap(tab) { return tab === 'sell' ? TR_CART.sell : TR_CART.buy; }
+function trCartClear(tab) { const m = trCartMap(tab); for (const k in m) delete m[k]; }
+function trCartKinds(tab) { const m = trCartMap(tab); let n = 0; for (const k in m) if (m[k] > 0) n++; return n; }
+function trCartQty(tab) { const m = trCartMap(tab); let n = 0; for (const k in m) n += (m[k] || 0); return n; }
+/* 수량을 살 때 값이 오르는 것(수급 S +0.012/개)까지 그대로 계산 */
+function trSimBuyCost(pid, gid, qty) {
+  trInit();
+  const g = TR_GOOD_BY_ID[gid]; if (!g || qty <= 0) return 0;
+  const m = trPortMkt(pid);
+  let sv = m.s[gid] == null ? trBaseS(pid, gid) : m.s[gid], cost = 0;
+  for (let i = 0; i < qty; i++) {
+    cost += trBuyPrice(pid, gid, sv);
+    sv = clamp(sv + 0.012, 0.65, 1.55);
+  }
+  return cost;
+}
+function trCartBuyCost(pid, ov) {
+  const m = TR_CART.buy; let t = 0;
+  for (const gid in m) {
+    const q = (ov && ov[gid] != null) ? ov[gid] : m[gid];
+    if (q > 0) t += trSimBuyCost(pid, gid, q);
+  }
+  return t;
+}
+function trCartReservedVol(exceptGid) {
+  const m = TR_CART.buy; let v = 0;
+  for (const k in m) {
+    if (k === exceptGid) continue;
+    const g = TR_GOOD_BY_ID[k]; if (g) v += (m[k] || 0) * g.vol;
+  }
+  return v;
+}
+function trCartBuyMaxQty(pid, gid) {
+  const g = TR_GOOD_BY_ID[gid]; if (!g) return 0;
+  const space = Math.floor((trCargoMax() - trCargoUsed() - trCartReservedVol(gid)) / g.vol);
+  return Math.max(0, Math.min(trStockLeft(pid, gid), space) - (TR_CART.buy[gid] || 0));
+}
+function trCartSellSum(pid) {
+  const m = TR_CART.sell; let rev = 0, cost = 0, qty = 0, used = 0;
+  for (const gid in m) {
+    const q = m[gid]; if (!(q > 0)) continue;
+    const c = S.cargo[gid], g = TR_GOOD_BY_ID[gid];
+    if (!c || !g) continue;
+    rev += trSimSellRev(pid, gid, q); cost += c.avg * q; qty += q; used += q * g.vol;
+  }
+  return { rev: rev, cost: cost, profit: rev - cost, qty: qty, used: used };
+}
+function trCartSet(tab, pid, gid, want) {
+  const m = trCartMap(tab);
+  want = Math.max(0, Math.floor(want || 0));
+  if (tab === 'buy') {
+    const g = TR_GOOD_BY_ID[gid];
+    if (!g) return;
+    const space = Math.floor((trCargoMax() - trCargoUsed() - trCartReservedVol(gid)) / g.vol);
+    want = Math.min(want, trStockLeft(pid, gid), space);
+    /* 금화 한도 — 다른 품목 선택까지 합쳐 넘지 않게 한 개씩 줄인다 */
+    while (want > 0) {
+      const ov = {}; ov[gid] = want;
+      if (trCartBuyCost(pid, ov) <= S.gold) break;
+      want--;
+    }
+  } else {
+    const c = S.cargo[gid];
+    want = Math.min(want, c ? c.qty : 0);
+  }
+  if (want > 0) m[gid] = want; else delete m[gid];
+  return want;
+}
+function trCartStep(tab, pid, gid, mode) {
+  const cur = trCartMap(tab)[gid] || 0;
+  let want = cur;
+  if (mode === 'max') {
+    want = tab === 'buy' ? (cur + trCartBuyMaxQty(pid, gid)) : ((S.cargo[gid] && S.cargo[gid].qty) || 0);
+  } else if (mode === 'zero') { want = 0; }
+  else want = cur + (parseInt(mode, 10) || 0);
+  trCartSet(tab, pid, gid, want);
+  trCartPaint(pid, tab);
+  if (typeof sfx === 'function') sfx('coin', .12);
+}
+/* 화면 갱신 — 수량·행 합계·하단 바만 다시 쓴다(스크롤 유지) */
+function trCartPaint(pid, tab) {
+  const m = trCartMap(tab);
+  const body = document.getElementById('modalBody'); if (!body) return;
+  body.querySelectorAll('[data-q]').forEach(el => {
+    const gid = el.getAttribute('data-q');
+    const q = m[gid] || 0;
+    el.textContent = q;
+    el.classList.toggle('on', q > 0);
+  });
+  body.querySelectorAll('[data-rowsum]').forEach(el => {
+    const gid = el.getAttribute('data-rowsum');
+    const q = m[gid] || 0;
+    if (tab === 'buy') {
+      el.textContent = q > 0 ? ('×' + q + ' = ' + num(trSimBuyCost(pid, gid, q)) + ' G') : '';
+    } else {
+      const c = S.cargo[gid];
+      if (q > 0 && c) {
+        const rev = trSimSellRev(pid, gid, q), pf = rev - c.avg * q;
+        el.textContent = '×' + q + ' = +' + num(rev) + ' G (' + (pf >= 0 ? '+' : '') + num(Math.round(pf)) + ' G)';
+        el.style.color = pf >= 0 ? '#8ee39a' : '#ff9d7a';
+      } else { el.textContent = ''; el.style.color = '#8ee39a'; }
+    }
+  });
+  body.querySelectorAll('[data-row]').forEach(el => {
+    const gid = el.getAttribute('data-row');
+    el.classList.toggle('sel', (m[gid] || 0) > 0);
+  });
+  const used = trCargoUsed(), max = trCargoMax();
+  const kinds = trCartKinds(tab), qty = trCartQty(tab);
+  const kEl = document.getElementById('tfKinds'), qEl = document.getElementById('tfQty');
+  if (kEl) kEl.textContent = kinds; if (qEl) qEl.textContent = qty;
+  let gold = 0, after = used, over = false, short = false;
+  if (tab === 'buy') {
+    gold = trCartBuyCost(pid);
+    for (const gid in m) { const g = TR_GOOD_BY_ID[gid]; if (g) after += (m[gid] || 0) * g.vol; }
+    over = after > max; short = gold > S.gold;
+  } else {
+    const s = trCartSellSum(pid);
+    gold = s.rev; after = used - s.used; over = false; short = false;
+  }
+  const gEl = document.getElementById('tfGold');
+  if (gEl) {
+    gEl.innerHTML = tab === 'buy'
+      ? T('총 <b class="' + (short ? 'bad' : 'gold') + '">' + num(gold) + ' G</b> <i>(수수료 포함)</i>',
+          'Total <b class="' + (short ? 'bad' : 'gold') + '">' + num(gold) + ' G</b> <i>(fee incl.)</i>')
+      : T('총 <b class="gold">+' + num(gold) + ' G</b> <i>(수수료 차감)</i>',
+          'Total <b class="gold">+' + num(gold) + ' G</b> <i>(fee deducted)</i>');
+  }
+  const cEl = document.getElementById('tfCargo');
+  if (cEl) {
+    cEl.innerHTML = T('적재 <b class="' + (over ? 'bad' : 'gold') + '">' + used + ' → ' + after + '</b> / ' + max + '칸',
+      'Cargo <b class="' + (over ? 'bad' : 'gold') + '">' + used + ' → ' + after + '</b> / ' + max);
+    cEl.classList.toggle('bad', over);
+  }
+  const cf = document.getElementById('tfConfirm');
+  if (cf) {
+    const dis = qty <= 0 || over || short;
+    cf.classList.toggle('dis', dis);
+    cf.disabled = !!dis;
+    cf.textContent = tab === 'buy' ? T('매입 확정', 'Buy now') : T('매도 확정', 'Sell now');
+  }
+  return { kinds: kinds, qty: qty, gold: gold, after: after, over: over, short: short };
+}
+/* 확정 — 담아 둔 수량을 한 번에 거래 */
+function trCartCommit(pid, tab) {
+  const m = trCartMap(tab);
+  const st = trCartPaint(pid, tab);
+  if (st.qty <= 0) { toast(T('수량을 먼저 고르세요', 'Pick a quantity first')); return { ok: false }; }
+  if (st.over) { toast(T('화물칸이 부족합니다 — 수량을 줄이세요', 'Not enough cargo space — reduce the quantity')); return { ok: false }; }
+  if (st.short) { toast(T('금화가 부족합니다 — 수량을 줄이세요', 'Not enough gold — reduce the quantity')); return { ok: false }; }
+  let done = 0, gold = 0, nKinds = 0;
+  const ids = Object.keys(m);
+  for (const gid of ids) {
+    const q = m[gid] || 0; if (q <= 0) continue;
+    const r = tab === 'buy' ? tradeBuy(pid, gid, q) : tradeSell(pid, gid, q);
+    if (r && r.ok) { done += r.qty; gold += (tab === 'buy' ? r.cost : r.rev); nKinds++; }
+  }
+  trCartClear(tab);
+  syncHUD();
+  if (done > 0) {
+    toast(tab === 'buy'
+      ? T(nKinds + '종 ' + done + '개 매입 — ' + num(Math.round(gold)) + ' G', nKinds + ' kinds, ' + done + ' units bought — ' + num(Math.round(gold)) + ' G')
+      : T(nKinds + '종 ' + done + '개 매도 — +' + num(Math.round(gold)) + ' G', nKinds + ' kinds, ' + done + ' units sold — +' + num(Math.round(gold)) + ' G'), 2600);
+  } else {
+    toast(T('거래를 마치지 못했습니다', 'Nothing could be traded'));
+  }
+  return { ok: done > 0, qty: done, gold: gold };
+}
+
+function trBuyRowHTML(pid, g) {
+  const un = trUnlocked(pid, g.id);
+  const p = TR_PORTS[pid];
+  if (!un) {
+    return '<div class="trrow2 dis2" data-row="' + g.id + '">' +
+      '<div class="tn"><div class="trname">' + trGoodName(g) + trTagHTML('🔒 ' + T('발전도 Lv.' + trUnlockLv(pid, g.id) + ' 해금', 'Unlocks at Lv.' + trUnlockLv(pid, g.id)), '#c9a353') + '</div></div>' +
+      '<div class="tp"><b>—</b><span>' + T('매입', 'buy') + '</span></div>' +
+      '<div class="ts">' + trCatName(g.cat) + ' · ' + g.vol + T('칸', ' load') + ' · ' + T('아직 거래할 수 없습니다', 'Not traded yet') + '</div>' +
+      '<div class="tc"></div></div>';
+  }
+  const bp = trBuyPrice(pid, g.id), left = trStockLeft(pid, g.id);
+  const cs = trCatState(pid, g.cat), si = trStateInfo(cs.st);
+  let tags = '';
+  if (p.spec.indexOf(g.id) >= 0) tags += trTagHTML(T('특산', 'Local'), '#8ee39a');
+  else if (p.hidden[2] === g.id || p.hidden[3] === g.id) tags += trTagHTML(T('숨은 특산', 'Rare local'), '#8ee39a');
+  if (p.dem.indexOf(g.id) >= 0) tags += trTagHTML(T('수요', 'Wanted'), '#ffd980');
+  let stateTag = '';
+  if (cs.st !== 'calm') stateTag = ' ' + trTagHTML(trStateLabel(cs.st) + ' ' + (si.mult >= 1 ? '+' : '') + Math.round((si.mult - 1) * 100) + '%', si.color);
+  const q = TR_CART.buy[g.id] || 0;
+  const max = trCartBuyMaxQty(pid, g.id);
+  return '<div class="trrow2' + (q > 0 ? ' sel' : '') + '" data-row="' + g.id + '">' +
+    '<div class="tn"><div class="trname">' + trGoodName(g) + tags + stateTag + '</div></div>' +
+    '<div class="tp"><b>' + num(bp) + ' G</b><span>' + T('매입', 'buy') + '</span></div>' +
+    '<div class="ts">' + trCatName(g.cat) + ' · ' + g.vol + T('칸', ' load') + ' · ' + T('재고', 'Stock') + ' <b>' + left + '</b>/' + trLimit(pid) +
+      ' <span class="trsum" data-rowsum="' + g.id + '">' + (q > 0 ? ('×' + q + ' = ' + num(trSimBuyCost(pid, g.id, q)) + ' G') : '') + '</span></div>' +
+    '<div class="tc">' +
+      '<button class="trs' + (max < 10 ? ' dim' : '') + '" data-tb="' + g.id + '" data-d="-10">−10</button>' +
+      '<button class="trs" data-tb="' + g.id + '" data-d="-1">−</button>' +
+      '<span class="trq' + (q > 0 ? ' on' : '') + '" data-q="' + g.id + '">' + q + '</span>' +
+      '<button class="trs" data-tb="' + g.id + '" data-d="1">＋</button>' +
+      '<button class="trs" data-tb="' + g.id + '" data-d="10">＋10</button>' +
+      '<button class="trs mx" data-tb="' + g.id + '" data-d="max">' + T('최대', 'Max') + '</button>' +
+      '<button class="trs z" data-tb="' + g.id + '" data-d="zero" title="0">0</button>' +
+    '</div></div>';
+}
+function trSellRowHTML(pid, r) {
+  const g = r.g;
+  const col = r.unit >= 0 ? '#8ee39a' : '#ff9d7a';
+  const q = TR_CART.sell[g.id] || 0;
+  return '<div class="trrow2' + (q > 0 ? ' sel' : '') + '" data-row="' + g.id + '">' +
+    '<div class="tn"><div class="trname">' + trGoodName(g) + trTagHTML('×' + r.qty, '#e6d6b0') + '</div></div>' +
+    '<div class="tp"><b style="color:' + col + '">' + num(r.sell) + ' G</b><span>' + T('매도', 'sell') + '</span></div>' +
+    '<div class="ts">' + T('평균 매입', 'Avg. buy') + ' <b>' + Math.round(r.avg) + ' G</b> · ' + T('개당', 'per unit') +
+      ' <b style="color:' + col + '">' + (r.unit >= 0 ? '+' : '') + Math.round(r.unit) + ' G</b>' +
+      ' <span class="trsum" data-rowsum="' + g.id + '" style="color:' + (r.unit >= 0 ? '#8ee39a' : '#ff9d7a') + '">' + (q > 0 ? '' : '') + '</span></div>' +
+    '<div class="tc">' +
+      '<button class="trs" data-ts="' + g.id + '" data-d="-10">−10</button>' +
+      '<button class="trs" data-ts="' + g.id + '" data-d="-1">−</button>' +
+      '<span class="trq' + (q > 0 ? ' on' : '') + '" data-q="' + g.id + '">' + q + '</span>' +
+      '<button class="trs" data-ts="' + g.id + '" data-d="1">＋</button>' +
+      '<button class="trs" data-ts="' + g.id + '" data-d="10">＋10</button>' +
+      '<button class="trs mx" data-ts="' + g.id + '" data-d="max">' + T('전량', 'All') + '</button>' +
+      '<button class="trs z" data-ts="' + g.id + '" data-d="zero" title="0">0</button>' +
+    '</div></div>';
+}
+function trFootHTML(pid, tab) {
+  return '<div class="trfoot" id="trFoot">' +
+    '<div class="tf1"><span>' + T('선택', 'Picked') + ' <b id="tfKinds">0</b>' + T('종', '') + ' · <b id="tfQty">0</b>' + T('개', '') + '</span>' +
+      '<span id="tfGold">' + T('총 <b class="gold">0 G</b>', 'Total <b class="gold">0 G</b>') + '</span></div>' +
+    '<div class="tf2" id="tfCargo">' + T('적재', 'Cargo') + ' 0 → 0 / ' + trCargoMax() + T('칸', '') + '</div>' +
+    '<div class="tf3">' +
+      '<button class="trb" data-treset="1">' + T('초기화', 'Clear') + '</button>' +
+      '<button class="trb go" id="tfConfirm" data-tconfirm="1">' + (tab === 'buy' ? T('매입 확정', 'Buy now') : T('매도 확정', 'Sell now')) + '</button>' +
+      '<button class="trb" data-tclose="1">' + T('닫기', 'Close') + '</button>' +
+    '</div></div>';
+}
+function trPricesHTML(pid) {
+  trInit();
+  const p = TR_PORTS[pid];
+  let h = '<div class="trcard" style="display:block;padding:calc(var(--u)*9) calc(var(--u)*10)">' +
+    '<div class="trlegend">' +
+    '<b style="color:#ffe08a">' + T('특산', 'Local') + '</b> ' + p.spec.map(id => trGoodName(trGood(id))).join(' · ') + ' — ' + T('매입 -22%', 'buy -22%') + '<br>' +
+    '<b style="color:#ffe08a">' + T('수요', 'Wanted') + '</b> ' + p.dem.map(id => trGoodName(trGood(id))).join(' · ') + ' — ' + T('매도 +12%', 'sell +12%') + '<br>' +
+    '<b style="color:#ffe08a">' + T('타 권역 수입품', 'Foreign imports') + '</b> — ' + T('매도 +35%', 'sell +35%') +
+    '</div></div>';
+  const rum = trMarketRumor();
+  h += '<div class="trrumor">' + (rum ? '📣 ' + rum : T('오늘 항구 시세는 대체로 평온합니다.', 'The markets are calm today.')) + '</div>';
+  h += '<div class="trsec">' + T('분류별 시세 — ' + trPortName(pid), 'Market by category — ' + trPortName(pid) + ' (' + (S.mkt.day) + ')') + '</div>';
+  for (const cat of TR_CAT_KEYS) {
+    const cs = trCatState(pid, cat), si = trStateInfo(cs.st);
+    const leftDays = Math.max(0, cs.until - S.mkt.day);
+    const goods = TR_GOODS.filter(g => g.cat === cat && trUnlocked(pid, g.id));
+    const sample = goods.slice(0, 3).map(g => trGoodName(g) + ' <b>' + num(trBuyPrice(pid, g.id)) + '</b>/' + num(trSellPrice(pid, g.id))).join(' · ');
+    h += '<div class="trrow2" style="padding:calc(var(--u)*7) 0">' +
+      '<div class="tn"><div class="trname">' + trCatName(cat) +
+        (cs.st === 'calm' ? trTagHTML(trStateLabel(cs.st), si.color)
+          : trTagHTML(trStateLabel(cs.st) + ' ' + (si.mult >= 1 ? '+' : '') + Math.round((si.mult - 1) * 100) + '% · ' + T(leftDays + '일', leftDays + 'd'), si.color)) +
+      '</div></div>' +
+      '<div class="ts" style="white-space:normal">' + (sample || T('표본 없음', 'No sample')) + '</div>' +
+      '</div>';
+  }
+  h += '<div class="trnote">' +
+    T('표본 값은 매입/매도 가격입니다 · 시세는 날마다 바뀌며 소문으로 먼저 흘러나옵니다.', 'Sample prices are buy/sell · Prices shift daily and rumours travel first.') + '</div>';
+  return h;
+}
+function trInvestHTML(pid) {
+  trInit();
+  const lv = trLevel(pid), cost = trInvestCost(lv);
+  const p = TR_PORTS[pid];
+  const nxtHidden = p.hidden[lv + 1];
+  let h = '<div class="trcard" style="display:block">' +
+    '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:calc(var(--u)*6)">' +
+      '<b class="trbig">' + T(trPortName(pid) + ' 발전도 Lv.' + lv + ' · ' + trLevelName(lv),
+        trPortName(pid) + ' development Lv.' + lv + ' · ' + trLevelName(lv)) + '</b>' +
+      '<span class="trlegend">' + lv + ' / 5</span></div>' +
+    '<div class="trbar"><i style="width:' + (lv / 5 * 100) + '%"></i></div>' +
+    '<div class="trkv2">' +
+      '<span>' + T('매입 수수료', 'Buy fee') + ' <b class="gold">' + (trFeeBuy(pid) * 100).toFixed(1) + '%</b></span>' +
+      '<span>' + T('매도 수수료', 'Sell fee') + ' <b class="gold">' + (trFeeSell(pid) * 100).toFixed(1) + '%</b></span>' +
+      '<span>' + T('품목당 교역 한도', 'Limit per good') + ' <b class="gold">' + trLimit(pid) + T('개', '') + '</b></span>' +
+      '<span>' + T('번영 판매 우대', 'Prosperity bonus') + ' <b class="gold">+' + ((lv - 1) * 2) + '%</b></span>' +
+    '</div></div>';
+  h += '<div class="trsec">' + T('현재 혜택 · 해금', 'Current benefits & unlocks') + '</div>';
+  h += '<div class="trpair"><span>' + T('특산품', 'Local specialty') + '</span><b>' + p.spec.map(id => trGoodName(trGood(id))).join(' · ') + ' (' + T('매입 -22%', 'buy -22%') + ')</b></div>';
+  h += '<div class="trpair"><span>' + T('숨은 특산품', 'Rare local') + '</span><b>' +
+    (lv >= 2 ? trGoodName(trGood(p.hidden[2])) + ' ✓' : T('Lv.2 해금', 'Lv.2 unlock')) + ' · ' +
+    (lv >= 3 ? trGoodName(trGood(p.hidden[3])) + ' ✓' : T('Lv.3 해금', 'Lv.3 unlock')) + '</b></div>';
+  h += '<div class="trpair"><span>' + T('상위 교역품', 'Premium goods') + '</span><b>' +
+    (lv >= 2 ? T('호박·비단·산호·시계·은괴 ✓', 'Amber · Silk · Coral · Clock · Silver ✓') : T('Lv.2 해금 (호박·비단·산호·시계·은괴)', 'Lv.2 (Amber · Silk · Coral · Clock · Silver)')) + ' · ' +
+    (lv >= 3 ? T('사프란·해도 ✓', 'Saffron · Sea chart ✓') : T('사프란·해도 (Lv.3 해금)', 'Saffron · Sea chart (Lv.3)')) + '</b></div>';
+  if (cost) {
+    h += '<div class="trsec">' + T('다음 등급 (Lv.' + (lv + 1) + ' ' + trLevelName(lv + 1) + ')', 'Next grade (Lv.' + (lv + 1) + ' ' + trLevelName(lv + 1) + ')') + '</div>';
+    h += '<div class="trlist">' +
+      '· ' + T('수수료 매입 ' + ((0.03 - 0.005 * lv) * 100).toFixed(1) + '% / 매도 ' + ((0.07 - 0.005 * lv) * 100).toFixed(1) + '%',
+        'Fees buy ' + ((0.03 - 0.005 * lv) * 100).toFixed(1) + '% / sell ' + ((0.07 - 0.005 * lv) * 100).toFixed(1) + '%') + '<br>' +
+      '· ' + T('품목당 교역 한도 ' + (20 + 10 * lv) + '개 (현재 ' + trLimit(pid) + '개)', 'Limit ' + (20 + 10 * lv) + ' per good (now ' + trLimit(pid) + ')') + '<br>' +
+      '· ' + T('번영 판매 우대 +' + lv * 2 + '%', 'Prosperity bonus +' + lv * 2 + '%') +
+      (nxtHidden ? '<br>· ' + T('숨은 특산품 「' + trGoodName(trGood(nxtHidden)) + '」 해금', 'Rare local “' + trGoodName(trGood(nxtHidden)) + '” unlocked') : '') +
+      (lv + 1 === 2 ? '<br>· ' + T('상위 교역품 (호박·비단·산호·시계·은괴) 해금', 'Premium goods (amber, silk, coral, clock, silver) unlocked') : '') +
+      (lv + 1 === 3 ? '<br>· ' + T('상위 교역품 (사프란·해도) 해금', 'Premium goods (saffron, sea chart) unlocked') : '') +
+      '</div>';
+    const can = S.gold >= cost;
+    h += '<div style="margin-top:calc(var(--u)*10)">' + trBtnHTML('data-invest="' + pid + '"', T('투자하기 — ' + num(cost) + ' G', 'Invest — ' + num(cost) + ' G'), !can) + '</div>';
+    h += '<div class="trnote">' +
+      (can ? T('누르면 즉시 금화가 차감되고 발전도가 오릅니다.', 'Tapping deducts gold at once and raises development.')
+        : T('금화가 ' + num(cost - S.gold) + ' G 부족합니다.', 'Short by ' + num(cost - S.gold) + ' G.')) + '</div>';
+  } else {
+    h += '<div class="trsec">' + T('최고 등급에 도달했습니다.', 'Highest grade reached.') + '</div>';
+  }
+  return h;
+}
+function openTradeSheet(pid, tab) {
+  trInit();
+  if (!TR_PORTS[pid]) return;
+  tab = tab || 'buy';
+  const title = T(trPortName(pid) + ' 교역소 · ' + (tab === 'buy' ? '매입' : tab === 'sell' ? '매도' : tab === 'prices' ? '시세' : '항구 투자'),
+    trPortName(pid) + ' trade house · ' + (tab === 'buy' ? 'Buy' : tab === 'sell' ? 'Sell' : tab === 'prices' ? 'Prices' : 'Invest'));
+  if (TR_CART.pid !== pid || TR_CART.tab !== tab) trCartClear('buy'), trCartClear('sell');
+  TR_CART.pid = pid; TR_CART.tab = tab;
+  let html = trTabsHTML(pid, tab) + trSummaryHTML(pid);
+  if (tab === 'buy') {
+    html += '<div class="trsec">' + T('매입 — 이 항구가 파는 물건 (' + TR_GOODS.filter(g => trUnlocked(pid, g.id)).length + '/' + TR_GOODS.length + ')',
+      'Buy — sold here (' + TR_GOODS.filter(g => trUnlocked(pid, g.id)).length + '/' + TR_GOODS.length + ')') + '</div>';
+    html += '<div class="trhint">' + T('− / ＋ 로 수량을 고르고 맨 아래 「매입 확정」을 누르면 한 번에 거래됩니다.', 'Set each quantity with − / ＋, then tap “Confirm buy” at the bottom.') + '</div>';
+    const list = TR_GOODS.slice().sort((a, b) => {
+      const ua = trUnlocked(pid, a.id) ? 0 : 1, ub = trUnlocked(pid, b.id) ? 0 : 1;
+      if (ua !== ub) return ua - ub;
+      const sa = (TR_PORTS[pid].spec.indexOf(a.id) >= 0 || TR_PORTS[pid].hidden[2] === a.id || TR_PORTS[pid].hidden[3] === a.id) ? 0 : 1;
+      const sb = (TR_PORTS[pid].spec.indexOf(b.id) >= 0 || TR_PORTS[pid].hidden[2] === b.id || TR_PORTS[pid].hidden[3] === b.id) ? 0 : 1;
+      if (sa !== sb) return sa - sb;
+      return a.base - b.base;
+    });
+    for (const g of list) html += trBuyRowHTML(pid, g);
+    html += trFootHTML(pid, 'buy');
+  } else if (tab === 'sell') {
+    const rows = trCargoRows(pid);
+    html += '<div class="trsec">' + T('매도 — 배에 싣고 있는 화물 (' + rows.length + '종)', 'Sell — cargo aboard (' + rows.length + ')') + '</div>';
+    if (!rows.length) html += '<p class="trnote">' + T('싣고 있는 화물이 없습니다. 「매입」에서 물건을 사 두세요.', 'No cargo aboard. Buy goods in the Buy tab.') + '</p>';
+    else html += '<div class="trhint">' + T('− / ＋ 로 수량을 고르고 「매도 확정」을 누르면 한 번에 팔립니다.', 'Set each quantity with − / ＋, then tap “Confirm sell”.') + '</div>';
+    for (const r of rows) html += trSellRowHTML(pid, r);
+    if (rows.length) html += '<div class="trnote">' +
+      T('매도할 때마다 그 물건의 시세(S)가 내려가 다음 매도가가 조금씩 낮아집니다.', 'Each sale lowers that good\'s local price a little for the next unit.') + '</div>';
+    html += trFootHTML(pid, 'sell');
+  } else if (tab === 'prices') {
+    html += trPricesHTML(pid);
+  } else {
+    html += trInvestHTML(pid);
+  }
+  const m = $('#modalBody');
+  const keepScroll = (m && !m.classList.contains('hidden') && S._trLastTab === tab) ? m.scrollTop : 0;
+  S._trLastTab = tab;
+  openSheet(title, html, []);
+  const bind = () => {
+    document.querySelectorAll('#modalBody [data-ttab]').forEach(b => {
+      b.onclick = () => openTradeSheet(pid, b.getAttribute('data-ttab'));
+    });
+    document.querySelectorAll('#modalBody [data-tb]').forEach(b => {
+      b.onclick = () => trCartStep('buy', pid, b.getAttribute('data-tb'), b.getAttribute('data-d'));
+    });
+    document.querySelectorAll('#modalBody [data-ts]').forEach(b => {
+      b.onclick = () => trCartStep('sell', pid, b.getAttribute('data-ts'), b.getAttribute('data-d'));
+    });
+    const rs = document.querySelector('#modalBody [data-treset]');
+    if (rs) rs.onclick = () => { trCartClear(tab); openTradeSheet(pid, tab); toast(T('선택을 지웠습니다', 'Selection cleared'), 1200); };
+    const cf = document.querySelector('#modalBody [data-tconfirm]');
+    if (cf) cf.onclick = () => {
+      const before = Object.assign({}, trCartMap(tab));
+      const r = trCartCommit(pid, tab);
+      if (r && r.ok) {
+        S._trKeep = Object.keys(before).length;
+        openTradeSheet(pid, tab);
+      }
+    };
+    const cl = document.querySelector('#modalBody [data-tclose]');
+    if (cl) cl.onclick = closeSheet;
+    document.querySelectorAll('#modalBody [data-invest]').forEach(b => {
+      b.onclick = () => {
+        const id = b.getAttribute('data-invest');
+        doInvest(id);
+        openTradeSheet(id, 'invest');
+      };
+    });
+  };
+  bind();
+  if (tab === 'buy' || tab === 'sell') trCartPaint(pid, tab);
+  if (keepScroll) requestAnimationFrame(() => { const el = $('#modalBody'); if (el) el.scrollTop = keepScroll; });
+}
+function openInvestSheet(pid) { openTradeSheet(pid || 'london', 'invest'); }
+function openCargoSheet(pid) {
+  trInit();
+  const used = trCargoUsed(), max = trCargoMax(), cnt = trCargoCount(), avg = trAvgBuyAll();
+  pid = pid || (function () { try { return SEA.lastPort || 'london'; } catch (e) { return 'london'; } })();
+  if (!TR_PORTS[pid]) pid = 'london';
+  const rows = trCargoRows(pid);
+  let h = '<div class="trcard">' +
+    '<div class="trkv"><span>' + T('적재', 'Cargo') + '</span><b>' + used + ' / ' + max + ' ' + T('칸', 'load') + '</b></div>' +
+    '<div class="trkv"><span>' + T('평균 매입가', 'Avg. buy') + '</span><b>' + (cnt ? Math.round(avg) + ' G / ' + T('개', 'unit') : '—') + '</b></div>' +
+    '<div class="trkv"><span>' + T('예상 순익', 'Est. profit') + '</span><b style="color:' + (trExpectedProfit(pid) >= 0 ? '#8ee39a' : '#ff9d7a') + '">' +
+      (cnt ? ((trExpectedProfit(pid) >= 0 ? '+' : '') + num(trExpectedProfit(pid)) + ' G') : '—') + '</b></div>' +
+    '<div class="trkv"><span>' + T('기준 항구', 'Priced at') + '</span><b>' + trPortName(pid) + '</b></div>' +
+    '</div>';
+  if (!rows.length) h += '<p style="font-size:calc(var(--u)*16);color:#a99a76;margin-top:calc(var(--u)*8)">' + T('화물칸이 비어 있습니다.', 'The hold is empty.') + '</p>';
+  for (const r of rows) {
+    h += '<div class="trrow"><div class="trmain"><div class="trname">' + trGoodName(r.g) + trTagHTML('×' + r.qty, '#e6d6b0') + '</div>' +
+      '<div class="trsub">' + T('평균 매입', 'Avg. buy') + ' ' + Math.round(r.avg) + ' G · ' + r.vol + T('칸', ' load') + ' · ' + trPortName(pid) + ' ' + T('매도', 'sell') + ' ' + num(r.sell) + ' G</div></div>' +
+      '<div class="trprice"><b style="color:' + (r.total >= 0 ? '#8ee39a' : '#ff9d7a') + '">' + (r.total >= 0 ? '+' : '') + num(Math.round(r.total)) + ' G</b><span>' + T('순익', 'profit') + '</span></div></div>';
+  }
+  openSheet(T('화물 장부', 'Cargo ledger'), h, [[T('닫기', 'Close'), closeSheet, 'ghost']]);
+}

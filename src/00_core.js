@@ -1,0 +1,715 @@
+/* ---- core — 상수·에셋·패턴·HUD·입력·시트·프레임 루프 ---- */
+'use strict';
+/* =========================================================================
+   바다를 건너는 시간 — 1차 버티컬 슬라이스 프로토타입
+   © 2026 흑풍동자(wins1983). All rights reserved.
+   ========================================================================= */
+const CW = 720, TILE = 48;
+/* 화면 실제 비율에 맞춰 세로 길이를 정한다 — 위아래 검은 여백 없이 꽉 차게 */
+const CH = (() => {
+  const vw = Math.max(1, window.innerWidth || 390);
+  const vh = Math.max(1, window.innerHeight || 844);
+  return Math.max(1160, Math.min(1900, Math.round(CW * vh / vw)));
+})();
+const cv = document.getElementById('cv');
+cv.width = CW; cv.height = CH;
+const ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const rndi = (a, b) => Math.floor(rnd(a, b + 1));
+const TAU = Math.PI * 2;
+const num = n => n.toLocaleString('en-US');
+
+/* ---------------- 에셋 ----------------
+   · 내장(모놀리식) 모드: ASSETS 전부를 그대로 Image 로 읽는다 (기존).
+   · 외부 웹(온디맨드) 모드: window.ASSET_MANIFEST 가 있으면(또는 window.ASSET_BASE 로 manifest.js 를 불러오면)
+     core 목록만 먼저 읽고, 나머지는 IMG['...'] 를 처음 건드릴 때 비동기로 읽는다(Proxy).
+     로딩 표시(#assetLoad) · 실패 시 자동 재시도(3회) + 눌러서 재시도. */
+const IMG_RAW = {}, MET = {};
+const LAZY = {};             // key → { u, a(attempts), st(0 대기·1 로딩·2 완료·3 실패) }
+let LAZY_PENDING = 0, LAZY_FAIL = 0, _assetEl = null;
+const IMG = (typeof Proxy !== 'undefined') ? new Proxy(IMG_RAW, {
+  get(t, k) {
+    if (k in t) return t[k];
+    if (typeof k === 'string' && LAZY[k]) { const im = lazyRequest(k); t[k] = im; return im; }
+    return undefined;
+  }
+}) : IMG_RAW;
+
+function assetBaseURL() {
+  const b = (typeof window.ASSET_BASE === 'string') ? window.ASSET_BASE : '';
+  return b ? (b.charAt(b.length - 1) === '/' ? b : b + '/') : '';
+}
+function assetLoaderUI() {
+  if (typeof document === 'undefined') return;
+  if (!_assetEl) {
+    _assetEl = document.createElement('div');
+    _assetEl.id = 'assetLoad';
+    _assetEl.addEventListener('click', () => { if (LAZY_FAIL > 0) retryFailedAssets(); });
+    (document.getElementById('stage') || document.body).appendChild(_assetEl);
+  }
+  if (LAZY_PENDING > 0) {
+    _assetEl.className = 'on';
+    _assetEl.textContent = (typeof T === 'function' ? T('에셋 불러오는 중… ', 'Loading assets… ') : 'Loading… ') + LAZY_PENDING;
+  } else if (LAZY_FAIL > 0) {
+    _assetEl.className = 'on fail';
+    _assetEl.textContent = (typeof T === 'function' ? T('에셋 ' + LAZY_FAIL + '개 불러오기 실패 — 눌러서 다시 시도', LAZY_FAIL + ' asset(s) failed — tap to retry') : 'retry ' + LAZY_FAIL);
+  } else { _assetEl.className = ''; }
+}
+function lazyRequest(key) {
+  const e = LAZY[key]; e.st = 1; LAZY_PENDING++; assetLoaderUI();
+  const im = new Image();
+  im.decoding = 'async';
+  const go = (tryNo) => {
+    e.a = tryNo;
+    im.src = e.u + (tryNo > 1 ? (e.u.indexOf('?') < 0 ? '?' : '&') + 'r=' + tryNo : '');
+  };
+  im.onload = () => {
+    e.st = 2; LAZY_PENDING = LAZY_PENDING > 0 ? LAZY_PENDING - 1 : 0;
+    if (!MET[key] && im.naturalWidth) MET[key] = { w: im.naturalWidth, h: im.naturalHeight };
+    assetLoaderUI();
+  };
+  im.onerror = () => {
+    if (e.a < 3) { setTimeout(() => { if (e.st === 1) go(e.a + 1); }, 350 * e.a); }
+    else { e.st = 3; LAZY_PENDING = LAZY_PENDING > 0 ? LAZY_PENDING - 1 : 0; LAZY_FAIL++; assetLoaderUI(); }
+  };
+  go(1);
+  return im;
+}
+function retryFailedAssets() {
+  for (const k in LAZY) {
+    if (LAZY[k].st === 3) {
+      LAZY_FAIL = LAZY_FAIL > 0 ? LAZY_FAIL - 1 : 0;
+      delete IMG_RAW[k];
+      IMG_RAW[k] = lazyRequest(k);
+    }
+  }
+}
+/* 미리 받기 — 장면 진입 시 그 장면에 필요한 키를 앞서 요청한다 */
+function warm(keys) {
+  if (!keys) return;
+  for (const k of keys) { if (LAZY[k] && !(k in IMG_RAW)) IMG_RAW[k] = lazyRequest(k); }
+}
+function loadScriptTag(src) {
+  return new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = src; sc.async = true;
+    sc.onload = () => res(); sc.onerror = () => rej(new Error('load failed: ' + src));
+    document.head.appendChild(sc);
+  });
+}
+const ASSET_PREFIX = { tile: 't.', bld: 'b.', char: 'c.', ship: 's.', icon: 'i.', prop: 'p.', bg: 'bg.', room: 'room.', furn: 'f.', land: 'l.' };
+function applyManifest(M) {
+  const B = assetBaseURL();
+  window.ASSETS = window.ASSETS || {};
+  for (const g in M.img) {
+    ASSETS[g] = ASSETS[g] || {};
+    const pre = ASSET_PREFIX[g] || (g + '.');
+    for (const k in M.img[g]) {
+      const ent = M.img[g][k]; const url = B + ent.u;
+      if (g === 'tile' || g === 'char' || g === 'icon' || g === 'bg') ASSETS[g][k] = url;
+      else ASSETS[g][k] = { img: url, w: ent.w, h: ent.h };
+      if (ent.w && ent.h) MET[pre + k] = { w: ent.w, h: ent.h };
+    }
+  }
+  window.ASSETS_AUDIO = {};
+  for (const k in (M.audio || {})) ASSETS_AUDIO[k] = B + M.audio[k];
+  window.ASSETS_HUD = {};
+  for (const k in (M.hud || {})) ASSETS_HUD[k] = B + M.hud[k];
+  window.ASSETS_TITLE = { title: B + M.title };
+}
+function loadFromManifest(M) {
+  applyManifest(M);
+  const core = {}; (M.core || []).forEach(k => { core[k] = 1; });
+  for (const g in M.img) {
+    const pre = ASSET_PREFIX[g] || (g + '.');
+    for (const k in M.img[g]) {
+      const key = pre + k; const ent = M.img[g][k];
+      if (!core[key]) LAZY[key] = { u: assetBaseURL() + ent.u, a: 0, st: 0 };
+    }
+  }
+  const jobs = [];
+  const add = (p, uri, meta) => {
+    const im = new Image(); IMG_RAW[p] = im; if (meta) MET[p] = meta;
+    jobs.push(new Promise(res => { im.onload = res; im.onerror = res; }));
+    im.src = uri;
+  };
+  for (const g in M.img) {
+    const pre = ASSET_PREFIX[g] || (g + '.');
+    for (const k in M.img[g]) {
+      if (!core[pre + k]) continue;
+      const ent = M.img[g][k]; const uri = assetBaseURL() + ent.u;
+      if (g === 'tile' || g === 'char' || g === 'icon' || g === 'bg') add(pre + k, uri, MET[pre + k]);
+      else add(pre + k, uri, { w: ent.w, h: ent.h });
+    }
+  }
+  return Promise.all(jobs).then(() => {
+    for (const key in IMG_RAW) if (!MET[key] && IMG_RAW[key].naturalWidth) MET[key] = { w: IMG_RAW[key].naturalWidth, h: IMG_RAW[key].naturalHeight };
+  });
+}
+function loadAssets() {
+  if (window.ASSET_MANIFEST) return loadFromManifest(window.ASSET_MANIFEST);
+  const B = assetBaseURL();
+  if (B) {   /* 경량 셸: 외부 웹의 manifest.js 를 먼저 받는다 */
+    return loadScriptTag(B + 'assets/manifest.js').then(() => {
+      if (!window.ASSET_MANIFEST) throw new Error('ASSET_MANIFEST missing');
+      return loadFromManifest(window.ASSET_MANIFEST);
+    });
+  }
+  /* 내장 모놀리식 모드 (기존 미니앱) */
+  const jobs = [];
+  const add = (p, uri, meta) => {
+    const im = new Image(); IMG_RAW[p] = im; if (meta) MET[p] = meta;
+    jobs.push(new Promise(res => { im.onload = res; im.onerror = res; }));
+    im.src = uri;
+  };
+  for (const k in ASSETS.tile) add('t.' + k, ASSETS.tile[k]);
+  for (const k in ASSETS.bld) add('b.' + k, ASSETS.bld[k].img, { w: ASSETS.bld[k].w, h: ASSETS.bld[k].h });
+  for (const k in ASSETS.char) add('c.' + k, ASSETS.char[k]);
+  for (const k in ASSETS.ship) add('s.' + k, ASSETS.ship[k].img, { w: ASSETS.ship[k].w, h: ASSETS.ship[k].h });
+  for (const k in ASSETS.icon) add('i.' + k, ASSETS.icon[k]);
+  for (const k in ASSETS.prop) add('p.' + k, ASSETS.prop[k].img, { w: ASSETS.prop[k].w, h: ASSETS.prop[k].h });
+  for (const k in ASSETS.bg) add('bg.' + k, ASSETS.bg[k]);
+  for (const k in ASSETS.room) add('room.' + k, ASSETS.room[k].img, { w: ASSETS.room[k].w, h: ASSETS.room[k].h });
+  for (const k in ASSETS.furn) add('f.' + k, ASSETS.furn[k].img, { w: ASSETS.furn[k].w, h: ASSETS.furn[k].h });
+  for (const k in ASSETS.land) add('l.' + k, ASSETS.land[k].img, { w: ASSETS.land[k].w, h: ASSETS.land[k].h });
+  return Promise.all(jobs).then(() => {
+    for (const key in IMG_RAW) if (!MET[key] && IMG_RAW[key].naturalWidth) MET[key] = { w: IMG_RAW[key].naturalWidth, h: IMG_RAW[key].naturalHeight };
+  });
+}
+
+/* ---------------- 타일 패턴 ---------------- */
+const PAT = {}, TSZ = {};
+function buildPatterns() {
+  for (const k in ASSETS.tile) {
+    const im = IMG['t.' + k];
+    const S = im.naturalWidth || 96;
+    const P = (k === 'water') ? S * 2 : S * 4;
+    const c = document.createElement('canvas'); c.width = c.height = P;
+    const g = c.getContext('2d');
+    g.drawImage(im, 0, 0, S, S);
+    // 2×2 반전 합성으로 반복 티 줄이기
+    if (k === 'water') {
+      g.save(); g.translate(S * 2, 0); g.scale(-1, 1); g.drawImage(im, 0, 0, S, S); g.restore();
+      g.save(); g.translate(0, S * 2); g.scale(1, -1); g.drawImage(im, 0, 0, S, S); g.restore();
+      g.save(); g.translate(S * 2, S * 2); g.scale(-1, -1); g.drawImage(im, 0, 0, S, S); g.restore();
+    } else {
+      // 4×4 무작위 변형 합성 → 반복감 제거
+      const tmp = document.createElement('canvas'); tmp.width = tmp.height = S;
+      const tg = tmp.getContext('2d');
+      let seed = 7;
+      const rr = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+      g.clearRect(0, 0, P, P);
+      for (let ty = 0; ty < 4; ty++) for (let tx = 0; tx < 4; tx++) {
+        tg.clearRect(0, 0, S, S);
+        tg.save();
+        const f = rr() < .5, v = rr() < .5;
+        tg.translate(f ? S : 0, v ? S : 0); tg.scale(f ? -1 : 1, v ? -1 : 1);
+        tg.drawImage(im, 0, 0, S, S); tg.restore();
+        g.save();
+        g.globalAlpha = 0.94 + rr() * 0.12;
+        g.drawImage(tmp, tx * S, ty * S);
+        g.restore();
+      }
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = 'rgba(0,0,0,.05)'; g.fillRect(0, 0, P, P);
+    }
+    if (k === 'water') { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(8,30,56,.42)'; g.fillRect(0, 0, P, P); }
+    if (k === 'stone') { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(126,92,44,.18)'; g.fillRect(0, 0, P, P); }
+    PAT[k] = ctx.createPattern(c, 'repeat');
+    TSZ[k] = P;
+  }
+}
+
+/* 아이콘: 아이콘 세트에 없으면 소품 이미지를 쓴다 */
+function iconURI(name) {
+  if (!name) return null;
+  if (ASSETS.icon[name]) return ASSETS.icon[name];
+  if (ASSETS.prop[name]) return ASSETS.prop[name].img;
+  return ASSETS.icon.compass;
+}
+
+/* 16비트 아이콘 — 말풍선(대화하기) */
+const SVG_TALK = '<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">' +
+  '<g shape-rendering="crispEdges">' +
+  '<rect x="4" y="5" width="24" height="4" fill="#f6e6bc"/>' +
+  '<rect x="4" y="9" width="4" height="10" fill="#e8d3a0"/>' +
+  '<rect x="24" y="9" width="4" height="10" fill="#e8d3a0"/>' +
+  '<rect x="8" y="9" width="16" height="10" fill="#fbf1d6"/>' +
+  '<rect x="4" y="19" width="24" height="4" fill="#e8d3a0"/>' +
+  '<rect x="8" y="23" width="6" height="4" fill="#e8d3a0"/>' +
+  '<rect x="8" y="5" width="24" height="2" fill="#fffaf0"/>' +
+  '<rect x="4" y="5" width="24" height="2" fill="#fffaf0" opacity=".8"/>' +
+  '<rect x="10" y="12" width="3" height="3" fill="#3a2a10"/>' +
+  '<rect x="15.5" y="12" width="3" height="3" fill="#3a2a10"/>' +
+  '<rect x="21" y="12" width="3" height="3" fill="#3a2a10"/>' +
+  '<rect x="4" y="7" width="24" height="16" fill="none" stroke="#7a5a26" stroke-width="1.6"/>' +
+  '</g></svg>';
+/* ---------------- 게임 상태 ---------------- */
+const S = {
+  mode: 'title',
+  gold: 1200, food: 80, water: 90,
+  hull: 520, hullMax: 520, sailHp: 200, sailMax: 200,
+  planks: 5, planksMax: 5,
+  shipClass: 'caravel',                 // 선박 5클래스 (28_ships.js) — 호크의 캐러벨로 시작
+  year: 1588, mon: 4, day: 12, min: 10 * 60,
+  wind: { a: -0.7, s: 6.2 },           // 풍향(rad)·풍속(노트)
+  cheat: { money: false, map: false, inv: false, build: false },
+  molly: 0,                             // 호감도
+  rumors: [],
+  flags: { pirate: true },
+  loot: { gold: 0, items: [] },
+  log: [],
+};
+const IN = { up: 0, down: 0, left: 0, right: 0, act: false };
+/* 바다·해전 화면 직접 터치/드래그 조타 */
+const TOUCH = { on: false, wx: 0, wy: 0 };
+function cvToLogical(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / r.width * CW, y: (e.clientY - r.top) / r.height * CH };
+}
+function touchSteerAt(lx, ly) {
+  if (S.mode === 'sea') {
+    TOUCH.wx = SEA.cam.x + lx; TOUCH.wy = SEA.cam.y + ly; TOUCH.on = true;
+    if (SEA.auto) seaAutoOff('직접 조타');
+  } else if (S.mode === 'battle' && BAT.P) {
+    const m = batCamMid();
+    TOUCH.wx = BAT.cam.cx + (lx - m.x) / BAT.cam.s;
+    TOUCH.wy = BAT.cam.cy + (ly - m.y) / BAT.cam.s;
+    TOUCH.on = true;
+  }
+}
+
+function phaseNow() {
+  const h = S.min / 60;
+  if (h >= 6 && h < 17) return '낮';
+  if (h >= 17 && h < 20) return '노을';
+  return '밤';
+}
+function advanceTime(dtMin) {
+  const d0 = S.year * 360 + (S.mon - 1) * 30 + S.day;
+  S.min += dtMin;
+  while (S.min >= 1440) { S.min -= 1440; S.day++; if (S.day > 30) { S.day = 1; S.mon++; if (S.mon > 12) { S.mon = 1; S.year++; } } }
+  /* M3 시세 — 날이 바뀌면 시장 수급·시세 상태·거래 한도가 갱신된다 */
+  const d1 = S.year * 360 + (S.mon - 1) * 30 + S.day;
+  if (d1 !== d0) {
+    if (typeof mktOnDayChange === 'function') mktOnDayChange();
+    /* M6 — 날이 바뀌면 탑승 동료 유지비 정산 */
+    if (typeof m6OnDayChange === 'function') { try { m6OnDayChange(); } catch (e) { } }
+  }
+}
+function clockStr() {
+  const h = Math.floor(S.min / 60), m = Math.floor(S.min % 60);
+  return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+}
+function dateStr() {
+  return S.year + '.' + String(S.mon).padStart(2, '0') + '.' + String(S.day).padStart(2, '0');
+}
+
+/* ---------------- UI 모드 ---------------- */
+function uiMode(m) {
+  if (m !== 'sea') { const ab = $('#autobanner'); if (ab) ab.classList.remove('show'); }
+  const hud = $('#hud'), seahud = $('#seahud'), bathud = $('#bathud'), bottom = $('#bottom'), pad = $('#pad');
+  const batcmd = document.getElementById('batcmd'), extras = document.getElementById('extras');
+  const wheelcap = document.getElementById('wheelcap');
+  hud.classList.add('hidden'); seahud.classList.add('hidden'); bathud.classList.add('hidden');
+  bottom.classList.add('hidden'); pad.classList.add('hidden');
+  if (batcmd) batcmd.classList.toggle('hidden', m !== 'battle');
+  if (wheelcap) wheelcap.classList.toggle('hidden', m === 'battle');
+  $('#toast').classList.remove('sea');
+  if (m === 'title') return;
+  /* M5 해전은 하단 조타륜 대신 지휘 패널(#batcmd)을 쓴다 */
+  if (m === 'battle') {
+    if (extras) extras.classList.add('hidden');
+  } else {
+    bottom.classList.remove('hidden');
+    pad.classList.remove('hidden');
+  }
+  if (m === 'sea') { hud.classList.remove('hidden'); seahud.classList.remove('hidden'); $('#toast').classList.add('sea'); }
+  else if (m === 'battle') { bathud.classList.remove('hidden'); $('#toast').classList.add('sea'); }
+  else { hud.classList.remove('hidden'); }
+  /* M7 — 유적 배너·안내는 유적 씬에서만 보인다 */
+  if (typeof m7Sync === 'function') { try { m7Sync(); } catch (e) { } }
+}
+
+/* ---------------- HUD ---------------- */
+let hudDirty = true;
+function syncHUD() {
+  $('#hudDate').textContent = dateStr();
+  $('#hudPhase').textContent = phaseLabel(phaseNow());
+  $('#hudClock').textContent = clockStr();
+  const g = $('#hudGold');
+  const gs = num(S.gold);
+  g.textContent = gs;
+  /* 자릿수가 늘어도 아이콘·날짜와 겹치지 않게 — 6자리부터 글자를 줄인다 */
+  const u = 'calc(var(--u)*';
+  g.style.fontSize = gs.length >= 9 ? u + '17)' : gs.length >= 7 ? u + '21)' : gs.length >= 6 ? u + '24)' : '';
+  /* 식량·물도 세 자리가 되면 아이콘에 닿지 않게 한 단 줄이고 칸 가운데로 옮긴다 */
+  const fs = String(Math.round(S.food)), ws = String(Math.round(S.water));
+  const fe = $('#hudFood'), we = $('#hudWater');
+  fe.textContent = fs; we.textContent = ws;
+  const fit = (el, txt, baseRight) => {
+    const n = txt.length;
+    if (n >= 4) el.style.fontSize = u + '15)';
+    else if (n >= 3) el.style.fontSize = u + '17)';
+    else el.style.fontSize = '';
+  };
+  fit(fe, fs, 208); fit(we, ws, 124);
+}
+setInterval(() => { if (S.mode !== 'title') syncHUD(); }, 400);
+
+/* ---------------- 서체(Hahmlet) 준비 → 화면 다시 그리기 ---------------- */
+let FONT_OK = false;
+(function ensureHahmlet() {
+  if (!document.fonts || !document.fonts.load) { FONT_OK = true; return; }
+  Promise.all([document.fonts.load('400 16px Hahmlet'), document.fonts.load('500 16px Hahmlet')])
+    .then(() => document.fonts.ready)
+    .then(() => {
+      FONT_OK = true;
+      try { syncHUD(); } catch (e) { }
+      try { if (typeof PMAP2 !== 'undefined') PMAP2.paper = null; } catch (e) { }
+    })
+    .catch(() => { FONT_OK = true; });
+})();
+
+/* ---------------- 액션 버튼 — 황동 메달리온 3 + 추가 칩 ---------------- */
+let ACTS = {};
+const MED_SLOTS = [{ id: 'btnAct', pin: ['act'] }, { id: 'btnMap', pin: ['map'] },
+                   { id: 'btnMenu', pin: ['menu'] }];
+function medEl(i) { return document.getElementById(MED_SLOTS[i].id); }
+
+function setActs(list) {
+  const bottom = $('#bottom');
+  if (bottom) bottom.classList.remove('hidden');
+  ACTS = {};
+  const slots = [null, null, null];
+  const used = new Array(list.length).fill(false);
+  /* 대화하기 / 지도 / 메뉴는 늘 제자리 메달리온에 */
+  MED_SLOTS.forEach((s, i) => {
+    const k = list.findIndex((a, j) => !used[j] && s.pin.includes(a.id));
+    if (k >= 0) { used[k] = true; slots[i] = list[k]; }
+  });
+  for (let i = 0; i < 3; i++) {
+    if (slots[i]) continue;
+    const k = list.findIndex((a, j) => !used[j]);
+    if (k < 0) break;
+    used[k] = true; slots[i] = list[k];
+  }
+  for (let i = 0; i < 3; i++) {
+    const el = medEl(i), a = slots[i];
+    if (!el) continue;
+    if (!a) { el.style.display = 'none'; el.onclick = null; continue; }
+    el.style.display = '';
+    el.dataset.id = a.id;
+    el.onclick = e => { e.stopPropagation(); a.fn(); };
+    const lb = el.querySelector('.mlabel > span');
+    if (lb) { lb.textContent = tr(a.label || ''); lb.style.fontSize = ''; fitMedLabel(lb); }
+    el.classList.toggle('on', !!a.on);
+    el.classList.toggle('dis', !!a.dis || !!a.disabled);
+    const mn = el.querySelector('.mn');
+    if (mn) { mn.textContent = (a.n != null ? a.n : ''); mn.style.display = (a.n != null ? '' : 'none'); }
+    const mp = el.querySelector('.mprog');
+    if (mp) { mp.classList.toggle('on', !!a.prog); const bar = mp.querySelector('i'); if (bar) bar.style.width = '0%'; }
+    ACTS[a.id] = el;
+  }
+  /* 남는 액션 → 하단 바 위 칩 */
+  const ex = $('#extras');
+  if (ex) {
+    ex.innerHTML = '';
+    const rest = list.filter((a, j) => !used[j]);
+    for (const a of rest) {
+      const btn = document.createElement('button');
+      btn.className = 'chip' + (a.on ? ' on' : '') + (a.dis || a.disabled ? ' dis' : '');
+      btn.innerHTML = (a.icon ? '<img src="' + iconURI(a.icon) + '">' : '') +
+        '<span class="t">' + tr(a.label || '') + '</span>' +
+        (a.n != null ? '<span class="n">' + a.n + '</span>' : '');
+      btn.onclick = e2 => { e2.stopPropagation(); a.fn(); };
+      ex.appendChild(btn);
+      ACTS[a.id] = btn;
+    }
+    ex.classList.toggle('hidden', rest.length === 0);
+  }
+}
+function fitMedLabel(lb) {
+  requestAnimationFrame(() => {
+    const box = lb.parentElement.clientWidth - 2;
+    const w = lb.scrollWidth;
+    if (w > box && w > 0) {
+      const cur = parseFloat(getComputedStyle(lb).fontSize) || 8;
+      lb.style.fontSize = Math.max(7, cur * box / w) + 'px';
+    }
+  });
+}
+function setActProg(id, frac) {
+  const b = ACTS[id]; if (!b) return;
+  const i = b.querySelector('.mprog i') || b.querySelector('.prog i');
+  if (i) i.style.width = (clamp(frac, 0, 1) * 100) + '%';
+}
+function setActLabel(id, txt) {
+  const b = ACTS[id]; if (!b) return;
+  const t = b.querySelector('.mlabel > span') || b.querySelector('.t');
+  if (t) t.textContent = tr(txt);
+}
+function setActDisabled(id, dis) {
+  const b = ACTS[id]; if (b) b.classList.toggle('dis', !!dis);
+}
+function mainAction() {
+  const b = ACTS['act'];
+  if (!b || b.classList.contains('dis')) return false;
+  b.click(); return true;
+}
+function toast(msg, ms) {
+  const t = $('#toast');
+  t.textContent = tr(msg); t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), ms || 1900);
+}
+
+cv.addEventListener('pointerdown', e => {
+  if (S.mode !== 'sea' && S.mode !== 'battle') return;
+  const q = cvToLogical(e); touchSteerAt(q.x, q.y);
+}, { passive: true });
+cv.addEventListener('pointermove', e => {
+  if (!TOUCH.on) return;
+  if (S.mode !== 'sea' && S.mode !== 'battle') return;
+  if (!e.buttons && e.pointerType === 'mouse') return;
+  const q = cvToLogical(e); touchSteerAt(q.x, q.y);
+}, { passive: true });
+
+/* ---------------- 입력 ---------------- */
+const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+function isTyping(e) {
+  const t = e.target;
+  return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+}
+addEventListener('keydown', e => {
+  if (isTyping(e)) { if (e.code === 'Escape') e.target.blur(); return; }
+  if (e.code in KEYMAP) { IN[KEYMAP[e.code]] = 1; e.preventDefault(); }
+  if (e.code === 'Space' || e.code === 'Enter') { IN.act = true; if (onActKey()) e.preventDefault(); }
+  if (e.code === 'Escape') closeTopModal();
+});
+addEventListener('keyup', e => {
+  if (isTyping(e)) return;
+  if (e.code in KEYMAP) { IN[KEYMAP[e.code]] = 0; }
+  if (e.code === 'Space' || e.code === 'Enter') IN.act = false;
+});
+const PAD_HELD = new Map();
+function padRelease(k, el) {
+  IN[k] = 0;
+  if (el) el.classList.remove('on');
+  PAD_HELD.delete(k);
+}
+function padReleaseAll() {
+  for (const [k, el] of [...PAD_HELD.entries()]) padRelease(k, el);
+}
+function bindPad() {
+  for (const b of document.querySelectorAll('#pad .pb')) {
+    if (b._padBound) continue;
+    b._padBound = true;
+    const k = b.dataset.k;
+    b.style.touchAction = 'none';
+    const on = e => {
+      if (e) { if (e.cancelable) e.preventDefault(); e.stopPropagation(); }
+      IN[k] = 1; b.classList.add('on'); PAD_HELD.set(k, b);
+      /* 방향키를 누르면 확대/자유 시점을 에드워드 시점으로 되돌린다 */
+      if (S.mode === 'port' && typeof lonPanHome === 'function' && (k === 'up' || k === 'down' || k === 'left' || k === 'right')) {
+        if ((LON.pan && (LON.pan.x || LON.pan.y)) || Math.abs((LON.zoom || 1) - 1) > 0.02) lonPanHome();
+      }
+      if (typeof SEA !== 'undefined' && SEA.auto) seaAutoOff('수동 조타로 복귀');
+      if (e && e.pointerId != null && b.setPointerCapture) { try { b.setPointerCapture(e.pointerId); } catch (err) { } }
+    };
+    const off = e => {
+      if (e) { if (e.cancelable) e.preventDefault(); }
+      padRelease(k, b);
+    };
+    b.addEventListener('pointerdown', on);
+    b.addEventListener('pointerup', off);
+    b.addEventListener('pointercancel', off);
+    b.addEventListener('lostpointercapture', off);
+    b.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch' && !PAD_HELD.has(k)) return; });
+    b.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); if (!IN[k]) on(e); }, { passive: false });
+    b.addEventListener('touchend', off);
+    b.addEventListener('touchcancel', off);
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    b.addEventListener('dragstart', e => e.preventDefault());
+    /* 누른 채로 다른 곳을 눌러도 굳지 않게 */
+    b.addEventListener('blur', off);
+  }
+}
+bindPad();
+
+/* ---- 조타륜 D-Pad — 원반 전체를 4사분면으로 받는다 (엄지 히트박스 확대 + 누른 채 미끄러져도 유지) ---- */
+function bindPadWheel() {
+  const el = document.getElementById('padhit');
+  if (!el || el._wheelDone) return;
+  el._wheelDone = true;
+  const btns = {
+    up: document.querySelector('#pad .up'), down: document.querySelector('#pad .down'),
+    left: document.querySelector('#pad .left'), right: document.querySelector('#pad .right')
+  };
+  let pid = null, cur = null;
+  const dirAt = (cx0, cy0) => {
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width * 0.492, cy = r.top + r.height * 0.483;
+    const dx = cx0 - cx, dy = cy0 - cy;
+    if (Math.hypot(dx, dy) < r.width * 0.070) return null;     /* 중앙 축은 중립 */
+    return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+  };
+  const apply = k => {
+    if (k === cur) return;
+    cur = k;
+    for (const d of ['up', 'down', 'left', 'right']) {
+      const on = d === k;
+      IN[d] = on ? 1 : 0;
+      if (btns[d]) btns[d].classList.toggle('on', on);
+    }
+    if (k && typeof SEA !== 'undefined' && SEA.auto) seaAutoOff('수동 조타로 복귀');
+  };
+  el._padApply = apply;
+  el.addEventListener('pointerdown', e => {
+    el._pt = true;
+    if (pid !== null) return;
+    pid = e.pointerId;
+    if (e.cancelable) e.preventDefault();
+    try { el.setPointerCapture(pid); } catch (err) { }
+    apply(dirAt(e.clientX, e.clientY));
+  }, { passive: false });
+  el.addEventListener('pointermove', e => {
+    if (pid === null || e.pointerId !== pid) return;
+    if (e.cancelable) e.preventDefault();
+    apply(dirAt(e.clientX, e.clientY));                       /* 손가락이 미끄러져도 방향 유지·전환 */
+  }, { passive: false });
+  const end = e => {
+    if (pid !== null && e && e.pointerId != null && e.pointerId !== pid) return;
+    pid = null; apply(null);
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+  el.addEventListener('lostpointercapture', end);
+  /* 포인터 이벤트가 없는 구형 WebView 대비 */
+  const tpos = e => { const t = (e.changedTouches && e.changedTouches[0]) || e; return [t.clientX, t.clientY]; };
+  el.addEventListener('touchstart', e => {
+    if (el._pt) return;
+    if (e.cancelable) e.preventDefault();
+    if (pid === null) { pid = 'touch'; const p = tpos(e); apply(dirAt(p[0], p[1])); }
+  }, { passive: false });
+  el.addEventListener('touchmove', e => {
+    if (el._pt || pid === null) return;
+    if (e.cancelable) e.preventDefault();
+    const p = tpos(e); apply(dirAt(p[0], p[1]));
+  }, { passive: false });
+  el.addEventListener('touchend', e => { if (el._pt) return; pid = null; apply(null); });
+  el.addEventListener('touchcancel', e => { if (el._pt) return; pid = null; apply(null); });
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  addEventListener('blur', () => { pid = null; apply(null); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { pid = null; apply(null); } });
+}
+bindPadWheel();
+addEventListener('blur', padReleaseAll);
+addEventListener('pagehide', padReleaseAll);
+document.addEventListener('visibilitychange', () => { if (document.hidden) padReleaseAll(); });
+document.addEventListener('pointerdown', e => {
+  if (PAD_HELD.size && (!e.target || !e.target.closest || !e.target.closest('#pad'))) padReleaseAll();
+}, true);
+
+function onActKey() {
+  if (!document.querySelector('.modal:not(.hidden)')) return mainAction();
+  return false;
+}
+
+function closeTopModal() {
+  const m = [...document.querySelectorAll('.modal:not(.hidden)')].pop();
+  if (m) { m.classList.add('hidden'); if (m.id === 'cheat') closeCheat(); }
+}
+
+/* ---------------- 그리기 헬퍼 ---------------- */
+function drawImg(key, x, y, w, h, flip, alpha) {
+  const im = IMG[key]; if (!im || !im.complete) return;
+  const m = MET[key];
+  const dw = w || (m ? m.w : im.width), dh = h || (m ? m.h : im.height);
+  ctx.save();
+  if (alpha != null) ctx.globalAlpha = alpha;
+  if (flip) { ctx.translate(x + dw / 2, 0); ctx.scale(-1, 1); ctx.translate(-(x + dw / 2), 0); }
+  ctx.drawImage(im, x, y, dw, dh);
+  ctx.restore();
+}
+function shadowEllipse(x, y, rx, ry, a) {
+  ctx.save();
+  ctx.globalAlpha = a == null ? 0.34 : a;
+  ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+function textC(txt, x, y, size, color, align, weight) {
+  ctx.save();
+  /* Hahmlet 명조 — 화면 글씨는 400~500 만 쓴다(굵으면 투박해진다) */
+  ctx.font = Math.min(weight || 500, 520) + ' ' + size + 'px "Hahmlet","Noto Serif KR",serif';
+  ctx.textAlign = align || 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(txt, x + 1.2, y + 1.2);
+  ctx.fillStyle = color || '#ffe6ab'; ctx.fillText(txt, x, y);
+  ctx.restore();
+}
+function panelRect(x, y, w, h) {
+  ctx.save();
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, '#1a2946'); g.addColorStop(.5, '#0d1730'); g.addColorStop(1, '#070d1a');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, 8); ctx.fill();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = '#c9a353'; ctx.stroke();
+  ctx.restore();
+}
+
+/* ---------------- 타이틀 ---------------- */
+function initHudArt() {
+  if (typeof ASSETS_HUD === 'undefined') return;
+  const r = document.documentElement.style;
+  r.setProperty('--hud-top', 'url("' + ASSETS_HUD.top + '")');
+  r.setProperty('--hud-bottom', 'url("' + ASSETS_HUD.bottom + '")');
+  r.setProperty('--hud-wheel', 'url("' + ASSETS_HUD.wheel + '")');
+}
+function bootTitle() {
+  initHudArt();
+  S.mode = 'title';
+  $('#title').classList.remove('hidden');
+  uiMode('title');
+  try { initLang(); } catch (e) { }
+  try { if (typeof initTitleArt === 'function') initTitleArt(); } catch (e) { }
+  const ts = document.getElementById('titleShip');
+  if (ts) ts.src = ASSETS.ship.player.img;
+  const cc = document.getElementById('ciCompass');
+  if (cc) cc.src = ASSETS.icon.compass;
+  if ($('#seaFoodIco')) $('#seaFoodIco').src = ASSETS.icon.meat;
+  if ($('#seaWaterIco')) $('#seaWaterIco').src = ASSETS.icon.water;
+  ctx.fillStyle = '#05080e'; ctx.fillRect(0, 0, CW, CH);
+}
+$('#btnStart').onclick = () => startGame();
+$('#btnCont').onclick = () => startGame();
+
+/* ---------------- 씬 전환 ---------------- */
+const FADE = { a: 0, dir: 0, cb: null };
+function fadeTo(cb) { FADE.a = 0; FADE.dir = 1; FADE.cb = cb; }
+
+let last = 0;
+function frame(t) {
+  const dt = Math.min(0.05, (t - last) / 1000) || 0;
+  last = t;
+  if (FADE.dir === 1) {
+    FADE.a += dt * 2.6;
+    if (FADE.a >= 1) { FADE.a = 1; FADE.dir = -1; if (FADE.cb) { FADE.cb(); FADE.cb = null; } }
+  } else if (FADE.dir === -1) {
+    FADE.a -= dt * 2.6;
+    if (FADE.a <= 0) { FADE.a = 0; FADE.dir = 0; }
+  }
+  ctx.clearRect(0, 0, CW, CH);
+  const sc = SCENES[S.mode];
+  if (sc) { if (!sc.paused) sc.tick(dt); sc.draw(dt); }
+  if (FADE.a > 0) { ctx.save(); ctx.globalAlpha = FADE.a; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, CW, CH); ctx.restore(); }
+  requestAnimationFrame(frame);
+}
+
+const SCENES = {};

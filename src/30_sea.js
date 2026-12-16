@@ -1,0 +1,1945 @@
+/* ---- sea — 대양·육지·안개·A* 자동항해·해도 ---- */
+/* =========================================================================
+   대양 항해 (안개 지도 · 자동항해)
+   ========================================================================= */
+const SEA = {
+  /* 2026-12-16 M2 — 대양 1.33×1.36 확장(항구·섬 간격 확대) + 플리머스 추가 */
+  W: 2400, H: 3400, cell: 60,
+  ship: { x: 1200, y: 2400, a: -Math.PI / 2, v: 0, sail: 0.72 },
+  start: { x: 1200, y: 2400 },
+  lastPort: 'london', departPort: 'london',
+  ports: [
+    { id: 'london', name: '런던', en: 'London', sub: '템스 어귀', subEn: 'Mouth of the Thames', x: 1360, y: 3000, seen: true, home: true, spr: 'sea_port', sw: 540, ax: .60, ay: .78 },
+    { id: 'plymouth', name: '플리머스', en: 'Plymouth', sub: '왕실 해군 부두', subEn: 'Royal Navy quay', x: 520, y: 3000, seen: true, home: true, spr: 'sea_port', sw: 470, ax: .60, ay: .78 },
+    { id: 'lisbon', name: '리스본', en: 'Lisbon', sub: '타구스 강어귀', subEn: 'Tagus estuary', x: 640, y: 2050, seen: false, spr: 'sea_port', sw: 470, ax: .60, ay: .78 },
+    { id: 'unknown', name: '미지의 항구', en: 'Unknown harbour', sub: '지도에 없는 곳', subEn: 'Not on the chart', x: 1860, y: 930, seen: false, spr: 'sea_port', sw: 500, ax: .60, ay: .78 },
+    { id: 'cove', name: '해적 은신처', en: 'Pirate cove', sub: '붉은 갈고리', subEn: 'Red Hook', x: 700, y: 1620, seen: false, spr: 'sea_cove', sw: 500, ax: .67, ay: 1.03 },
+  ],
+  /* 육지: 16비트 픽셀아트 스프라이트 배치 (그려진 알파 = 그대로 충돌 판정) */
+  land: [
+    { k: 'sea_coast', x: -160, y: 2860, w: 1250, h: 663 },
+    { k: 'sea_coast', x: 1500, y: 2840, w: 1250, h: 663, flip: true },
+    { k: 'sea_island', x: 1780, y: 780, w: 1120, h: 1026 },
+    { k: 'sea_peninsula', x: -700, y: 1560, w: 760, h: 978 },
+    { k: 'sea_islet', x: 960, y: 1900, w: 230, h: 214 },
+    { k: 'sea_islet', x: 2160, y: 2380, w: 400, h: 372 },
+    { k: 'sea_islet', x: 1580, y: 2560, w: 250, h: 233 },
+    { k: 'sea_islet', x: 360, y: 700, w: 260, h: 242 },
+    { k: 'sea_islet', x: 1150, y: 1150, w: 260, h: 242 }
+  ],
+  pirates: [
+    { x: 1560, y: 2180, a: 0, alive: true, name: '해적선 「붉은 갈고리」' },
+    { x: 1100, y: 1240, a: 0, alive: true, name: '해적 슬루프 「검은 이빨」' }
+  ],
+  auto: false, mul: 1, discovered: 0, target: null, launch: 0,
+  immune: 0, stuckT: 0, blockT: 0, escDir: 1, escT: 0, escA: 0,
+  trail: [], fog: null, fogCtx: null, fogScale: 0.5,
+  cam: { x: 0, y: 0 },
+  near: null, encounter: 0,
+  nearRuin: false,
+  bump: 0,
+  shallow: null, shallowScale: 1 / 3, layersBuilt: false,
+  wx: null, floats: null, floatT: 0, nearFloat: null, dolphins: [], dolT: 2, gulls: null
+};
+
+/* ---------------- M8 — 유럽 19항구 (런던·플리머스·리스본 + 19 = 22항구) ----------------
+   좌표는 대양 2400×3400 위 '열린 바다' 지점(육지·다른 항구에서 70px 이상 떨어진 곳).
+   항구 마을 스프라이트(sea_port)를 함께 놓아 바다 위 항구로 읽히게 한다. */
+const M8_SEA_POS = {
+  bristol: [490, 2391], dover: [1865, 2935], seville: [281, 2044],
+  amsterdam: [1983, 2592], hamburg: [1615, 2178], lubeck: [2230, 2132], bergen: [1256, 1615],
+  genoa: [1272, 948], venice: [1943, 528], marseille: [886, 1751], barcelona: [1338, 1953],
+  naples: [1286, 2331], dubrovnik: [2275, 609], istanbul: [1207, 621], alexandria: [1654, 178],
+  madeira: [297, 1013], canaries: [216, 681], azores: [952, 2472], cape_verde: [791, 621]
+};
+const M8_SEA_SUB = {
+  bristol: ['에이번 강어귀', 'Avon mouth'], dover: ['백악 절벽 아래', 'Below the chalk'],
+  seville: ['과달키비르 하구', 'Guadalquivir mouth'], amsterdam: ['에이 강 부두', 'Amstel quays'],
+  hamburg: ['엘베 강 부두', 'Elbe quays'], lubeck: ['발트 해 어귀', 'Baltic mouth'],
+  bergen: ['브뤼겐 목조 부두', 'Bryggen wharf'], genoa: ['리구리아 해', 'Ligurian sea'],
+  venice: ['아드리아 해', 'Adriatic'], marseille: ['사자 만', 'Gulf of Lions'],
+  barcelona: ['카탈루냐 해안', 'Catalan coast'], naples: ['나폴리 만', 'Bay of Naples'],
+  dubrovnik: ['라구사 성벽', 'Ragusan walls'], istanbul: ['금각만', 'Golden Horn'],
+  alexandria: ['나일 하구', 'Nile mouth'], madeira: ['대서양 섬', 'Atlantic isle'],
+  canaries: ['카나리아 해류', 'Canary current'], azores: ['대서양 중부', 'Mid-Atlantic'],
+  cape_verde: ['적도 앞바다', 'Before the line']
+};
+(function m8SeaPorts() {
+  const V = (typeof PORTSV3 !== 'undefined' && PORTSV3 && PORTSV3.ports) || [];
+  for (const id in M8_SEA_POS) {
+    if (SEA.ports.some(p => p.id === id)) continue;
+    const v = V.find(q => q.id === id) || {};
+    const sub = M8_SEA_SUB[id] || ['유럽 항구', 'European port'];
+    SEA.ports.push({
+      id: id, name: v.name_ko || id, en: v.name_en || id, sub: sub[0], subEn: sub[1],
+      x: M8_SEA_POS[id][0], y: M8_SEA_POS[id][1], seen: false,
+      spr: 'sea_port', sw: 220, ax: .55, ay: .70, m8: 1, tier: v.tier || 'port'
+    });
+  }
+})();
+
+/* =========================================================================
+   16비트 대양 — 승인 시안(sea_playable_1to1)의 물 타일을 추출해 미러 반복(심리스)
+   + 연안 에메랄드 수심 그라데이션 + 물보라 크레스트 + 바람결 띠 + 동적 날씨
+   ========================================================================= */
+const OCEAN = { pat: {}, ready: false, fogTex: null };
+function hashW(x, y, s) {
+  let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(s | 0, 2147483647);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+/* 96px 타일 → 2×2 반전 합성 192px 패턴 (이음매 0) */
+function oceanMirrorPat(key) {
+  const im = IMG['bg.' + key];
+  if (!im || !im.complete || !im.naturalWidth) return null;
+  const S0 = im.naturalWidth;
+  const c = document.createElement('canvas'); c.width = c.height = S0 * 2;
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  g.drawImage(im, 0, 0, S0, S0);
+  g.save(); g.translate(S0 * 2, 0); g.scale(-1, 1); g.drawImage(im, 0, 0, S0, S0); g.restore();
+  g.save(); g.translate(0, S0 * 2); g.scale(1, -1); g.drawImage(im, 0, 0, S0, S0); g.restore();
+  g.save(); g.translate(S0 * 2, S0 * 2); g.scale(-1, -1); g.drawImage(im, 0, 0, S0, S0); g.restore();
+  return ctx.createPattern(c, 'repeat');
+}
+function oceanInit() {
+  if (OCEAN.ready) return;
+  OCEAN.pat.deep = oceanMirrorPat('ocean_tile_deep');
+  OCEAN.pat.mid = oceanMirrorPat('ocean_tile_mid');
+  OCEAN.pat.shal = oceanMirrorPat('ocean_tile_shal');
+  /* 큰 물빛 얼룩(깊이 변화) — 480px 반복 패턴, 0.8 패럴랙스 */
+  const b = document.createElement('canvas'); b.width = b.height = 480;
+  const g = b.getContext('2d'); const rr = mulberry(4242);
+  for (let i = 0; i < 30; i++) {
+    const x = rr() * 480, y = rr() * 480, rad = 70 + rr() * 130;
+    const rg = g.createRadialGradient(x, y, 0, x, y, rad);
+    const teal = rr() < .52;
+    rg.addColorStop(0, teal ? 'rgba(40,132,146,.17)' : 'rgba(2,12,30,.22)');
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg; g.beginPath(); g.arc(x, y, rad, 0, TAU); g.fill();
+  }
+  OCEAN.pat.blotch = ctx.createPattern(b, 'repeat');
+  /* 해무 결 텍스처 */
+  const f = document.createElement('canvas'); f.width = f.height = 512;
+  const fg = f.getContext('2d'); const r2 = mulberry(9191);
+  for (let i = 0; i < 46; i++) {
+    const x = r2() * 512, y = r2() * 512, rad = 40 + r2() * 100;
+    const rg = fg.createRadialGradient(x, y, 0, x, y, rad);
+    rg.addColorStop(0, 'rgba(214,228,238,' + (.16 + r2() * .12) + ')');
+    rg.addColorStop(1, 'rgba(214,228,238,0)');
+    fg.fillStyle = rg; fg.beginPath(); fg.arc(x, y, rad, 0, TAU); fg.fill();
+  }
+  OCEAN.fogTex = f;
+  OCEAN.ready = true;
+}
+/* 연안 수심 그라데이션 맵(1/3 해상도) — 육지까지의 거리로 에메랄드 여울을 그린다 */
+function seaBuildShallow() {
+  if (SEA.shallow) return;
+  const s = SEA.shallowScale, w = Math.ceil(SEA.W * s), h = Math.ceil(SEA.H * s);
+  const occ = new Uint8Array(w * h);
+  for (let gy = 0; gy < h; gy++) {
+    const wy = Math.min(SEA.H - 1, Math.floor(gy / s) + 1);
+    for (let gx = 0; gx < w; gx++) {
+      const wx = Math.min(SEA.W - 1, Math.floor(gx / s) + 1);
+      if (seaIsLand(wx, wy)) occ[gy * w + gx] = 1;
+    }
+  }
+  /* 2패스 챔퍼 거리 변환 (셀 단위, 대각 √2≈1.414) */
+  const D = new Float32Array(w * h);
+  const BIG = 1e6;
+  for (let i = 0; i < w * h; i++) D[i] = occ[i] ? 0 : BIG;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; if (!D[i]) continue;
+    let d = D[i];
+    if (x > 0) d = Math.min(d, D[i - 1] + 1);
+    if (y > 0) {
+      d = Math.min(d, D[i - w] + 1);
+      if (x > 0) d = Math.min(d, D[i - w - 1] + 1.414);
+      if (x < w - 1) d = Math.min(d, D[i - w + 1] + 1.414);
+    }
+    D[i] = d;
+  }
+  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) {
+    const i = y * w + x; if (!D[i]) continue;
+    let d = D[i];
+    if (x < w - 1) d = Math.min(d, D[i + 1] + 1);
+    if (y < h - 1) {
+      d = Math.min(d, D[i + w] + 1);
+      if (x < w - 1) d = Math.min(d, D[i + w + 1] + 1.414);
+      if (x > 0) d = Math.min(d, D[i + w - 1] + 1.414);
+    }
+    D[i] = d;
+  }
+  const cvS = document.createElement('canvas'); cvS.width = w; cvS.height = h;
+  const g = cvS.getContext('2d');
+  const img = g.createImageData(w, h); const px = img.data;
+  const cellPx = 1 / s;                       /* 셀 하나 = 3px */
+  for (let i = 0; i < w * h; i++) {
+    if (occ[i]) continue;
+    const dp = D[i] * cellPx;                  /* 육지까지 거리(px) */
+    if (dp > 250) continue;
+    let r, gg, b, a;
+    if (dp < 13) { r = 148; gg = 224; b = 214; a = 0.42 * (1 - dp / 13) + 0.18; }
+    else {
+      const t = clamp((dp - 13) / 237, 0, 1);
+      /* 여울(에메랄드 청록) → 중간 물빛 → 투명 */
+      r = lerp(36, 8, t); gg = lerp(158, 96, t); b = lerp(146, 128, t);
+      a = Math.pow(1 - t, 1.5) * 0.50;
+    }
+    const o = i * 4;
+    px[o] = r; px[o + 1] = gg; px[o + 2] = b; px[o + 3] = Math.round(a * 255);
+  }
+  g.putImageData(img, 0, 0);
+  SEA.shallow = cvS;
+  SEA.layersBuilt = true;
+}
+function drawSeaStreaks(cx, cy, t, al) {
+  const wa = S.wind.a, dx = Math.cos(wa), dy = Math.sin(wa);
+  ctx.save(); ctx.lineCap = 'round';
+  for (let i = 0; i < 13; i++) {
+    const L = 130 + hashW(i, 1, 77) * 230;
+    const sp = 26 + hashW(i, 2, 77) * 34;
+    const ww = CW + 460, wh = CH + 460;
+    const px = ((hashW(i, 3, 77) * ww - cx * 0.9 + dx * sp * t) % ww + ww) % ww - 230;
+    const py = ((hashW(i, 4, 77) * wh - cy * 0.9 + dy * sp * t) % wh + wh) % wh - 230;
+    const a = (.045 + hashW(i, 5, 77) * .065) * al;
+    ctx.strokeStyle = 'rgba(188,232,246,' + a.toFixed(3) + ')'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (let k = 0; k <= 6; k++) {
+      const s = k / 6;
+      const x = px + dx * L * (s - .5) + dy * Math.sin(s * 5 + t * .7 + i) * 3;
+      const y = py + dy * L * (s - .5) - dx * Math.sin(s * 5 + t * .7 + i) * 3;
+      if (!k) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+/* 시안에서 추출한 물보라 크레스트 — 월드 해시 자리마다 살아 움직인다 */
+function drawSeaCrests(cx, cy, t, al, dens, waveAmp) {
+  const atlas = IMG['bg.sea_crests'];
+  if (!atlas || !atlas.complete || !atlas.naturalWidth) return;
+  const cell = 132;
+  const x0 = Math.floor(cx / cell), y0 = Math.floor(cy / cell);
+  const nx = Math.ceil(CW / cell) + 2, ny = Math.ceil(CH / cell) + 2;
+  const amp = waveAmp == null ? 1 : waveAmp;
+  for (let gy = 0; gy < ny; gy++) for (let gx = 0; gx < nx; gx++) {
+    const wx = x0 + gx, wy = y0 + gy;
+    const h = hashW(wx, wy, 11);
+    if (h > .62 * dens) continue;
+    const idx = Math.floor(hashW(wx, wy, 12) * 6) % 6;
+    const dr = Math.sin(t * .45 + h * 19) * 7;
+    const px = wx * cell - cx + hashW(wx, wy, 13) * cell + dr;
+    const py = wy * cell - cy + hashW(wx, wy, 14) * cell + Math.sin(t * 1.1 + h * 9) * (1.4 * amp);
+    const breath = .5 + .5 * Math.sin(t * .9 + h * 23);
+    const sc = (0.9 + hashW(wx, wy, 15) * .45) * (1 + (amp - 1) * .35);
+    const a = (.20 + .58 * breath) * al;
+    const w = 48 * sc, hh = 20 * sc;
+    ctx.globalAlpha = a;
+    ctx.drawImage(atlas, idx * 48, 0, 48, 20, px - w / 2, py - hh / 2, w, hh);
+  }
+  ctx.globalAlpha = 1;
+}
+/* cam: 스크롤 기준점 · t: 시간 · opt: 날씨/밀도 */
+function drawOcean(cam, t, opt) {
+  const o = opt || {};
+  const al = o.alpha == null ? 1 : o.alpha;
+  oceanInit();
+  const cx = Math.floor(cam.x || 0), cy = Math.floor(cam.y || 0);
+  const wx = o.weather || (SEA.wx || { fog: 0, rain: 0 });
+  const squall = wx.rain || 0, fog = wx.fog || 0;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  const W = CW, H = CH;
+  /* 1) 심해 타일 */
+  if (OCEAN.pat.deep) {
+    ctx.save(); ctx.translate(-(cx % 192), -(cy % 192));
+    ctx.fillStyle = OCEAN.pat.deep; ctx.fillRect(0, 0, W + 192, H + 192); ctx.restore();
+  } else { ctx.fillStyle = '#04305a'; ctx.fillRect(0, 0, W, H); }
+  /* 2) 중간 물빛 타일 (반투명 겹침으로 깊이 변화) */
+  if (OCEAN.pat.mid) {
+    ctx.globalAlpha = (.58 + .10 * Math.sin(t * .11)) * al;
+    ctx.save(); ctx.translate(-(cx % 192), -(cy % 192));
+    ctx.fillStyle = OCEAN.pat.mid; ctx.fillRect(0, 0, W + 192, H + 192); ctx.restore();
+  }
+  /* 3) 큰 물빛 얼룩 — 0.8 패럴랙스 */
+  if (OCEAN.pat.blotch) {
+    ctx.globalAlpha = .9 * al;
+    const bx = ((cx * .8) % 480), by = ((cy * .8) % 480);
+    ctx.save(); ctx.translate(-bx, -by); ctx.fillStyle = OCEAN.pat.blotch; ctx.fillRect(0, 0, W + 480, H + 480); ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  /* 4) 연안 에메랄드 여울 그라데이션 */
+  if (SEA.shallow) {
+    const s = SEA.shallowScale;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(SEA.shallow, cx * s, cy * s, W * s, H * s, 0, 0, W, H);
+    ctx.imageSmoothingEnabled = false;
+  }
+  /* 5) 날씨에 따른 색조 — 스콜은 어둡게, 해무는 뿌옇게 */
+  if (squall > .01) { ctx.fillStyle = 'rgba(6,14,28,' + (.30 * squall).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+  if (fog > .01) { ctx.fillStyle = 'rgba(168,194,206,' + (.16 * fog).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+  /* 6) 바람결 · 해류 띠 */
+  drawSeaStreaks(cx, cy, t, al * (1 + squall * .6));
+  /* 7) 물보라 크레스트 (스콜에는 파도가 높아 크레스트가 늘어난다) */
+  drawSeaCrests(cx, cy, t, al, 1 + squall * 0.85, 1 + squall * 1.8);
+  ctx.restore();
+}
+/* =========================================================================
+   육지 · 항구 — 16비트 픽셀아트 스프라이트 (알파 마스크 = 1px 일치 충돌)
+   ========================================================================= */
+const SEALAND = { mask: null, mw: 0, mh: 0, ready: false, list: null };
+function mulberry(seed) {
+  let a = (seed || 1) >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* 그려질 육지 목록 = 지형 배치 + 항구 마을 스프라이트 */
+function seaLandList() {
+  if (SEALAND.list) return SEALAND.list;
+  const list = SEA.land.slice();
+  for (const p of SEA.ports) {
+    if (!p.spr || !ASSETS.land[p.spr]) continue;
+    const m = ASSETS.land[p.spr];
+    const w = p.sw || 520, h = Math.round(w * m.h / m.w);
+    list.push({ k: p.spr, x: p.x - w * (p.ax == null ? .6 : p.ax), y: p.y - h * (p.ay == null ? .78 : p.ay), w, h, port: p });
+  }
+  SEALAND.list = list;
+  return list;
+}
+function blitLand(g, L, ox, oy) {
+  const im = IMG['l.' + L.k];
+  if (!im || !im.complete || !im.naturalWidth) return;
+  const x = L.x - ox, y = L.y - oy;
+  if (L.flip) {
+    g.save(); g.translate(x + L.w, y); g.scale(-1, 1);
+    g.drawImage(im, 0, 0, L.w, L.h);
+    g.restore();
+  } else g.drawImage(im, x, y, L.w, L.h);
+}
+/* 1회: 전체 지도를 오프스크린에 구워 알파 → 1px 비트 마스크 (확장된 2400×3400에서도
+   메모리 폭주가 없게 256행씩 잘라 getImageData) */
+function seaLandBuild() {
+  if (SEALAND.ready) return SEALAND;
+  const W = SEA.W, H = SEA.H;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingEnabled = false;
+  g.clearRect(0, 0, W, H);
+  for (const L of seaLandList()) blitLand(g, L, 0, 0);
+  const bits = new Uint8Array(Math.ceil(W * H / 8));
+  const STRIP = 256;
+  for (let y0 = 0; y0 < H; y0 += STRIP) {
+    const hh = Math.min(STRIP, H - y0);
+    const d = g.getImageData(0, y0, W, hh).data;
+    const base = y0 * W;
+    for (let i = 0, p = base; i < d.length; i += 4, p++) if (d[i + 3] > 190) bits[p >> 3] |= 1 << (p & 7);
+  }
+  SEALAND.mask = bits; SEALAND.mw = W; SEALAND.mh = H; SEALAND.ready = true;
+  return SEALAND;
+}
+/* 화면에 보이는 땅/거품 = 충돌 (같은 스프라이트·같은 좌표로 구웠으므로 1px 오차 없음) */
+function seaIsLand(x, y) {
+  const A = seaLandBuild();
+  const xi = Math.floor(x), yi = Math.floor(y);
+  if (xi < 0 || yi < 0 || xi >= A.mw || yi >= A.mh) return true;
+  const p = yi * A.mw + xi;
+  return (A.mask[p >> 3] & (1 << (p & 7))) !== 0;
+}
+/* 배 몸통이 땅에 닿는가 — 선체 반경 링 샘플 */
+function shipBlockedAt(x, y, r) {
+  const rad = r || 64;
+  if (seaIsLand(x, y)) return true;
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * TAU;
+    if (seaIsLand(x + Math.cos(a) * rad, y + Math.sin(a) * rad)) return true;
+  }
+  return false;
+}
+/* ── 항구 정박지: 항구 마을에서 '뱃길이 통하는' 가장 가까운 바다 좌표 ── */
+const NAVR = { ready: false, arr: null };
+function navReach() {
+  if (NAVR.ready) return NAVR.arr;
+  navBuild();
+  const W = NAV.gw, N = W * NAV.gh, arr = new Uint8Array(N);
+  /* 출발점 = 런던 정박지 (바다만 이어져 있으면 모든 정박지가 같은 컴포넌트) */
+  const lp = SEA.ports.find(p => p.id === 'london');
+  seaLandBuild();
+  let sx = clamp(Math.floor(SEA.start.x / NAV.cell), 0, NAV.gw - 1);
+  let sy = clamp(Math.floor(SEA.start.y / NAV.cell), 0, NAV.gh - 1);
+  if (!navFree(sx, sy)) { const a = navNearest(sx, sy); if (a) { sx = a[0]; sy = a[1]; } }
+  const q = [sy * W + sx]; arr[q[0]] = 1;
+  while (q.length) {
+    const c = q.pop(), cx = c % W, cy = (c / W) | 0;
+    for (let k = 0; k < 8; k++) {
+      const dx = [1, -1, 0, 0, 1, 1, -1, -1][k], dy = [0, 0, 1, -1, 1, -1, 1, -1][k];
+      const nx = cx + dx, ny = cy + dy;
+      if (!navFree(nx, ny)) continue;
+      /* A* 와 같은 모서리 규칙 — 1칸짜리 대각 통로를‘통하는 길’로 오인하지 않는다 */
+      if (dx && dy && (!navFree(cx + dx, cy) || !navFree(cx, cy + dy))) continue;
+      const ni = ny * W + nx;
+      if (arr[ni]) continue;
+      arr[ni] = 1; q.push(ni);
+    }
+  }
+  NAVR.ready = true; NAVR.arr = arr;
+  return arr;
+}
+function seaDockPoint(p) {
+  if (p.dx != null) return p;
+  seaLandBuild();
+  const reach = navReach();
+  let best = null;
+  /* 2026-12-16 확장 대양: 항구 마을 스프라이트 안쪽의 작은 물구덩이를 피해
+     여유 반경 130px 이상인 '열린 바다' 정박지를 먼저 찾는다 */
+  const clearances = [[130, 96, 64], [88, 64, 40]];
+  for (const cl of clearances) {
+    for (let st = 30; st <= 720 && !best; st += 12) {
+      for (let i = 0; i < 48; i++) {
+        const a = i / 48 * TAU;
+        const x = p.x + Math.cos(a) * st, y = p.y + Math.sin(a) * st;
+        if (x < 80 || y < 80 || x > SEA.W - 80 || y > SEA.H - 80) continue;
+        if (shipBlockedAt(x, y, cl[0]) || shipBlockedAt(x, y, cl[1]) || shipBlockedAt(x, y, cl[2])) continue;
+        const gx = Math.floor(x / NAV.cell), gy = Math.floor(y / NAV.cell);
+        if (gx < 1 || gy < 1 || gx >= NAV.gw - 1 || gy >= NAV.gh - 1) continue;
+        if (reach && !reach[gy * NAV.gw + gx]) continue;
+        /* 주변 8칸도 모두 뱃길이 통하는지(모서리 막힘 방지) */
+        let ok8 = true;
+        for (let k = 0; k < 8; k++) {
+          const nx = gx + [1, -1, 0, 0, 1, 1, -1, -1][k], ny = gy + [0, 0, 1, -1, 1, -1, 1, -1][k];
+          if (!navFree(nx, ny)) { ok8 = false; break; }
+        }
+        if (!ok8) continue;
+        best = { x: x, y: y }; break;
+      }
+    }
+    if (best) break;
+  }
+  if (!best) best = { x: p.x, y: p.y + 200 };
+  p.dx = Math.round(best.x); p.dy = Math.round(best.y);
+  return p;
+}
+/* 배가 땅에 박혔을 때 가장 가까운 바다로 즉시 빼낸다 */
+function seaUnstick(o, r) {
+  const rad = r || 64;
+  if (!shipBlockedAt(o.x, o.y, rad)) return false;
+  for (let st = 14; st <= 160; st += 12) {
+    for (let i = 0; i < 24; i++) {
+      const a = i / 24 * TAU;
+      const nx = o.x + Math.cos(a) * st, ny = o.y + Math.sin(a) * st;
+      if (nx < 40 || ny < 40 || nx > SEA.W - 40 || ny > SEA.H - 40) continue;
+      if (!shipBlockedAt(nx, ny, rad)) { o.x = nx; o.y = ny; if (o.v != null) o.v *= .5; return true; }
+    }
+  }
+  return false;
+}
+/* 항구 경비 수역 — 이 안에서는 해적이 붙지 않는다 */
+function seaSafeZone(x, y) {
+  for (const p of SEA.ports) if (dist(x, y, p.x, p.y) < 380) return p;
+  return null;
+}
+/* 해적을 항구 수역 밖으로 밀어낸다 */
+function seaPushPirateOutOfSafe(p) {
+  const q = seaSafeZone(p.x, p.y);
+  if (!q) return;
+  let a = Math.atan2(p.y - q.y, p.x - q.x);
+  if (!isFinite(a)) a = Math.PI;
+  for (let k = 0; k < 12; k++) {
+    const ang = a + k * .52;
+    const nx = q.x + Math.cos(ang) * 420, ny = q.y + Math.sin(ang) * 420;
+    if (nx < 60 || ny < 60 || nx > SEA.W - 60 || ny > SEA.H - 60) continue;
+    if (shipBlockedAt(nx, ny, 48)) continue;
+    p.x = nx; p.y = ny; return;
+  }
+}
+/* 육지에 박혔을 때 바다 쪽으로 밀어내기 */
+function seaPushOut(o, r) {
+  const rad = r || 64;
+  if (!shipBlockedAt(o.x, o.y, rad)) return false;
+  for (let step = 10; step <= 420; step += 10) {
+    for (let i = 0; i < 16; i++) {
+      const a = i / 16 * TAU;
+      const nx = o.x + Math.cos(a) * step, ny = o.y + Math.sin(a) * step;
+      if (!shipBlockedAt(nx, ny, rad)) {
+        o.x += Math.cos(a) * 5; o.y += Math.sin(a) * 5;
+        if (o.v != null) o.v *= .4;
+        return true;
+      }
+    }
+  }
+  return false;
+}
+function seaInitFog() {
+  const w = Math.ceil(SEA.W * SEA.fogScale), h = Math.ceil(SEA.H * SEA.fogScale);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(10,20,36,0.62)'; g.fillRect(0, 0, w, h);
+  // 안개 결
+  g.globalAlpha = .5;
+  for (let i = 0; i < 900; i++) {
+    const x = Math.random() * w, y = Math.random() * h, r = rnd(8, 34);
+    const rg = g.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, 'rgba(36,56,86,.42)'); rg.addColorStop(1, 'rgba(36,56,86,0)');
+    g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+  }
+  SEA.fog = c; SEA.fogCtx = g;
+}
+function seaReveal(x, y, r, strong) {
+  const g = SEA.fogCtx; if (!g) return;
+  const s = SEA.fogScale;
+  g.save();
+  g.globalCompositeOperation = 'destination-out';
+  const rg = g.createRadialGradient(x * s, y * s, 0, x * s, y * s, r * s);
+  rg.addColorStop(0, 'rgba(0,0,0,1)');
+  rg.addColorStop(.62, 'rgba(0,0,0,' + (strong ? .95 : .8) + ')');
+  rg.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = rg;
+  g.beginPath(); g.arc(x * s, y * s, r * s, 0, TAU); g.fill();
+  g.restore();
+  // 발견 판정
+  for (const p of SEA.ports) {
+    if (!p.seen && dist(x, y, p.x, p.y) < r * 0.92) {
+      p.seen = true; SEA.discovered++;
+      S.gold += 50; syncHUD();
+      toast('새 항구 발견! ' + p.name + ' · +50 G');
+    }
+  }
+}
+function seaRevealAll() {
+  const g = SEA.fogCtx; if (!g) return;
+  g.clearRect(0, 0, SEA.fog.width, SEA.fog.height);
+  for (const p of SEA.ports) if (!p.seen) { p.seen = true; SEA.discovered++; }
+  for (const p of SEA.pirates) p.seen = true;
+}
+
+function drawShipSprite(key, x, y, w, h, flip, tilt) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (tilt) ctx.rotate(tilt);
+  if (flip) ctx.scale(-1, 1);
+  const b = Math.sin(performance.now() / 900) * 0.02;
+  ctx.rotate(b);
+  /* M4 — 내 배(s.player)는 외형 커스텀 합성 스프라이트로 (해전에서도 반영) */
+  let im = IMG[key];
+  if (key === 's.player' && typeof shipLookCanvas === 'function' && typeof shipLookNow === 'function') {
+    const lk = shipLookCanvas('player', shipLookNow()); if (lk) im = lk;
+  }
+  ctx.drawImage(im, -w / 2, -h / 2, w, h);
+  ctx.restore();
+}
+/* M5 — 대양 위 클래스 함선(왕실 순찰대 · 호송 상선)을 방향에 맞춰 비율대로 그린다 */
+function drawSeaClassShipAt(key, look, px, py, a, len) {
+  const c = SHIP_BY_KEY[key]; if (!c) return;
+  const im = IMG['s.' + c.key]; if (!im || !im.complete || !im.naturalWidth) return;
+  const src = (typeof shipLookCanvas === 'function' ? shipLookCanvas(key, look) : null) || im;
+  const sc = (len || 124) / c.px[1];
+  const w = c.px[0] * sc, h = c.px[1] * sc;
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.rotate((a == null ? -Math.PI / 2 : a) + Math.PI / 2 + Math.sin(performance.now() / 900) * 0.02);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(src, -w * c.pivot[0], -h * c.pivot[1], w, h);
+  ctx.restore();
+}
+function drawSeaSparkle(cam, t, alpha) {
+  ctx.save();
+  ctx.globalAlpha = alpha == null ? .5 : alpha;
+  for (let i = 0; i < 120; i++) {
+    const seedX = (i * 431) % 2400, seedY = (i * 769) % 2400;
+    const x = ((seedX - cam.x * .85 + Math.sin(t * .3 + i) * 14) % (CW + 260) + CW + 260) % (CW + 260) - 130;
+    const y = ((seedY - cam.y * .85) % (CH + 260) + CH + 260) % (CH + 260) - 130;
+    const w = 14 + (i % 5) * 9;
+    const ph = Math.sin(t * .9 + i * 1.7);
+    ctx.strokeStyle = i % 3 === 0 ? 'rgba(226,244,255,.75)' : 'rgba(168,214,240,.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + w * .5, y - 4 - ph * 2, x + w, y);
+    ctx.stroke();
+    if (i % 4 === 0) {
+      ctx.beginPath();
+      ctx.moveTo(x + w * .2, y + 5);
+      ctx.quadraticCurveTo(x + w * .55, y + 2, x + w * .8, y + 5);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+function wakeTrail(x, y, a, w, alpha) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(a);
+  const L = w || 90;
+  // 선미 거품
+  for (let i = 0; i < 7; i++) {
+    const k = i / 7;
+    const px = -16 - k * L * 1.6;
+    const rr = (9 - k * 5) * (1 + Math.sin(performance.now() / 260 + i) * .12);
+    ctx.globalAlpha = (1 - k) * .55 * alpha;
+    ctx.fillStyle = 'rgba(232,246,255,1)';
+    ctx.beginPath(); ctx.ellipse(px, 0, rr * 1.5, rr, 0, 0, TAU); ctx.fill();
+  }
+  // V자 파도
+  ctx.globalAlpha = .5 * alpha;
+  ctx.strokeStyle = 'rgba(226,244,255,.9)'; ctx.lineWidth = 3;
+  for (const sg of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(-10, sg * 8);
+    ctx.quadraticCurveTo(-L, sg * 22, -L * 1.9, sg * 34);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* =========================================================================
+   동적 날씨 — 맑음 · 해무 · 비/스콜(폭풍)
+   ========================================================================= */
+const SEA_WX_NAMES = { clear: { ko: '맑음', en: 'Clear' }, fog: { ko: '해무', en: 'Sea fog' }, squall: { ko: '스콜', en: 'Squall' } };
+function seaWeatherName(mode) {
+  const m = mode || (SEA.wx && SEA.wx.cur) || 'clear';
+  const n = SEA_WX_NAMES[m] || SEA_WX_NAMES.clear;
+  return LANG === 'en' ? n.en : n.ko;
+}
+function seaWeatherSet(mode, hold, quiet) {
+  if (!SEA.wx) SEA.wx = { cur: 'clear', t: 50, fog: 0, rain: 0, flash: 0 };
+  if (!SEA_WX_NAMES[mode]) return;
+  const wx = SEA.wx;
+  wx.cur = mode;
+  wx.t = hold == null ? 42 + Math.random() * 26 : hold;
+  if (!quiet && (S.mode === 'sea' || S.mode === 'battle')) {
+    toast((mode === 'fog' ? T('해무가 끼어듭니다 — 앞이 흐려집니다', 'Sea fog rolls in — visibility drops') :
+      mode === 'squall' ? T('스콜이 몰아칩니다 — 파도와 바람이 거세집니다', 'A squall strikes — high waves and strong wind') :
+        T('날씨가 개였습니다 — 맑은 바다', 'The sky clears — calm sea')), 2400);
+  }
+}
+function seaWeatherInit() {
+  if (SEA.wx) return;
+  SEA.wx = { cur: 'clear', t: 46 + Math.random() * 18, fog: 0, rain: 0, flash: 0 };
+  S.wind.s = 6.2;
+}
+function seaWeatherTick(dt) {
+  seaWeatherInit();
+  const wx = SEA.wx;
+  wx.t -= dt;
+  if (wx.t <= 0) {
+    const r = Math.random();
+    let next = wx.cur === 'clear' ? (r < .5 ? 'fog' : 'squall') : (wx.cur === 'fog' ? (r < .55 ? 'clear' : 'squall') : (r < .6 ? 'clear' : 'fog'));
+    seaWeatherSet(next);
+  }
+  const tf = wx.cur === 'fog' ? 1 : 0, tr = wx.cur === 'squall' ? 1 : 0;
+  wx.fog += (tf - wx.fog) * Math.min(1, dt / 1.2);
+  wx.rain += (tr - wx.rain) * Math.min(1, dt / 1.2);
+  wx.flash = Math.max(0, wx.flash - dt * 2.4);
+  if (wx.cur === 'squall' && Math.random() < dt * 0.20) wx.flash = 1;
+  const wtarget = 6.2 + (wx.cur === 'squall' ? 5.8 : 0) + (wx.cur === 'fog' ? -1.2 : 0);
+  S.wind.s += (wtarget - S.wind.s) * Math.min(1, dt * 0.5);
+}
+/* 날씨 화면 효과 — 해무(뿌연 안개) · 비/스콜(빗줄기·번개·어둡기) */
+function drawSeaWeather(wx, cam, t) {
+  const fog = wx.fog || 0, rain = wx.rain || 0;
+  if (fog > 0.01) {
+    /* 해무 결 — 가볍게 떠다니는 우윳빛 안개 */
+    const tex = OCEAN.fogTex;
+    if (tex) {
+      ctx.save();
+      const pat = ctx.createPattern(tex, 'repeat');
+      ctx.globalAlpha = .85 * fog;
+      ctx.fillStyle = pat;
+      ctx.translate(-((cam.x * .55 + t * 14) % 512), -((cam.y * .55 + t * 6) % 512));
+      ctx.fillRect(0, 0, CW + 512, CH + 512);
+      ctx.restore();
+    }
+    const g = ctx.createLinearGradient(0, 0, 0, CH);
+    g.addColorStop(0, 'rgba(196,214,222,' + (.34 * fog).toFixed(3) + ')');
+    g.addColorStop(.5, 'rgba(206,222,228,' + (.24 * fog).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(184,204,214,' + (.32 * fog).toFixed(3) + ')');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
+  }
+  if (rain > 0.01) {
+    /* 어둡기 */
+    ctx.fillStyle = 'rgba(8,16,32,' + (.26 * rain).toFixed(3) + ')'; ctx.fillRect(0, 0, CW, CH);
+    /* 빗줄기 — 바람 방향으로 기운다 */
+    const wa = S.wind.a, slant = Math.cos(wa) * 0.45;
+    ctx.save(); ctx.lineCap = 'round';
+    const sp = 1050;
+    for (let i = 0; i < 150; i++) {
+      const hx = hashW(i, 1, 501), hy = hashW(i, 2, 501);
+      const len = 16 + hashW(i, 3, 501) * 20;
+      const y = ((hy * (CH + 120) + t * sp) % (CH + 120)) - 60;
+      const x = ((hx * (CW + 160) + y * slant) % (CW + 160) + (CW + 160)) % (CW + 160) - 80;
+      const a = (.18 + hashW(i, 4, 501) * .26) * rain;
+      ctx.strokeStyle = 'rgba(206,228,244,' + a.toFixed(3) + ')';
+      ctx.lineWidth = 1.4 + hashW(i, 5, 501) * 1.2;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + slant * len, y + len); ctx.stroke();
+    }
+    ctx.restore();
+    /* 물보라 안개 */
+    ctx.fillStyle = 'rgba(150,178,196,' + (.10 * rain).toFixed(3) + ')'; ctx.fillRect(0, 0, CW, CH);
+    /* 번개 번쩍임 */
+    if (wx.flash > 0.01) {
+      ctx.fillStyle = 'rgba(226,238,255,' + (.30 * wx.flash * rain).toFixed(3) + ')';
+      ctx.fillRect(0, 0, CW, CH);
+    }
+  }
+}
+/* =========================================================================
+   바다 생물 · 표류물
+   ========================================================================= */
+const SEA_FLOAT_MAX = 12;
+function seaFloatSpot(rand) {
+  for (let k = 0; k < 80; k++) {
+    const x = 140 + rand() * (SEA.W - 280), y = 140 + rand() * (SEA.H - 280);
+    if (shipBlockedAt(x, y, 46)) continue;
+    let tooClose = false;
+    for (const p of SEA.ports) if (dist(x, y, p.x, p.y) < 280) { tooClose = true; break; }
+    if (tooClose) continue;
+    for (const q of (SEA.floats || [])) if (q.alive && dist(x, y, q.x, q.y) < 220) { tooClose = true; break; }
+    if (tooClose) continue;
+    return { x: x, y: y };
+  }
+  return null;
+}
+function seaInitFloats() {
+  if (SEA.floats) return;
+  SEA.floats = [];
+  const rand = mulberry(7331);
+  for (let i = 0; i < SEA_FLOAT_MAX; i++) {
+    const s = seaFloatSpot(rand); if (!s) break;
+    SEA.floats.push({ x: s.x, y: s.y, kind: (i % 3 === 0) ? 'barrel' : 'crate', ph: i * 1.3, alive: true });
+  }
+  SEA.floatT = 30;
+}
+function seaSalvage(f) {
+  if (!f || !f.alive) return;
+  f.alive = false;
+  SEA.nearFloat = null;
+  const r = Math.random();
+  let msg = '';
+  if (f.kind === 'crate') {
+    if (r < .42) { const g = rndi(70, 170); S.gold += g; msg = '표류 상자에서 금화 ' + g + ' G를 건졌습니다'; }
+    else if (r < .72) { const a = rndi(10, 18); S.food = Math.min(100, S.food + a); msg = '표류 상자에서 식량 +' + a + '을 건졌습니다'; }
+    else if (r < .90) { const a = rndi(10, 18); S.water = Math.min(100, S.water + a); msg = '표류 상자에서 물 +' + a + '을 건졌습니다'; }
+    else if (r < .96) { S.planks = Math.min(S.planksMax || 5, (S.planks || 0) + 1); msg = '표류 상자에서 쓸 만한 예비 목재 +1을 건졌습니다'; }
+    else if (typeof m6AddRelic === 'function') { m6AddRelic(); msg = T('표류 상자에서 정체를 알 수 없는 유물을 건졌습니다', 'An unidentified relic came up in the crate'); }
+  } else {
+    if (r < .45) { const a = rndi(12, 20); S.water = Math.min(100, S.water + a); msg = '표류 술통에서 물 +' + a + '을 건졌습니다'; }
+    else if (r < .78) { const a = rndi(8, 16); S.food = Math.min(100, S.food + a); msg = '표류 술통에서 식량 +' + a + '을 건졌습니다'; }
+    else { const g = rndi(40, 95); S.gold += g; msg = '표류 술통에서 금화 ' + g + ' G를 건졌습니다'; }
+  }
+  syncHUD();
+  toast(msg, 2600);
+  if (typeof sfx === 'function') sfx('coin', .25);
+  SEA.floatT = 22 + Math.random() * 10;
+}
+function seaTickCreatures(dt, sh) {
+  /* 표류물 재생 */
+  if (SEA.floats) {
+    SEA.floatT -= dt;
+    if (SEA.floatT <= 0) {
+      SEA.floats = SEA.floats.filter(f => f.alive);
+      if (SEA.floats.length < SEA_FLOAT_MAX) {
+        const s = seaFloatSpot(Math.random);
+        if (s) SEA.floats.push({ x: s.x, y: s.y, kind: Math.random() < .3 ? 'barrel' : 'crate', ph: Math.random() * 6, alive: true });
+      }
+      SEA.floatT = 18 + Math.random() * 14;
+    }
+  }
+  /* 돌고래 점프 — 배가 움직일 때 가끔 옆에서 뛰어오른다 */
+  SEA.dolT -= dt;
+  if (SEA.dolT <= 0 && sh.v > 28 && SEA.dolphins.length < 3) {
+    const side = Math.random() < .5 ? 1 : -1;
+    const ang = sh.a + Math.PI / 2 * side + rnd(-.5, .5);
+    const rx = sh.x + Math.cos(ang) * rnd(70, 120), ry = sh.y + Math.sin(ang) * rnd(70, 120);
+    if (!shipBlockedAt(rx, ry, 30)) {
+      const dir = sh.a + rnd(-.5, .5);
+      SEA.dolphins.push({ x: rx, y: ry, a: dir, t: 0, dur: rnd(1.0, 1.35), dist: rnd(46, 70), amp: rnd(16, 24), flip: Math.random() < .5 });
+    }
+    SEA.dolT = rnd(2.6, 5.5);
+  }
+  for (const d of SEA.dolphins) d.t += dt;
+  SEA.dolphins = SEA.dolphins.filter(d => d.t < d.dur);
+}
+/* 시야 안 초록/표류물·돌고래 판정 */
+function seaNearFloat(sh) {
+  let best = null, bd = 84;
+  if (SEA.floats) for (const f of SEA.floats) {
+    if (!f.alive) continue;
+    const d = dist(sh.x, sh.y, f.x, f.y);
+    if (d < bd) { bd = d; best = f; }
+  }
+  return best;
+}
+/* 시간대 바다 색감 · 반사 */
+function drawSeaPhase(ph, sx, sy, t) {
+  if (ph === '낮') {
+    ctx.save(); ctx.globalAlpha = .04; ctx.fillStyle = '#ffe9a8'; ctx.fillRect(0, 0, CW, CH); ctx.restore();
+    /* 햇빛 반짝임 — 화면 위쪽 잔물결 */
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 26; i++) {
+      const h = hashW(i, 7, 901);
+      const x = ((h * CW + t * 10 * (i % 2 ? 1 : -1)) % CW + CW) % CW;
+      const y = (hashW(i, 8, 901) * CH * .55 + Math.sin(t * 1.7 + i) * 4) % CH;
+      const tw = Math.max(0, Math.sin(t * 2.2 + i * 2.1));
+      if (tw < .35) continue;
+      ctx.fillStyle = 'rgba(255,244,196,' + (.42 * tw).toFixed(3) + ')';
+      ctx.fillRect(x, y, 7 + (i % 3) * 3, 2);
+    }
+    ctx.restore();
+    return;
+  }
+  if (ph === '노을') {
+    ctx.save();
+    const g = ctx.createLinearGradient(0, 0, 0, CH);
+    g.addColorStop(0, 'rgba(255,140,60,.28)'); g.addColorStop(.5, 'rgba(222,92,70,.17)'); g.addColorStop(1, 'rgba(70,28,70,.32)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
+    /* 수면 반사 띠 — 주황빛 물결 */
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 46; i++) {
+      const h = hashW(i, 3, 902);
+      const y = CH * .12 + h * CH * .66 + Math.sin(t * .9 + i) * 2;
+      const cxr = CW * .5 + Math.sin(t * .35 + i * .7) * (26 + h * 30);
+      const w = 16 + hashW(i, 4, 902) * 46;
+      const tw = .5 + .5 * Math.sin(t * 2.1 + i * 1.9);
+      ctx.fillStyle = 'rgba(255,196,120,' + (.30 * tw * (1 - h * .5)).toFixed(3) + ')';
+      ctx.fillRect(cxr - w / 2, y, w, 3);
+    }
+    ctx.restore();
+    return;
+  }
+  /* 밤 */
+  ctx.save();
+  const g = ctx.createLinearGradient(0, 0, 0, CH);
+  g.addColorStop(0, 'rgba(8,16,46,.60)'); g.addColorStop(.62, 'rgba(10,20,54,.56)'); g.addColorStop(1, 'rgba(6,10,30,.72)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
+  /* 달빛 반사 — 은빛 물결 */
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 40; i++) {
+    const h = hashW(i, 5, 903);
+    const y = CH * .08 + h * CH * .70 + Math.sin(t * .8 + i) * 2;
+    const cxm = CW * .46 + Math.sin(t * .3 + i * .6) * (18 + h * 24);
+    const w = 12 + hashW(i, 6, 903) * 40;
+    const tw = .5 + .5 * Math.sin(t * 1.8 + i * 1.7);
+    ctx.fillStyle = 'rgba(196,220,255,' + (.22 * tw * (1 - h * .4)).toFixed(3) + ')';
+    ctx.fillRect(cxm - w / 2, y, w, 2);
+  }
+  if (sx != null) {
+    const rg = ctx.createRadialGradient(sx, sy - 20, 10, sx, sy - 20, 190);
+    rg.addColorStop(0, 'rgba(255,196,96,.30)'); rg.addColorStop(1, 'rgba(255,180,80,0)');
+    ctx.fillStyle = rg; ctx.fillRect(sx - 200, sy - 220, 400, 400);
+  }
+  ctx.restore();
+}
+
+SCENES.sea = {
+  enter(opt) {
+    const keep = !!(opt && opt.keep);
+    S.mode = 'sea';
+    if (!SEA.fog) { seaInitFog(); }
+    $('#title').classList.add('hidden');
+    uiMode('sea');
+    SEA.auto = false;
+    SEA.near = null; SEA.nearFloat = null; SEA.nearRuin = false;
+    SEA.stuckT = 0; SEA.blockT = 0; SEA.escT = 0; SEA.lastX = SEA.ship.x; SEA.lastY = SEA.ship.y;
+    TOUCH.on = false;
+    seaLandBuild();
+    seaBuildShallow();
+    oceanInit();
+    if (!keep) {
+      const pid = (opt && opt.depart) || SEA.lastPort || 'london';
+      const port = SEA.ports.find(p => p.id === pid) || SEA.ports[0];
+      seaDockPoint(port);
+      SEA.lastPort = port.id; SEA.departPort = port.id;
+      SEA.ship.x = port.dx; SEA.ship.y = port.dy; SEA.ship.a = -Math.PI / 2; SEA.ship.v = 0; SEA.ship.sail = .72;
+    }
+    seaWeatherInit(); seaInitFloats();
+    seaPushOut(SEA.ship, 64);
+    for (const p of SEA.pirates) { seaPushOut(p, 42); seaPushPirateOutOfSafe(p); }
+    if (typeof m5OnSeaEnter === 'function') m5OnSeaEnter();
+    seaReveal(SEA.ship.x, SEA.ship.y, 620, true);
+    seaCam();
+    SEA.actKey = null;
+    seaSetActs();
+    syncHUD();
+    updateAutoBanner();
+    if (typeof bgmFor === 'function') bgmFor('sea');
+    if (!SEA.hinted) { SEA.hinted = true; toast('화면을 누르면 그쪽으로 항해합니다 · 자동항해도 켜 보세요', 2800); }
+  },
+  tick(dt) {
+    const sh = SEA.ship;
+    // 어떤 입력이든 → 자동항해 즉시 해제 (손가락이 닿는 순간)
+    if (SEA.auto && (IN.left || IN.right || IN.up || IN.down || TOUCH.on)) seaAutoOff('수동 조타로 복귀');
+    const mul = SEA.auto ? SEA.mul : 1;
+    const step = dt * mul;
+    advanceTime(step * 4);
+    seaWeatherTick(dt);
+    seaTickCreatures(dt, sh);
+    // 선체가 육지에 걸쳐 있으면 먼저 바다로 빼낸다 (끼임 방지)
+    if (shipBlockedAt(sh.x, sh.y, 62)) seaUnstick(sh, 64);
+    // 조타 — 누른 '화면 방향'으로 뱃머리를 돌리며 전진 (묵직한 선회)
+    const ix = (IN.right ? 1 : 0) - (IN.left ? 1 : 0);
+    const iy = (IN.down ? 1 : 0) - (IN.up ? 1 : 0);
+    let wantA = null;
+    if (ix || iy) wantA = Math.atan2(iy, ix);
+    else if (TOUCH.on) {
+      if (dist(sh.x, sh.y, TOUCH.wx, TOUCH.wy) < 74) TOUCH.on = false;
+      else wantA = Math.atan2(TOUCH.wy - sh.y, TOUCH.wx - sh.x);
+    }
+    if (wantA != null) {
+      sh.a += clamp(relAngle(wantA, sh.a), -2.2 * step, 2.2 * step);
+      sh.sail = Math.min(1, sh.sail + 0.55 * step);
+    }
+    // 자동항해 — A* 항로를 따라 장애물을 돌아간다
+    if (SEA.auto) {
+      let tg = SEA.target;
+      if (!tg) {
+        let bd = 1e9;
+        for (const p of SEA.ports) {
+          if (p.seen) continue;
+          const d = dist(sh.x, sh.y, p.x, p.y);
+          if (d < bd) { bd = d; tg = p; }
+        }
+        /* 미탐험 항구가 없으면 — 지금 붙어 있는 항구를 뺀 가장 가까운 발견 항구 */
+        if (!tg) {
+          bd = 1e9;
+          for (const p of SEA.ports) {
+            if (!p.seen || p.id === SEA.lastPort) continue;
+            const d = dist(sh.x, sh.y, p.x, p.y);
+            if (d < bd) { bd = d; tg = p; }
+          }
+        }
+        SEA.target = tg;                       // 자동 선택도 목적지로 확정
+        if (tg) updateAutoBanner();
+      }
+      if (tg) {
+        seaDockPoint(tg);
+        if (SEA.escT > 0) {
+          // 막힘 탈출 중 — 잠깐 항로를 무시하고 비켜난다
+          SEA.escT -= step;
+          sh.a += clamp(relAngle(SEA.escA, sh.a), -2.6 * step, 2.6 * step);
+          sh.sail = Math.min(1, sh.sail + .8 * step);
+        } else {
+        const wp = navNextWaypoint(tg);
+        const want = Math.atan2(wp.y - sh.y, wp.x - sh.x);
+        sh.a += clamp(relAngle(want, sh.a), -1.6 * step, 1.6 * step);
+        }
+        if (dist(sh.x, sh.y, tg.dx, tg.dy) < 150) {
+          SEA.why = 'arrived:' + tg.id;
+          SEA.auto = false; SEA.target = null; NAV.path = null;
+          SEA.ship.v *= .5;
+          seaSetActs(); updateAutoBanner();
+          toast(tg.id === 'serpent'
+            ? T('뱀의 계단 도착 — 유적에 상륙할 수 있습니다', 'Arrived at the Serpent’s Stair — you may land')
+            : tg.name + ' 도착 — ⚓ 입항할 수 있습니다', 2600);
+        }
+      }
+      sh.sail = Math.min(1, sh.sail + .5 * step);
+    }
+    // 바람 — 순풍/역풍 차이를 크게
+    const wf = 0.18 + 0.98 * Math.cos(sh.a - S.wind.a);
+    const targetV = sh.sail * (48 + 148 * Math.max(0, wf)) * (typeof shipSpeedFactor === 'function' ? shipSpeedFactor() : 1) * (typeof fleetSpeedMult === 'function' ? fleetSpeedMult() : 1);
+    sh.v += (targetV - sh.v) * Math.min(1, step * 1.6);
+    // 이동 + 육지 충돌(해안선 따라 미끄러짐)
+    const vx = Math.cos(sh.a) * sh.v * step, vy = Math.sin(sh.a) * sh.v * step;
+    if (!shipBlockedAt(sh.x + vx, sh.y + vy, 64)) { sh.x += vx; sh.y += vy; }
+    else {
+      let moved = false;
+      if (!shipBlockedAt(sh.x + vx, sh.y, 64)) { sh.x += vx; moved = true; }
+      if (!shipBlockedAt(sh.x, sh.y + vy, 64)) { sh.y += vy; moved = true; }
+      if (!moved) { seaPushOut(sh, 64); seaUnstick(sh, 64); sh.v *= .82; NAV.path = null; }
+      else sh.v *= .955;
+      if (SEA.auto && performance.now() - NAV.built > 900) NAV.path = null;   // 막히면 즉시 재탐색
+      if (SEA.auto) SEA.blockT = (SEA.blockT || 0) + step;
+    }
+    // 자동항해 막힘 탈출 — 길이 없으면 옆으로 비켜 다시 항로를 잡는다
+    if (SEA.auto) {
+      const dmv = Math.hypot(sh.x - (SEA.lastX == null ? sh.x : SEA.lastX), sh.y - (SEA.lastY == null ? sh.y : SEA.lastY));
+      SEA.lastX = sh.x; SEA.lastY = sh.y;
+      if (dmv < step * 22) SEA.stuckT = (SEA.stuckT || 0) + step; else SEA.stuckT = 0;
+      if (SEA.stuckT > 0.55 && SEA.escT <= 0) {
+        const dir = SEA.escDir || (SEA.escDir = Math.random() < .5 ? 1 : -1);
+        let esc = null;
+        for (const r of [90, 160, 240]) {
+          for (const off of [0.55, -0.55, 0.95, -0.95, 1.4, -1.4, 2.0, -2.0, 2.7, -2.7]) {
+            const a = sh.a + off * dir;
+            const px = sh.x + Math.cos(a) * r, py = sh.y + Math.sin(a) * r;
+            if (!shipBlockedAt(px, py, 64) && !shipBlockedAt(sh.x + Math.cos(a) * (r * .5), sh.y + Math.sin(a) * (r * .5), 64)) { esc = a; break; }
+          }
+          if (esc != null) break;
+        }
+        if (esc != null) { SEA.escA = esc; SEA.escT = 1.05; }
+        else { seaUnstick(sh, 64); SEA.escA = sh.a + Math.PI * dir; SEA.escT = 1.05; }
+        sh.v = Math.max(sh.v, 52);
+        SEA.stuckT = 0; NAV.path = null;
+        if (Math.random() < .5) SEA.escDir = -dir;
+      }
+    } else { SEA.stuckT = 0; SEA.blockT = 0; SEA.escT = 0; }
+    sh.x = clamp(sh.x, 40, SEA.W - 40);
+    sh.y = clamp(sh.y, 40, SEA.H - 40);
+    if (SEA.launch > 0) SEA.launch = Math.max(0, SEA.launch - dt);
+    seaReveal(sh.x, sh.y, 470, false);
+    seaCam();
+    // 항적
+    if (Math.random() < dt * 18 && sh.v > 24) {
+      SEA.trail.push({ x: sh.x, y: sh.y, a: sh.a, t: 0, life: 1.9, s: clamp(sh.v / 170, .45, 1.25) });
+    }
+    for (const q of SEA.trail) q.t += dt;
+    SEA.trail = SEA.trail.filter(q => q.t < q.life);
+    // 해적 접근 — 항구 경비 수역·출항/도주 보호 중에는 붙지 않는다
+    const nowMs = performance.now();
+    const safeHere = nowMs < (SEA.immune || 0) || !!seaSafeZone(sh.x, sh.y);
+    for (const p of SEA.pirates) {
+      if (!p.alive) continue;
+      if (nowMs < (p.cool || 0)) continue;
+      const d = dist(sh.x, sh.y, p.x, p.y);
+      p.a = Math.atan2(sh.y - p.y, sh.x - p.x);
+      seaPushPirateOutOfSafe(p);
+      if (safeHere) continue;
+      if (d < 300) {
+        const pvx = Math.cos(p.a) * 46 * dt, pvy = Math.sin(p.a) * 46 * dt;
+        if (!shipBlockedAt(p.x + pvx, p.y + pvy, 42)) { p.x += pvx; p.y += pvy; }
+        else if (!shipBlockedAt(p.x + pvx, p.y, 42)) p.x += pvx;
+        else if (!shipBlockedAt(p.x, p.y + pvy, 42)) p.y += pvy;
+        else { p.a += 1.7 * dt; seaPushOut(p, 42); }
+      }
+      if (d < 120) { SEA.why = 'pirate-battle'; SEA.auto = false; NAV.path = null; startBattle(p); return; }
+    }
+    /* M5 — 호송 상선(공격 시 악명 상승) */
+    if (typeof m5OnSeaTick === 'function' && m5OnSeaTick(dt)) return;
+    // 항구 도착 — 정박지(바다) 기준
+    SEA.near = null;
+    let nearTown = 1e9;
+    for (const p of SEA.ports) {
+      if (!p.seen) continue;
+      seaDockPoint(p);
+      if (dist(sh.x, sh.y, p.dx, p.dy) >= 170) continue;
+      /* M8 — 22항구라 정박지가 가까이 붙는 곳이 있다. 그때는 '항구 마을'이 더 가까운 쪽으로 입항한다 */
+      const dt2 = dist(sh.x, sh.y, p.x, p.y);
+      if (dt2 < nearTown) { nearTown = dt2; SEA.near = p; }
+    }
+    /* 표류물 — 배가 가까이 붙으면 ‘건져 올리기’
+       항구 정박지보다 표류물이 더 가까우면 그쪽을 먼저 잡는다(표류물 위에서 '입항'이 뜨지 않게) */
+    SEA.nearFloat = seaNearFloat(sh);
+    if (SEA.nearFloat && SEA.near) {
+      const df = dist(sh.x, sh.y, SEA.nearFloat.x, SEA.nearFloat.y);
+      const dp = dist(sh.x, sh.y, SEA.near.dx, SEA.near.dy);
+      if (df < 46 || df < dp - 4) SEA.near = null;
+    }
+    /* M7 — 유적 「뱀의 계단」: 가까이 항해하면 발견되고, 정박지에 붙으면 상륙 */
+    if (typeof m7RuinDock === 'function') {
+      const RU = m7RuinDock();
+      if (!RU.seen && dist(sh.x, sh.y, RU.x, RU.y) < 620) {
+        RU.seen = true;
+        try { seaReveal(RU.x, RU.y, 900, true); } catch (e) { }
+        toast(T('암초 너머에서 무너진 석조 계단이 드러났다 — 유적 「뱀의 계단」', 'Past the reef a collapsed stone stair appears — the ruin called the Serpent’s Stair'), 3400);
+        SEA.actKey = null;
+      }
+      SEA.nearRuin = !!(RU.seen && RU.dx != null && dist(sh.x, sh.y, RU.dx, RU.dy) < 190);
+      /* 표류물이 유적 정박지보다 가까우면 ‘건져 올리기’가 먼저 */
+      if (SEA.nearFloat && SEA.nearRuin) {
+        const df2 = dist(sh.x, sh.y, SEA.nearFloat.x, SEA.nearFloat.y);
+        const dR2 = dist(sh.x, sh.y, RU.dx, RU.dy);
+        if (df2 <= dR2) SEA.nearRuin = false;
+      }
+      /* 유적 정박지가 항구 정박지보다 가까우면 유적 상륙을 먼저 잡는다 */
+      if (SEA.nearRuin && SEA.near) {
+        const dR = dist(sh.x, sh.y, RU.dx, RU.dy), dP = dist(sh.x, sh.y, SEA.near.dx, SEA.near.dy);
+        if (dR < dP + 80) SEA.near = null;
+      }
+    }
+    const actKey = (SEA.near ? SEA.near.id : '-') + '|' + (SEA.nearFloat ? 'f' : '-') + '|' + (SEA.nearRuin ? 'r' : '-');
+    if (SEA.actKey !== actKey) {
+      SEA.actKey = actKey;
+      if (SEA.near) { setActLabel('act', '입항'); setActDisabled('act', false); }
+      else if (SEA.nearRuin) { setActLabel('act', T('유적 상륙', 'Land at the ruin')); setActDisabled('act', false); }
+      else if (SEA.nearFloat) { setActLabel('act', '건져 올리기'); setActDisabled('act', false); }
+      else { setActDisabled('act', true); }
+    }
+    if (SEA.near && SEA.auto && (!SEA.target || SEA.near.id === SEA.target.id)) {
+      SEA.why = 'port-near'; SEA.auto = false; NAV.path = null; seaSetActs(); updateAutoBanner();
+    }
+  },
+  draw() {
+    const t = performance.now() / 1000, cam = SEA.cam, sh = SEA.ship;
+    const wx = SEA.wx || { fog: 0, rain: 0, flash: 0 };
+    const ph = phaseNow();
+    /* 바다 — 16비트 시안 물 타일 + 여울 + 크레스트 + 바람결 */
+    ctx.fillStyle = '#04223c'; ctx.fillRect(0, 0, CW, CH);
+    drawOcean(cam, t, { alpha: 1, weather: wx });
+    /* 항적 — 물 위에 먼저 (육지가 위를 덮는다) */
+    for (const q of SEA.trail) {
+      const a = 1 - q.t / q.life;
+      const sz = q.s || 1;
+      wakeTrail(q.x - cam.x, q.y - cam.y, q.a, 24 + 26 * sz, Math.pow(a, 1.35) * .85 * sz);
+    }
+    /* 돌고래 — 배 옆에서 포물선으로 뛰어오른다 */
+    for (const d of SEA.dolphins) {
+      const k = clamp(d.t / d.dur, 0, 1);
+      const bx = d.x + Math.cos(d.a) * d.dist * (k - .5) - cam.x;
+      const by = d.y + Math.sin(d.a) * d.dist * (k - .5) - cam.y;
+      const hh = Math.sin(Math.PI * k) * d.amp;
+      const im = IMG['c.sea_dolphin'];
+      /* 입수·출수 물보라 */
+      if (k < .18 || k > .82) {
+        ctx.save(); ctx.globalAlpha = .55;
+        ctx.strokeStyle = 'rgba(226,246,252,.9)'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.ellipse(bx, by, 16 + (k < .18 ? k / .18 : (1 - k) / .18) * 12, 5, 0, 0, TAU); ctx.stroke();
+        ctx.restore();
+      }
+      if (im && im.complete && im.naturalWidth) {
+        ctx.save();
+        ctx.translate(bx, by - hh);
+        ctx.rotate(d.a);
+        if (Math.cos(d.a) < 0) ctx.scale(1, -1);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(im, d.flip ? 44 : 0, 0, 44, 24, -22, -13, 44, 24);
+        ctx.restore();
+      }
+    }
+    /* 표류물 — 나무상자 · 술통 */
+    if (SEA.floats) for (const f of SEA.floats) {
+      if (!f.alive) continue;
+      const fx = f.x - cam.x, fy = f.y - cam.y;
+      if (fx < -60 || fx > CW + 60 || fy < -60 || fy > CH + 60) continue;
+      const bob = Math.sin(t * 1.8 + f.ph) * 2.2;
+      const im = IMG['c.' + (f.kind === 'barrel' ? 'sea_barrel' : 'sea_crate')];
+      ctx.save();
+      ctx.globalAlpha = .5; ctx.fillStyle = '#dff2f8';
+      ctx.beginPath(); ctx.ellipse(fx, fy + 9, 22, 6, 0, 0, TAU); ctx.fill();
+      ctx.globalAlpha = .35; ctx.strokeStyle = 'rgba(236,250,255,.95)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(fx, fy + 9, 26 + Math.sin(t * 2 + f.ph) * 2, 7, 0, 0, TAU); ctx.stroke();
+      ctx.restore();
+      if (im && im.complete && im.naturalWidth) {
+        const w = im.naturalWidth, h = im.naturalHeight;
+        ctx.save(); ctx.translate(fx, fy + bob - 2); ctx.rotate(Math.sin(t * 1.4 + f.ph) * .06);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(im, -w / 2, -h + 6, w, h);
+        ctx.restore();
+      }
+      if (SEA.nearFloat === f) {
+        ctx.save(); ctx.strokeStyle = 'rgba(255,226,150,' + (.6 + .3 * Math.sin(t * 5)).toFixed(3) + ')'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(fx, fy, 32 + Math.sin(t * 4) * 2.5, 0, TAU); ctx.stroke(); ctx.restore();
+      }
+    }
+    /* 육지 · 항구 마을 — 16비트 픽셀아트 스프라이트 */
+    ctx.imageSmoothingEnabled = false;
+    for (const L of seaLandList()) {
+      if (L.x - cam.x > CW + 8 || L.x + L.w - cam.x < -8 || L.y - cam.y > CH + 8 || L.y + L.h - cam.y < -8) continue;
+      blitLand(ctx, L, cam.x, cam.y);
+    }
+    /* 항구 등불 · 이름표 */
+    for (const p of SEA.ports) {
+      const px = p.x - cam.x, py = p.y - cam.y;
+      if (px < -320 || px > CW + 320 || py < -320 || py > CH + 320) continue;
+      const bob = Math.sin(t * .9 + p.x * .01) * 1.4;
+      if (p.seen) {
+        const gl = .5 + Math.sin(t * 1.5 + p.x) * .3;
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        const lg = ctx.createRadialGradient(px + 40, py - 60, 3, px + 40, py - 60, 150);
+        lg.addColorStop(0, 'rgba(255,226,150,' + (gl * .35) + ')'); lg.addColorStop(1, 'rgba(255,190,90,0)');
+        ctx.fillStyle = lg; ctx.fillRect(px - 120, py - 220, 320, 320);
+        ctx.restore();
+        const lpx = clamp(px - 96, 6, CW - 198);
+        panelRect(lpx, py + 18 + bob, 192, 38);
+        textC(p.name, lpx + 96, py + 37 + bob, 21, '#ffe6ab', 'center', 800);
+        if (p.home) { ctx.save(); ctx.globalAlpha = .9; textC('⚓', lpx + 22, py + 37 + bob, 20, '#ffd980', 'center', 900); ctx.restore(); }
+        // 정박지(뱃길이 통하는 바다) 표식 — 이 링 안에 배를 붙이면 입항할 수 있다
+        const dpx = p.dx - cam.x, dpy = p.dy - cam.y;
+        if (dpx > -160 && dpx < CW + 160 && dpy > -160 && dpy < CH + 160) {
+          const nearDock = dist(SEA.ship.x, SEA.ship.y, p.dx, p.dy) < 210;
+          ctx.save();
+          ctx.globalAlpha = nearDock ? .95 : .5;
+          ctx.strokeStyle = nearDock ? '#ffe6ab' : '#c9a353';
+          ctx.lineWidth = 2.5; ctx.setLineDash([7, 7]);
+          ctx.beginPath(); ctx.arc(dpx, dpy, 62, 0, TAU); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.globalAlpha = nearDock ? 1 : .75;
+          textC('⚓', dpx, dpy + 8, 26, nearDock ? '#ffe6ab' : '#e2c48a', 'center', 900);
+          ctx.restore();
+        }
+      }
+      /* 갈매기 — 항구 위를 선회한다 */
+      if (px > -180 && px < CW + 180 && py > -180 && py < CH + 220) {
+        const gim = IMG['c.sea_gull'];
+        if (gim && gim.complete && gim.naturalWidth) {
+          for (let i = 0; i < 3; i++) {
+            const an = t * (.28 + i * .07) + i * 2.1 + p.x * .01;
+            const rr = 92 + i * 42;
+            const gx = px + Math.cos(an) * rr, gy = py - 70 - i * 26 + Math.sin(t * 1.3 + i) * 9;
+            const fr = Math.floor(t * 6 + i) % 2;
+            const movingLeft = Math.sin(an) > 0;
+            ctx.save();
+            ctx.translate(gx, gy);
+            if (movingLeft) ctx.scale(-1, 1);
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(gim, fr * 28, 0, 28, 18, -14, -9, 28, 18);
+            ctx.restore();
+          }
+        }
+      }
+    }
+    /* 탐험 안개 (배보다 아래 레이어 — 배는 항상 맨 위) */
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.drawImage(SEA.fog, -cam.x, -cam.y, SEA.W, SEA.H);
+    ctx.restore();
+    for (const p of SEA.pirates) {
+      if (!p.alive) continue;
+      const px = p.x - cam.x, py = p.y - cam.y;
+      if (px < -260 || px > CW + 260 || py < -260 || py > CH + 260) continue;
+      // 안개에 가려진 해적은 실루엣만
+      const seenByFog = seaCellSeen(p.x, p.y);
+      ctx.save();
+      if (!seenByFog) ctx.globalAlpha = .18;
+      /* 왕실 순찰대 · 현상수배 해적은 배의 도색이 달라 보인다 */
+      if (p.kind === 'patrol' && typeof drawSeaClassShipAt === 'function') {
+        drawSeaClassShipAt('frigate', { paint: 'white', sail: 'crown', figure: 'lion', flag: 'navy' }, px, py, p.a, 128);
+      } else drawShipSprite('s.enemy', px, py, 118, 100, Math.cos(p.a) < 0);
+      ctx.restore();
+      if (seenByFog) {
+        let lbl = '☠ 해적선', lcol = '#ff9d7a';
+        if (p.kind === 'patrol') { lbl = T('⚓ 왕실 순찰대', '⚓ Royal patrol'); lcol = '#ffe6ab'; }
+        else if (p.wantedId && typeof m5WantedById === 'function') {
+          const w = m5WantedById(p.wantedId);
+          if (w) lbl = T('☠ 현상수배 「' + w.ko + '」', '☠ Wanted “' + w.en + '”');
+        }
+        textC(lbl, px, py - 72, 18, lcol, 'center', 800);
+      }
+    }
+    /* M5 — 호송 상선 */
+    if (SEA.convoys) for (const c of SEA.convoys) {
+      if (!c.alive) continue;
+      const px = c.x - cam.x, py = c.y - cam.y;
+      if (px < -260 || px > CW + 260 || py < -260 || py > CH + 260) continue;
+      const seenByFog = seaCellSeen(c.x, c.y);
+      ctx.save();
+      if (!seenByFog) ctx.globalAlpha = .18;
+      if (typeof drawSeaClassShipAt === 'function') {
+        drawSeaClassShipAt('galleon', { paint: 'ochre', sail: 'anchor', figure: 'none', flag: 'merchant' }, px, py, c.a, 128);
+      } else drawShipSprite('s.enemy', px, py, 118, 100, Math.cos(c.a) < 0);
+      ctx.restore();
+      if (seenByFog) textC(T('⛵ 호송 상선', '⛵ Escorted merchantman'), px, py - 72, 18, '#ffe6ab', 'center', 800);
+    }
+    /* 내 배 — 선택한 5클래스, 선수 방향으로 회전 (화면 폭의 13~16%) */
+    if (typeof fleetDrawSea === 'function') fleetDrawSea(cam, sh, t);
+    const sx = sh.x - cam.x, sy = sh.y - cam.y;
+    const cls = shipClassNow();
+    const csz = shipClassSize(cls, SEA_SHIP_LEN);
+    ctx.save();
+    ctx.globalAlpha = .30; ctx.fillStyle = '#04101c';
+    ctx.beginPath(); ctx.ellipse(sx, sy + csz.h * .30, csz.w * .58 + 9, 13, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+    /* 물결 위 살짝 기울임 */
+    drawClassShip(cls, sx, sy, sh.a, { len: SEA_SHIP_LEN });
+    // 출항 연출 — 선미 거품이 퍼진다
+    if (SEA.launch > 0) {
+      const k = 1 - SEA.launch / 1.8;
+      ctx.save(); ctx.globalAlpha = (1 - k) * .7;
+      for (let i = 0; i < 3; i++) {
+        ctx.strokeStyle = 'rgba(235,250,255,.85)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(sx, sy + 26, 26 + k * (80 + i * 30), 10 + k * (22 + i * 8), 0, 0, TAU); ctx.stroke();
+      }
+      textC('닻을 올림', sx, sy - 96 - k * 20, 22, 'rgba(255,233,184,' + (1 - k) + ')', 'center', 800);
+      ctx.restore();
+    }
+    /* 시간대 바다 색감 · 반사 → 날씨 화면 효과 */
+    drawSeaPhase(ph, sx, sy, t);
+    drawSeaWeather(wx, cam, t);
+    /* 상단 HUD 갱신 (DOM) */
+    drawSeaCompass();
+    drawSeaMini();
+    // 하단 비네트
+    const vg = ctx.createLinearGradient(0, CH - 420, 0, CH);
+    vg.addColorStop(0, 'rgba(2,6,12,0)'); vg.addColorStop(1, 'rgba(2,6,12,.65)');
+    ctx.fillStyle = vg; ctx.fillRect(0, CH - 420, CW, 420);
+  }
+};
+/* =========================================================================
+   자동항해 항로 — 격자 A* (육지 알파마스크 기반, 배 반경 여유 포함)
+   ========================================================================= */
+const NAV = { cell: 40, gw: 0, gh: 0, blocked: null, ready: false, path: null, pi: 0, tg: null, built: 0 };
+function navBuild() {
+  if (NAV.ready) return;
+  const cs = NAV.cell;
+  const gw = Math.ceil(SEA.W / cs) + 1, gh = Math.ceil(SEA.H / cs) + 1;
+  const blocked = new Uint8Array(gw * gh);
+  seaLandBuild();
+  for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
+    const cx = gx * cs + cs / 2, cy = gy * cs + cs / 2;
+    blocked[gy * gw + gx] = shipBlockedAt(cx, cy, 64) ? 1 : 0;
+  }
+  NAV.gw = gw; NAV.gh = gh; NAV.blocked = blocked; NAV.ready = true;
+}
+function navFree(gx, gy) {
+  if (gx < 0 || gy < 0 || gx >= NAV.gw || gy >= NAV.gh) return false;
+  return !NAV.blocked[gy * NAV.gw + gx];
+}
+function navNearest(gx, gy) {
+  if (navFree(gx, gy)) return [gx, gy];
+  for (let r = 1; r <= 14; r++) {
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+      if (navFree(gx + dx, gy + dy)) return [gx + dx, gy + dy];
+    }
+  }
+  return null;
+}
+function navFind(sx, sy, tx, ty) {
+  navBuild();
+  const cs = NAV.cell;
+  const a = navNearest(clamp(Math.floor(sx / cs), 0, NAV.gw - 1), clamp(Math.floor(sy / cs), 0, NAV.gh - 1));
+  const b = navNearest(clamp(Math.floor(tx / cs), 0, NAV.gw - 1), clamp(Math.floor(ty / cs), 0, NAV.gh - 1));
+  if (!a || !b) return null;
+  const W = NAV.gw;
+  const N = W * NAV.gh;
+  const gS = new Float32Array(N).fill(1e9);
+  const from = new Int32Array(N).fill(-1);
+  const open = [a[1] * W + a[0]];
+  const inOpen = new Uint8Array(N);
+  const goal = b[1] * W + b[0];
+  const hf = (i) => {
+    const x = i % W, y = (i / W) | 0;
+    const dx = Math.abs(x - b[0]), dy = Math.abs(y - b[1]);
+    return (dx > dy ? dx + .4142 * dy : dy + .4142 * dx);
+  };
+  gS[open[0]] = 0; inOpen[open[0]] = 1;
+  const fS = new Float32Array(N); fS[open[0]] = hf(open[0]);
+  let guard = 0;
+  while (open.length && guard++ < 40000) {
+    // 최소 f 선택
+    let bi = 0;
+    for (let i = 1; i < open.length; i++) if (fS[open[i]] < fS[open[bi]]) bi = i;
+    const cur = open.splice(bi, 1)[0];
+    inOpen[cur] = 0;
+    if (cur === goal) break;
+    const cx = cur % W, cy = (cur / W) | 0;
+    for (let k = 0; k < 8; k++) {
+      const dx = [1, -1, 0, 0, 1, 1, -1, -1][k], dy = [0, 0, 1, -1, 1, -1, 1, -1][k];
+      const nx = cx + dx, ny = cy + dy;
+      if (!navFree(nx, ny)) continue;
+      if (dx && dy && (!navFree(cx + dx, cy) || !navFree(cx, cy + dy))) continue;
+      const ni = ny * W + nx;
+      const cost = gS[cur] + (dx && dy ? 1.4142 : 1);
+      if (cost < gS[ni]) {
+        gS[ni] = cost; from[ni] = cur; fS[ni] = cost + hf(ni);
+        if (!inOpen[ni]) { open.push(ni); inOpen[ni] = 1; }
+      }
+    }
+  }
+  if (from[goal] < 0 && goal !== a[1] * W + a[0]) return null;
+  // 경로 복원 + 셀 중심 좌표
+  const pts = [];
+  let c = goal;
+  while (c >= 0 && c !== a[1] * W + a[0]) { pts.push({ x: (c % W) * cs + cs / 2, y: ((c / W) | 0) * cs + cs / 2 }); c = from[c]; }
+  pts.reverse();
+  // 단순화 (같은 방향 연속 제거)
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    if (i > 0 && i < pts.length - 1) {
+      const p0 = out[out.length - 1] || pts[0], p1 = pts[i], p2 = pts[i + 1];
+      const a1 = Math.atan2(p1.y - p0.y, p1.x - p0.x), a2 = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+      if (Math.abs(((a2 - a1 + Math.PI * 3) % TAU) - Math.PI) < .12) continue;
+    }
+    out.push(pts[i]);
+  }
+  return out;
+}
+function navNextWaypoint(tg) {
+  const sh = SEA.ship;
+  const now = performance.now();
+  seaDockPoint(tg);
+  if (!NAV.path || NAV.tg !== tg || now - NAV.built > 6000) {
+    NAV.path = navFind(sh.x, sh.y, tg.dx, tg.dy);
+    NAV.pi = 0; NAV.tg = tg; NAV.built = now;
+  }
+  if (!NAV.path || !NAV.path.length) return { x: tg.dx, y: tg.dy };
+  while (NAV.pi < NAV.path.length - 1 && dist(sh.x, sh.y, NAV.path[NAV.pi].x, NAV.path[NAV.pi].y) < 58) NAV.pi++;
+  // 마지막 구간은 정박지로 직접
+  if (NAV.pi >= NAV.path.length - 1 && dist(sh.x, sh.y, tg.dx, tg.dy) < 420) return { x: tg.dx, y: tg.dy };
+  return NAV.path[NAV.pi];
+}
+function seaAutoOff(msg) {
+  if (!SEA.auto) return;
+  SEA.why = msg || 'manual';
+  SEA.auto = false; NAV.path = null;
+  seaSetActs(); updateAutoBanner();
+  if (msg) toast(msg);
+}
+function seaCellSeen(x, y) {
+  const s = SEA.fogScale;
+  const cx = Math.floor(x * s), cy = Math.floor(y * s);
+  if (cx < 0 || cy < 0 || cx >= SEA.fog.width || cy >= SEA.fog.height) return false;
+  const d = SEA.fogCtx.getImageData(cx, cy, 1, 1).data;
+  return d[3] < 110;
+}
+function seaCam() {
+  // 정수 카메라 → 그려진 땅과 1px 알파마스크가 정확히 겹친다
+  SEA.cam.x = Math.round(clamp(SEA.ship.x - CW / 2, 0, SEA.W - CW));
+  SEA.cam.y = Math.round(clamp(SEA.ship.y - CH / 2, 0, SEA.H - CH));
+}
+function drawSeaCompass() {
+  const c = document.getElementById('seacompass'); if (!c) return;
+  const g = c.getContext('2d'), W = c.width, H = c.height, cx = W / 2, cy = H / 2, R = 66;
+  g.clearRect(0, 0, W, H);
+  const rg = g.createRadialGradient(cx, cy - 12, 5, cx, cy, R);
+  rg.addColorStop(0, '#1d2c4c'); rg.addColorStop(.75, '#0b1526'); rg.addColorStop(1, '#060c18');
+  g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.fillStyle = rg; g.fill();
+  g.lineWidth = 4; g.strokeStyle = '#c9a353'; g.stroke();
+  g.lineWidth = 1.5; g.strokeStyle = 'rgba(201,163,83,.55)';
+  g.beginPath(); g.arc(cx, cy, R - 8, 0, TAU); g.stroke();
+  // 눈금
+  for (let i = 0; i < 24; i++) {
+    const a = i / 24 * TAU, L = i % 6 === 0 ? 9 : 4;
+    g.beginPath();
+    g.moveTo(cx + Math.cos(a) * (R - 9), cy + Math.sin(a) * (R - 9));
+    g.lineTo(cx + Math.cos(a) * (R - 9 - L), cy + Math.sin(a) * (R - 9 - L));
+    g.strokeStyle = 'rgba(201,163,83,.65)'; g.stroke();
+  }
+  // 방위
+  g.font = '500 13px "Hahmlet","Noto Serif KR",serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#e8c878';
+  g.fillText('N', cx, cy - R + 14); g.fillText('S', cx, cy + R - 14);
+  g.fillText('W', cx - R + 12, cy); g.fillText('E', cx + R - 12, cy);
+  // 바람 화살 (파랑)
+  const wa = S.wind.a;
+  g.save(); g.translate(cx, cy); g.rotate(wa);
+  g.strokeStyle = '#7cc6ff'; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(-R + 20, 0); g.lineTo(R - 22, 0); g.stroke();
+  g.beginPath(); g.moveTo(R - 22, 0); g.lineTo(R - 34, -6); g.lineTo(R - 34, 6); g.closePath();
+  g.fillStyle = '#7cc6ff'; g.fill();
+  g.restore();
+  // 선수 방향 (금색 침)
+  g.save(); g.translate(cx, cy); g.rotate(SEA.ship.a + Math.PI / 2);
+  g.beginPath();
+  g.moveTo(0, -R + 18); g.lineTo(7, 6); g.lineTo(0, 0); g.lineTo(-7, 6); g.closePath();
+  g.fillStyle = '#ffd980'; g.fill();
+  g.beginPath();
+  g.moveTo(0, R - 18); g.lineTo(6, -2); g.lineTo(-6, -2); g.closePath();
+  g.fillStyle = '#c8b48a'; g.fill();
+  g.restore();
+  g.beginPath(); g.arc(cx, cy, 4, 0, TAU); g.fillStyle = '#ffe6ab'; g.fill();
+  const sw = document.getElementById('seawind');
+  if (sw) {
+    const kn = (SEA.ship.v / 26).toFixed(1);
+    const head = Math.cos(SEA.ship.a - S.wind.a) < -0.2;
+    const wxn = (typeof seaWeatherName === 'function' && SEA.wx) ? seaWeatherName() : '';
+    /* 360px 폭에서 왼쪽으로 잘리지 않게 두 줄로 나눈다 — 1줄: 풍향·풍속 / 2줄: 속도·역풍·날씨 */
+    const l2 = kn + 'kn' + (head ? ' · ' + T('역풍', 'head') : '') + (wxn ? ' · ' + wxn : '');
+    sw.textContent = windNameShort() + ' ' + S.wind.s.toFixed(1) + '\n' + l2;
+    sw.style.color = head ? '#ffb27a' : (SEA.wx && SEA.wx.rain > .4 ? '#c8d6e8' : '#9fd4ff');
+    sw.style.whiteSpace = 'pre-line';
+    sw.style.textAlign = 'center';
+    sw.style.lineHeight = '1.25';
+    sw.style.width = 'calc(var(--u)*166)';
+    sw.style.margin = 'calc(var(--u)*16) auto 0';
+    sw.style.fontSize = 'calc(var(--u)*12.5)';
+  }
+}
+function drawSeaMini() {
+  const c = document.getElementById('seamini'); if (!c) return;
+  const g = c.getContext('2d'), W = c.width, H = c.height;
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = '#0a2138'; g.fillRect(0, 0, W, H);
+  const sc = Math.min(W / SEA.W, H / SEA.H) * .99;
+  const ox = (W - SEA.W * sc) / 2, oy = (H - SEA.H * sc) / 2;
+  // 육지 · 항구 스프라이트 축소
+  g.imageSmoothingEnabled = true;
+  for (const L of seaLandList()) {
+    const im = IMG['l.' + L.k];
+    if (!im || !im.complete) continue;
+    const dx = ox + L.x * sc, dy = oy + L.y * sc, dw = L.w * sc, dh = L.h * sc;
+    if (L.flip) {
+      g.save(); g.translate(dx + dw, dy); g.scale(-1, 1); g.drawImage(im, 0, 0, dw, dh); g.restore();
+    } else g.drawImage(im, dx, dy, dw, dh);
+  }
+  // 안개(탐험 상태)
+  if (SEA.fog) { g.save(); g.globalAlpha = .9; g.drawImage(SEA.fog, ox, oy, SEA.W * sc, SEA.H * sc); g.restore(); }
+  // 항구
+  for (const p of SEA.ports) {
+    if (!p.seen) continue;
+    const tx = ox + p.x * sc, ty = oy + p.y * sc;
+    g.fillStyle = '#ffd980'; g.fillRect(tx - 2, ty - 2, 4, 4);
+    g.strokeStyle = 'rgba(0,0,0,.7)'; g.lineWidth = 1; g.strokeRect(tx - 2.5, ty - 2.5, 5, 5);
+  }
+  // 목표 표시
+  if (SEA.target && SEA.target.seen) {
+    const tx = ox + SEA.target.x * sc, ty = oy + SEA.target.y * sc;
+    g.strokeStyle = '#ff9d6a'; g.lineWidth = 1.5;
+    g.beginPath(); g.arc(tx, ty, 6 + Math.sin(performance.now() / 260) * 1.6, 0, TAU); g.stroke();
+  }
+  // 내 배 (선수 방향 바늘)
+  const px = ox + SEA.ship.x * sc, py = oy + SEA.ship.y * sc;
+  g.save(); g.translate(px, py); g.rotate(SEA.ship.a + Math.PI / 2);
+  g.fillStyle = '#ffffff';
+  g.beginPath(); g.moveTo(0, -6); g.lineTo(4, 5); g.lineTo(0, 2.5); g.lineTo(-4, 5); g.closePath(); g.fill();
+  g.restore();
+  g.strokeStyle = 'rgba(201,163,83,.55)'; g.lineWidth = 1.5; g.strokeRect(.75, .75, W - 1.5, H - 1.5);
+}
+function windName() {
+  const a = ((S.wind.a % TAU) + TAU) % TAU;
+  const names = ['동', '남동', '남', '남서', '서', '북서', '북', '북동'];
+  const i = Math.round(a / (Math.PI / 4)) % 8;
+  return names[i] + '풍 ' + S.wind.s.toFixed(1) + '노트';
+}
+/* M8 칙령 — 처음 유럽 항구에 닿으면 5척 함대가 열린다 */
+function m8OnArriveFleet(pid) {
+  if (typeof S === 'undefined' || !S) return;
+  if (S.fleetM8) return;
+  S.fleetM8 = 1;
+  try { if (typeof fleetInit === 'function') fleetInit(); } catch (e) { }
+  toast(T('M8 칙령 — 함대를 5척(기함 + 호위 4척)까지 편성할 수 있습니다', 'M8 decree — fleets may now sail five ships (flagship + four escorts)'), 3400);
+  if (typeof fleetDrawHSync === 'function') { try { fleetDrawHSync(); } catch (e) { } }
+}
+function seaEnterPort(p) {
+  if (!p) return;
+  if (typeof m6OnArrive === 'function') { try { m6OnArrive(p.id); } catch (e) { } }
+  /* M5 — 해적 은신처 : 항차 결산 없이 은신처 장부를 연다 */
+  if (p.id === 'cove') {
+    p.seen = true;
+    if (typeof openCoveSheet === 'function') openCoveSheet();
+    else toast(T('해적 은신처 — 아직 열리지 않았습니다', 'Pirate cove — not yet open'));
+    return;
+  }
+  /* M3 — 항차 결산(식량·물·수리비)은 이전 출항항 → 도착항이 다를 때만 */
+  const from = SEA.departPort || SEA.lastPort;
+  if (typeof voyageSettle === 'function' && from && from !== p.id) voyageSettle(from, p.id);
+  SEA.departPort = p.id;
+  p.seen = true;
+  if (typeof m5CrewRestore === 'function') m5CrewRestore();
+  if (p.id === 'plymouth') { fadeTo(() => SCENES.plymouth.enter()); return; }
+  if (p.id === 'london') { fadeTo(() => SCENES.port.enter()); return; }
+  if (p.id === 'lisbon') { fadeTo(() => SCENES.lisbon.enter()); return; }
+  /* M8 — 유럽 19항구 */
+  if (typeof M8P !== 'undefined' && M8P[p.id]) {
+    m8OnArriveFleet(p.id);
+    fadeTo(() => SCENES.m8port.enter({ port: p.id }));
+    return;
+  }
+  toast(T(p.name + ' — 아직 입항할 수 없는 항구입니다', p.name + ' — this harbour cannot be entered yet'));
+}
+function seaReturnPort() {
+  if (typeof m5CrewRestore === 'function') m5CrewRestore();
+  if (SEA.lastPort === 'plymouth') SCENES.plymouth.enter();
+  else if (SEA.lastPort === 'lisbon' && typeof SCENES.lisbon !== 'undefined') SCENES.lisbon.enter();
+  else if (typeof M8P !== 'undefined' && M8P[SEA.lastPort]) SCENES.m8port.enter({ port: SEA.lastPort });
+  else SCENES.port.enter();
+}
+function seaDoAct() {
+  if (SEA.near) {
+    const p = SEA.near;
+    SEA.lastPort = p.id;
+    seaEnterPort(p);
+  } else if (SEA.nearRuin && typeof m7FromSea === 'function') {
+    m7FromSea();
+  } else if (SEA.nearFloat) {
+    seaSalvage(SEA.nearFloat);
+  }
+}
+function seaSetActs() {
+  setActs([
+    { id: 'act', kind: 'act', label: SEA.near ? '입항' : (SEA.nearRuin ? T('유적 상륙', 'Land') : '건져 올리기'), icon: 'chest', fn: seaDoAct },
+    { id: 'auto', kind: 'act', label: SEA.auto ? '자동항해 중' : '자동항해', icon: 'compass', on: SEA.auto, brass: true, fn: () => {
+        if (SEA.auto) {
+          SEA.auto = false; SEA.target = null; NAV.path = null;
+          seaSetActs(); updateAutoBanner();
+          toast(T('수동 조타', 'Manual helm'));
+        } else {
+          openAutoSailSheet();        /* 목적지를 먼저 고른다 */
+        }
+      } },
+    { id: 'mul', kind: 'chip', label: '×' + SEA.mul, icon: 'chart', fn: () => {
+        SEA.mul = SEA.mul === 1 ? 2 : SEA.mul === 2 ? 3 : 1; seaSetActs();
+      } },
+    { id: 'map', kind: 'chip', label: '지도', icon: 'chart', fn: openSeaMap },
+    { id: 'bounty', kind: 'chip', label: T('수배서', 'Wanted'), icon: 'chart', fn: () => { if (typeof openBountyBoard === 'function') openBountyBoard(); } },
+  ]);
+}
+/* ---------------- 자동항해 목적지 선택 시트 ----------------
+   발견한 항구(seen)만, 지금 인접한 항구는 제외. 미발견 항구·미탐험 탐색 항목은 넣지 않는다. */
+function seaDistLeague(x, y) {
+  return Math.round(Math.hypot(x - SEA.ship.x, y - SEA.ship.y) / 6);
+}
+function openAutoSailSheet() {
+  const here = SEA.near ? SEA.near.id : null;
+  const list = SEA.ports.filter(p => p.seen && p.id !== here);
+  const ruinOn = (typeof M7_RUIN !== 'undefined' && M7_RUIN.seen);
+  let cards = '';
+  for (const p of list) {
+    const sailing = SEA.auto && SEA.target && SEA.target.id === p.id;
+    cards += '<div class="pcard" data-asp="' + p.id + '">' +
+      '<div class="prow"><span class="pname">' + T(p.name, p.en || p.name) + '</span>' +
+      '<span class="pstar">' + (sailing ? '🧭' : '⚓') + '</span></div>' +
+      '<div class="psub">' + T(p.sub, p.subEn || p.sub) + (p.home ? T(' · 본거지', ' · home port') : '') + '</div>' +
+      '<div class="pmeta"><span>' + T('거리', 'Distance') + ' <b>' + seaDistLeague(p.x, p.y) + T(' 해리', ' leagues') + '</b></span>' +
+      (sailing ? '<span>' + T('자동항해 중', 'Now sailing') + '</span>' : '') + '</div></div>';
+  }
+  if (ruinOn) {
+    const sailing = SEA.auto && SEA.target === M7_RUIN;
+    cards += '<div class="pcard" data-asp="serpent">' +
+      '<div class="prow"><span class="pname">' + T(M7_RUIN.ko, M7_RUIN.en) + '</span>' +
+      '<span class="pstar">' + (sailing ? '🧭' : '🏛') + '</span></div>' +
+      '<div class="psub">' + T(M7_RUIN.subKo + ' · 유적', M7_RUIN.subEn + ' · ruin') + '</div>' +
+      '<div class="pmeta"><span>' + T('거리', 'Distance') + ' <b>' + seaDistLeague(M7_RUIN.x, M7_RUIN.y) + T(' 해리', ' leagues') + '</b></span></div></div>';
+  }
+  const head = '<p style="font-size:calc(var(--u)*16);color:#d8c8a4;line-height:1.45;margin-bottom:calc(var(--u)*8)">' +
+    T('발견한 항구 가운데 목적지를 고르면 자동항해를 시작합니다. 조타륜·D패드를 누르면 수동 조타로 돌아옵니다.',
+      'Pick a discovered harbour and the ship sails herself there. Touching the helm resumes manual steering.') +
+    '</p>';
+  const body = cards || ('<p style="color:#c8b78e;font-size:calc(var(--u)*16)">' +
+    T('아직 자동항해로 갈 수 있는 발견 항구가 없습니다.', 'No discovered harbour to sail for yet.') + '</p>');
+  openSheet(T('자동항해 · 목적지', 'Auto-sail · Destination'), head + body,
+    [[T('닫기', 'Close'), closeSheet, 'ghost']]);
+  document.querySelectorAll('#modalBody [data-asp]').forEach(el => {
+    el.onclick = () => {
+      const id = el.getAttribute('data-asp');
+      const tg = (id === 'serpent' && typeof M7_RUIN !== 'undefined') ? M7_RUIN : SEA.ports.find(p => p.id === id);
+      if (!tg) return;
+      setAutoSail(tg);
+      closeSheet();
+      seaSetActs(); updateAutoBanner();
+      toast(T('🧭 자동항해 — ' + (tg.name || tg.ko) + ' 방향으로 키를 잡습니다', '🧭 Auto-sail — course set for ' + (tg.en || tg.name)), 2400);
+    };
+  });
+}
+let CHART = { sel: null, cv: null };
+function openSeaMap() {
+  openSheet('세계 해도 · MARIS ATLANTICI', '<div id="seaMapHost"></div>',
+    [['닫기', closeSheet, 'ghost']]);
+  mountWorldChart(document.getElementById('seaMapHost'));
+}
+function mountWorldChart(host) {
+  host.innerHTML = '<div style="position:relative"><canvas id="chartcv" width="700" height="980" ' +
+    'style="width:100%;height:auto;display:block"></canvas></div>' +
+    '<div id="chartInfo" style="margin-top:calc(var(--u)*10)"></div>';
+  if (!SEA.fog) seaInitFog();
+  CHART.sel = SEA.target ? SEA.target.id : null;
+  CHART.cv = document.getElementById('chartcv');
+  drawChart();
+  CHART.cv.addEventListener('click', e => {
+    const r = CHART.cv.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width * CHART.cv.width;
+    const y = (e.clientY - r.top) / r.height * CHART.cv.height;
+    const L = chartLayout();
+    if (typeof M7_RUIN !== 'undefined' && M7_RUIN.seen) {
+      const dr = Math.hypot(L.X(M7_RUIN.x) - x, L.Y(M7_RUIN.y) - y);
+      if (dr < 40) { CHART.sel = 'serpent'; drawChart(); chartInfo(); return; }
+    }
+    let best = null, bd = 46;
+    for (const p of SEA.ports) {
+      const d = Math.hypot(L.X(p.x) - x, L.Y(p.y) - y);
+      if (d < bd) { bd = d; best = p; }
+    }
+    if (best) { CHART.sel = best.id; drawChart(); chartInfo(); }
+    else { CHART.sel = null; drawChart(); chartInfo(); }
+  });
+  chartInfo();
+}
+function chartLayout() {
+  const c = CHART.cv, W = c.width, H = c.height;
+  const pad = 30;
+  const sc = Math.min((W - pad * 2) / SEA.W, (H - pad * 2) / SEA.H);
+  const ox = (W - SEA.W * sc) / 2, oy = (H - SEA.H * sc) / 2;
+  return { W, H, sc, ox, oy, X: x => ox + x * sc, Y: y => oy + y * sc };
+}
+function chartInfo() {
+  const box = document.getElementById('chartInfo'); if (!box) return;
+  if (CHART.sel === 'serpent' && typeof m7RuinChartInfo === 'function' && M7_RUIN.seen) { m7RuinChartInfo(box); return; }
+  const sel = SEA.ports.find(p => p.id === CHART.sel);
+  /* 해도 숫자는 '정식 항구'만 센다 — 미지의 항구·해적 은신처는 장부 밖 */
+  const chartPorts = SEA.ports.filter(p => p.id !== 'cove' && p.id !== 'unknown');
+  const disc = chartPorts.filter(p => p.seen).length;
+  let html = '<p style="font-size:calc(var(--u)*16);color:#a99a76;margin-bottom:calc(var(--u)*6)">' +
+    T('발견 ' + disc + ' / ' + chartPorts.length + ' 항구 · 해도의 항구를 눌러 목적지를 정하세요.',
+      'Discovered ' + disc + ' / ' + chartPorts.length + ' harbours · tap a harbour on the chart') + '</p>';
+  if (!sel) {
+    box.innerHTML = html + '<p style="color:#8d7f5e;font-size:calc(var(--u)*16)">항구 표식을 터치하면 자동항해를 지정할 수 있습니다.</p>';
+    return;
+  }
+  if (!sel.seen) {
+    box.innerHTML = html + '<p><b class="gold">？？？</b> · 안개 너머</p><p style="font-size:calc(var(--u)*16);color:#8d7f5e">아직 발견하지 못한 항구입니다. 가까이 항해하면 지도에 나타납니다.</p>';
+    return;
+  }
+  html += '<p><b class="gold">' + sel.name + '</b> · <span style="color:#a99a76">' + sel.sub + '</span></p>';
+  const d = Math.hypot(sel.x - SEA.ship.x, sel.y - SEA.ship.y);
+  html += '<p style="font-size:calc(var(--u)*16);color:#a99a76">거리 ' + Math.round(d / 6) + ' 해리' + (sel.home ? ' · 본거지' : '') + '</p>';
+  box.innerHTML = html + '<div style="height:calc(var(--u)*8)"></div>';
+  if (sel.id === SEA.lastPort && S.mode !== 'sea') {
+    return;
+  }
+  const btn = document.createElement('button');
+  const sailing = SEA.auto && SEA.target && SEA.target.id === sel.id;
+  btn.className = 'btn ' + (sailing ? 'ghost' : 'primary');
+  btn.textContent = sailing ? '🧭 자동항해 중 — 해제' : '🧭 이 항구로 자동항해';
+  btn.onclick = () => {
+    if (sailing) { setAutoSail(null); closeSheet(); return; }
+    setAutoSail(sel);
+    closeSheet();
+    if (S.mode !== 'sea') toast(sel.name + ' 으로 가는 항로를 잡았습니다 — 출항하면 자동항해합니다');
+  };
+  document.getElementById('chartInfo').appendChild(btn);
+}
+function drawChart() {
+  const c = CHART.cv; if (!c) return;
+  const g = c.getContext('2d');
+  const L = chartLayout(), W = L.W, H = L.H;
+  g.clearRect(0, 0, W, H);
+  // ── 양피지 바탕
+  const pg = g.createLinearGradient(0, 0, W, H);
+  pg.addColorStop(0, '#efe2c6'); pg.addColorStop(.45, '#e7d7b4'); pg.addColorStop(1, '#dcc79f');
+  g.fillStyle = pg; g.fillRect(0, 0, W, H);
+  const rr = mulberry(9182);
+  for (let i = 0; i < 2600; i++) {
+    const x = rr() * W, y = rr() * H;
+    g.fillStyle = rr() < .5 ? 'rgba(120,92,52,.05)' : 'rgba(255,250,232,.16)';
+    g.fillRect(x, y, 1.6, 1.6);
+  }
+  for (let i = 0; i < 14; i++) { // 얼룩
+    const x = rr() * W, y = rr() * H, r = 40 + rr() * 130;
+    const rg = g.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, 'rgba(150,112,58,.055)'); rg.addColorStop(1, 'rgba(150,112,58,0)');
+    g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // ── 위경도 격자
+  g.save();
+  g.strokeStyle = 'rgba(96,72,40,.14)'; g.lineWidth = 1;
+  for (let i = 1; i < 12; i++) {
+    const x = L.ox + SEA.W * L.sc * i / 12;
+    g.beginPath(); g.moveTo(x, L.oy); g.lineTo(x, L.oy + SEA.H * L.sc); g.stroke();
+  }
+  for (let i = 1; i < 14; i++) {
+    const y = L.oy + SEA.H * L.sc * i / 14;
+    g.beginPath(); g.moveTo(L.ox, y); g.lineTo(L.ox + SEA.W * L.sc, y); g.stroke();
+  }
+  g.restore();
+  // ── 육지 (실제 육지 스프라이트를 양피지 톤으로)
+  g.save();
+  g.beginPath(); g.rect(L.ox, L.oy, SEA.W * L.sc, SEA.H * L.sc); g.clip();
+  g.imageSmoothingEnabled = true;
+  g.globalAlpha = .97;
+  for (const LD of seaLandList()) {
+    const im = IMG['l.' + LD.k];
+    if (!im || !im.complete) continue;
+    const dx = L.X(LD.x), dy = L.Y(LD.y), dw = LD.w * L.sc, dh = LD.h * L.sc;
+    if (LD.flip) { g.save(); g.translate(dx + dw, dy); g.scale(-1, 1); g.drawImage(im, 0, 0, dw, dh); g.restore(); }
+    else g.drawImage(im, dx, dy, dw, dh);
+  }
+  g.restore();
+  // ── 안개 구름 (미탐험 해역)
+  try {
+    // 미탐험 해역: 청회색 안개 베일
+    g.save();
+    g.globalAlpha = .5;
+    g.drawImage(SEA.fog, L.ox, L.oy, SEA.W * L.sc, SEA.H * L.sc);
+    g.restore();
+    const fd = SEA.fogCtx.getImageData(0, 0, SEA.fog.width, SEA.fog.height).data;
+    const fw = SEA.fog.width;
+    const cellW = 92;
+    for (let wy = 0; wy < SEA.H; wy += cellW) {
+      for (let wx = 0; wx < SEA.W; wx += cellW) {
+        const fx = Math.min(fw - 1, Math.floor(wx * SEA.fogScale)), fy = Math.min(SEA.fog.height - 1, Math.floor(wy * SEA.fogScale));
+        const al = fd[(fy * fw + fx) * 4 + 3];
+        if (al < 60) continue;
+
+        const str = clamp(al / 210, .3, 1);
+        const bx0 = L.X(wx) + cellW * L.sc * .5, by0 = L.Y(wy) + cellW * L.sc * .5;
+        for (let k2 = 0; k2 < 3; k2++) {
+          const x = bx0 + (hashW(wx, wy, 30 + k2) - .5) * cellW * L.sc * 1.1;
+          const y = by0 + (hashW(wx, wy, 40 + k2) - .5) * cellW * L.sc * 1.1;
+          const r = 18 + hashW(wx, wy, 50 + k2) * 26;
+          const rg = g.createRadialGradient(x, y - 4, r * .1, x, y, r);
+          rg.addColorStop(0, 'rgba(252,249,241,' + (.4 * str) + ')');
+          rg.addColorStop(.5, 'rgba(240,234,220,' + (.26 * str) + ')');
+          rg.addColorStop(1, 'rgba(226,219,200,0)');
+          g.fillStyle = rg;
+          g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+          if (k2 === 0) {
+            g.strokeStyle = 'rgba(176,168,148,' + (.16 * str) + ')'; g.lineWidth = 1.1;
+            g.beginPath(); g.arc(x - r * .2, y - r * .1, r * .6, Math.PI * .8, Math.PI * 2.15); g.stroke();
+          }
+        }
+      }
+    }
+    // 안개 물결 (경계)
+    g.save(); g.strokeStyle = 'rgba(214,206,188,.5)'; g.lineWidth = 2;
+    for (let i = 0; i < 26; i++) {
+      const yy = L.oy + SEA.H * L.sc * (i / 26);
+      g.beginPath();
+      for (let x = L.ox; x < L.ox + SEA.W * L.sc; x += 14) {
+        const y3 = yy + Math.sin(x * .05 + i) * 2;
+        if (x === L.ox) g.moveTo(x, y3); else g.lineTo(x, y3);
+      }
+      g.globalAlpha = .18; g.stroke();
+    }
+    g.restore();
+  } catch (e) { }
+  // ── 항로 (점선)
+  const sailFrom = SEA.ship;
+  const dest = CHART.sel ? SEA.ports.find(p => p.id === CHART.sel) : (SEA.target || null);
+  if (dest) {
+    g.save();
+    g.setLineDash([7, 7]);
+    g.strokeStyle = 'rgba(150,44,32,.72)'; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(L.X(sailFrom.x), L.Y(sailFrom.y));
+    const mx = (sailFrom.x + dest.x) / 2, my = (sailFrom.y + dest.y) / 2 - 90;
+    g.quadraticCurveTo(L.X(mx), L.Y(my), L.X(dest.x), L.Y(dest.y));
+    g.stroke();
+    g.setLineDash([]);
+    g.restore();
+  }
+  // ── 항구 표식
+  for (const p of SEA.ports) {
+    const x = L.X(p.x), y = L.Y(p.y);
+    const isSel = p.id === CHART.sel;
+    if (!p.seen) {
+      g.fillStyle = 'rgba(120,106,84,.5)';
+      g.font = '500 15px "Hahmlet","Noto Serif KR",serif'; g.textAlign = 'center';
+      g.fillText('?', x, y + 5);
+      continue;
+    }
+    // 닻 아이콘
+    g.save();
+    g.translate(x, y);
+    g.strokeStyle = isSel ? '#8d1f14' : '#4a3a1c'; g.fillStyle = isSel ? '#8d1f14' : '#4a3a1c';
+    g.lineWidth = 2;
+    g.beginPath(); g.arc(0, -7, 2.6, 0, TAU); g.stroke();
+    g.beginPath(); g.moveTo(0, -4); g.lineTo(0, 7); g.stroke();
+    g.beginPath(); g.moveTo(-4, -2); g.lineTo(4, -2); g.stroke();
+    g.beginPath(); g.arc(0, 4, 6, Math.PI * .12, Math.PI * .88); g.stroke();
+    g.restore();
+    if (isSel) {
+      g.strokeStyle = 'rgba(190,60,40,.75)'; g.lineWidth = 2;
+      g.beginPath(); g.arc(x, y, 13, 0, TAU); g.stroke();
+    }
+    g.font = '500 14px "Hahmlet","Noto Serif KR",serif'; g.textAlign = 'center';
+    g.fillStyle = isSel ? '#7a1c12' : '#3f3116';
+    g.fillText(p.name, x, y + 24);
+  }
+  /* M7 — 유적 「뱀의 계단」 표식 */
+  if (typeof M7_RUIN !== 'undefined' && M7_RUIN.seen) {
+    const x = L.X(M7_RUIN.x), y = L.Y(M7_RUIN.y);
+    const isSel = CHART.sel === 'serpent';
+    g.save();
+    g.translate(x, y);
+    g.strokeStyle = isSel ? '#8d1f14' : '#3f3418'; g.fillStyle = isSel ? '#8d1f14' : '#3f3418'; g.lineWidth = 2.2;
+    /* 아치 문 + 계단 */
+    g.beginPath(); g.moveTo(-7, 8); g.lineTo(-7, -1); g.quadraticCurveTo(0, -9, 7, -1); g.lineTo(7, 8); g.stroke();
+    g.beginPath(); g.moveTo(-4, 2); g.lineTo(4, 2); g.moveTo(-4, 5); g.lineTo(4, 5); g.stroke();
+    g.restore();
+    if (isSel) {
+      g.strokeStyle = 'rgba(190,60,40,.75)'; g.lineWidth = 2;
+      g.beginPath(); g.arc(x, y, 14, 0, TAU); g.stroke();
+    }
+    g.font = '500 14px "Hahmlet","Noto Serif KR",serif'; g.textAlign = 'center';
+    g.fillStyle = isSel ? '#7a1c12' : '#3f3116';
+    g.fillText(T(M7_RUIN.ko, M7_RUIN.en), x, y + 26);
+  }
+  // ── 내 배
+  {
+    const x = L.X(sailFrom.x), y = L.Y(sailFrom.y);
+    g.save();
+    g.strokeStyle = 'rgba(30,60,110,.8)'; g.lineWidth = 2;
+    g.beginPath(); g.arc(x, y, 10, 0, TAU); g.stroke();
+    g.save(); g.translate(x, y); g.rotate(sailFrom.a + Math.PI / 2);
+    g.fillStyle = '#1e3c6e';
+    g.beginPath(); g.moveTo(0, -9); g.lineTo(5, 3); g.lineTo(0, 1); g.lineTo(-5, 3); g.closePath(); g.fill();
+    g.restore();
+    g.restore();
+  }
+  // ── 나침반 장미
+  {
+    const cx = W - 108, cy = 132, R = 62;
+    g.save(); g.translate(cx, cy);
+    g.strokeStyle = 'rgba(74,54,26,.7)'; g.lineWidth = 1.6;
+    g.beginPath(); g.arc(0, 0, R * .74, 0, TAU); g.stroke();
+    g.beginPath(); g.arc(0, 0, R * .82, 0, TAU); g.stroke();
+    for (let i = 0; i < 16; i++) {
+      const a = i / 16 * TAU, long = i % 2 === 0;
+      const r1 = long ? R * .78 : R * .66;
+      g.beginPath(); g.moveTo(Math.cos(a) * R * .78, Math.sin(a) * R * .78);
+      g.lineTo(Math.cos(a + .15) * R * .34, Math.sin(a + .15) * R * .34);
+      g.lineTo(Math.cos(a - .15) * R * .34, Math.sin(a - .15) * R * .34);
+      g.closePath();
+      g.fillStyle = long ? (i % 4 === 0 ? 'rgba(60,44,20,.85)' : 'rgba(96,74,40,.6)') : 'rgba(150,124,78,.38)';
+      g.fill();
+      g.strokeStyle = 'rgba(60,44,20,.5)'; g.lineWidth = .8; g.stroke();
+    }
+    g.fillStyle = '#3a2a12';
+    g.font = '500 16px "Hahmlet","Noto Serif KR",serif'; g.textAlign = 'center';
+    g.fillText('N', 0, -R * .88);
+    g.font = '500 12px "Hahmlet","Noto Serif KR",serif';
+    g.fillText('E', R * .92, 5); g.fillText('S', 0, R * 1.06); g.fillText('W', -R * .92, 5);
+    g.restore();
+  }
+  // ── 제목 카르투슈
+  {
+    const bw = 268, bh = 62, bx = 34, by = H - 96;
+    g.save();
+    g.fillStyle = 'rgba(240,228,200,.92)';
+    g.strokeStyle = '#8a6a2c'; g.lineWidth = 2;
+    g.beginPath(); g.roundRect(bx, by, bw, bh, 6); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(138,106,44,.5)'; g.lineWidth = 1;
+    g.beginPath(); g.roundRect(bx + 5, by + 5, bw - 10, bh - 10, 4); g.stroke();
+    g.fillStyle = '#3a2a12'; g.textAlign = 'left';
+    g.font = '500 19px "Hahmlet","Noto Serif KR",serif';
+    g.fillText('MARIS ATLANTICI', bx + 16, by + 27);
+    g.font = '500 14px "Hahmlet","Noto Serif KR",serif'; g.fillStyle = '#6b5027';
+    g.fillText('대서양 해도 · ' + dateStr() + ' · 스케일 1:' + Math.round(1 / L.sc * 12), bx + 16, by + 48);
+    g.restore();
+  }
+  // ── 범례
+  {
+    const bw = 190, bh = 118, bx = W - bw - 34, by = H - bh - 34;
+    g.save();
+    g.fillStyle = 'rgba(242,232,206,.92)'; g.strokeStyle = '#8a6a2c'; g.lineWidth = 1.6;
+    g.beginPath(); g.roundRect(bx, by, bw, bh, 5); g.fill(); g.stroke();
+    g.fillStyle = '#3a2a12'; g.font = '500 12px "Hahmlet","Noto Serif KR",serif'; g.textAlign = 'left';
+    g.fillText('범 례', bx + 12, by + 20);
+    g.font = '11px "Hahmlet","Noto Serif KR",serif'; g.fillStyle = '#5a4423';
+    const rows = [['⚓', '발견한 항구'], ['?', '안개 너머'], ['⋯', '항로 (점선)'], ['☁', '미탐험 해역']];
+    rows.forEach((r, i) => {
+      const yy = by + 40 + i * 19;
+      g.fillStyle = '#7a5c2c'; g.font = '500 11px "Hahmlet","Noto Serif KR",serif';
+      g.fillText(r[0], bx + 12, yy);
+      g.fillStyle = '#5a4423'; g.font = '11px "Hahmlet","Noto Serif KR",serif';
+      g.fillText(r[1], bx + 30, yy);
+    });
+    g.restore();
+  }
+  // ── 금장 이중 테두리
+  g.save();
+  g.strokeStyle = 'rgba(138,106,44,.9)'; g.lineWidth = 4;
+  g.strokeRect(8, 8, W - 16, H - 16);
+  g.strokeStyle = 'rgba(60,44,20,.55)'; g.lineWidth = 1.2;
+  g.strokeRect(16, 16, W - 32, H - 32);
+  // 모서리 장식
+  for (const [cx2, cy2] of [[8, 8], [W - 8, 8], [8, H - 8], [W - 8, H - 8]]) {
+    g.save(); g.translate(cx2, cy2);
+    g.fillStyle = '#8a6a2c';
+    g.beginPath(); g.arc(0, 0, 9, 0, TAU); g.fill();
+    g.fillStyle = '#f3e6c6';
+    g.beginPath(); g.arc(0, 0, 4.4, 0, TAU); g.fill();
+    g.restore();
+  }
+  g.restore();
+}
+function setAutoSail(port) {
+  SEA.target = port || null;
+  NAV.path = null;
+  if (port) {
+    SEA.auto = true;
+    if (S.mode === 'sea') toast('🧭 자동항해 — ' + port.name + ' 방향으로 키를 잡습니다');
+  } else {
+    SEA.auto = false;
+  }
+  if (S.mode === 'sea') { seaSetActs(); updateAutoBanner(); }
+}
+function updateAutoBanner() {
+  const el = document.getElementById('autobanner'); if (!el) return;
+  if (S.mode === 'sea' && SEA.auto) {
+    const tg = SEA.target;
+    el.innerHTML = '<span class="k">🧭 자동항해 중</span> → ' + (tg ? (tg.name || tg.ko || '미지항') : '미지항') + ' <span style="opacity:.7;font-size:.85em">(터치·D패드 입력 시 수동 복귀)</span>';
+    el.classList.add('show');
+  } else el.classList.remove('show');
+}

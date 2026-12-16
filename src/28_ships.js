@@ -1,0 +1,258 @@
+/* =========================================================================
+   28 — 선박 5클래스 (바르크 · 캐러벨 · 갤리온 · 프리깃 · 전열함)
+   · 에셋: m2_misc.js ASSETS.ship {bark, caravel, galleon, frigate, ship_of_line}
+   · 스프라이트는 선수 위(북쪽) 1방향 → 대양에서는 heading 으로 회전해 그린다.
+   · 플리머스 조선소·런던 조선소·메뉴에서 확인·교체(시험 탑승) 가능.
+   © 2026 흑풍동자(wins1983). All rights reserved.
+   ========================================================================= */
+'use strict';
+
+const SHIP_CLASSES = [
+  { key: 'bark', ko: '바르크', en: 'Bark', px: [140, 517], pivot: [0.4970, 0.5486],
+    role: { ko: '소형 연안선', en: 'Coastal trader' }, speed: 1.08, hull: 0.82, cargo: 26,
+    desc: { ko: '작고 날렵한 연안선. 얕은 항구에도 쉽게 드나들고 바람을 잘 탄다. 화물칸은 좁다.',
+            en: 'A small, nimble coaster that slips into shallow harbours and catches light wind. A narrow hold.' } },
+  { key: 'caravel', ko: '캐러벨', en: 'Caravel', px: [183, 587], pivot: [0.4950, 0.5601],
+    role: { ko: '호크의 상선', en: 'Hawk’s trader' }, speed: 1.0, hull: 1.0, cargo: 48,
+    desc: { ko: '호크 가문의 주력 범선. 균형 잡힌 돛과 가벼운 선체로 어디든 간다.',
+            en: 'The Hawk family’s own caravel — balanced sails and a light hull for any sea.' } },
+  { key: 'frigate', ko: '프리깃', en: 'Frigate', px: [226, 814], pivot: [0.4994, 0.5188],
+    role: { ko: '쾌속 군함', en: 'Fast warship' }, speed: 1.12, hull: 1.15, cargo: 70,
+    desc: { ko: '빠른 순찰·호위용 군함. 두 개의 포문과 날씬한 선체로 해적선을 따돌린다.',
+            en: 'A swift patrol frigate with two gun ports and a slim hull that outruns raiders.' } },
+  { key: 'galleon', ko: '갤리온', en: 'Galleon', px: [261, 820], pivot: [0.4981, 0.5520],
+    role: { ko: '중형 무장 상선', en: 'Armed merchantman' }, speed: 0.92, hull: 1.25, cargo: 100,
+    desc: { ko: '짐을 넉넉히 싣고 포문 세 개를 갖춘 중형선. 무거운 만큼 선회는 느리다.',
+            en: 'A broad-beamed trader with three gun ports; heavy, so she turns slowly.' } },
+  { key: 'ship_of_line', ko: '전열함', en: 'Ship of the line', px: [370, 876], pivot: [0.5003, 0.5433],
+    role: { ko: '함대 주력', en: 'Fleet flagship' }, speed: 0.84, hull: 1.6, cargo: 140,
+    desc: { ko: '세 개의 포문을 나란히 단 함대의 주력. 크고 묵직하지만 한 번 붙으면 강하다.',
+            en: 'The fleet’s flagship, three tiers of guns. Big and slow, but decisive in close action.' } },
+];
+const SHIP_BY_KEY = {};
+for (const c of SHIP_CLASSES) SHIP_BY_KEY[c.key] = c;
+
+function shipClassName(k) {
+  const c = SHIP_BY_KEY[k] || SHIP_BY_KEY.caravel;
+  return LANG === 'en' ? c.en : c.ko;
+}
+function shipClassNow() { return SHIP_BY_KEY[S.shipClass] ? S.shipClass : 'caravel'; }
+
+/* ===== M4 — 선박 개조 5슬롯 · 외형 커스텀 · 보유 선박 (32_ship_m4.js 와 함께 동작) ===== */
+const SHIP_CLASS_PRICE = { bark: 1800, caravel: 4500, frigate: 7500, galleon: 12000, ship_of_line: 22000 };
+const SHIP_M4_MODS = [
+  { key: 'hull', ko: '선체 보강', en: 'Hull reinforcement', kind: 'pct',
+    desc: { ko: '선체 최대 내구', en: 'Maximum hull' }, val: [0, 0.08, 0.16, 0.25], costs: [1000, 2800, 7000] },
+  { key: 'sail', ko: '돛·장비', en: 'Sails & rigging', kind: 'pct',
+    desc: { ko: '항해 속도', en: 'Sailing speed' }, val: [0, 0.07, 0.14, 0.22], costs: [1200, 3200, 8000] },
+  { key: 'cargo', ko: '화물창 확장', en: 'Cargo hold', kind: 'slot',
+    desc: { ko: '적재 한도', en: 'Cargo capacity' }, val: [0, 6, 12, 20], costs: [1200, 3000, 7500] },
+  { key: 'guns', ko: '포문·무장', en: 'Gun ports', kind: 'pct',
+    desc: { ko: '대포 화력·명중', en: 'Cannon power & aim' }, val: [0, 0.10, 0.20, 0.32], costs: [900, 2600, 6800] },
+  { key: 'stores', ko: '보급창·선실', en: 'Stores & quarters', kind: 'cut',
+    desc: { ko: '항차 식량·물 소모', en: 'Voyage food & water use' }, val: [0, 0.10, 0.18, 0.26], costs: [800, 2500, 6500] },
+];
+const SHIP_M4_MOD_BY_KEY = {};
+for (const d of SHIP_M4_MODS) SHIP_M4_MOD_BY_KEY[d.key] = d;
+
+(function initShipM4State() {
+  if (!S.shipMods || typeof S.shipMods !== 'object') S.shipMods = {};
+  if (!S.shipLook || typeof S.shipLook !== 'object') S.shipLook = {};
+  if (!S.shipLookOwned || typeof S.shipLookOwned !== 'object') S.shipLookOwned = {};
+  if (!S.shipOwned || typeof S.shipOwned !== 'object') S.shipOwned = {};
+  try {
+    const m = JSON.parse(localStorage.getItem('cac.shipMods') || 'null'); if (m) Object.assign(S.shipMods, m);
+    const l = JSON.parse(localStorage.getItem('cac.shipLook') || 'null'); if (l) Object.assign(S.shipLook, l);
+    const o = JSON.parse(localStorage.getItem('cac.shipLookOwned') || 'null'); if (o) Object.assign(S.shipLookOwned, o);
+    const w = JSON.parse(localStorage.getItem('cac.shipOwned') || 'null'); if (w) Object.assign(S.shipOwned, w);
+  } catch (e) { }
+  S.shipOwned.caravel = true;
+  if (!S.shipLook.paint) S.shipLook.paint = 'orig';
+  if (!S.shipLook.sail) S.shipLook.sail = 'none';
+  if (!S.shipLook.figure) S.shipLook.figure = 'none';
+  if (!S.shipLook.flag) S.shipLook.flag = 'hawk';
+})();
+function shipM4Save() {
+  try {
+    localStorage.setItem('cac.shipMods', JSON.stringify(S.shipMods || {}));
+    localStorage.setItem('cac.shipLook', JSON.stringify(S.shipLook || {}));
+    localStorage.setItem('cac.shipLookOwned', JSON.stringify(S.shipLookOwned || {}));
+    localStorage.setItem('cac.shipOwned', JSON.stringify(S.shipOwned || {}));
+  } catch (e) { }
+}
+function shipModsOf(key) {
+  const k = SHIP_BY_KEY[key] ? key : shipClassNow();
+  let m = S.shipMods[k];
+  if (!m || typeof m !== 'object') m = S.shipMods[k] = {};
+  for (const d of SHIP_M4_MODS) {
+    let v = Number(m[d.key]);
+    if (!(v >= 0)) v = 0;
+    if (v > 3) v = 3;
+    m[d.key] = Math.floor(v);
+  }
+  return m;
+}
+function shipModLevel(slot, key) { return shipModsOf(key)[slot] || 0; }
+function shipModBonus(slot, key) {
+  const d = SHIP_M4_MOD_BY_KEY[slot]; if (!d) return 0;
+  return d.val[shipModLevel(slot, key)] || 0;
+}
+/* M6 — 개조 보너스 + 동료(포술장)·축복·유물 보정 */
+function shipGunBonus(key) {
+  let v = shipModBonus('guns', key);
+  if (typeof m6GunBonus === 'function') { try { v += m6GunBonus() + m6BlessGunBonus() + m6RelicBonus('gun'); } catch (e) { } }
+  return v;
+}
+function shipSupplyFactor(key) { return 1 - shipModBonus('stores', key); }
+function shipClassPrice(key) { return SHIP_CLASS_PRICE[key] || 0; }
+function shipIsOwned(key) { return !!(S.shipOwned && S.shipOwned[key]); }
+function shipM4RefreshStats() {
+  if (typeof S === 'undefined' || !S) return;
+  const oldMax = S.hullMax || 520;
+  const nm = shipHullMaxFor();
+  if (S.hull == null) S.hull = nm;
+  else S.hull = Math.max(1, Math.min(nm, Math.round(S.hull * nm / oldMax)));
+  S.hullMax = nm;
+  if (typeof syncHUD === 'function') syncHUD();
+}
+
+/* M3 — 선박 클래스별 실제 성능: 화물칸(cargo) · 선체(hullMax) · 속도 배율 (+M4 개조 보정) */
+function shipCargoMaxFor(key) {
+  const k = SHIP_BY_KEY[key] ? key : shipClassNow();
+  const c = SHIP_BY_KEY[k] || SHIP_BY_KEY.caravel;
+  return (c.cargo || 48) + shipModBonus('cargo', k);
+}
+function shipHullMaxFor(key) {
+  const k = SHIP_BY_KEY[key] ? key : shipClassNow();
+  const c = SHIP_BY_KEY[k] || SHIP_BY_KEY.caravel;
+  return Math.round(520 * (c.hull || 1) * (1 + shipModBonus('hull', k)));
+}
+/* M6 — 선박 속도 × (1 + 개조 + 동료 항해사 + 축복 + 유물) */
+function shipSpeedFactor() {
+  const c = SHIP_BY_KEY[shipClassNow()] || SHIP_BY_KEY.caravel;
+  let extra = 0;
+  if (typeof m6SpeedBonus === 'function') { try { extra += m6SpeedBonus() + m6BlessSpeedBonus() + m6RelicBonus('speed'); } catch (e) { } }
+  return (c.speed || 1) * (1 + shipModBonus('sail') + extra);
+}
+function applyShipStats(key) {
+  if (typeof S === 'undefined' || !S) return;
+  const oldMax = S.hullMax || 520;
+  const nm = shipHullMaxFor(key);
+  if (S.hull == null) S.hull = nm;
+  else S.hull = Math.max(1, Math.min(nm, Math.round(S.hull * nm / oldMax)));
+  S.hullMax = nm;
+  if (typeof syncHUD === 'function') syncHUD();
+}
+
+function setShipClass(key, quiet) {
+  if (!SHIP_BY_KEY[key]) return false;
+  /* 화물이 새 배의 화물칸(함대 합산 포함)보다 많으면 갈아탈 수 없다 */
+  const cap = shipCargoMaxFor(key) + ((typeof fleetCargoBonus === 'function') ? fleetCargoBonus() : 0);
+  if (typeof trCargoUsed === 'function' && trCargoUsed() > cap) {
+    if (!quiet) toast(T('화물이 너무 많아 ' + shipClassName(key) + '로는 갈아탈 수 없습니다 (화물칸 ' + shipCargoMaxFor(key) + '칸)',
+      'Too much cargo to board the ' + shipClassName(key) + ' (hold ' + shipCargoMaxFor(key) + ')'));
+    return false;
+  }
+  S.shipClass = key;
+  applyShipStats(key);
+  try { localStorage.setItem('cac.ship', key); } catch (e) { }
+  if (typeof syncHUD === 'function') syncHUD();
+  if (!quiet) toast(shipClassName(key) + ' — ' + (shipIsOwned(key) ? T('갈아탔습니다', 'You board her') : T('시험 탑승으로 갈아탔습니다', 'Switched for a trial sail')));
+  return true;
+}
+(function restoreShipClass() {
+  try {
+    const k = localStorage.getItem('cac.ship');
+    if (k && SHIP_BY_KEY[k]) S.shipClass = k;
+  } catch (e) { }
+  applyShipStats(S.shipClass || 'caravel');
+})();
+
+/* 대양 위 선체 길이(px) — 시안 sea_playable_1to1 처럼 화면 폭의 13~16% 수준 */
+const SEA_SHIP_LEN = 112;
+/* 선박 스프라이트의 중심(피벗) 기준으로 회전해 그린다 — 선수 방향 = a (라디안) */
+function drawClassShip(key, x, y, a, opt) {
+  const c = SHIP_BY_KEY[key] || SHIP_BY_KEY.caravel;
+  const im = IMG['s.' + c.key];
+  if (!im || !im.complete || !im.naturalWidth) return;
+  /* M4 외형 커스텀(도색·돛 문양·선수상·깃발) 합성 스프라이트로 그린다 */
+  if (typeof shipDrawOn === 'function' && shipDrawOn(ctx, key, x, y, a, opt)) return;
+  const o = opt || {};
+  const sc = (o.len || SEA_SHIP_LEN) / c.px[1];
+  const w = c.px[0] * sc, h = c.px[1] * sc;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(a + Math.PI / 2 + (o.bob == null ? Math.sin(performance.now() / 900) * 0.02 : o.bob));
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(im, -w * c.pivot[0], -h * c.pivot[1], w, h);
+  ctx.restore();
+}
+/* 선체 길이·폭(px) — 충돌/그림자 계산용 */
+function shipClassSize(key, len) {
+  const c = SHIP_BY_KEY[key] || SHIP_BY_KEY.caravel;
+  const sc = (len || SEA_SHIP_LEN) / c.px[1];
+  return { w: c.px[0] * sc, h: c.px[1] * sc };
+}
+
+/* ---------------- 조선소 도크 — 5클래스 확인·교체 ---------------- */
+function shipThumb(key) {
+  const c = SHIP_BY_KEY[key]; if (!c) return '';
+  const im = IMG['s.' + c.key];
+  return im ? im.src : '';
+}
+function openShipDock() {
+  const cur = shipClassNow();
+  let rows = '';
+  for (const c of SHIP_CLASSES) {
+    const on = c.key === cur;
+    const owned = shipIsOwned(c.key);
+    const price = shipClassPrice(c.key);
+    const nm = LANG === 'en' ? c.en : c.ko;
+    const role = LANG === 'en' ? c.role.en : c.role.ko;
+    const desc = LANG === 'en' ? c.desc.en : c.desc.ko;
+    const modC = shipModBonus('cargo', c.key), modH = shipModBonus('hull', c.key), modS = shipModBonus('sail', c.key);
+    let btns = '';
+    if (!on && owned) {
+      btns = '<button class="btn ghost" data-ship="' + c.key + '" style="flex:none;margin:0;height:calc(var(--u)*40);width:auto;padding:0 calc(var(--u)*10);font-size:calc(var(--u)*15)">' + T('갈아타기', 'Board') + '</button>';
+    } else if (!on) {
+      btns = '<button class="btn primary" data-buy="' + c.key + '" style="flex:none;margin:0 0 calc(var(--u)*3);height:calc(var(--u)*38);width:auto;padding:0 calc(var(--u)*8);font-size:calc(var(--u)*14)">' + T('건조 ', 'Build ') + num(price) + ' G</button>' +
+        '<button class="btn ghost" data-ship="' + c.key + '" style="flex:none;margin:0;height:calc(var(--u)*34);width:auto;padding:0 calc(var(--u)*7);font-size:calc(var(--u)*12.5);line-height:1">' + T('시험 탑승', 'Trial') + '</button>';
+    }
+    rows += '<div style="display:flex;gap:calc(var(--u)*10);align-items:center;padding:calc(var(--u)*7) 0;border-bottom:calc(var(--u)*1) solid rgba(201,163,83,.18)">' +
+      '<div style="width:calc(var(--u)*54);height:calc(var(--u)*84);flex:none;display:flex;align-items:center;justify-content:center;background:rgba(4,20,38,.55);border-radius:calc(var(--u)*4);border:calc(var(--u)*1) solid rgba(201,163,83,' + (on ? '.9' : '.25') + ')">' +
+      '<img src="' + shipThumb(c.key) + '" style="height:calc(var(--u)*78);width:auto;image-rendering:pixelated">' +
+      '</div>' +
+      '<div style="flex:1;min-width:0">' +
+      '<div style="font-size:calc(var(--u)*18.5);font-weight:800;color:' + (on ? '#ffe08a' : '#e6d6b0') + '">' + nm +
+      (on ? ' <span style="font-size:calc(var(--u)*13);color:#8ee39a">' + T(' · 현재 배', ' · current') + '</span>' :
+        (owned ? ' <span style="font-size:calc(var(--u)*12.5);color:#8ee39a">' + T(' · 보유', ' · owned') + '</span>' : '')) + '</div>' +
+      '<div style="font-size:calc(var(--u)*13.5);color:#a99a76">' + role + ' · ' + T('화물 ', 'Hold ') + c.cargo + T('칸', '') +
+      (modC ? ' +' + modC : '') + ' · ' + T('선체 ', 'Hull ') + Math.round(520 * c.hull * (1 + modH)) +
+      ' · ' + T('속도 ', 'Speed ') + (c.speed * (1 + modS)).toFixed(2) + '</div>' +
+      '<div style="font-size:calc(var(--u)*13.5);line-height:1.35;color:#c3b492;margin-top:calc(var(--u)*2)">' + desc + '</div>' +
+      '</div>' +
+      (btns ? '<div style="flex:none;display:flex;flex-direction:column;align-items:stretch">' + btns + '</div>' : '') +
+      '</div>';
+  }
+  const prev = (typeof shipPrevHTML === 'function') ? shipPrevHTML(T('현재 내 배', 'Current ship') + ' · ' + shipClassName(cur)) : '';
+  const html = prev + rows +
+    '<div class="sep"></div><p style="font-size:calc(var(--u)*14);color:#8d7f5e">' +
+    T('금화로 배를 건조해 보유하면 갈아탈 수 있고, 시험 탑승으로도 바로 갈아탈 수 있습니다. 대양에서는 현재 배의 모습으로 항해합니다.',
+      'Build a ship with gold to add it to your fleet and board her, or take a trial sail at once. At sea you sail the ship you chose.') + '</p>';
+  openSheet(T('조선소 · 함선 5클래스', 'Shipyard · Five ship classes'), html,
+    [[T('선박 개조', 'Ship refit'), () => { openShipyardMod('mod'); }, 'primary'],
+     [T('외형 커스텀', 'Exterior look'), () => { openShipyardMod('look'); }, 'ghost'],
+     [T('닫기', 'Close'), closeSheet, 'ghost']]);
+  if (typeof drawShipPreview === 'function') drawShipPreview();
+  document.querySelectorAll('#modalBody [data-ship]').forEach(b => {
+    b.onclick = () => {
+      setShipClass(b.getAttribute('data-ship'));
+      openShipDock();
+    };
+  });
+  document.querySelectorAll('#modalBody [data-buy]').forEach(b => {
+    b.onclick = () => {
+      if (buyShipClass(b.getAttribute('data-buy'))) openShipDock();
+    };
+  });
+}

@@ -1,0 +1,846 @@
+/* =========================================================================
+   43 — M8 유럽 19항구 (런던·플리머스·리스본 + 19 = 22항구)
+   · 항구마다 16비트 통짜 부두 아트 1장(좌우로 이어지는 와이드) — 카메라 좌우 이동
+   · 아트를 3구역(Z1~Z3)으로 나눠 부두·시장·골목, 구역 버튼·1:1 항구 지도 연동
+   · 걷는 NPC(좌우 방향 규칙 SIDE_LEFT 준수) · 문 앞 입장 · 전 건물 실내 연결
+   · 교역소(35종 교역)·여관(휴식) 실내는 권역별 공용 세트를 쓴다
+   © 2026 흑풍동자(wins1983). All rights reserved.
+   ========================================================================= */
+'use strict';
+
+/* ---------------- 항구 데이터 ----------------
+   좌표 = 아트 원본 픽셀 (아트 높이 761 = 상단 HUD 아래 도보 밴드 1:1)
+   walk  : 보행 사각형 [x,y,w,h] (여러 개 합집합)
+   doors : 문 (x = 문 중심, y = 문 앞 바닥) → 실내
+   spots : 문 없는 명소 (가까이 서면 한 줄)
+   zones : 구역 이름 + 카메라 기준 x
+   d1/d2 : 문 종류 (trade = 교역소, inn = 여관)                        */
+const M8P = {
+  bristol: {
+    ko: '브리스톨', en: 'Bristol', sub: '에이번 강 부두', subEn: 'Avon quay', region: 'west_eu', w: 1122,
+    zones: [{ id: 'Z1', ko: '양털 부두', en: 'Wool quay', x: 220 }, { id: 'Z2', ko: '철물 거리', en: 'Iron row', x: 560 }, { id: 'Z3', ko: '크레인 마당', en: 'Crane yard', x: 900 }],
+    walk: [[20, 170, 1080, 280]],
+    doors: [{ x: 90, y: 190, kind: 'trade' }, { x: 1010, y: 176, kind: 'inn' }],
+    spots: [{ x: 700, y: 400, ko: '무쇠 덩이', en: 'Iron pigs', lines: ['대서양으로 나갈 배들은 여기서 무쇠를 싣습니다.', '브리스톨 장부엔 무쇠와 양털이 절반입니다.'] }],
+    walkers: [{ wt: 'sailor', pts: [[180, 380], [520, 380], [520, 300], [180, 300]], ko: '부두 인부', en: 'Docker' },
+      { wt: 'merchant', pts: [[760, 400], [1040, 400]], ko: '양털 상인', en: 'Wool merchant' }]
+  },
+  dover: {
+    ko: '도버', en: 'Dover', sub: '백악 절벽 부두', subEn: 'Chalk cliff pier', region: 'west_eu', w: 1122,
+    zones: [{ id: 'Z1', ko: '해협 부두', en: 'Channel pier', x: 240 }, { id: 'Z2', ko: '봉화 초소', en: 'Beacon post', x: 700 }],
+    walk: [[20, 90, 1080, 150]],
+    doors: [{ x: 980, y: 110, kind: 'trade' }, { x: 420, y: 120, kind: 'inn' }],
+    spots: [{ x: 700, y: 200, ko: '해협 바라보기', en: 'The strait', lines: ['건너편 프랑스 땅이 흐릿하게 보입니다.', '밤이면 저 봉화에 불을 올립니다.'] }],
+    walkers: [{ wt: 'guard', pts: [[300, 170], [860, 170]], ko: '해협 초병', en: 'Strait watch' }]
+  },
+  seville: {
+    ko: '세비야', en: 'Seville', sub: '황금의 탑 부두', subEn: 'Torre del Oro quay', region: 'iberia', w: 1536,
+    zones: [{ id: 'Z1', ko: '세관 회랑', en: 'Customs arcade', x: 260 }, { id: 'Z2', ko: '은 수송 거리', en: 'Silver road', x: 760 }, { id: 'Z3', ko: '황금의 탑', en: 'Torre del Oro', x: 1240 }],
+    walk: [[0, 150, 690, 270], [690, 300, 460, 120], [1150, 250, 250, 200]],
+    doors: [{ x: 270, y: 262, kind: 'trade' }, { x: 455, y: 190, kind: 'inn' }],
+    spots: [{ x: 1240, y: 380, ko: '황금의 탑', en: 'Torre del Oro', lines: ['탑 아래 사슬이 강을 가로지릅니다. 은을 실은 배를 지키는 닻이죠.', '세비야의 은은 유럽 절반의 값을 흔듭니다.'] }],
+    walkers: [{ wt: 'merchant', pts: [[60, 380], [620, 380], [620, 330], [60, 330]], ko: '은 수송 서기', en: 'Silver clerk' },
+      { wt: 'gentleman', pts: [[760, 400], [1100, 400]], ko: '연맹 전령', en: 'League courier' }]
+  },
+  amsterdam: {
+    ko: '암스테르담', en: 'Amsterdam', sub: '청어 부두', subEn: 'Herring quay', region: 'northsea', w: 1536,
+    zones: [{ id: 'Z1', ko: '청어 부두', en: 'Herring quay', x: 300 }, { id: 'Z2', ko: '호이스트 거리', en: 'Hoist street', x: 800 }, { id: 'Z3', ko: '운하 입구', en: 'Canal mouth', x: 1240 }],
+    walk: [[20, 340, 1500, 140], [410, 350, 90, 60], [1080, 355, 90, 60]],
+    doors: [{ x: 455, y: 362, kind: 'trade' }, { x: 1125, y: 365, kind: 'inn' }],
+    spots: [{ x: 1280, y: 430, ko: '청어 통', en: 'Herring barrels', lines: ['이 통 하나가 함부르크까지 깨지지 않고 갑니다.', '암스테르담의 청어는 절이는 소금부터 다릅니다.'] }],
+    walkers: [{ wt: 'merchant', pts: [[120, 460], [520, 460], [520, 405], [120, 405]], ko: '청어 상인', en: 'Herring trader' },
+      { wt: 'woman', pts: [[700, 455], [1000, 455]], ko: '운하 아낙', en: 'Canal woman' }]
+  },
+  hamburg: {
+    ko: '함부르크', en: 'Hamburg', sub: '곡물 창고 부두', subEn: 'Grain warehouse quay', region: 'northsea', w: 1312,
+    zones: [{ id: 'Z1', ko: '곡물 부두', en: 'Grain quay', x: 260 }, { id: 'Z2', ko: '크레인 광장', en: 'Crane square', x: 700 }, { id: 'Z3', ko: '엘베 하구', en: 'Elbe mouth', x: 1100 }],
+    walk: [[20, 290, 1270, 200], [440, 300, 100, 60]],
+    doors: [{ x: 490, y: 300, kind: 'trade' }, { x: 1160, y: 320, kind: 'inn' }],
+    spots: [{ x: 900, y: 470, ko: '항구 크레인', en: 'Harbour crane', lines: ['나무 크레인 하나로 돛대를 통째로 올립니다.', '곡물 배가 오면 온 부두가 밤새 삽질 소리입니다.'] }],
+    walkers: [{ wt: 'sailor', pts: [[100, 470], [420, 470], [420, 400], [100, 400]], ko: '곡물 하역꾼', en: 'Grain stevedore' },
+      { wt: 'merchant', pts: [[700, 475], [1080, 475]], ko: '한자 상인', en: 'Hanse merchant' }]
+  },
+  lubeck: {
+    ko: '뤼베크', en: 'Lubeck', sub: '홀슈텐 성문 부두', subEn: 'Holstentor quay', region: 'northsea', w: 1086,
+    zones: [{ id: 'Z1', ko: '소금 부두', en: 'Salt quay', x: 220 }, { id: 'Z2', ko: '홀슈텐 성문', en: 'Holstentor', x: 760 }],
+    walk: [[20, 150, 1050, 290]],
+    doors: [{ x: 860, y: 300, kind: 'trade' }, { x: 130, y: 170, kind: 'inn' }],
+    spots: [{ x: 640, y: 400, ko: '소금 자루', en: 'Salt sacks', lines: ['뤼베크 소금은 한자동맹의 오래된 무기입니다.', '청어를 절이려면 소금이 먼저지요.'] }],
+    walkers: [{ wt: 'sailor', pts: [[345, 378], [700, 378]], ko: '소금꾼', en: 'Salter' }]
+  },
+  bergen: {
+    ko: '베르겐', en: 'Bergen', sub: '브뤼겐 목조 부두', subEn: 'Bryggen wharf', region: 'nordic', w: 1330,
+    zones: [{ id: 'Z1', ko: '대구 부두', en: 'Cod quay', x: 280 }, { id: 'Z2', ko: '브뤼겐 창고', en: 'Bryggen warehouses', x: 760 }, { id: 'Z3', ko: '건어장', en: 'Drying racks', x: 1150 }],
+    walk: [[20, 240, 1290, 160], [370, 250, 100, 70]],
+    doors: [{ x: 420, y: 258, kind: 'trade' }, { x: 860, y: 226, kind: 'inn' }],
+    spots: [{ x: 1120, y: 380, ko: '건조대', en: 'Drying racks', lines: ['대구를 바람에 말리면 겨울 한 철이 든든합니다.', '타르 냄새가 목조 창고에 배어 있습니다.'] }],
+    walkers: [{ wt: 'sailor', pts: [[120, 450], [640, 450], [640, 390], [120, 390]], ko: '대구 어부', en: 'Cod fisherman' },
+      { wt: 'merchant', pts: [[900, 370], [1240, 370]], ko: '타르 상인', en: 'Tar trader' }]
+  },
+  genoa: {
+    ko: '제노바', en: 'Genoa', sub: '라 란테르나 부두', subEn: 'Lanterna quay', region: 'med', w: 1024,
+    zones: [{ id: 'Z1', ko: '비단 회랑', en: 'Silk arcade', x: 240 }, { id: 'Z2', ko: '은행가 거리', en: "Bankers' row", x: 640 }, { id: 'Z3', ko: '등대 아래', en: 'Below the lantern', x: 900 }],
+    walk: [[20, 240, 980, 140], [255, 245, 110, 60]],
+    doors: [{ x: 310, y: 250, kind: 'trade' }, { x: 800, y: 250, kind: 'inn' }],
+    spots: [{ x: 120, y: 340, ko: '라 란테르나', en: 'La Lanterna', lines: ['등대 불빛이 리구리아 해 전부를 비춥니다.', '제노바 은행가들은 왕보다 부지런합니다.'] }],
+    walkers: [{ wt: 'gentleman', pts: [[120, 350], [560, 350]], ko: '은행가', en: 'Banker' },
+      { wt: 'sailor', pts: [[620, 355], [960, 355]], ko: '갤리 노꾼', en: 'Galley oar' }]
+  },
+  venice: {
+    ko: '베네치아', en: 'Venice', sub: '산마르코 부두', subEn: 'San Marco quay', region: 'med', w: 1254,
+    zones: [{ id: 'Z1', ko: '산마르코 광장', en: 'Piazza San Marco', x: 240 }, { id: 'Z2', ko: '아치 회랑', en: 'Arcade', x: 620 }, { id: 'Z3', ko: '대운하 어귀', en: 'Grand Canal mouth', x: 1000 }],
+    walk: [[20, 120, 530, 440], [560, 120, 690, 330]],
+    doors: [{ x: 420, y: 130, kind: 'trade' }, { x: 940, y: 230, kind: 'inn' }],
+    spots: [{ x: 700, y: 380, ko: '곤돌라 정박지', en: 'Gondola moorings', lines: ['조수도 파도도 없는 도시, 물이 곧 길입니다.', '아르세날레에서 하루에 배 한 척을 찍어냅니다.'] }],
+    walkers: [{ wt: 'gentleman', pts: [[80, 480], [480, 480], [480, 400], [80, 400]], ko: '베네치아 귀족', en: 'Venetian noble' },
+      { wt: 'merchant', pts: [[620, 350], [1120, 350]], ko: '유리 상인', en: 'Glass merchant' }]
+  },
+  marseille: {
+    ko: '마르세유', en: 'Marseille', sub: '소금 바람 부두', subEn: 'Salt wind quay', region: 'med', w: 1024,
+    zones: [{ id: 'Z1', ko: '소금 부두', en: 'Salt quay', x: 240 }, { id: 'Z2', ko: '사략 허가소', en: 'Privateer office', x: 700 }],
+    walk: [[20, 80, 980, 180], [20, 200, 120, 80]],
+    doors: [{ x: 70, y: 205, kind: 'trade' }, { x: 700, y: 90, kind: 'inn' }],
+    spots: [{ x: 500, y: 240, ko: '소금 자루', en: 'Salt sacks', lines: ['바람이 소금기를 물고 옵니다. 벽마다 하얗게 앉았지요.', '사략 허가서 한 장이면 이 항구에서 이름을 바꿀 수 있습니다.'] }],
+    walkers: [{ wt: 'sailor', pts: [[200, 220], [620, 220]], ko: '소금꾼', en: 'Salter' }]
+  },
+  barcelona: {
+    ko: '바르셀로나', en: 'Barcelona', sub: '조선 독 부두', subEn: 'Shipyard quay', region: 'med', w: 1086,
+    zones: [{ id: 'Z1', ko: '조선 독', en: 'Building slips', x: 260 }, { id: 'Z2', ko: '산호 거리', en: 'Coral row', x: 760 }],
+    walk: [[560, 78, 500, 120], [60, 40, 500, 120]],
+    doors: [{ x: 760, y: 70, kind: 'trade' }, { x: 1010, y: 78, kind: 'inn' }],
+    spots: [{ x: 220, y: 140, ko: '조선 독', en: 'Slipway', lines: ['갈레라를 물에 띄우는 날이면 온 성이 나옵니다.', '산호는 바르셀로나에서 값이 좋습니다.'] }],
+    walkers: [{ wt: 'sailor', pts: [[120, 160], [600, 160]], ko: '배 목수', en: 'Shipwright' }]
+  },
+  naples: {
+    ko: '나폴리', en: 'Naples', sub: '화산재 부두', subEn: 'Ash quay', region: 'med', w: 1330,
+    zones: [{ id: 'Z1', ko: '올리브 부두', en: 'Olive quay', x: 300 }, { id: 'Z2', ko: '화산재 거리', en: 'Ash street', x: 780 }, { id: 'Z3', ko: '성벽 전망대', en: 'Rampart lookout', x: 1180 }],
+    walk: [[20, 160, 1290, 280], [40, 300, 90, 30]],
+    doors: [{ x: 75, y: 305, kind: 'trade' }, { x: 790, y: 170, kind: 'inn' }],
+    spots: [{ x: 1120, y: 400, ko: '성벽 전망대', en: 'Rampart lookout', lines: ['베수비오가 연기를 올립니다. 재가 오면 항구가 하루 닫힙니다.', '나폴리 사람들은 화산을 이웃집 노인처럼 부릅니다.'] }],
+    walkers: [{ wt: 'woman', pts: [[200, 420], [700, 420]], ko: '올리브 아낙', en: 'Olive woman' },
+      { wt: 'sailor', pts: [[880, 400], [1180, 400]], ko: '화산재 인부', en: 'Ash hauler' }]
+  },
+  dubrovnik: {
+    ko: '두브로브니크', en: 'Dubrovnik', sub: '라구사 부두', subEn: 'Ragusa quay', region: 'med', w: 1024,
+    zones: [{ id: 'Z1', ko: '석회 부두', en: 'Limestone quay', x: 240 }, { id: 'Z2', ko: '성벽 아래', en: 'Under the walls', x: 760 }],
+    walk: [[20, 150, 980, 140], [60, 60, 240, 110], [560, 60, 260, 110]],
+    doors: [{ x: 150, y: 90, kind: 'trade' }, { x: 700, y: 90, kind: 'inn' }],
+    spots: [{ x: 420, y: 260, ko: '은괴 궤', en: 'Silver chests', lines: ['라구사는 어느 편도 들지 않고 은을 맡아 줍니다.', '성벽 두께가 집 한 채만큼 됩니다.'] }],
+    walkers: [{ wt: 'merchant', pts: [[200, 280], [800, 280]], ko: '중립항 세관원', en: 'Neutral customs' }]
+  },
+  istanbul: {
+    ko: '이스탄불', en: 'Istanbul', sub: '금각만 부두', subEn: 'Golden Horn quay', region: 'med', w: 1024,
+    zones: [{ id: 'Z1', ko: '대바자르 어귀', en: 'Bazaar gate', x: 240 }, { id: 'Z2', ko: '향료 거리', en: 'Spice row', x: 620 }, { id: 'Z3', ko: '금각만', en: 'Golden Horn', x: 900 }],
+    walk: [[10, 170, 1010, 110], [280, 165, 110, 40]],
+    doors: [{ x: 330, y: 180, kind: 'trade' }, { x: 600, y: 175, kind: 'inn' }],
+    spots: [{ x: 880, y: 250, ko: '향료 자루', en: 'Spice sacks', lines: ['계피와 후추가 여기서 유럽으로 갑니다.', '바자르 문 안쪽은 하루 종일 등불입니다.'] }],
+    walkers: [{ wt: 'merchant', pts: [[120, 260], [560, 260]], ko: '향료 상인', en: 'Spice merchant' },
+      { wt: 'guard', pts: [[640, 262], [980, 262]], ko: '오스만 세관병', en: 'Ottoman guard' }]
+  },
+  alexandria: {
+    ko: '알렉산드리아', en: 'Alexandria', sub: '파로스 등대 부두', subEn: 'Pharos quay', region: 'med', w: 1086,
+    zones: [{ id: 'Z1', ko: '등대 아래', en: 'Below the Pharos', x: 260 }, { id: 'Z2', ko: '곡물 창고', en: 'Grain store', x: 700 }, { id: 'Z3', ko: '나일 어귀', en: 'Nile mouth', x: 980 }],
+    walk: [[150, 40, 600, 290], [760, 30, 310, 150], [360, 250, 120, 60]],
+    doors: [{ x: 360, y: 270, kind: 'trade' }, { x: 880, y: 140, kind: 'inn' }],
+    spots: [{ x: 90, y: 240, ko: '파로스 등대', en: 'Pharos lighthouse', lines: ['세계의 절반이 이 불빛을 보고 배를 돌립니다.', '곡물 창고가 가득 차면 유럽의 빵값이 내려갑니다.'] }],
+    walkers: [{ wt: 'merchant', pts: [[200, 300], [700, 300]], ko: '곡물 중개인', en: 'Grain broker' },
+      { wt: 'sailor', pts: [[780, 160], [1040, 160]], ko: '나일 뱃사공', en: 'Nile boatman' }]
+  },
+  madeira: {
+    ko: '마데이라', en: 'Madeira', sub: '포도주 부두', subEn: 'Wine jetty', region: 'atlantic', w: 1312,
+    zones: [{ id: 'Z1', ko: '포도주 부두', en: 'Wine jetty', x: 400 }],
+    walk: [[20, 240, 1260, 280], [600, 245, 110, 60]],
+    doors: [{ x: 660, y: 250, kind: 'trade' }, { x: 1240, y: 250, kind: 'inn' }],
+    spots: [{ x: 300, y: 420, ko: '포도 바구니', en: 'Grape baskets', lines: ['이 섬의 포도주는 배 안에서 더 익습니다.', '테라스 밭이 절벽을 따라 구불구불 이어집니다.'] }],
+    walkers: [{ wt: 'sailor', pts: [[120, 460], [620, 460]], ko: '포도주 하역꾼', en: 'Wine docker' }]
+  },
+  canaries: {
+    ko: '카나리아', en: 'Canaries', sub: '노천 부두', subEn: 'Open jetty', region: 'atlantic', w: 1313,
+    zones: [{ id: 'Z1', ko: '노천 부두', en: 'Open jetty', x: 400 }],
+    walk: [[30, 80, 570, 220], [610, 150, 700, 250]],
+    doors: [{ x: 900, y: 210, kind: 'trade' }, { x: 240, y: 100, kind: 'inn' }],
+    spots: [{ x: 500, y: 300, ko: '카나리아 새', en: 'Canary birds', lines: ['노래하는 새를 배에 태우면 항해가 덜 외롭습니다.', '화산 돌이 검은 해안에 깔려 있습니다.'] }],
+    walkers: [{ wt: 'sailor', pts: [[300, 250], [560, 250]], ko: '물 긷는 선원', en: 'Water carrier' }]
+  },
+  azores: {
+    ko: '아조레스', en: 'Azores', sub: '안개 부두', subEn: 'Misty jetty', region: 'atlantic', w: 1199,
+    zones: [{ id: 'Z1', ko: '안개 부두', en: 'Misty jetty', x: 400 }],
+    walk: [[20, 90, 1160, 230]],
+    doors: [{ x: 250, y: 110, kind: 'trade' }, { x: 980, y: 100, kind: 'inn' }],
+    spots: [{ x: 700, y: 280, ko: '안개 낀 절벽', en: 'Misty cliffs', lines: ['하루에 네 번씩 안개가 걷혔다 덮입니다.', '연맹 순찰대가 이 근처를 자주 지납니다.'] }],
+    walkers: [{ wt: 'sailor', pts: [[200, 290], [900, 290]], ko: '순찰 초병', en: 'Patrol watch' }]
+  },
+  cape_verde: {
+    ko: '카보베르데', en: 'Cape Verde', sub: '소금밭 부두', subEn: 'Saltpan jetty', region: 'atlantic', w: 1254,
+    zones: [{ id: 'Z1', ko: '소금밭 부두', en: 'Saltpan jetty', x: 400 }],
+    walk: [[40, 80, 1140, 310]],
+    doors: [{ x: 900, y: 130, kind: 'trade' }, { x: 220, y: 100, kind: 'inn' }],
+    spots: [{ x: 1050, y: 380, ko: '소금밭', en: 'Salt pans', lines: ['바닷물을 말려 소금을 만듭니다. 이 배도 소금을 싣습니다.', '이 앞바다를 지나면 적도가 멀지 않습니다.'] }],
+    walkers: [{ wt: 'sailor', pts: [[300, 370], [900, 370]], ko: '소금밭 인부', en: 'Saltpan hand' }]
+  }
+};
+
+/* 각 항구에 자기 id 를 붙인다 (아트 키 bg.m8_<id> · 실내 키 m8r_<id>_<kind>) */
+for (const k in M8P) { M8P[k].id = k; }
+
+/* ---------------- 실내 (권역별 공용 세트) ---------------- */
+const M8_ROOMSET = {
+  west_eu: { trade: 'ply_trade', inn: 'ply_tavern' },
+  iberia: { trade: 'trade', inn: 'inn' },
+  northsea: { trade: 'chandlery', inn: 'coffeehouse' },
+  nordic: { trade: 'guild', inn: 'inn' },
+  med: { trade: 'exchange', inn: 'coffeehouse' },
+  atlantic: { trade: 'ply_trade', inn: 'ply_tavern' }
+};
+const M8_ROOMNAME = {
+  trade: { ko: '교역소', en: 'Trade house', npc_ko: '교역 중개인', npc_en: 'Trade broker', label_ko: '교역하기', label_en: 'Trade' },
+  inn: { ko: '여관', en: 'Inn', npc_ko: '여관 주인', npc_en: 'Innkeeper', label_ko: '쉬어가기', label_en: 'Rest' }
+};
+/* 부두 사람 대사 — 항구마다 같은 결, 지역색은 항구 이름으로 갈린다 */
+const M8_LINES = [
+  ['오늘 부두는 조용합니다. 바람만 세지요.', 'The quay is quiet today. Only the wind is loud.'],
+  ['출항하려면 돛이 마를 때까지 기다리시오.', 'Wait for the sails to dry before you sail.'],
+  ['이 항구 물건은 값이 오르내립니다. 아침에 장부를 보시오.', 'Prices shift here. Check the ledger in the morning.'],
+  ['배 한 척 값보다 사람 하나 값이 무겁다던 시절이 있었지요.', 'There was a time a man cost more than a ship.']
+];
+
+const M8 = { id: null, p: null, cam: { x: 0, y: 0 }, oy: 215, near: null, zone: null, banner: null, walkers: [],
+  t: 0, mapSel: null, lastDoor: null, talk: null };
+
+/* ---------------- 문·구역 헬퍼 ---------------- */
+function m8TextW(txt, size, weight) {
+  ctx.save();
+  ctx.font = (weight || 600) + ' ' + size + 'px "Hahmlet","Noto Serif KR",serif';
+  const w = ctx.measureText(txt).width;
+  ctx.restore();
+  return w;
+}
+function m8DoorX(d) { return d.x; }
+function m8ZoneOf(x) {
+  const P = M8.p; if (!P) return null;
+  let z = P.zones[0];
+  for (const q of P.zones) if (x >= q.x - (q.w || 340)) z = q;
+  return z;
+}
+function m8ZoneById(id) { return (M8.p.zones || []).find(z => z.id === id) || M8.p.zones[0]; }
+
+/* ---------------- 보행·충돌 ---------------- */
+function m8WalkRects(zid) {
+  const P = M8.p;
+  return P.walk || [];
+}
+function m8CanWalk(x, y, r) {
+  const P = M8.p;
+  r = r || 16;
+  if (x < 6 || x > P.w - 6) return false;
+  if (y < 40 || y > 700) return false;
+  let ok = false;
+  for (const w of P.walk) {
+    if (x + r > w[0] && x - r < w[0] + w[2] && y + r > w[1] && y - r < w[1] + w[3]) { ok = true; break; }
+  }
+  if (!ok) return false;
+  for (const d of (P.doors || [])) {
+    const dx = Math.abs(x - d.x), dy = Math.abs(y - (d.y + 12));
+    if (dx < (d.hw || 30) && dy < 14) return false;     /* 문 앞 발판은 막지 않는다 — 아래에서 입장 */
+  }
+  return true;
+}
+function m8NpcHit(x, y, r) {
+  r = (r == null ? 12 : r) + 14;
+  for (const n of M8.walkers) {
+    if (Math.abs(x - n.x) > r + 4 || Math.abs(y - n.y) > r + 4) continue;
+    if (Math.hypot(x - n.x, y - n.y) < r) return n;
+  }
+  return null;
+}
+function m8WalkP(x, y) {
+  if (!m8CanWalk(x, y, 16)) return false;
+  if (m8NpcHit(M8.px, M8.py)) return true;
+  return !m8NpcHit(x, y);
+}
+
+/* ---------------- 걷는 NPC ---------------- */
+function m8BuildWalkers() {
+  M8.walkers = [];
+  const P = M8.p;
+  (P.walkers || []).forEach((w, wi) => {
+    const pts = w.pts.map(q => [q[0], q[1]]);
+    /* 주인공 스폰과 60px 안이면 시작점을 두 번째 지점 쪽으로 옮긴다 */
+    let st = 0;
+    if (Math.hypot(pts[0][0] - M8.px, pts[0][1] - M8.py) < 60 && pts.length > 1) st = 1;
+    M8.walkers.push({ wt: w.wt, pts: pts, i: st, x: pts[st][0], y: pts[st][1],
+      face: 'down', fr: 0, walkFr: 0, bob: 0, sp: w.sp || 34, ko: w.ko, en: w.en, wait: 0, pauseT: 0, side: 1 });
+  });
+}
+function m8TickWalkers(dt) {
+  const px = M8.px, py = M8.py;
+  for (const n of M8.walkers) {
+    if (n.wait > 0) { n.wait -= dt; continue; }
+    const tgt = n.pts[n.i];
+    const dx = tgt[0] - n.x, dy = tgt[1] - n.y, d = Math.hypot(dx, dy);
+    if (d < 5) { n.i = (n.i + 1) % n.pts.length; n.wait = .5 + Math.random() * 1.2; continue; }
+    let nx = n.x + dx / d * n.sp * dt, ny = n.y + dy / d * n.sp * dt;
+    const dP = Math.hypot(px - n.x, py - n.y);
+    if (dP < 54) {
+      /* 주인공을 뚫지 않게 옆으로 비켜선다 */
+      const ux = -dy / d, uy = dx / d, ss = Math.max(n.sp, 80) * dt;
+      let best = 0, bd = dP;
+      for (const s of [n.side, -n.side]) {
+        const cx = n.x + ux * s * ss, cy = n.y + uy * s * ss;
+        if (!m8CanWalk(cx, cy, 12)) continue;
+        const dd = Math.hypot(px - cx, py - cy);
+        if (dd > bd) { bd = dd; best = s; }
+      }
+      if (best) { nx = n.x + ux * best * ss; ny = n.y + uy * best * ss; n.side = best; }
+      else if (dP < 30) { n.wait = .12; continue; }
+    }
+    if (!m8CanWalk(nx, ny, 12)) { n.i = (n.i + 1) % n.pts.length; continue; }
+    n.x = nx; n.y = ny;
+    if (Math.abs(dx) > Math.abs(dy)) n.face = dx > 0 ? 'right' : 'left';
+    else n.face = dy > 0 ? 'down' : 'up';
+    n.walkFr = (n.walkFr + dt * 7) % 4;
+    n.bob = Math.abs(Math.sin(n.walkFr * Math.PI / 2)) * -1.4;
+  }
+}
+
+/* ---------------- 구역·카메라 ---------------- */
+function m8CamUpdate() {
+  const P = M8.p, vw = 720;
+  M8.cam.x = clamp(M8.px - vw * 0.5, 0, Math.max(0, P.w - vw));
+}
+
+/* ---------------- 그리기 ---------------- */
+function m8Band() { return { top: 215, h: Math.max(320, CH - 215 - 286) }; }
+/* 아트 맨 아래(물)의 평균 빛깔 — 아래 공간을 같은 물빛으로 잇는다 (항구당 1회 계산) */
+function m8WaterColor(P, im) {
+  if (P._wcol) return P._wcol;
+  try {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 10;
+    const g = c.getContext('2d');
+    g.drawImage(im, 0, 761 - 12, P.w, 12, 0, 0, 64, 10);
+    const d = g.getImageData(0, 0, 64, 10).data;
+    let r = 0, gg = 0, b = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; }
+    P._wcol = 'rgb(' + Math.round(r / n) + ',' + Math.round(gg / n) + ',' + Math.round(b / n) + ')';
+  } catch (e) { P._wcol = '#0d2338'; }
+  return P._wcol;
+}
+function m8DrawArt(P, cam, im) {
+  const band = m8Band();
+  const TOP = band.top;
+  M8.oy = TOP;
+  if (!im || !im.complete || !im.naturalWidth) return;
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  if (band.h >= 761) {
+    ctx.drawImage(im, Math.round(-cam.x), TOP, P.w, 761);
+    /* 남는 아래 공간은 물 — 아트 맨 아래 물결 띠를 늘려 깊은 물그늘로 마감 */
+    const gap = band.h - 761;
+    if (gap > 4) {
+      /* 남는 아래 공간은 이 항구 아트의 물빛 그대로 — 아트 아래 100px 를 알파 페더링해
+         경계선이 보이지 않게 잇고, 잔잔한 물결 반짝임만 얹는다 */
+      const col = m8WaterColor(P, im);
+      const y0 = TOP + 761;
+      const rgb = col.replace('rgb(', '').replace(')', '').split(',');
+      const rgba = a => 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + a + ')';
+      ctx.save();
+      /* 1) 아트 아래쪽을 물빛으로 녹이기 (알파 0 → 1) */
+      const fe = ctx.createLinearGradient(0, y0 - 100, 0, y0 + 2);
+      fe.addColorStop(0, rgba(0));
+      fe.addColorStop(.55, rgba(.55));
+      fe.addColorStop(1, rgba(1));
+      ctx.fillStyle = fe; ctx.fillRect(0, y0 - 100, CW, 102);
+      /* 2) 아래 공간은 같은 물빛으로 채우고 아주 완만한 깊이 그늘만 */
+      ctx.fillStyle = col; ctx.fillRect(0, y0, CW, gap + 2);
+      const g = ctx.createLinearGradient(0, y0, 0, TOP + band.h);
+      g.addColorStop(0, rgba(0));
+      g.addColorStop(.5, 'rgba(0,0,0,.07)');
+      g.addColorStop(1, 'rgba(0,0,0,.22)');
+      ctx.fillStyle = g; ctx.fillRect(0, y0, CW, gap + 2);
+      /* 3) 잔잔한 물결 반짝임 */
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 9; i++) {
+        const a = (Math.sin(M8.t * .85 + i * 1.9) + 1) / 2;
+        ctx.globalAlpha = .045 + a * .05;
+        ctx.fillStyle = '#dff0fb';
+        const x = ((i * 187 + M8.t * 24) % (CW + 260)) - 130;
+        ctx.fillRect(x, y0 + 22 + i * Math.max(16, gap / 10), 54 + a * 46, 1.8);
+      }
+      ctx.restore();
+      ctx.restore();
+    }
+  } else {
+    const cut = 761 - band.h;
+    M8.oy = TOP - cut;
+    ctx.drawImage(im, 0, cut, P.w, band.h, Math.round(-cam.x), TOP, P.w, band.h);
+  }
+  /* 아래 끝 70px 를 깊은 물그늘로 녹여 이어 붙인 바다와 이음새가 보이지 않게 */
+  if (band.h > 780) {
+    const fg = ctx.createLinearGradient(0, TOP + 761 - 70, 0, TOP + 761 + 6);
+    fg.addColorStop(0, 'rgba(2,7,15,0)');
+    fg.addColorStop(1, 'rgba(2,7,15,.55)');
+    ctx.fillStyle = fg; ctx.fillRect(0, TOP + 761 - 70, CW, 76);
+  }
+  ctx.restore();
+}
+function m8Draw() {
+  const P = M8.p, cam = M8.cam, im = IMG['bg.m8_' + P.id];
+  ctx.fillStyle = '#0a1620'; ctx.fillRect(0, 0, CW, CH);
+  m8DrawArt(P, cam, im);
+  const TOP = M8.oy;
+  const items = [];
+  /* 걷는 NPC */
+  for (const n of M8.walkers) {
+    const sx = n.x - cam.x, sy = n.y + TOP;
+    if (sx < -80 || sx > CW + 80) continue;
+    items.push({ y: n.y, f: () => {
+      heroContactShadow(sx, sy - 2, 15, 5, .34);
+      drawCitizen({ wt: n.wt, face: n.face, walkFr: n.walkFr }, sx, sy, n.bob);
+      if (M8.near && M8.near.type === 'npc' && M8.near.n === n) bubble(sx, sy - 96);
+    } });
+  }
+  /* 문 표시 — 문 앞에 놓인 황동 문패 */
+  for (const d of (P.doors || [])) {
+    const sx = d.x - cam.x, sy = d.y + TOP;
+    if (sx < -120 || sx > CW + 120) continue;
+    items.push({ y: d.y + 2, f: () => m8DoorSign(d, sx, sy) });
+  }
+  /* 주인공 */
+  {
+    const sx = M8.px - cam.x, sy = M8.py + TOP;
+    items.push({ y: M8.py, f: () => drawPlayer(sx, sy, M8.dir, M8.bob, M8.mv, M8.walkT) });
+  }
+  items.sort((a, b) => a.y - b.y);
+  for (const it of items) it.f();
+  m8Haze();
+  m8ZoneStrip();
+  m8BannerDraw();
+  m8PortTitle();
+}
+/* 항구 공기 — 시간대 빛·수면 반사 (아트 위에 아주 옅게) */
+function m8Haze() {
+  const t = M8.t, ph = (typeof phaseNow === 'function') ? phaseNow() : 'day';
+  const P = M8.p;
+  const band = m8Band();
+  const g = ctx.createLinearGradient(0, band.top, 0, band.top + band.h);
+  if (ph === 'night') { g.addColorStop(0, 'rgba(10,20,50,.42)'); g.addColorStop(.6, 'rgba(6,12,34,.30)'); g.addColorStop(1, 'rgba(4,8,24,.18)'); }
+  else if (ph === 'dusk') { g.addColorStop(0, 'rgba(90,40,20,.20)'); g.addColorStop(1, 'rgba(60,20,10,.10)'); }
+  else { g.addColorStop(0, 'rgba(255,236,190,.05)'); g.addColorStop(1, 'rgba(20,40,70,.06)'); }
+  ctx.fillStyle = g; ctx.fillRect(0, band.top, CW, band.h);
+  /* 물결 반짝임 — 아트의 물가 아래쪽에만 */
+  const wy = M8.oy + (P.wline || 600);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 10; i++) {
+    const a = (Math.sin(t * .8 + i * 1.7) + 1) / 2;
+    ctx.globalAlpha = .045 + a * .05;
+    ctx.fillStyle = '#bfe6ff';
+    const x = ((i * 173 + t * 22) % (CW + 200)) - 100;
+    ctx.fillRect(x, wy + 30 + i * 12, 60 + a * 40, 2);
+  }
+  ctx.restore();
+}
+function m8DoorSign(d, sx, sy) {
+  sx = sx; sy = sy;
+  const nm = d.kind === 'trade' ? T('교역소', 'Trade house') : T('여관', 'Inn');
+  const near = M8.near && M8.near.type === 'door' && M8.near.d === d;
+  ctx.save();
+  /* 문 앞 바닥 빛 */
+  const g = ctx.createRadialGradient(sx, sy, 2, sx, sy, 62);
+  g.addColorStop(0, near ? 'rgba(255,216,140,.34)' : 'rgba(255,206,120,.16)');
+  g.addColorStop(1, 'rgba(255,190,90,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(sx, sy - 4, 62, 24, 0, 0, TAU); ctx.fill();
+  /* 황동 문패 */
+  const w = Math.max(76, m8TextW(nm, 15, 700) + 26), h = 26;
+  const by = sy - 34 - (near ? 4 : 0);
+  /* 오른쪽 구역 버튼(Z1~Z3 띠) 뒤로 문패가 숨지 않게 — 그 폭만큼 오른쪽 한계를 당긴다 */
+  const stripW = (M8.p && (M8.p.zones || []).length > 1) ? 96 : 10;
+  sx = clamp(sx, w / 2 + 8, CW - stripW - w / 2);
+  ctx.fillStyle = 'rgba(0,0,0,.42)';
+  ctx.beginPath(); ctx.roundRect(sx - w / 2 + 2, by + 3, w, h, 6); ctx.fill();
+  const gg = ctx.createLinearGradient(0, by, 0, by + h);
+  gg.addColorStop(0, near ? '#8a6a2e' : '#6b5228'); gg.addColorStop(1, '#2a2013');
+  ctx.fillStyle = gg; ctx.beginPath(); ctx.roundRect(sx - w / 2, by, w, h, 6); ctx.fill();
+  ctx.strokeStyle = near ? '#ffe08a' : 'rgba(201,168,106,.85)'; ctx.lineWidth = near ? 2.4 : 1.6; ctx.stroke();
+  textC(nm, sx, by + h / 2 + 1, 15, near ? '#fff0c8' : '#e8cf9a', 'center', 700);
+  /* 문 아이콘 */
+  ctx.fillStyle = near ? '#ffe08a' : '#d8bd80';
+  ctx.fillRect(sx - 3, by - 9, 6, 6);
+  ctx.restore();
+}
+function m8PortTitle() {
+  const P = M8.p;
+  const z = m8ZoneOf(M8.px) || P.zones[0];
+  ctx.save();
+  const w = 300, h = 74, x = 26, y = 232;
+  const g = ctx.createLinearGradient(x, y, x, y + h);
+  g.addColorStop(0, 'rgba(12,20,34,.90)'); g.addColorStop(1, 'rgba(6,10,18,.80)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill();
+  ctx.strokeStyle = 'rgba(201,168,106,.85)'; ctx.lineWidth = 2; ctx.stroke();
+  textC(T(P.ko, P.en), x + 16, y + 26, 26, '#ffe6ab', 'left', 800);
+  textC(T(P.sub, P.subEn), x + 16, y + 52, 15, '#b9a97f', 'left', 500);
+  textC(z.id + ' · ' + T(z.ko, z.en), x + w - 14, y + 26, 15, '#ffd980', 'right', 700);
+  ctx.restore();
+}
+function m8ZoneStrip() {
+  const P = M8.p, list = P.zones || [];
+  if (list.length < 2) return;
+  const x = CW - 78, y0 = 208, w = 62, h = 66, gap = 10;
+  M8.zbtn = [];
+  const cur = m8ZoneOf(M8.px);
+  for (let i = 0; i < list.length; i++) {
+    const z = list[i], y = y0 + i * (h + gap), on = cur && z.id === cur.id;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,.45)';
+    ctx.beginPath(); ctx.roundRect(x + 3, y + 4, w, h, 8); ctx.fill();
+    const g = ctx.createLinearGradient(0, y, 0, y + h);
+    g.addColorStop(0, on ? '#6d5228' : '#4a3a22');
+    g.addColorStop(.5, on ? '#3e2c14' : '#2a2013');
+    g.addColorStop(1, '#150f07');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, w, h, 8); ctx.fill();
+    ctx.strokeStyle = on ? '#ffe08a' : 'rgba(201,168,106,.85)'; ctx.lineWidth = on ? 3 : 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,238,196,.75)';
+    for (const [bx, by] of [[x + 7, y + 7], [x + w - 7, y + 7], [x + 7, y + h - 7], [x + w - 7, y + h - 7]]) {
+      ctx.beginPath(); ctx.arc(bx, by, 2.2, 0, TAU); ctx.fill();
+    }
+    ctx.fillStyle = on ? 'rgba(244,230,198,.96)' : 'rgba(228,210,172,.90)';
+    ctx.beginPath(); ctx.roundRect(x + 9, y + h / 2 - 15, w - 18, 30, 5); ctx.fill();
+    ctx.strokeStyle = 'rgba(120,92,48,.7)'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.restore();
+    textC(z.id, x + w / 2, y + h / 2 + 1, 24, on ? '#3a2408' : '#3f2d12', 'center', 900);
+    M8.zbtn.push({ x: x, y: y, w: w, h: h, z: z });
+  }
+}
+function m8BannerDraw() {
+  const b = M8.banner; if (!b) return;
+  const a = b.t < .3 ? b.t / .3 : (b.t > 2.1 ? Math.max(0, (2.6 - b.t) / .5) : 1);
+  ctx.save(); ctx.globalAlpha = a;
+  const txt = T(b.z.ko, b.z.en), w = m8TextW(txt, 26, 800) + 60;
+  const x = (CW - w) / 2, y = 262;
+  ctx.fillStyle = 'rgba(8,12,20,.78)';
+  ctx.beginPath(); ctx.roundRect(x, y, w, 52, 8); ctx.fill();
+  ctx.strokeStyle = 'rgba(201,168,106,.9)'; ctx.lineWidth = 2; ctx.stroke();
+  textC(txt, CW / 2, y + 26, 26, '#ffe6ab', 'center', 800);
+  ctx.restore();
+}
+
+/* ---------------- 입력·틱 ---------------- */
+function m8ZoneButtonAt(x, y) {
+  for (const b of (M8.zbtn || [])) if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return b;
+  return null;
+}
+function m8JumpZone(z) {
+  const P = M8.p;
+  /* 구역 안의 보행 지점으로 이동 */
+  const w = P.walk[0];
+  let tx = z.x, ty = null;
+  for (const q of P.walk) {
+    if (tx >= q[0] && tx <= q[0] + q[2]) { ty = q[1] + q[3] * 0.65; break; }
+  }
+  if (ty == null) { tx = w[0] + w[2] * .5; ty = w[1] + w[3] * .65; }
+  M8.px = clamp(tx, w[0] + 24, P.w - 24); M8.py = ty;
+  if (z.id !== M8.zone) { M8.zone = z.id; M8.banner = { z: z, t: 0 }; }
+  m8CamUpdate();
+  if (typeof toast === 'function') toast(T(z.ko, z.en), 1400);
+}
+function m8Tick(dt) {
+  const P = M8.p; if (!P) return;
+  M8.t += dt;
+  advanceTime(dt * 1.6);
+  let dx = (IN.right - IN.left), dy = (IN.down - IN.up);
+  if (dx && dy) { dx *= .7071; dy *= .7071; }
+  const sp = 232;
+  const px0 = M8.px, py0 = M8.py;
+  const nx = M8.px + dx * sp * dt, ny = M8.py + dy * sp * dt;
+  if (m8WalkP(nx, M8.py)) M8.px = nx;
+  if (m8WalkP(M8.px, ny)) M8.py = ny;
+  M8.mv = false;
+  if (Math.abs(M8.px - px0) + Math.abs(M8.py - py0) > .2 && (dx || dy)) {
+    M8.walkT += dt * 9;
+    M8.bob = Math.abs(Math.sin(M8.walkT)) * -1.6;
+    if (Math.abs(dx) > Math.abs(dy)) M8.dir = dx > 0 ? 'right' : 'left';
+    else M8.dir = dy > 0 ? 'down' : 'up';
+    M8.mv = true;
+    if (typeof stepSfx === 'function') stepSfx();
+  } else { M8.bob *= .9; M8.walkT = 0; }
+  m8TickWalkers(dt);
+  m8CamUpdate();
+  const z = m8ZoneOf(M8.px);
+  if (z && M8.zone !== z.id) { M8.zone = z.id; M8.banner = { z: z, t: 0 }; }
+  if (M8.banner) { M8.banner.t += dt; if (M8.banner.t > 2.6) M8.banner = null; }
+  /* 근접 — 문 → NPC → 명소 */
+  let best = null, bd = 96;
+  for (const d of (P.doors || [])) {
+    const dd = Math.hypot(M8.px - d.x, M8.py - (d.y + 30));
+    if (dd < 74) { bd = dd; best = { type: 'door', d: d }; break; }
+    if (dd < bd) { bd = dd; best = { type: 'door', d: d }; }
+  }
+  const doorLock = best && best.type === 'door' && bd < 74;
+  if (!doorLock) for (const n of M8.walkers) {
+    const dd = Math.hypot(M8.px - n.x, M8.py - n.y);
+    if (dd < bd) { bd = dd; best = { type: 'npc', n: n }; }
+  }
+  for (const s of (P.spots || [])) {
+    const dd = Math.hypot(M8.px - s.x, M8.py - s.y);
+    if (dd < 86 && dd < bd) { bd = dd; best = { type: 'spot', s: s }; }
+  }
+  M8.near = best;
+  const lbl = best ? (best.type === 'door' ? T('입장', 'Enter') : '대화하기') : '대화하기';
+  if (M8._lbl !== lbl) { M8._lbl = lbl; setActLabel('act', lbl); }
+  setActDisabled('act', !best);
+}
+function m8Interact() {
+  const n = M8.near;
+  if (!n) { toast(T('가까이 다가가세요', 'Move closer')); return; }
+  if (n.type === 'door') return m8EnterDoor(n.d);
+  if (n.type === 'npc') {
+    const q = n.n;
+    M8.talk = M8.talk || {};
+    const key = M8.id + '|' + (q.ko || '');
+    const i = (M8.talk[key] || 0) % M8_LINES.length;
+    M8.talk[key] = i + 1;
+    say(T(q.ko, q.en), M8_LINES[i][0], [{ label: T('닫기', 'Close'), fn: closeDialog }],
+      T('부두 사람', 'Quay folk'));
+    return;
+  }
+  if (n.type === 'spot') {
+    const s = n.s;
+    M8.talk = M8.talk || {};
+    const key = M8.id + '|spot|' + s.ko;
+    const i = (M8.talk[key] || 0) % s.lines.length;
+    M8.talk[key] = i + 1;
+    say(T(s.ko, s.en), T(s.lines[i], s.lines[i]), [{ label: T('닫기', 'Close'), fn: closeDialog }],
+      T('명소', 'Landmark'));
+    return;
+  }
+}
+function m8EnterDoor(d) {
+  const set = M8_ROOMSET[M8.p.region] || M8_ROOMSET.west_eu;
+  const src = d.kind === 'trade' ? set.trade : set.inn;
+  const key = 'm8r_' + M8.id + '_' + d.kind;
+  m8MakeRoom(key, src, d.kind);
+  M8.lastDoor = d;
+  fadeTo(() => SCENES[key].enter());
+}
+/* 실내 키 생성 — 권역 공용 세트의 배경·좌표를 그대로 쓰고 이름·출구만 항구에 맞춘다 */
+function m8MakeRoom(key, srcKey, kind) {
+  if (ROOMS[key]) return ROOMS[key];
+  const src = ROOMS[srcKey];
+  if (!src) return null;
+  const P = M8.p, nm = M8_ROOMNAME[kind];
+  const R = JSON.parse(JSON.stringify({
+    bg: src.bg, bgRect: src.bgRect, map: src.map, walk: src.walk, solid: src.solid,
+    door: src.door, spawn: src.spawn, npcs: src.npcs, talks: src.talks, flick: src.flick
+  }));
+  R.name = T(P.ko, P.en) + ' · ' + T(nm.ko, nm.en);
+  R.npcs = (R.npcs || []).map(n => ({ spr: n.spr, x: n.x, y: n.y, z: n.z, bob: n.bob }));
+  R.talks = (R.talks || []).map(t => ({ id: t.id, at: t.at, head: t.head, label: T(nm.label_ko, nm.label_en) }));
+  R.talkR = 230;
+  R.exit = () => m8BackToPort();
+  ROOMS[key] = R;
+  ROOMST[key] = { x: R.spawn[0], y: R.spawn[1], dir: 'up', ph: 0, mv: false, near: false, nearTalk: null };
+  SCENES[key] = {
+    enter() {
+      S.mode = key;
+      roomEnter(key);
+      uiMode('tavern');
+      $('#hud').classList.remove('slim');
+      $('#autobanner').classList.remove('show');
+      closeDialog();
+      setActs([
+        { id: 'act', kind: 'act', label: T(nm.label_ko, nm.label_en), svg: SVG_TALK, fn: () => m8RoomTalk(key, kind) },
+        { id: 'map', kind: 'chip', label: '지도', icon: 'chart', fn: () => openM8Map() },
+        { id: 'menu', kind: 'chip', label: '메뉴', icon: 'chest', fn: openMenu }
+      ]);
+      if (!S.flags['m8r_' + key]) {
+        S.flags['m8r_' + key] = 1;
+        toast(T(R.name + ' — 안내인에게 다가가 대화하기', R.name + ' — walk up to the keeper'), 2200);
+      }
+    },
+    tick(dt) { roomTick(key, dt); },
+    draw() { roomDraw(key, performance.now() / 1000); }
+  };
+  return R;
+}
+function m8RoomTalk(key, kind) {
+  const st = ROOMST[key];
+  if (!st.nearTalk) { toast(T('안내인에게 가까이 가세요', 'Walk closer to the keeper')); return; }
+  if (kind === 'trade') { openTradeSheet(M8.id, 'buy'); return; }
+  m8RestSheet();
+}
+function m8RestSheet() {
+  const P = M8.p;
+  const cost = 24;
+  let h = '<div class="trnote">' + T('여관에서 하룻밤 묵으면 항해 식량·물이 채워지고 선원이 쉽니다. (숙박 ' + cost + ' G)',
+    'A night at the inn refills stores and water, and the crew rests. (' + cost + ' G)') + '</div>';
+  h += '<div class="trcard"><div class="trkv"><span>' + T('식량', 'Food') + '</span><b>' + Math.round(S.food) + '</b></div>' +
+    '<div class="trkv"><span>' + T('물', 'Water') + '</span><b>' + Math.round(S.water) + '</b></div>' +
+    '<div class="trkv"><span>' + T('금화', 'Gold') + '</span><b>' + num(S.gold) + ' G</b></div></div>';
+  openSheet(T(P.ko + ' · ' + T('여관', 'Inn'), P.en + ' · Inn'), h, [
+    [T('하룻밤 묵는다 (' + cost + ' G)', 'Rest for the night (' + cost + ' G)'), () => {
+      if (S.gold < cost) { toast(T('금화가 모자랍니다', 'Not enough gold')); return; }
+      S.gold -= cost;
+      S.food = (typeof foodMax === 'function' ? foodMax() : 100);
+      S.water = (typeof waterMax === 'function' ? waterMax() : 100);
+      if (typeof m5CrewRestore === 'function') m5CrewRestore();
+      syncHUD(); closeSheet();
+      toast(T('푹 쉬었습니다 — 식량과 물이 가득 찼습니다', 'Rested — stores and water are full'), 2200);
+    }],
+    [T('나간다', 'Leave'), closeSheet, 'ghost']
+  ]);
+}
+function m8BackToPort() {
+  const d = M8.lastDoor;
+  if (!d) { SCENES.m8port.enter({ port: M8.id }); return; }
+  SCENES.m8port.enter({ port: M8.id, at: [d.x, d.y + 46] });
+}
+
+/* ---------------- 1:1 항구 지도 ---------------- */
+function openM8Map() {
+  if (typeof openSheet !== 'function') return;
+  const P = M8.p;
+  openSheet(T('지도 · ' + P.ko, 'Chart · ' + P.en),
+    '<canvas id="m8mapcv" width="620" height="' + Math.round(620 * 761 / P.w + 150) + '" style="width:100%;height:auto;display:block"></canvas>' +
+    '<div id="m8mapInfo" style="margin-top:calc(var(--u)*8);font-size:calc(var(--u)*19);color:#a99a76;line-height:1.45;min-height:calc(var(--u)*46)">' +
+    T('금빛 표식이 지금 서 있는 자리입니다. 구역 띠와 건물 표식을 눌러 보세요.', 'The gold marker is you. Tap a zone band or a building pin.') + '</div>',
+    [[T('닫기', 'Close'), closeSheet, 'ghost']]);
+  const cv = document.getElementById('m8mapcv'); if (!cv) return;
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  /* 마호가니 액자 */
+  const wood = g.createLinearGradient(0, 0, W, H);
+  wood.addColorStop(0, '#5c3618'); wood.addColorStop(.4, '#3a1e0c'); wood.addColorStop(1, '#241105');
+  g.fillStyle = wood; g.fillRect(0, 0, W, H);
+  const pad = 14, sw = W - pad * 2, sh = Math.round(sw * 761 / P.w);
+  const ox = pad, oy = 26;
+  const im = IMG['bg.m8_' + P.id];
+  if (im && im.complete) { g.imageSmoothingEnabled = false; g.drawImage(im, ox, oy, sw, sh); }
+  else { g.fillStyle = '#1a2a33'; g.fillRect(ox, oy, sw, sh); }
+  g.strokeStyle = 'rgba(201,163,83,.9)'; g.lineWidth = 2; g.strokeRect(ox - 2, oy - 2, sw + 4, sh + 4);
+  /* 구역 띠 */
+  (P.zones || []).forEach((z, i) => {
+    const x0 = ox + (i === 0 ? 0 : z.x - 340) / P.w * sw;
+    const x1 = ox + (i === P.zones.length - 1 ? P.w : z.x + 340) / P.w * sw;
+    g.strokeStyle = 'rgba(255,224,138,.55)'; g.setLineDash([6, 5]); g.lineWidth = 1.5;
+    g.strokeRect(Math.max(ox, x0), oy, Math.min(sw, x1 - x0), sh);
+    g.setLineDash([]);
+    g.fillStyle = 'rgba(10,14,22,.72)';
+    g.fillRect(Math.max(ox, x0) + 4, oy + 6 + i * 22, 54, 18);
+    g.fillStyle = '#ffe08a'; g.font = '700 13px "Hahmlet",serif'; g.textAlign = 'center';
+    g.fillText(z.id, Math.max(ox, x0) + 31, oy + 19 + i * 22);
+  });
+  /* 문 핀 */
+  (P.doors || []).forEach(d => {
+    const x = ox + d.x / P.w * sw, y = oy + d.y / 761 * sh;
+    g.fillStyle = d.kind === 'trade' ? '#ffd980' : '#8ee39a';
+    g.beginPath(); g.arc(x, y, 5, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.7)'; g.lineWidth = 1.5; g.stroke();
+    g.fillStyle = '#f2e4c4'; g.font = '600 11px "Hahmlet",serif'; g.textAlign = 'center';
+    g.fillText(d.kind === 'trade' ? T('교역', 'Trade') : T('여관', 'Inn'), x, y - 9);
+  });
+  /* 현재 위치 */
+  const px = ox + M8.px / P.w * sw, py = oy + M8.py / 761 * sh;
+  g.fillStyle = '#ffe08a';
+  g.beginPath(); g.arc(px, py, 7 + Math.sin(performance.now() / 300) * 1.4, 0, TAU); g.fill();
+  g.strokeStyle = '#fff6d0'; g.lineWidth = 2; g.stroke();
+  /* 범례 */
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, H - 52, W, 52);
+  g.fillStyle = '#c3b492'; g.font = '600 15px "Hahmlet",serif'; g.textAlign = 'left';
+  g.fillText((P.zones || []).map(z => z.id + ' ' + (typeof LANG !== 'undefined' && LANG === 'en' ? z.en : z.ko)).join('   ·   '), 16, H - 28);
+}
+
+/* ---------------- 장면 ---------------- */
+SCENES.m8port = {
+  enter(opts) {
+    opts = opts || {};
+    const pid = opts.port || M8.id;
+    const P = M8P[pid];
+    if (!P) { toast(T('알 수 없는 항구입니다', 'Unknown harbour')); return; }
+    if (M8.id !== pid) {
+      M8.id = pid; M8.p = P;
+      M8.px = P.w * .5; M8.py = 0;
+      const w0 = P.walk[0];
+      M8.px = clamp(P.w * .5, w0[0] + 30, P.w - 30);
+      M8.py = w0[1] + w0[3] * .62;
+      M8.zone = (m8ZoneOf(M8.px) || P.zones[0]).id;
+      m8BuildWalkers();
+      M8.dir = 'down'; M8.bob = 0; M8.mv = false; M8.walkT = 0;
+    }
+    if (opts.at) { M8.px = opts.at[0]; M8.py = opts.at[1]; }
+    if (!M8.p.wline) {
+      let wy = 0;
+      for (const w of M8.p.walk) wy = Math.max(wy, w[1] + w[3]);
+      M8.p.wline = wy;
+    }
+    S.mode = 'm8port';
+    const ttl = $('#title'); if (ttl) ttl.classList.add('hidden');
+    uiMode('port');
+    $('#hud').classList.remove('slim');
+    $('#autobanner').classList.remove('show');
+    syncHUD(); closeDialog();
+    m8SetActs();
+    m8CamUpdate();
+    if (typeof bgmFor === 'function') bgmFor('port');
+    if (typeof m6OnArrive === 'function') { try { m6OnArrive(pid); } catch (e) { } }
+    if (!S.flags['m8_' + pid]) {
+      S.flags['m8_' + pid] = 1;
+      toast(T(P.ko + ' — ' + P.sub, P.en + ' — ' + P.subEn), 2600);
+    }
+  },
+  tick(dt) { m8Tick(dt); },
+  draw() { m8Draw(); }
+};
+
+function m8SetActs() {
+  setActs([
+    { id: 'act', kind: 'act', label: M8.near && M8.near.type === 'door' ? T('입장', 'Enter') : '대화하기', svg: SVG_TALK, fn: m8Interact },
+    { id: 'map', kind: 'chip', label: '지도', icon: 'chart', fn: openM8Map },
+    { id: 'menu', kind: 'chip', label: '메뉴', icon: 'chest', fn: openMenu },
+    { id: 'trade', kind: 'chip', label: T('교역소', 'Trade'), icon: 'coin', fn: () => {
+        const d = (M8.p.doors || []).find(x => x.kind === 'trade');
+        if (d) { M8.px = d.x; M8.py = Math.min(d.y + 46, M8.p.walk[0][1] + M8.p.walk[0][3]); m8EnterDoor(d); }
+      } },
+    { id: 'sail', kind: 'chip', label: T('출항', 'Set sail'), icon: 'compass', fn: openDepart }
+  ]);
+}
+
+/* =========================================================================
+   M8 — 19항구 교역소 등록 (35종 교역품 · 권역별 로컬 품목)
+   · PORTSV3 의 특산(specialty)·수요(demand)·권역을 그대로 옮긴다
+   · 35종에 없는 품목(마데이라 포도주·카나리아 새)은 2단계 신규 품목이라 제외
+   ========================================================================= */
+const M8_TRADE_LOCAL = {
+  west_eu: ['wheat', 'pickled_herring', 'dried_cod', 'wool_cloth', 'linen', 'hemp_cloth', 'iron', 'tin',
+    'clock', 'instrument', 'tar', 'oak', 'rope', 'canvas', 'ironware', 'gunpowder', 'tobacco', 'furniture'],
+  iberia: ['salt', 'sugar', 'olive_oil', 'silver_ingot', 'coral', 'carpet', 'copper', 'hemp_cloth', 'hemp', 'wheat'],
+  northsea: ['pickled_herring', 'dried_cod', 'salt', 'wheat', 'oak', 'timber', 'tar', 'hemp', 'rope', 'canvas',
+    'iron', 'ironware', 'wool_cloth', 'linen', 'hemp_cloth', 'glassware', 'clock', 'instrument', 'furniture'],
+  nordic: ['dried_cod', 'timber', 'oak', 'tar', 'hemp', 'rope', 'canvas', 'iron', 'ironware', 'pickled_herring',
+    'wool_cloth', 'wheat'],
+  med: ['olive_oil', 'salt', 'silk', 'glassware', 'carpet', 'coral', 'perfume', 'linen', 'sugar', 'pepper',
+    'cinnamon', 'wheat', 'iron', 'copper', 'silver_ingot', 'hemp_cloth'],
+  atlantic: ['salt', 'sugar', 'dried_cod', 'timber', 'rope', 'canvas', 'wheat', 'tobacco', 'hemp', 'ironware']
+};
+const M8_TRADE_HIDDEN = {
+  bristol: { 2: 'amber' }, dover: { 2: 'silk' }, seville: { 2: 'saffron' },
+  amsterdam: { 2: 'sea_chart' }, hamburg: { 2: 'amber' }, lubeck: { 2: 'clock' },
+  bergen: { 2: 'canvas' }, genoa: { 2: 'silk' }, venice: { 2: 'saffron', 3: 'carpet' },
+  marseille: { 2: 'perfume' }, barcelona: { 2: 'coral' }, naples: { 2: 'perfume' },
+  dubrovnik: { 2: 'silver_ingot' }, istanbul: { 2: 'saffron' }, alexandria: { 2: 'linen' },
+  madeira: { 2: 'sugar' }, canaries: { 2: 'sugar' }, azores: { 2: 'tobacco' }, cape_verde: { 2: 'salt' }
+};
+(function m8TradePorts() {
+  if (typeof TR_PORTS === 'undefined' || typeof TR_GOOD_BY_ID === 'undefined') return;
+  const V = (typeof PORTSV3 !== 'undefined' && PORTSV3.ports) || [];
+  for (const pid in M8P) {
+    if (TR_PORTS[pid]) continue;
+    const v = V.find(q => q.id === pid) || {};
+    const reg = v.region || M8P[pid].region || 'west_eu';
+    const spec = (v.specialty || []).filter(g => TR_GOOD_BY_ID[g]);
+    const dem = (v.demand || []).filter(g => TR_GOOD_BY_ID[g]);
+    const local = (M8_TRADE_LOCAL[reg] || M8_TRADE_LOCAL.west_eu).filter(g => TR_GOOD_BY_ID[g]);
+    for (const g of spec) if (local.indexOf(g) < 0) local.push(g);
+    TR_PORTS[pid] = {
+      id: pid, ko: v.name_ko || M8P[pid].ko, en: v.name_en || M8P[pid].en, region: reg,
+      spec: spec, dem: dem, hidden: M8_TRADE_HIDDEN[pid] || {}, local: local
+    };
+    if (typeof TR_PORT_IDS !== 'undefined' && TR_PORT_IDS.indexOf(pid) < 0) TR_PORT_IDS.push(pid);
+  }
+})();
