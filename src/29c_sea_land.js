@@ -1301,7 +1301,7 @@ function _mountainPaint(R, G) {
         if (cx < x0 - 300 || cx > x0 + w + 300 || cy < y0 - 300 || cy > y0 + h + 40) continue;
         const lxi = Math.max(0, Math.min(w - 1, Math.round(cx - x0))), lyi = Math.max(0, Math.min(h - 1, Math.round(cy - y0)));
         if (!R.land[lyi * w + lxi]) continue;
-        if (_landSupport(R, cx, cy, A[2] * 1.4) < 0.80) continue;
+        if (_landSupport(R, cx, cy, A[2] * 2.0) < 0.88) continue;
         let key;
         if (pass === 0) key = snow ? 'haze' : 'haze';
         else if (A[0] < 150 && r2 > 0.62 && MTNS.spr.forest && idx % 4 === 0) key = 'forest';
@@ -1310,10 +1310,10 @@ function _mountainPaint(R, G) {
         const spr = MTNS.spr[key];
         if (!spr) continue;
         if (pass === 1 && r2 < 0.14) continue;                 /* 가끔 빈틈 — 줄무늬가 아니라 산맥 */
-        const hgt = Math.round(A[0] * (pass === 0 ? 0.185 : 0.135) * (0.45 + 1.15 * r2));
+        const hgt = Math.round(A[0] * (pass === 0 ? 0.155 : 0.14) * (0.45 + 1.15 * r2));
         if (hgt < 7) continue;
         const ww2 = Math.round(hgt * spr.ar * (0.8 + 0.4 * r1));
-        _blitMassif(R, spr, cx, cy, ww2, pass === 0 ? 0.92 : 1, pass === 0 ? HAZE_TINT : 0, pass === 0 ? 0.46 : 0);
+        _blitMassif(R, spr, cx, cy, ww2, pass === 0 ? 0.80 : 1, pass === 0 ? HAZE_TINT : 0, pass === 0 ? 0.38 : 0);
       }
     }
   }
