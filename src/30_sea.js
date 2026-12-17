@@ -1992,7 +1992,8 @@ function seaBuildMed() {
   if (SEA.medReady) return;
   SEA.medS = 1 / 8;
   const w = Math.ceil(SEA.W * SEA.medS), h = Math.ceil(SEA.H * SEA.medS);
-  const ports = SEA.ports.filter(p => p.x != null);
+  /* 가상 항구(미지의 항구·해적 은신처)는 물빛 판정에서 제외 — 지중해 물빛이 엉뚱한 곳에 번지지 않게 */
+  const ports = SEA.ports.filter(p => p.x != null && p.id !== 'unknown' && p.id !== 'cove');
   if (!ports.length) return;
   let A = new Float32Array(w * h);
   for (let y = 0; y < h; y++) {
