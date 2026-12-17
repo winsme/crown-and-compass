@@ -1837,7 +1837,8 @@ function seaEnterPort(p) {
 /* ---------------- 보급항 시트 — 튀니스 · 파마구스타 ----------------
    전용 항내 아트가 없는 두 항구는 바다 위에서 바로 부두 장부를 연다(입항·보급·교역). */
 function openIslePortSheet(p) {
-  const M8 = (typeof M8 !== 'undefined') ? M8 : null;
+  /* 2026-12-17 M9 — 지역 const M8 이 같은 이름의 전역 const 를 가려 TDZ 예외가 났다(튀니스·파마구스타 입항).
+     이 값은 쓰이지 않으므로 선언을 지운다. */
   const cost = 30;
   const pmax = (typeof foodMax === 'function') ? foodMax() : 100;
   const wmax = (typeof waterMax === 'function') ? waterMax() : 100;

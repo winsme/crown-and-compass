@@ -483,8 +483,14 @@ function plyBakeCanvas(g) {
   }
   g.fillStyle = '#070a10'; g.fillRect(0, PLY_H + 300, PLYW, 520);
 }
-function plyInit() {
-  if (PLY.bake) return;
+/* 외부 웹(온디맨드) 빌드 — 구역 아트가 늦게 도착하면 한 번 굽고 끝나 화면이 비어 버린다.
+   도착한 구역 수를 서명으로 두고, 바뀌면 다시 굽는다. */
+function plySig() {
+  return PLYZ.map(z => { const im = IMG[z.key]; return (im && im.complete && im.naturalWidth) ? 1 : 0; }).join('');
+}
+function plyInit(force) {
+  const sig = plySig();
+  if (PLY.bake && !force && PLY.bakeSig === sig) return;
   const c = document.createElement('canvas');
   c.width = PLYW; c.height = PLY_H + 300;
   const g = c.getContext('2d');
@@ -492,6 +498,7 @@ function plyInit() {
   g.fillStyle = '#0a0d13'; g.fillRect(0, 0, PLYW, PLY_H + 300);
   plyBakeCanvas(g);
   PLY.bake = c;
+  PLY.bakeSig = sig;
   SCENES.plymouth._inited = true;
 }
 
@@ -926,6 +933,7 @@ SCENES.plymouth = {
     if (typeof bgmFor === 'function') bgmFor('port');
   },
   tick(dt) {
+    if (PLY.bake && PLY.bakeSig !== plySig()) plyInit(true);
     advanceTime(dt * 1.6);
     plyZoomTick(dt);
     plyTickWalkers(dt);

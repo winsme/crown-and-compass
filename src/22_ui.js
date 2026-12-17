@@ -91,7 +91,8 @@ function openMenu() {
     cargoLine += '<p style="margin-top:calc(var(--u)*2)">' + T('예상 순익', 'Est. profit') + ' <b style="color:' + (exp >= 0 ? '#8ee39a' : '#ff9d7a') + '">' +
       (exp >= 0 ? '+' : '') + num(exp) + ' G</b> <span style="font-size:calc(var(--u)*14);color:#8d7f5e">(' + trPortName(bs.pid) + ' ' + T('시세 기준', 'prices') + ')</span></p>';
   }
-  openSheet('선장의 기록', '<p>이름 <b class="gold">에드워드 호크</b> · 24세</p><p>선박 <b class="gold">' +
+  const heroNm = (typeof m9HeroName === 'function') ? m9HeroName() : T('에드워드 호크', 'Edward Hawk');
+  openSheet('선장의 기록', '<p>' + T('이름', 'Name') + ' <b class="gold">' + heroNm + '</b>' + T(' · 24세', ' · 24') + '</p><p>선박 <b class="gold">' +
     (LANG === 'en' ? 'the ' + cls : cls) + '</b>' + (LANG === 'en' ? '' : ' (호크 가문)') + ' · ' + T('화물칸 ', 'hold ') + trCargoMax() + '</p>' +
     '<div class="sep"></div>' + cargoLine +
     '<div class="sep"></div><p>빚 <b style="color:#ff9d7a">1,800 G</b> · 만기 30일</p><p>선원 6명 · 장교 1명(마틴 홀)</p>' +

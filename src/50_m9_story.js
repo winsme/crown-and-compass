@@ -1,0 +1,861 @@
+/* =========================================================================
+   50 — M9 1부 「유리 뒤의 바다」 스토리 엔진 · 시작 안내 · 배 조종법 · 세이브
+   · 51_m9_script.js 의 28씬을 장소·상황에 맞춰 자동으로 재생한다.
+   · 컷신은 게임 화면 위 양피지 상자(화면을 누르면 다음). 진행 중에는 월드가 멈춘다.
+   · 튜토리얼은 짧은 단계 배너(건너뛰기 · 다시보기). 저작권 표기는 타이틀·설정·엔딩 3곳.
+   © 2026 흑풍동자(wins1983). All rights reserved.
+   ========================================================================= */
+'use strict';
+
+const M9 = {
+  started: false, on: false, beat: 0, si: 0, steps: null,
+  hero: 'edward', name: null,
+  flags: {}, seen: {}, tut: {}, obj: null,
+  awaitBattle: null, battleDone: 0,
+  dv: null, dvT: null,
+  holdUntil: 0, modeT: 0, lastMode: '', ty: null, full: '', typing: false, tutQueue: null,
+  cardT: 0, afterTut: '', cur: null, autoSaveAt: 0, lockTap: false
+};
+
+const M9_COPY = '© 2026 흑풍동자(wins1983). All rights reserved.';
+const M9_SHIP = { ko: '소금의 딸', en: 'Daughter of Salt' };
+
+function m9L(o, k) {
+  if (!o) return '';
+  if (typeof o === 'string') return tr(o);
+  return (LANG === 'en' && o.en) ? o.en : (o.ko || '');
+}
+function m9HeroName() {
+  const e = M9.hero === 'evelyn';
+  if (LANG === 'en') return e ? 'Evelyn Hawk' : 'Edward Hawk';
+  return e ? '에블린 호크' : '에드워드 호크';
+}
+function m9Tokens(s) {
+  if (s == null) return '';
+  return String(s).replace(/\{hero\}/g, LANG === 'en' ? (M9.hero === 'evelyn' ? 'Evelyn' : 'Edward') : (M9.hero === 'evelyn' ? '에블린' : '에드워드'))
+    .replace(/\{ship\}/g, LANG === 'en' ? M9_SHIP.en : M9_SHIP.ko);
+}
+function m9Scenes() { return window.M9_SCENES || []; }
+function m9Scene(i) { return m9Scenes()[i] || null; }
+
+/* ---------------- 지금 있는 곳 ---------------- */
+function m9PortId() {
+  try { if (S.mode === 'm8port' && M8 && M8.id) return M8.id; } catch (e) { }
+  try { if (S.mode === 'm8city' && M8C && M8C.id) return M8C.id; } catch (e) { }
+  if (S.mode === 'port') return 'london';
+  if (S.mode === 'plymouth' || (S.mode || '').indexOf('ply_') === 0) return 'plymouth';
+  try { if (S.mode === 'sea' && SEA && SEA.departPort) return SEA.departPort; } catch (e) { }
+  return '';
+}
+function m9Where() {
+  const m = S.mode || '';
+  if (m === 'port') return 'london';
+  if (m === 'plymouth') return 'plymouth';
+  if (m.indexOf('ply_') === 0) return m;
+  if (m === 'throne') return 'throne';
+  if (m === 'tavern') return 'tavern';
+  if (m === 'sea') return 'sea';
+  if (m === 'battle') return 'battle';
+  if (/^ruin[123]$/.test(m)) return m;
+  if (/^m8r_/.test(m)) {
+    const rest = m.slice(4);
+    const i = rest.lastIndexOf('_');
+    return 'room:' + rest.slice(0, i) + rest.slice(i);
+  }
+  if (m === 'm8port') { const p = m9PortId(); return p ? 'port:' + p : 'port'; }
+  if (m === 'm8city') { const p = m9PortId(); return p ? 'city:' + p : 'city'; }
+  return m;
+}
+function m9IsCity() {
+  const w = m9Where();
+  return w === 'plymouth' || w === 'london' || w === 'throne' || w === 'tavern' ||
+    w.indexOf('ply_') === 0 || w.indexOf('port:') === 0 || w.indexOf('city:') === 0 || w.indexOf('room:') === 0 || /^ruin[123]$/.test(w);
+}
+
+/* ---------------- 효과 DSL ---------------- */
+function m9Buy(gid, qty, cost) {
+  if (typeof trInit !== 'function' || !TR_GOOD_BY_ID || !TR_GOOD_BY_ID[gid]) return;
+  trInit();
+  const c = S.cargo[gid] || (S.cargo[gid] = { qty: 0, avg: 0 });
+  const need = Math.max(0, qty - c.qty);
+  if (!need) return;
+  const pay = Math.round(cost * need / qty);
+  S.gold = Math.max(0, S.gold - pay);
+  const tot = c.qty + need;
+  c.avg = Math.round((c.avg * c.qty + pay) / Math.max(1, tot));
+  c.qty = tot;
+}
+function m9Sell(gid, revenue) {
+  if (typeof trInit !== 'function') return;
+  trInit();
+  const c = S.cargo[gid];
+  if (!c || !c.qty) return;
+  const q = c.qty;
+  const gain = q >= 20 ? revenue : Math.round(revenue * q / 20);
+  S.gold += gain;
+  delete S.cargo[gid];
+  try { toast(T('청어절임 ' + q + '통 · ' + num(gain) + ' G', q + ' barrels · ' + num(gain) + ' G'), 2200); } catch (e) { }
+}
+function m9Fx(str) {
+  if (!str) return;
+  for (const part of String(str).split('|')) {
+    if (!part) continue;
+    const a = part.split(':');
+    const k = a[0];
+    try {
+      switch (k) {
+        case 'gold': S.gold = Math.max(0, S.gold + parseInt(a[1], 10)); break;
+        case 'royal': S.royal = clamp((S.royal || 0) + parseInt(a[1], 10), 0, 100); break;
+        case 'fame': S.fame = Math.max(0, (S.fame || 0) + parseInt(a[1], 10)); break;
+        case 'crew': S.crew = Math.max(1, parseInt(a[1], 10)); break;
+        case 'planks': S.planks = Math.max(0, parseInt(a[1], 10)); break;
+        case 'flag': M9.flags[a[1]] = 1; S.flags['m9_' + a[1]] = 1; break;
+        case 'buy': m9Buy(a[1], +a[2], +a[3]); break;
+        case 'sell': m9Sell(a[1], +a[2]); break;
+        case 'marque': S.marque = a[1]; break;
+        case 'paydebt':
+          if (S.gold >= 1800) { S.gold -= 1800; M9.flags.debt_paid = 1; S.flags.m9_debtPaid = 1; }
+          else { M9.flags.debt_ext = 1; S.gold = Math.max(0, S.gold - 240); }
+          break;
+        case 'extend':
+          M9.flags.debt_ext = 1; S.gold = Math.max(0, S.gold - 240); S.flags.m9_debtExt = 1; break;
+        case 'ruin':
+          if (typeof M7_RUIN !== 'undefined') M7_RUIN.seen = true;
+          S.flags.m9_ruinChart = 1; M9.flags.ruinChart = 1;
+          break;
+        case 'imprint':
+          M9.flags.imprint = (M9.flags.imprint || 0) + (+a[1] || 1);
+          break;
+        case 'reward':
+          M9.flags.imprint = (M9.flags.imprint || 0) + 2;      /* 제단 각인 2 + 뒤판 1 = 3 */
+          M9.flags.bronzeKey = 1;
+          S.flags.m9_bronzeKey = 1;
+          try { if (typeof m6AddRelic === 'function') { m6AddRelic(); m6AddRelic(); } } catch (e) { }
+          break;
+      }
+    } catch (e) { }
+  }
+  try { syncHUD(); } catch (e) { }
+}
+
+/* ---------------- 목표 배너 ---------------- */
+function m9ObjSync() {
+  const el = $('#m9obj'); if (!el) return;
+  const sc = m9Scene(M9.beat);
+  if (!M9.started || !sc || !M9.obj) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  const lbl = el.querySelector('.lb');
+  const tx = el.querySelector('.tx');
+  if (lbl) lbl.textContent = T('현재 할 일', 'Now');
+  if (tx) tx.textContent = m9Tokens(m9L(M9.obj));
+}
+function m9ObjSet(o) { M9.obj = o || null; m9ObjSync(); }
+
+/* ---------------- 컷신 ---------------- */
+function m9Stage(on) {
+  const st = $('#stage'); if (!st) return;
+  st.classList.toggle('m9cut', !!on);
+  const sc = SCENES[S.mode];
+  if (on) { if (sc) sc.paused = true; }
+  else { for (const k in SCENES) SCENES[k].paused = false; }
+  const el = $('#m9obj');
+  if (el) el.classList.toggle('hidden', !!on || !M9.obj || !M9.started);
+}
+function m9ShowCard(kind, title, sub) {
+  const c = $('#m9cCard');
+  c.classList.remove('hidden');
+  c.className = kind === 'ch' ? 'ch' : 'ti';
+  c.innerHTML = '<div class="ov">' + (kind === 'ch' ? (LANG === 'en' ? 'PART ONE' : '1부') : '') + '</div>' +
+    '<div class="tt">' + m9Tokens(m9L(title)) + '</div>' +
+    (sub ? '<div class="sb">' + m9Tokens(m9L(sub)) + '</div>' : '') +
+    '<div class="ln"></div>';
+  $('#m9cBox').classList.add('hidden');
+  M9.cardT = performance.now();
+}
+function m9HideCard() {
+  $('#m9cCard').classList.add('hidden');
+  $('#m9cBox').classList.remove('hidden');
+}
+function m9Open() {
+
+  const el = $('#m9c');
+  if (!el) return;
+  el.classList.remove('hidden');
+  el.classList.add('on');
+  m9Stage(true);
+  $('#m9cBox').classList.add('hidden');
+  $('#m9cCard').classList.add('hidden');
+  const sc = m9Scene(M9.beat);
+  M9.cur = sc;
+}
+function m9Close() {
+  const el = $('#m9c');
+  if (el) { el.classList.add('hidden'); el.classList.remove('on'); }
+  clearInterval(M9.ty);
+  M9.typing = false;
+  M9.on = false;
+  m9Stage(false);
+}
+function m9Type(text, done) {
+  const t = $('#m9cTx');
+  M9.full = text; M9.typing = true;
+  let i = 0;
+  t.textContent = '';
+  clearInterval(M9.ty);
+  M9.ty = setInterval(() => {
+    i += 2;
+    t.textContent = text.slice(0, i);
+    if (i >= text.length) { clearInterval(M9.ty); M9.typing = false; if (done) done(); }
+  }, 14);
+}
+function m9Tap() {
+  if (!M9.on) return;
+  const card = $('#m9cCard');
+  if (card && !card.classList.contains('hidden')) { m9HideCard(); return m9Step(); }
+  if (M9.typing) {                       /* 타이핑 중이면 먼저 다 보여준다 */
+    clearInterval(M9.ty); M9.typing = false;
+    $('#m9cTx').textContent = M9.full;
+    return;
+  }
+  if (M9.lockTap) return;                 /* 선택지·이름 고르기는 버튼으로만 */
+  M9.si++;
+  m9Step();
+}
+function m9Step() {
+  const steps = M9.steps || [];
+  if (M9.si >= steps.length) return m9Finish();
+  const st = steps[M9.si];
+  if (st.if && !M9.flags[st.if]) { M9.si++; return m9Step(); }
+  switch (st.t) {
+    case 'ch':
+    case 'ti':
+      M9.lockTap = false;
+      m9ShowCard(st.t, st, null);
+      M9.si++;
+      break;
+    case 'n':
+      m9HideCard();
+      $('#m9cBox').classList.remove('ch');
+      $('#m9cWho').textContent = '';
+      $('#m9cRole').textContent = '';
+      $('#m9cBox').classList.add('narr');
+      $('#m9cOpts').innerHTML = '';
+      M9.choices = null; M9.lockTap = false;
+      m9Type(m9Tokens(m9L(st)), () => m9Mark());
+      break;
+    case 's':
+      m9HideCard();
+      $('#m9cBox').classList.remove('narr', 'ch');
+      $('#m9cWho').textContent = m9Tokens(m9L({ ko: st.w, en: st.we || st.w }));
+      $('#m9cRole').textContent = st.r ? m9Tokens(m9L({ ko: st.r, en: st.re || st.r })) : '';
+      $('#m9cOpts').innerHTML = '';
+      M9.choices = null; M9.lockTap = false;
+      m9Type(m9Tokens(m9L(st)), () => m9Mark());
+      break;
+    case 'fx':
+      m9Fx(st.fx);
+      M9.si++; return m9Step();
+    case 'c': {
+      m9HideCard();
+      $('#m9cBox').classList.remove('narr');
+      $('#m9cBox').classList.add('ch');
+      $('#m9cWho').textContent = '';
+      $('#m9cRole').textContent = '';
+      m9Type(m9Tokens(m9L(st)), () => {
+        const box = $('#m9cOpts');
+        box.innerHTML = '';
+        M9.choices = st.o || [];
+        M9.lockTap = true;
+        for (const o of (st.o || [])) {
+          const b = document.createElement('button');
+          b.className = 'opt';
+          b.innerHTML = '<span>▸</span><b>' + m9Tokens(m9L(o)) + '</b>';
+          b.onclick = ev => {
+            ev.stopPropagation();
+            M9.choices = null; M9.lockTap = false;
+            box.innerHTML = '';
+            if (o.fx) m9Fx(o.fx);
+            M9.si++; m9Step();
+          };
+          box.appendChild(b);
+        }
+        m9Mark(true);
+      });
+      break;
+    }
+    case 'hero':
+      m9HideCard();
+      M9.lockTap = true;
+      m9HeroPick();
+      break;
+    case 'b':
+      M9.awaitBattle = { kind: st.kind || 'sloop' };
+      M9.battleDone = 0;
+      m9Close();
+      try { toast(T('해전 — 적선이 접근합니다', 'Battle — an enemy closes'), 1800); } catch (e) { }
+      setTimeout(() => { try { fadeTo(() => SCENES.battle.enter({ testKind: M9.awaitBattle.kind })); } catch (e) { } }, 500);
+      break;
+    case 'dive':
+      m9Close();
+      m9DiveStart();
+      break;
+    case 'go': {
+      const to = st.to || 'plymouth';
+      $('#title').classList.add('hidden');
+      M9.si++; m9Finish();
+      setTimeout(() => {
+        try {
+          fadeTo(() => {
+            if (to === 'london') SCENES.port.enter();
+            else if (to === 'sea') SCENES.sea.enter({ depart: 'plymouth' });
+            else SCENES.plymouth.enter();
+          });
+        } catch (e) { }
+      }, 160);
+      return;
+    }
+    case 'tut':
+      M9.si++; return m9Step();
+    case 'end': {
+      const sc0 = m9Scene(M9.beat);
+      if (sc0) { M9.seen[sc0.id] = 1; if (sc0.obj) M9.obj = sc0.obj; }
+      M9.beat = Math.min(m9Scenes().length, M9.beat + 1);
+      M9.awaitBattle = null;
+      M9.on = false;
+      m9Close();
+      m9ObjSync();
+      m9Save(true);
+      m9Ending();
+      M9.si = steps.length;
+      return;
+    }
+    default:
+      M9.si++; return m9Step();
+  }
+}
+/* ▼ 다음 표시 */
+function m9Mark(noTap) {
+  const nx = $('#m9cNx'); if (!nx) return;
+  nx.classList.toggle('off', !!noTap);
+}
+function m9Finish() {
+  const sc = m9Scene(M9.beat);
+  m9Close();
+  if (sc) {
+    M9.seen[sc.id] = 1;
+    if (sc.obj) M9.obj = sc.obj;
+    M9.cur = null;
+  }
+  M9.beat = Math.min(m9Scenes().length, M9.beat + 1);
+  M9.si = 0;
+  M9.steps = null;
+  M9.choices = null;
+  M9.holdUntil = performance.now() + 900;
+  m9ObjSync();
+  m9Save(true);
+  const nx = m9Scene(M9.beat);
+  const tutKey = sc && sc.tut;
+  /* 장면이 예약한 튜토리얼 → 잠시 뒤 배너 */
+  setTimeout(() => {
+    if (tutKey) m9Tut(tutKey);
+    else if (m9IsCity() && !M9.tut.city && M9.tut.start) setTimeout(() => m9Tut('city'), 700);
+  }, 950);
+}
+
+/* ---------------- 선택한 이름 ---------------- */
+function m9HeroPick() {
+  const box = $('#m9cBox');
+  box.classList.remove('narr');
+  box.classList.add('ch');
+  $('#m9cWho').textContent = T('항해 일지', 'Ship’s log');
+  $('#m9cRole').textContent = T('1588년 4월 · 플리머스', 'April 1588 · Plymouth');
+  $('#m9cTx').textContent = T('어느 이름으로 바다를 건너시겠습니까.', 'Under which name will you cross the sea?');
+  const opts = $('#m9cOpts');
+  opts.innerHTML = '';
+  const mk = (key, ko, en, desc) => {
+    const b = document.createElement('button');
+    b.className = 'opt hero' + (M9.hero === key ? ' on' : '');
+    b.dataset.hero = key;
+    b.innerHTML = '<span class="sw"></span><b>' + (LANG === 'en' ? en : ko) + '</b><i>' + desc + '</i>';
+    b.onclick = ev => {
+      ev.stopPropagation();
+      M9.hero = key; M9.name = LANG === 'en' ? en : ko;
+      try { localStorage.setItem('cac.m9hero', key); } catch (e) { }
+      opts.querySelectorAll('.opt.hero').forEach(x => x.classList.toggle('on', x === b));
+      $('#m9cOk').classList.remove('hidden');
+    };
+    opts.appendChild(b);
+  };
+  mk('edward', '에드워드 호크', 'Edward Hawk', T('아버지의 항해 일지를 이어받는다', 'He takes up his father’s log'));
+  mk('evelyn', '에블린 호크', 'Evelyn Hawk', T('아버지의 배를 되찾으러 나선다', 'She goes to reclaim her father’s ship'));
+  let ok = $('#m9cOk');
+  if (!ok) {
+    ok = document.createElement('button');
+    ok.id = 'm9cOk'; ok.className = 'm9ok';
+    opts.parentElement.appendChild(ok);
+  }
+  ok.textContent = T('이 이름으로 항해 시작', 'Sail under this name');
+  ok.classList.remove('hidden');
+  ok.onclick = ev => {
+    ev.stopPropagation();
+    ok.classList.add('hidden');
+    M9.flags.heroPicked = 1;
+    M9.lockTap = false;
+    M9.si++; m9Step();
+  };
+  m9Mark(true);
+}
+
+/* ---------------- 튜토리얼 ---------------- */
+const M9_TUT = {
+  start: {
+    t: { ko: '항해 일지 · 첫 목표', en: 'Ship’s log · first goal' },
+    steps: [
+      { ko: '빚 1,800 G, 만기 30일. 플리머스에서 청어절임을 사서 런던에 팔면 첫 항차가 됩니다.',
+        en: 'A debt of 1,800 G, due in 30 days. Buy pickled herring at Plymouth and sell it in London — that is your first voyage.' },
+      { ko: '화면 아래 「현재 할 일」을 누르면 언제든 일지·조작 안내·저장을 열 수 있습니다.',
+        en: 'Tap “Now” at the bottom of the screen for the log, controls and saving.' }
+    ]
+  },
+  city: {
+    t: { ko: '걷기 · 문 열기', en: 'Walking · doors' },
+    steps: [
+      { ko: '방향키·WASD, 또는 화면 왼쪽 아래 조타륜을 밀어 걸어 다닙니다. 손가락으로 끌어도 됩니다.',
+        en: 'Walk with the arrow keys / WASD, or push the wheel at the bottom left. Dragging works too.' },
+      { ko: '문패가 반짝이는 문 앞에 서면 「입장하기」가 켜집니다. 누르거나 위로 걸어 들어가면 실내로 들어갑니다.',
+        en: 'Stand at a door whose sign glows and “Enter” lights up. Press it, or walk up through the door.' },
+      { ko: '「지도」 버튼을 누르면 지금 서 있는 구역과 건물 위치가 1:1로 표시됩니다.',
+        en: 'The “Map” button shows your zone and the buildings at 1:1.' }
+    ]
+  },
+  sea: {
+    t: { ko: '배 조종법', en: 'Sailing' },
+    steps: [
+      { ko: '화면을 누르고 있으면 그 방향으로 뱃머리가 돕니다. 왼쪽 아래 조타륜을 밀어도 됩니다.',
+        en: 'Press and hold on the sea: the bow turns toward your finger. The wheel at the bottom left works too.' },
+      { ko: '「자동항해」를 누르면 발견한 항구·유적 목록이 열립니다. 고르면 항로를 알아서 잡고, 섬은 스스로 피합니다.',
+        en: '“Auto-sail” lists the harbours and ruins you have found. Pick one and the ship finds her own course, steering around islands.' },
+      { ko: '항구에 가까이 가면 「입항」 버튼이 나타납니다. 누르면 도시로 들어갑니다.',
+        en: 'Near a harbour an “Enter port” button appears. Press it to go ashore.' }
+    ]
+  }
+};
+function m9Tut(key) {
+  const T0 = M9_TUT[key];
+  if (!T0) return;
+  const el = $('#m9tut');
+  if (!el) return;
+  if (M9.on || M9.dv) { M9.tutQueue = key; return; }   /* 컷신·잠수 중이면 끝난 뒤로 미룬다 */
+  M9.tutCur = { key: key, i: 0, steps: T0.steps, title: T0.t };
+  el.classList.remove('hidden');
+  el.classList.add('on');
+  const objEl = $('#m9obj'); if (objEl) objEl.classList.add('hidden');
+  m9TutPaint();
+}
+function m9TutPaint() {
+  const c = M9.tutCur; if (!c) return;
+  const el = $('#m9tut');
+  el.querySelector('.tt').textContent = m9L(c.title);
+  el.querySelector('.tx').textContent = m9L(c.steps[c.i]) ;
+  const dots = el.querySelector('.dots');
+  dots.innerHTML = '';
+  for (let i = 0; i < c.steps.length; i++) {
+    const d = document.createElement('i');
+    d.className = i === c.i ? 'on' : '';
+    dots.appendChild(d);
+  }
+  el.querySelector('.nx').textContent = c.i >= c.steps.length - 1 ? T('알겠습니다', 'Got it') : T('다음', 'Next');
+}
+function m9TutNext() {
+  const c = M9.tutCur; if (!c) return;
+  if (c.i >= c.steps.length - 1) return m9TutClose();
+  c.i++; m9TutPaint();
+}
+function m9TutClose() {
+  const c = M9.tutCur;
+  if (c) M9.tut[c.key] = 1;
+  M9.tutCur = null;
+  const el = $('#m9tut');
+  if (el) { el.classList.add('hidden'); el.classList.remove('on'); }
+  m9ObjSync();
+  try { m9Save(true); } catch (e) { }
+}
+
+/* ---------------- 잠수 미니게임 ---------------- */
+function m9DiveStart() {
+  const el = $('#m9dive'); if (!el) return;
+  M9.dv = { i: 0, ok: 0, p: 0, dir: 1, zone: [0.40, 0.62] };
+  el.classList.remove('hidden');
+  m9Stage(true);
+  $('#m9diveLog').innerHTML = '';
+  m9DivePaint();
+  clearInterval(M9.dvT);
+  M9.dvT = setInterval(m9DiveTick, 16);
+}
+function m9DiveTick() {
+  const d = M9.dv; if (!d) return;
+  d.p += d.dir * 0.011;
+  if (d.p >= 1) { d.p = 1; d.dir = -1; }
+  if (d.p <= 0) { d.p = 0; d.dir = 1; }
+  const mk = $('#m9diveMk');
+  if (mk) mk.style.bottom = (d.p * 100).toFixed(1) + '%';
+  const zn = $('#m9diveZone');
+  if (zn) { zn.style.bottom = (d.zone[0] * 100).toFixed(1) + '%'; zn.style.height = ((d.zone[1] - d.zone[0]) * 100).toFixed(1) + '%'; }
+}
+function m9DivePaint() {
+  const d = M9.dv; if (!d) return;
+  const t = $('#m9diveNum'); if (t) t.textContent = Math.min(3, d.i + 1) + ' / 3';
+}
+function m9DiveTap() {
+  const d = M9.dv; if (!d) return;
+  const hit = d.p >= d.zone[0] && d.p <= d.zone[1];
+  if (hit) d.ok++;
+  d.i++;
+  const log = $('#m9diveLog');
+  if (log) {
+    const li = document.createElement('div');
+    li.className = hit ? 'ok' : 'no';
+    li.textContent = T('잠수 ' + d.i + ' — ', 'Dive ' + d.i + ' — ') + (hit ? T('밧줄이 나무에 닿았다', 'the line found timber') : T('물만 움켜쥐었다', 'only water'));
+    log.appendChild(li);
+  }
+  if (d.i >= 3) {
+    clearInterval(M9.dvT); M9.dvT = null;
+    const el = $('#m9dive');
+    if (el) el.classList.add('hidden');
+    M9.dv = null;
+    m9Stage(false);
+    try { toast(d.ok ? T('난파선을 찾았다 — 「반쪽 약관」', 'The wreck is found — the Half Clause') : T('닻줄이 낡은 돛대에 걸렸다 — 난파선을 찾았다', 'The line caught an old mast — the wreck is found'), 2600); } catch (e) { }
+    M9.on = true;
+    m9Open();
+    M9.si++;
+    setTimeout(() => m9Step(), 320);
+    return;
+  }
+  d.zone = d.i === 1 ? [0.44, 0.58] : [0.46, 0.54];
+  m9DivePaint();
+}
+
+/* ---------------- 엔딩 카드 ---------------- */
+function m9Ending() {
+  const el = $('#m9end');
+  if (!el) return;
+  try { $('#toast').classList.remove('show'); } catch (e) { }
+  el.classList.remove('hidden');
+  m9Stage(true);
+  try { if (typeof bgmFor === 'function') bgmFor('title'); } catch (e) { }
+  const t = el.querySelector('.body');
+  t.innerHTML =
+    '<p class="ov">' + T('1부 완료', 'Part One complete') + '</p>' +
+    '<h2>' + T('유리 뒤의 바다 — 끝', 'The Sea Behind Glass — the end') + '</h2>' +
+    '<p>' + T('빚은 갚았고, 배는 돌아왔고, 거울은 하나 남았다. 리스본이 막혔다는 소식과 함께 2부가 시작된다.',
+      'The debt is paid, the ship came home, and one mirror remains. Word comes that Lisbon is closed — and Part Two begins.') + '</p>' +
+    '<div class="next">' +
+    '<div class="nh">' + T('2부 예고 · 일곱 개의 거울', 'Part Two · Seven Mirrors') + '</div>' +
+    '<ul>' +
+    '<li>' + T('봉쇄된 리스본 — 거울이 덮은 바다', 'Lisbon under blockade — a sea covered with mirrors') + '</li>' +
+    '<li>' + T('거울 연맹의 항로와 아버지의 마지막 약관', 'The Mirror League’s sea lanes and your father’s last clause') + '</li>' +
+    '<li>' + T('나머지 여섯 개의 거울이 가리키는 곳', 'Where the other six mirrors point') + '</li>' +
+    '</ul></div>' +
+    '<div class="cr">' +
+    '<p>' + T('기획 · 시나리오 · 아트 · 프로그램', 'Design · story · art · code') + ' — 흑풍동자</p>' +
+    '<p>' + T('바다를 건너는 시간 · 1부 「유리 뒤의 바다」', 'Time to Cross the Sea · Part One') + '</p>' +
+    '<p class="cp">' + M9_COPY + '</p>' +
+    '</div>';
+}
+function m9EndingClose(toTitle) {
+  $('#m9end').classList.add('hidden');
+  m9Stage(false);
+  m9Save(true);
+  if (toTitle) {
+    try { location.reload(); } catch (e) { }
+  }
+}
+
+/* ---------------- 일지 · 설정 · 세이브 ---------------- */
+const M9_CHNAME = {
+  1: { ko: 'Ch1 · 빚의 항구', en: 'Ch1 · The Port of Debt' },
+  2: { ko: 'Ch2 · 청어와 사슬', en: 'Ch2 · Herring and Chain' },
+  3: { ko: 'Ch3 · 반쪽 약관', en: 'Ch3 · The Half Clause' },
+  4: { ko: '후일담 · 뱀의 계단', en: 'Afterword · The Serpent’s Stair' }
+};
+function m9Journal() {
+  const sc = m9Scene(M9.beat);
+  let h = '<p style="font-size:calc(var(--u)*17);color:#8a7b58">' + T('1부 「유리 뒤의 바다」', 'Part One · The Sea Behind Glass') + '</p>';
+  if (M9.obj) {
+    h += '<div class="m9jobj"><b>' + T('현재 할 일', 'Now') + '</b><span>' + m9Tokens(m9L(M9.obj)) + '</span></div>';
+  }
+  let ch = 0;
+  for (const s of m9Scenes()) {
+    if (s.ch !== ch) {
+      ch = s.ch;
+      h += '<div class="m9jch">' + m9L(M9_CHNAME[ch] || { ko: 'Ch' + ch, en: 'Ch' + ch }) + '</div>';
+    }
+    const seen = M9.seen[s.id];
+    const now = m9Scene(M9.beat) === s;
+    h += '<div class="m9jsc' + (seen ? ' on' : '') + (now ? ' now' : '') + '">' +
+      '<i>' + (seen ? '✓' : (now ? '▸' : '·')) + '</i><span>' + s.id + ' ' + m9Tokens(m9L(s.title)) + '</span></div>';
+  }
+  h += '<div class="sep"></div>' +
+    '<p style="font-size:calc(var(--u)*16);color:#8a7b58;line-height:1.45">' +
+    T('빚 1,800 G · 만기 30일 · 현재 ' + Math.round(S.gold) + ' G', 'Debt 1,800 G · due in 30 days · now ' + Math.round(S.gold) + ' G') + '</p>';
+  openSheet(T('항해 일지', 'Ship’s log'), h, [
+    [T('배 조종법 다시보기', 'Sailing guide again'), () => { closeSheet(); setTimeout(() => m9Tut('sea'), 260); }, 'ghost'],
+    [T('걷기·문 안내 다시보기', 'Walking & doors again'), () => { closeSheet(); setTimeout(() => m9Tut('city'), 260); }, 'ghost'],
+    [T('설정 · 저장', 'Settings & save'), () => { closeSheet(); setTimeout(m9Settings, 200); }, 'primary'],
+    [T('닫기', 'Close'), closeSheet, 'ghost']
+  ]);
+}
+function m9Settings() {
+  const s = m9SaveInfo();
+  let h = '<div class="m9set"><div class="row"><span>' + T('언어', 'Language') + '</span><span>' +
+    '<button class="btn tiny' + (LANG === 'ko' ? ' primary' : ' ghost') + '" data-lang2="ko">한국어</button> ' +
+    '<button class="btn tiny' + (LANG === 'en' ? ' primary' : ' ghost') + '" data-lang2="en">ENGLISH</button></span></div>' +
+    '<div class="row"><span>' + T('소리', 'Sound') + '</span><span><button class="btn tiny ghost" id="m9snd">' +
+    (AUD.on ? T('켜짐', 'On') : T('꺼짐', 'Off')) + '</button></span></div>' +
+    '<div class="row"><span>' + T('스토리', 'Story') + '</span><span>' + (M9.started ? T('진행 중', 'In progress') : T('시작 전', 'Not started')) + '</span></div>' +
+    '<div class="row"><span>' + T('저장', 'Save') + '</span><span>' + (s ? s.when : T('없음', 'None')) + '</span></div>' +
+    '</div>' +
+    '<div class="sep"></div>' +
+    '<p style="font-size:calc(var(--u)*15);color:#8a7b58;line-height:1.5">' +
+    T('저장은 장면이 끝날 때마다 자동으로 됩니다. 아래에서 직접 저장하거나 불러올 수 있습니다.',
+      'The story saves itself at the end of every scene. You can also save or load here.') + '</p>' +
+    '<div style="text-align:center;margin-top:calc(var(--u)*10);font-size:calc(var(--u)*14);color:#8a7b58">' + M9_COPY + '</div>';
+  openSheet(T('설정', 'Settings'), h, [
+    [T('지금 저장', 'Save now'), () => { m9Save(); toast(T('저장했습니다', 'Saved'), 1400); m9Settings(); }, 'primary'],
+    [T('불러오기', 'Load'), () => { closeSheet(); m9Continue(); }, 'ghost'],
+    [T('닫기', 'Close'), closeSheet, 'ghost']
+  ]);
+  document.querySelectorAll('[data-lang2]').forEach(b => {
+    b.onclick = ev => { ev.stopPropagation(); setLang(b.getAttribute('data-lang2')); closeSheet(); setTimeout(m9Settings, 160); };
+  });
+  const sb = document.getElementById('m9snd');
+  if (sb) sb.onclick = ev => { ev.stopPropagation(); try { toggleSound(); } catch (e) { } closeSheet(); setTimeout(m9Settings, 160); };
+}
+function m9SaveInfo() {
+  try {
+    const d = JSON.parse(localStorage.getItem('cac.m9save') || 'null');
+    if (!d) return null;
+    const dt = new Date(d.t || 0);
+    const p2 = n => String(n).padStart(2, '0');
+    return { d: d, when: dt.getFullYear() + '.' + p2(dt.getMonth() + 1) + '.' + p2(dt.getDate()) + ' ' + p2(dt.getHours()) + ':' + p2(dt.getMinutes()) };
+  } catch (e) { return null; }
+}
+function m9Save(auto) {
+  try {
+    const d = {
+      v: 3, t: Date.now(), beat: M9.beat, hero: M9.hero, flags: M9.flags, seen: M9.seen, tut: M9.tut,
+      obj: M9.obj, where: m9Where(), mode: S.mode, port: m9PortId(),
+      s: {
+        gold: S.gold, food: S.food, water: S.water, hull: S.hull, hullMax: S.hullMax, sailHp: S.sailHp,
+        planks: S.planks, crew: S.crew, shipClass: S.shipClass, fame: S.fame, royal: S.royal,
+        notoriety: S.notoriety, marque: S.marque, cargo: S.cargo, year: S.year, mon: S.mon, day: S.day, min: S.min,
+        flags: S.flags
+      }
+    };
+    localStorage.setItem('cac.m9save', JSON.stringify(d));
+    if (!auto) { }
+    return true;
+  } catch (e) { return false; }
+}
+function m9HasSave() { return !!m9SaveInfo(); }
+function m9Continue() {
+  const info = m9SaveInfo();
+  if (!info) { toast(T('저장된 항해가 없습니다 — 새 항해를 시작합니다', 'No saved voyage — starting anew'), 2200); return m9NewGame(); }
+  const d = info.d;
+  M9.beat = clamp(d.beat | 0, 0, m9Scenes().length);
+  M9.hero = d.hero === 'evelyn' ? 'evelyn' : 'edward';
+  M9.flags = d.flags || {}; M9.seen = d.seen || {}; M9.tut = d.tut || {}; M9.obj = d.obj || null;
+  M9.started = true;
+  const s = d.s || {};
+  for (const k of ['gold', 'food', 'water', 'hull', 'hullMax', 'sailHp', 'planks', 'crew', 'shipClass', 'fame', 'royal', 'notoriety', 'marque', 'cargo', 'year', 'mon', 'day', 'min']) {
+    if (s[k] !== undefined) S[k] = s[k];
+  }
+  if (s.flags) S.flags = s.flags;
+  if (!S.cargo) S.cargo = {};
+  $('#title').classList.add('hidden');
+  M9.holdUntil = performance.now() + 1200;
+  m9ObjSync();
+  syncHUD();
+  const port = d.port || (m9Where().indexOf('port:') === 0 ? m9Where().slice(5) : '');
+  const mode = d.mode || '';
+  fadeTo(() => {
+    try {
+      if (mode === 'sea') { SCENES.sea.enter({ depart: port || 'plymouth' }); return; }
+      if (mode === 'plymouth' || mode.indexOf('ply_') === 0) { SCENES.plymouth.enter(); return; }
+      if (mode === 'm8city' && typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[port]) { SCENES.m8city.enter({ port: port }); return; }
+      if ((mode === 'm8port' || mode.indexOf('m8r_') === 0) && port) { SCENES.m8port.enter({ port: port }); return; }
+      if (mode === 'throne') { SCENES.port.enter(); return; }
+      if (mode === 'ruin1' || mode === 'ruin2' || mode === 'ruin3') { SCENES.port.enter(); return; }
+      if (mode === 'port' || mode === 'tavern') { SCENES.port.enter(); return; }
+      SCENES.plymouth.enter();
+    } catch (e) { try { SCENES.port.enter(); } catch (e2) { } }
+  });
+  toast(T('항해를 이어갑니다', 'Continuing the voyage'), 1800);
+}
+
+/* ---------------- 새 항해 ---------------- */
+function m9ResetRun() {
+  S.gold = 1200; S.food = 80; S.water = 90;
+  S.hull = 520; S.hullMax = 520; S.sailHp = 200; S.sailMax = 200;
+  S.planks = 5; S.planksMax = 5; S.crew = 6;
+  S.shipClass = 'caravel';
+  S.year = 1588; S.mon = 4; S.day = 12; S.min = 10 * 60;
+  S.cargo = {}; S.flags = { pirate: true };
+  S.fame = 0; S.royal = 0; S.notoriety = 0; S.marque = null; S.relics = [];
+  S.ruin = null; S.inv = {};
+  try { if (typeof TAVX !== 'undefined') TAVX.where = 'london'; } catch (e) { }
+  M9.flags = {}; M9.seen = {}; M9.tut = {}; M9.obj = null; M9.beat = 0; M9.si = 0;
+  M9.started = true; M9.awaitBattle = null; M9.battleDone = 0;
+  try { M9.hero = localStorage.getItem('cac.m9hero') === 'evelyn' ? 'evelyn' : 'edward'; } catch (e) { M9.hero = 'edward'; }
+  try { S.mode = 'title'; } catch (e) { }
+  syncHUD();
+}
+function m9NewGame() {
+  m9ResetRun();
+  /* 인트로는 타이틀 원화 위에 얹는다 — 플리머스로 넘어갈 때 타이틀을 닫는다 */
+  $('#m9obj').classList.add('hidden');
+  M9.steps = (m9Scene(0) || {}).steps || [];
+  M9.si = 0;
+  M9.on = true;
+  m9Open();
+  M9.holdUntil = performance.now() + 400;
+  setTimeout(() => m9Step(), 260);
+}
+
+/* ---------------- 진행 감시 ---------------- */
+function m9AtMatch(sc, w) {
+  const at = sc.at;
+  if (at === 'chain') return true;
+  if (Array.isArray(at)) return at.indexOf(w) >= 0;
+  return at === w;
+}
+function m9Tick() {
+  if (!M9.started) return;
+  const now = performance.now();
+  /* 해전이 끝나기를 기다리는 장면 */
+  if (M9.awaitBattle) {
+    try {
+      if (S.mode === 'battle') { if (BAT && BAT.over) M9.battleDone = 1; return; }
+      if (M9.battleDone) {
+        M9.awaitBattle = null; M9.battleDone = 0;
+        M9.on = true;
+        M9.steps = M9.steps || (m9Scene(M9.beat) || {}).steps || [];
+        m9Open();
+        M9.si++;
+        setTimeout(() => m9Step(), 420);
+      }
+    } catch (e) { M9.awaitBattle = null; }
+    return;
+  }
+  if (M9.on || M9.dv) return;
+  if (now < M9.holdUntil) return;
+  if (M9.tutQueue) { const k = M9.tutQueue; M9.tutQueue = null; m9Tut(k); return; }
+  if (M9.tutCur) return;
+  const modal = document.querySelector('.modal:not(.hidden)');
+  if (modal) return;
+  if (document.querySelector('#dlg:not(.hidden)')) return;
+  if (S.mode === 'title' || S.mode === 'battle') return;
+  const sc = m9Scene(M9.beat);
+  if (!sc) return;
+  if (sc.at === 'newgame') return;
+  const w = m9Where();
+  if (sc.at === 'sea' && M9.modeT < 1.6) return;
+  if (sc.at === 'ruin3' && !(S.ruin && S.ruin.solved)) return;
+  if (!m9AtMatch(sc, w)) return;
+  M9.steps = sc.steps || [];
+  M9.si = 0;
+  M9.on = true;
+  m9Open();
+  m9StepSoon();
+}
+function m9StepSoon() { setTimeout(() => { if (M9.on) m9Step(); }, 220); }
+
+/* 모드 체류 시간 */
+setInterval(() => {
+  const m = S.mode || '';
+  if (m !== M9.lastMode) { M9.lastMode = m; M9.modeT = 0; }
+  else M9.modeT += 0.15;
+}, 150);
+setInterval(m9Tick, 150);
+
+/* ---------------- 입력 연결 ---------------- */
+(function m9Bind() {
+  const ov = $('#m9c');
+  if (ov) ov.addEventListener('pointerdown', e => { e.preventDefault(); m9Tap(); }, { passive: false });
+  addEventListener('keydown', e => {
+    if (!M9.on) return;
+    if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); m9Tap(); }
+  });
+  const tn = $('#m9tutNext'), ts = $('#m9tutSkip');
+  if (tn) tn.onclick = e => { e.stopPropagation(); m9TutNext(); };
+  if (ts) ts.onclick = e => { e.stopPropagation(); m9TutClose(); };
+  const dv = $('#m9diveBtn');
+  if (dv) dv.onclick = e => { e.stopPropagation(); m9DiveTap(); };
+  const ob = $('#m9obj');
+  if (ob) ob.onclick = e => { e.stopPropagation(); m9Journal(); };
+  const eb = $('#m9endBtn'), et = $('#m9endTitle');
+  if (eb) eb.onclick = e => { e.stopPropagation(); m9EndingClose(false); };
+  if (et) et.onclick = e => { e.stopPropagation(); m9EndingClose(true); };
+  /* 타이틀 버튼 — 새 항해는 1-1 부터, 이어서 하기는 세이브 복원 */
+  const bs = $('#btnStart'), bc = $('#btnCont');
+  if (bs) bs.onclick = () => m9NewGame();
+  if (bc) bc.onclick = () => m9Continue();
+  /* 컷신·튜토리얼 중에는 액션 버튼이 먹지 않게 */
+  const _main = mainAction;
+  mainAction = function () { if (M9.on || M9.tutCur || M9.dv) return true; return _main(); };
+  /* 치트 — 스토리 이동 (검수용) */
+  const _cheat = runCheat;
+  runCheat = function (raw) {
+    const c = String(raw || '').trim();
+    let mm = c.match(/^(?:스토리|story)\s*(리셋|reset)?\s*(\d+)?$/i);
+    if (mm) {
+      closeCheat();
+      if (mm[1]) {
+        m9ResetRun(); m9Save(); toast(T('스토리를 처음으로 되돌렸습니다', 'Story reset'), 1800);
+        return;
+      }
+      if (mm[2]) {
+        const n = clamp(parseInt(mm[2], 10) - 1, 0, m9Scenes().length - 1);
+        M9.beat = n; M9.si = 0; M9.started = true;
+        M9.steps = (m9Scene(n) || {}).steps || [];
+        M9.on = true; m9Open(); m9StepSoon();
+        toast(T('스토리 ' + (n + 1) + '씬', 'Story scene ' + (n + 1)), 1500);
+        return;
+      }
+      M9.started = true;
+      if (M9.on) { M9.si++; m9Step(); }
+      else {
+        M9.steps = (m9Scene(M9.beat) || {}).steps || [];
+        M9.si = 0; M9.on = true; m9Open(); m9StepSoon();
+      }
+      return;
+    }
+    if (/^(튜토리얼|tutorial)\s*(바다|배|sea)?$/.test(c)) { closeCheat(); m9Tut('sea'); return; }
+    if (/^(튜토리얼|tutorial)\s*(도시|걷기|city)?$/.test(c)) { closeCheat(); m9Tut('city'); return; }
+    return _cheat(raw);
+  };
+  /* 저작권 — 메뉴(설정 역할) 하단에 이미 있으므로, 타이틀·설정·엔딩 3곳 확인용 */
+})();
+
+/* ---------------- 검수용 공개 API ---------------- */
+window.m9QA = {
+  state() {
+    return {
+      started: M9.started, on: M9.on, beat: M9.beat, id: (m9Scene(M9.beat) || {}).id || null,
+      seen: Object.keys(M9.seen).length, obj: M9.obj ? m9L(M9.obj) : null, where: m9Where(),
+      hero: M9.hero, tut: Object.keys(M9.tut), await: M9.awaitBattle ? M9.awaitBattle.kind : null,
+      modal: !!document.querySelector('.modal:not(.hidden)'), line: ($('#m9cTx') || {}).textContent || ''
+    };
+  },
+  tap() { m9Tap(); },
+  playScene(n) {
+    M9.started = true; M9.beat = clamp(n - 1, 0, m9Scenes().length - 1); M9.si = 0;
+    M9.steps = (m9Scene(M9.beat) || {}).steps || []; M9.on = true; m9Open(); m9StepSoon();
+  },
+  hero(k) { M9.hero = k; },
+  save() { return m9Save(); },
+  info() { return m9SaveInfo(); },
+  tut(k) { m9Tut(k); },
+  close() { M9.on = false; m9Close(); },
+  end() { m9Ending(); }
+};

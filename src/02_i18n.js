@@ -263,6 +263,7 @@ function setLang(v) {
   try { if (typeof S !== 'undefined' && S.mode === 'tavern') tavernSetActs(); } catch (e) { }
   try { if (typeof S !== 'undefined' && S.mode === 'lisbon' && typeof lisbonSetActs === 'function') lisbonSetActs(); } catch (e) { }
   try { syncHUD(); } catch (e) { }
+  try { if (typeof m9ObjSync === 'function') m9ObjSync(); } catch (e) { }
   try { if (typeof batUpdateCmd === 'function' && typeof S !== 'undefined' && S.mode === 'battle') batUpdateCmd(); } catch (e) { }
   try { if (typeof PMAP !== 'undefined' && PMAP.cv) { PMAP2.paper = null; drawPortMapBase(PMAP.base.getContext('2d')); pmapLegend(); } } catch (e) { }
   try { if (typeof refreshTitleLang === 'function') refreshTitleLang(); } catch (e) { }
