@@ -40,6 +40,345 @@ if (typeof m8RoomTalk === 'function') {
   };
 }
 
+/* ---- 보행망 자동 보수 (2026-12-17) -------------------------------------------------
+   도시 데이터의 walk 사각형이 서로 닿지 않아 위/아래 구역이나 문 앞으로 걸어 올라가지
+   못하던 문제를 고친다. ① 중첩 배열 평탄화 ② 스폰·문 앞 보행칸 추가
+   ③ 떨어진 사각형 사이에 가장 짧은 '다리' 사각형을 놓아 한 덩어리로 잇는다. */
+function m8cFixWalk(d) {
+  if (!d || d._walkFixed) return;
+  d._walkFixed = 1;
+  const W = d.w, H = d.h;
+  const out = [];
+  const push = (r) => {
+    if (!Array.isArray(r) || r.length < 4) return;
+    for (const v of r) if (typeof v !== 'number' || !isFinite(v)) return;
+    const a = [Math.max(0, Math.min(1, r[0])), Math.max(0, Math.min(1, r[1])),
+               Math.max(0, Math.min(1, r[2])), Math.max(0, Math.min(1, r[3]))];
+    if (a[2] - a[0] < 0.004 || a[3] - a[1] < 0.004) return;
+    out.push(a);
+  };
+  for (const r of (d.walk || [])) {
+    if (Array.isArray(r) && Array.isArray(r[0])) { for (const q of r) push(q); }
+    else push(r);
+  }
+  /* 스폰 자리 */
+  if (d.spawn) push([d.spawn[0] - 0.035, d.spawn[1] - 0.02, d.spawn[0] + 0.035, d.spawn[1] + 0.03]);
+  /* 문 앞 — 문 좌표 아래쪽에 서 있을 칸 */
+  for (const dd of (d.doors || [])) {
+    push([dd.x - 0.034, dd.y - 0.024, dd.x + 0.034, dd.y + 0.036]);
+  }
+  const touch = (a, b) => {
+    const gx = Math.max(0, Math.max(a[0] - b[2], b[0] - a[2]));
+    const gy = Math.max(0, Math.max(a[1] - b[3], b[1] - a[3]));
+    return Math.max(gx * W, gy * H);          /* px 단위 간격 */
+  };
+  /* 컴포넌트 묶기 */
+  const comp = out.map((_, i) => i);
+  const find = (i) => { while (comp[i] !== i) { comp[i] = comp[comp[i]]; i = comp[i]; } return i; };
+  const join = (a, b) => { a = find(a); b = find(b); if (a !== b) comp[a] = b; };
+  const MERGE = 26;                            /* 26px 이내면 이어진 것으로 본다(플레이어 지름 20) */
+  for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
+    if (touch(out[i], out[j]) <= MERGE) join(i, j);
+  }
+  const bridge = (a, b) => {
+    const gx = Math.max(a[0] - b[2], b[0] - a[2]);
+    const gy = Math.max(a[1] - b[3], b[1] - a[3]);
+    const MINW = 0.028;                        /* 다리 폭 ≈ 68px */
+    if (gx * W >= gy * H) {
+      /* 가로로 벌어짐 — y 겹침(없으면 가까운 쪽) */
+      const y0 = Math.max(a[1], b[1]), y1 = Math.min(a[3], b[3]);
+      let yy0, yy1;
+      if (y1 - y0 > 0.02) { yy0 = y0; yy1 = y1; }
+      else {
+        const m = ((a[1] + a[3]) / 2 + (b[1] + b[3]) / 2) / 2;
+        yy0 = m - MINW / 2; yy1 = m + MINW / 2;
+      }
+      if (yy1 - yy0 < MINW) { const m = (yy0 + yy1) / 2; yy0 = m - MINW / 2; yy1 = m + MINW / 2; }
+      const x0 = Math.min(a[2], b[2]), x1 = Math.max(a[0], b[0]);
+      push([x0, yy0, x1, yy1]);
+    } else {
+      const x0 = Math.max(a[0], b[0]), x1 = Math.min(a[2], b[2]);
+      let xx0, xx1;
+      if (x1 - x0 > 0.02) { xx0 = x0; xx1 = x1; }
+      else {
+        const m = ((a[0] + a[2]) / 2 + (b[0] + b[2]) / 2) / 2;
+        xx0 = m - MINW / 2; xx1 = m + MINW / 2;
+      }
+      if (xx1 - xx0 < MINW) { const m = (xx0 + xx1) / 2; xx0 = m - MINW / 2; xx1 = m + MINW / 2; }
+      const y0 = Math.min(a[3], b[3]), y1 = Math.max(a[1], b[1]);
+      push([xx0, y0, xx1, y1]);
+    }
+  };
+  /* 서로 다른 컴포넌트 중 가장 가까운 두 사각형을 잇는다 (최대 24회) */
+  for (let guard = 0; guard < 24; guard++) {
+    let best = null, bd = 1e9;
+    for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
+      if (find(i) === find(j)) continue;
+      const g = touch(out[i], out[j]);
+      if (g > 900) continue;
+      if (g < bd) { bd = g; best = [i, j]; }
+    }
+    if (!best) break;
+    const n0 = out.length;
+    bridge(out[best[0]], out[best[1]]);
+    for (let k = n0; k < out.length; k++) comp[k] = k;
+    for (let k = n0; k < out.length; k++) {
+      if (touch(out[best[0]], out[k]) <= MERGE) join(k, best[0]);
+      if (touch(out[best[1]], out[k]) <= MERGE) join(k, best[1]);
+    }
+    join(best[0], best[1]);
+  }
+  /* 사각형을 8px 넓혀 좁은 골목(반지름 10px)에서 끼지 않게 하고, 끊긴 구역을 이어 붙인다 */
+  const W2 = d.w, H2 = d.h, PAD = 8;
+  d.walk = out.map(function (r) {
+    return [Math.max(0, r[0] - PAD / W2), Math.max(0, r[1] - PAD / H2),
+            Math.min(1, r[2] + PAD / W2), Math.min(1, r[3] + PAD / H2)];
+  });
+  if (m8cConnect(d)) {
+    for (let i = 0; i < 8; i++) {
+      const st = window.__cstats;
+      if (!st || st.ncomp <= 1) break;
+      if (!m8cConnect(d, true)) break;
+    }
+    try { m8cGridConnect(d); } catch (e) { }
+    d._connected = 1;
+    if (typeof m8cBuildGrid === 'function') m8cBuildGrid();
+  } else {
+    setTimeout(function () {
+      try { if (!d._connected && m8cFixWalkRetry(d)) { d._connected = 1; m8cBuildGrid(); } } catch (e) { }
+    }, 500);
+  }
+}
+
+/* ---- 거리(돌바닥) 인식 보행로 연결 ------------------------------------------------
+   도시 아트에서 밝은 돌바닥 픽셀을 뽑아 비용 지도로 쓰고, 끊긴 보행 구역 사이를
+   '건물을 뚫지 않는' 최단 경로로 이어 준다. 경로는 30px 폭 보행 사각형으로 바꾼다. */
+/* 게임의 24px 보행 그리드(자동 걷기·지도 핀이 쓰는 것)가 한 덩어리가 되도록
+   가장 가까운 컴포넌트끼리 44px 폭 복도 사각형을 놓아 잇는다. */
+function m8cGridConnect(d) {
+  const CELL = M8C_GRID_CELL;
+  for (let iter = 0; iter < 26; iter++) {
+    m8cBuildGrid();
+    const G = M8C.grid, cols = G.cols, rows = G.rows, g = G.g;
+    const lab = new Int32Array(cols * rows).fill(-1);
+    let ncomp = 0; const sizes = [];
+    for (let s0 = 0; s0 < cols * rows; s0++) {
+      if (!g[s0] || lab[s0] >= 0) continue;
+      const q = [s0]; lab[s0] = ncomp; let n = 0;
+      for (let h = 0; h < q.length; h++) {
+        const c = q[h], ci = c % cols, cj = (c - ci) / cols; n++;
+        for (const dv of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const i = ci + dv[0], j = cj + dv[1];
+          if (i < 0 || j < 0 || i >= cols || j >= rows) continue;
+          const k = j * cols + i;
+          if (!g[k] || lab[k] >= 0) continue;
+          lab[k] = ncomp; q.push(k);
+        }
+      }
+      sizes.push(n); ncomp++;
+    }
+    if (ncomp <= 1) return true;
+    let mainC = lab[Math.max(0, Math.min(rows - 1, Math.floor(M8C.py / CELL))) * cols + Math.max(0, Math.min(cols - 1, Math.floor(M8C.px / CELL)))];
+    if (mainC < 0) { let best = -1; for (let c = 0; c < ncomp; c++) if (sizes[c] > best) { best = sizes[c]; mainC = c; } }
+    /* 본체에서 전체 격자를 훑어 가장 가까운 '다른 컴포넌트' 셀을 찾는다 */
+    const dist = new Int32Array(cols * rows).fill(-1);
+    const par = new Int32Array(cols * rows).fill(-1);
+    const q2 = [];
+    for (let k = 0; k < cols * rows; k++) if (lab[k] === mainC) { dist[k] = 0; q2.push(k); }
+    let hit = -1;
+    for (let h = 0; h < q2.length && hit < 0; h++) {
+      const c = q2[h], ci = c % cols, cj = (c - ci) / cols;
+      for (const dv of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const i = ci + dv[0], j = cj + dv[1];
+        if (i < 0 || j < 0 || i >= cols || j >= rows) continue;
+        const k = j * cols + i;
+        if (dist[k] >= 0) continue;
+        dist[k] = dist[c] + 1; par[k] = c;
+        if (lab[k] >= 0 && lab[k] !== mainC) { hit = k; break; }
+        q2.push(k);
+      }
+    }
+    if (hit < 0) return false;
+    /* 경로 → 44px 복도 사각형 */
+    const path = [];
+    let k = hit;
+    while (k >= 0) { const i = k % cols, j = (k - i) / cols; path.push([i, j]); k = par[k]; }
+    path.reverse();
+    let runA = path[0], lastDir = null;
+    const addRect = (a, b) => {
+      const x0 = (Math.min(a[0], b[0]) + 0.5) * CELL, x1 = (Math.max(a[0], b[0]) + 0.5) * CELL;
+      const y0 = (Math.min(a[1], b[1]) + 0.5) * CELL, y1 = (Math.max(a[1], b[1]) + 0.5) * CELL;
+      const pad = 22;
+      d.walk.push([Math.max(0, x0 - pad) / d.w, Math.max(0, y0 - pad) / d.h,
+                   Math.min(d.w, x1 + pad) / d.w, Math.min(d.h, y1 + pad) / d.h]);
+    };
+    for (let i = 1; i < path.length; i++) {
+      const p = path[i], q3 = path[i - 1];
+      const dir = (p[0] - q3[0]) + ',' + (p[1] - q3[1]);
+      if (lastDir !== null && dir !== lastDir) { addRect(runA, q3); runA = q3; }
+      lastDir = dir;
+    }
+    addRect(runA, path[path.length - 1]);
+  }
+  return true;
+}
+
+function m8cFixWalkRetry(d) {
+  if (!m8cConnect(d)) return false;
+  for (let i = 0; i < 8; i++) {
+    const st = window.__cstats;
+    if (!st || st.ncomp <= 1) break;
+    if (!m8cConnect(d, true)) break;
+  }
+  try { m8cGridConnect(d); } catch (e) { }
+  m8cBuildGrid();
+  return true;
+}
+function m8cStreetMap(d) {
+  if (d._street) return d._street;
+  const im = (typeof IMG !== 'undefined') ? IMG['bg.city_' + M8C.id] : null;
+  if (!im || !im.complete || !im.naturalWidth) return null;
+  const SW = 152, SH = Math.max(8, Math.round(SW * d.h / d.w));
+  const c = document.createElement('canvas'); c.width = SW; c.height = SH;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingEnabled = true;
+  g.drawImage(im, 0, 0, SW, SH);
+  let px;
+  try { px = g.getImageData(0, 0, SW, SH).data; } catch (e) { return null; }
+  const sc = new Uint8Array(SW * SH);
+  for (let i = 0; i < SW * SH; i++) {
+    const r = px[i * 4], gg = px[i * 4 + 1], b = px[i * 4 + 2];
+    const mx2 = Math.max(r, gg, b), mn2 = Math.min(r, gg, b);
+    const L = (mx2 + mn2) / 2, S2 = mx2 ? (mx2 - mn2) / mx2 : 0;
+    sc[i] = (L > 92 && S2 < 0.46) ? 1 : (L > 70 && S2 < 0.30 ? 1 : 0);
+  }
+  d._street = { w: SW, h: SH, sc: sc };
+  return d._street;
+}
+function m8cConnect(d, plain) {
+  const S = m8cStreetMap(d);
+  if (!S) return false;
+  const GW = S.w, GH = S.h, sc = S.sc;
+  const cellW = d.w / GW, cellH = d.h / GH;
+  const walkGrid = new Uint8Array(GW * GH);
+  /* 플레이어(반지름 10)가 실제로 설 수 있는 셀만 — 사각형이 스치는 것과 구분한다 */
+  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
+    const x = (i + 0.5) * cellW, y = (j + 0.5) * cellH;
+    walkGrid[j * GW + i] = m8cFree(x, y) ? 1 : 0;
+  }
+  /* 컴포넌트 */
+  const lab = new Int32Array(GW * GH).fill(-1);
+  let ncomp = 0;
+  const comps = [];
+  for (let s0 = 0; s0 < GW * GH; s0++) {
+    if (!walkGrid[s0] || lab[s0] >= 0) continue;
+    const q = [s0]; lab[s0] = ncomp; let n = 0;
+    for (let h = 0; h < q.length; h++) {
+      const c = q[h], ci = c % GW, cj = (c - ci) / GW; n++;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        if (!di && !dj) continue;
+        const i = ci + di, j = cj + dj;
+        if (i < 0 || j < 0 || i >= GW || j >= GH) continue;
+        const k = j * GW + i;
+        if (!walkGrid[k] || lab[k] >= 0) continue;
+        lab[k] = ncomp; q.push(k);
+      }
+    }
+    comps.push(n); ncomp++;
+  }
+  window.__cstats = { ncomp: ncomp, comps: comps.slice(), rects: d.walk.length, added: 0, skipped: 0 };
+  if (ncomp <= 1) return true;
+  /* 스폰이 속한 컴포넌트 = 본체 */
+  const sc0 = Math.max(0, Math.min(GW - 1, Math.round(M8C.px / cellW)));
+  const sr0 = Math.max(0, Math.min(GH - 1, Math.round(M8C.py / cellH)));
+  let mainC = lab[sr0 * GW + sc0];
+  if (mainC < 0) {
+    /* 스폰 셀이 서 있지 못하면 가장 가까운 보행 셀, 그것도 없으면 가장 큰 컴포넌트 */
+    let bd2 = 1e9;
+    for (let s0 = 0; s0 < GW * GH; s0++) {
+      if (!walkGrid[s0]) continue;
+      const i = s0 % GW, j = (s0 - i) / GW;
+      const dx2 = (i - sc0) * cellW, dy2 = (j - sr0) * cellH;
+      const dd2 = dx2 * dx2 + dy2 * dy2;
+      if (dd2 < bd2) { bd2 = dd2; mainC = lab[s0]; }
+    }
+  }
+  if (mainC < 0) { let bestN = -1; for (let c = 0; c < ncomp; c++) if (comps[c] > bestN) { bestN = comps[c]; mainC = c; } }
+  if (mainC < 0) mainC = 0;
+  /* 큰 컴포넌트부터 본체에 잇는다 */
+  const order = [];
+  for (let c = 0; c < ncomp; c++) if (c !== mainC) order.push(c);
+  order.sort((a, b) => comps[b] - comps[a]);
+  const added = [];
+  const cost = new Float32Array(GW * GH);
+  const prev = new Int32Array(GW * GH);
+  const dxy = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  for (const c of order) {
+    /* 시작 셀 집합 = 이 컴포넌트의 셀, 목표 = 본체 셀 */
+    cost.fill(1e9); prev.fill(-1);
+    const q = [];
+    for (let k = 0; k < GW * GH; k++) if (lab[k] === c) { cost[k] = 0; q.push(k); }
+    /* Dijkstra (비용: 거리 1 + 비(非)돌바닥 6) */
+    const done = new Uint8Array(GW * GH);
+    let found = -1;
+    while (q.length) {
+      let bi = 0;
+      for (let i = 1; i < q.length; i++) if (cost[q[i]] < cost[q[bi]]) bi = i;
+      const cur = q[bi]; q[bi] = q[q.length - 1]; q.pop();
+      if (done[cur]) continue;
+      done[cur] = 1;
+      if (lab[cur] === mainC && cost[cur] > 0) { found = cur; break; }
+      const ci = cur % GW, cj = (cur - ci) / GW;
+      for (const dv of dxy) {
+        const i = ci + dv[0], j = cj + dv[1];
+        if (i < 0 || j < 0 || i >= GW || j >= GH) continue;
+        const k = j * GW + i;
+        if (done[k]) continue;
+        const step = (dv[0] && dv[1]) ? 1.414 : 1;
+        const wgt = step + (plain || sc[k] ? 0 : 6);
+        if (cost[cur] + wgt < cost[k]) { cost[k] = cost[cur] + wgt; prev[k] = cur; q.push(k); }
+      }
+    }
+    if (found < 0) { window.__cstats.skipped++; continue; }
+    /* 경로 → 보행 사각형 (직선 구간마다 하나, 폭 30px) */
+    const path = [];
+    let k = found;
+    while (k >= 0) { const i = k % GW, j = (k - i) / GW; path.push([i, j]); k = prev[k]; if (path.length > 4000) break; }
+    path.reverse();
+    const flush = (a, b) => {
+      const x0 = (Math.min(a[0], b[0]) + 0.5) * cellW, x1 = (Math.max(a[0], b[0]) + 0.5) * cellW;
+      const y0 = (Math.min(a[1], b[1]) + 0.5) * cellH, y1 = (Math.max(a[1], b[1]) + 0.5) * cellH;
+      const px0 = Math.max(0, x0 - 16), px1 = Math.min(d.w, x1 + 16);
+      const py0 = Math.max(0, y0 - 16), py1 = Math.min(d.h, y1 + 16);
+      added.push([px0 / d.w, py0 / d.h, px1 / d.w, py1 / d.h]);
+    };
+    let runA = path[0], lastDir = null;
+    for (let i = 1; i < path.length; i++) {
+      const p = path[i], q2 = path[i - 1];
+      const dir = (p[0] - q2[0]) + ',' + (p[1] - q2[1]);
+      if (lastDir !== null && dir !== lastDir) { flush(runA, q2); runA = q2; }
+      lastDir = dir;
+    }
+    flush(runA, path[path.length - 1]);
+    /* 이 컴포넌트를 본체로 합친다 */
+    for (let k2 = 0; k2 < GW * GH; k2++) if (lab[k2] === c) lab[k2] = mainC;
+    for (const r of added) d.walk.push(r);
+    /* 새로 깐 사각형을 그리드에 반영 */
+    for (const r of added) {
+      for (let j = Math.floor(r[1] * d.h / cellH); j <= Math.ceil(r[3] * d.h / cellH); j++) {
+        for (let i = Math.floor(r[0] * d.w / cellW); i <= Math.ceil(r[2] * d.w / cellW); i++) {
+          if (i < 0 || j < 0 || i >= GW || j >= GH) continue;
+          walkGrid[j * GW + i] = 1; lab[j * GW + i] = mainC;
+        }
+      }
+    }
+    window.__cstats.added += added.length;
+    added.length = 0;
+  }
+  window.__cstats.rectsAfter = d.walk.length;
+  return true;
+}
+
 function m8cCanWalk(x, y, r) {
   const d = M8C.d;
   for (const rc of d.walk) {
@@ -312,6 +651,7 @@ SCENES.m8city = {
       M8C.npcs = (typeof m8cBuildWalkers === 'function') ? m8cBuildWalkers(d) : [];
       M8C.dir = 'down'; M8C.bob = 0; M8C.mv = false; M8C.walkT = 0; M8C._goto = null; M8C._path = null; M8C._retry = 0; M8C.near = null;
       M8C.zone = ''; M8C.banner = null;
+      m8cFixWalk(d);
       m8cBuildGrid();
     }
     if (opts.at) { M8C.px = opts.at[0]; M8C.py = opts.at[1]; }
@@ -343,6 +683,15 @@ SCENES.m8city = {
   },
   tick(dt) {
     const d = M8C.d; if (!d) return;
+    /* 도시 아트가 늦게 도착하면 그때 한 번 거리 인식 연결을 다시 시도한다 */
+    if (!d._connected) {
+      const im2 = (typeof IMG !== 'undefined') ? IMG['bg.city_' + M8C.id] : null;
+      if (im2 && im2.naturalWidth) {
+        try {
+          if (m8cFixWalkRetry(d)) { d._connected = 1; m8cBuildGrid(); }
+        } catch (e) { }
+      }
+    }
     M8C.t += dt;
     if (typeof advanceTime === 'function') advanceTime(dt * 1.6);
     if (typeof m8cTickWalkers === 'function') m8cTickWalkers(dt);
@@ -428,6 +777,47 @@ function m8cDraw() {
     ctx.beginPath(); ctx.ellipse(bx, by - 6, 20, 8, 0, 0, TAU); ctx.stroke();
     ctx.fillStyle = 'rgba(12,18,30,.9)';
     ctx.beginPath(); ctx.arc(bx, by - 6, 3.4, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+  /* 문 표시 — 지도를 열지 않아도 어디가 교역소·여관·조선소·길드·성전·궁전 문인지 보인다 */
+  for (const dd of (d.doors || [])) {
+    const wx2 = dd.x * d.w, wy2 = dd.y * d.h;
+    const mx = wx2 - M8C.camx, my = wy2 - M8C.camy + band.top;
+    if (mx < -60 || mx > CW + 60 || my < band.top - 6 || my > CH - 230) continue;
+    const kk = dd.kind === 'landmark' ? (dd.room || 'temple') : dd.kind;
+    const nn = (typeof M8_ROOMNAME !== 'undefined' && M8_ROOMNAME[kk]) ? M8_ROOMNAME[kk] : null;
+    const lab = nn ? T(nn.ko, nn.en) : T('문', 'Door');
+    const nearD = Math.hypot(M8C.px - wx2, M8C.py - wy2);
+    const fade = nearD < 220 ? 1 : Math.max(.55, 1 - (nearD - 220) / 700);
+    const pulse = .60 + .40 * Math.sin(M8C.t * 2.6 + (dd.n || 0) * 1.7);
+    ctx.save();
+    ctx.globalAlpha = fade;
+    /* 바닥 반짝임 */
+    ctx.fillStyle = 'rgba(255,226,150,' + (.20 + .16 * pulse).toFixed(3) + ')';
+    ctx.beginPath(); ctx.ellipse(mx, my + 4, 26, 9, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,232,170,' + (.55 + .35 * pulse).toFixed(3) + ')';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.ellipse(mx, my + 4, 26, 9, 0, 0, TAU); ctx.stroke();
+    /* 문 위 표지 — 작은 금빛 다이아 + 이름표 */
+    const ty2 = my - 58;
+    ctx.fillStyle = 'rgba(10,16,28,.82)';
+    ctx.font = '700 16px "Hahmlet",serif';
+    const lw = ctx.measureText(lab).width + 24;
+    const lx = Math.max(6, Math.min(CW - lw - 6, mx - lw / 2));
+    ctx.fillRect(lx, ty2 - 19, lw, 27);
+    ctx.strokeStyle = 'rgba(201,163,83,' + (.55 + .35 * pulse).toFixed(3) + ')';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(lx, ty2 - 19, lw, 27);
+    ctx.fillStyle = '#ffe6ab';
+    ctx.textAlign = 'center';
+    ctx.fillText(lab, lx + lw / 2, ty2);
+    ctx.textAlign = 'left';
+    /* 이름표 → 문 연결 표식 */
+    ctx.fillStyle = 'rgba(255,226,150,' + (.6 + .3 * pulse).toFixed(3) + ')';
+    ctx.beginPath();
+    ctx.moveTo(mx, ty2 + 15); ctx.lineTo(mx + 5, ty2 + 9); ctx.lineTo(mx + 2.5, ty2 + 9);
+    ctx.lineTo(mx + 2.5, ty2 + 2); ctx.lineTo(mx - 2.5, ty2 + 2); ctx.lineTo(mx - 2.5, ty2 + 9);
+    ctx.lineTo(mx - 5, ty2 + 9); ctx.closePath(); ctx.fill();
     ctx.restore();
   }
   /* 구역 배너 */

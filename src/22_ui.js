@@ -189,7 +189,10 @@ function cheatEnterPort(id) {
   fadeTo(() => {
     if (id === 'london') { SCENES.port.enter(); return; }
     if (id === 'plymouth') { SCENES.plymouth.enter(); return; }
-    if (id === 'lisbon' && typeof SCENES.lisbon !== 'undefined') { SCENES.lisbon.enter(); return; }
+    /* 2026-12-17: 리스본도 다른 거점처럼 2×2 도시(SCENES.m8city)로 바로 들어간다 */
+    if (typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[id] && typeof SCENES.m8port !== 'undefined') {
+      SCENES.m8port.enter({ port: id }); return;
+    }
     if (id === 'cove') {
       SCENES.sea.enter({ depart: id });
       SEA.launch = 0; SEA.ship.v = 0;

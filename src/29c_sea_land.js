@@ -14,34 +14,50 @@
 const LAND = {
   s: 0.5, ready: false,
   mw: 0, mh: 0, bits: null,
-  T: 1024, cache: {}, order: [], maxTiles: 6,
+  T: 1024, cache: {}, order: [], maxTiles: 8, tick: 0,
   seas: null, seaW: 0, seaH: 0, seaS: 1 / 10,
-  mini: null, chart: null, ms: 0
+  mini: null, chart: null, ms: 0, lastMs: 0,
+  bakeQ: [], baking: null, apc: {}, artPx: 0
 };
 
 function _geo() { return (typeof SEAGEO !== 'undefined' && SEAGEO) ? SEAGEO : null; }
 
-/* ---- 16비트 지형 텍스처(images 생성) — 256×256 타일 ---- */
-const TEX = { grass: null, forest: null, sand: null, temp: null, med: null, desert: null, n: 0, sz: {} };
+/* ---- 16비트 지형 텍스처(images 생성) — 256×256 지형 + 권역별 일러스트 변형(512×512) ----
+   2026-12-17 v3: 권역마다 변형 2~3종(window.LANDTEX[fam] = [...])을 각기 다른 오프셋으로 깔아
+   일러스트 무늬가 되풀이되던 주기(옛 557px)를 없앤다. ---- */
+const TEX = { grass: null, forest: null, sand: null, n: 0, sz: {}, art: {}, artSz: {}, artN: 0 };
+function _texDecode(def, cb) {
+  const w = def.w || 256, h = def.h || 256;
+  const im = new Image();
+  im.onload = function () {
+    try {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      g.drawImage(im, 0, 0, w, h);
+      cb(new Uint32Array(g.getImageData(0, 0, w, h).data.buffer), w, h);
+    } catch (e) { }
+  };
+  im.src = def.d || def;
+}
 (function landTexLoad() {
   if (typeof LANDTEX === 'undefined' || !LANDTEX) return;
+  const drop = () => { LAND.cache = {}; LAND.order = []; };   /* 굽던 타일 버린다 */
   for (const k in LANDTEX) {
-    const def = LANDTEX[k];
-    const w = def.w || 256, h = def.h || 256;
-    const im = new Image();
-    im.onload = function () {
-      try {
-        const c = document.createElement('canvas'); c.width = w; c.height = h;
-        const g = c.getContext('2d');
-        g.imageSmoothingEnabled = false;
-        g.drawImage(im, 0, 0, w, h);
-        TEX[k] = new Uint32Array(g.getImageData(0, 0, w, h).data.buffer);
-        TEX.sz[k] = [w, h];
-        TEX.n++;
-        LAND.cache = {}; LAND.order = [];     /* 굽던 타일 버린다 */
-      } catch (e) { }
-    };
-    im.src = def.d || def;
+    const v = LANDTEX[k];
+    if (Object.prototype.toString.call(v) === '[object Array]') {
+      TEX.art[k] = []; TEX.artSz[k] = [];
+      v.forEach(function (def, i) {
+        _texDecode(def, function (arr, w, h) {
+          TEX.art[k][i] = arr; TEX.artSz[k][i] = [w, h];
+          TEX.artN++; TEX.n++; drop();
+        });
+      });
+    } else {
+      _texDecode(v, function (arr, w, h) {
+        TEX[k] = arr; TEX.sz[k] = [w, h]; TEX.n++; drop();
+      });
+    }
   }
 })();
 function _texPick(k, ax, ay) {
@@ -50,6 +66,51 @@ function _texPick(k, ax, ay) {
   const sz = TEX.sz[k];
   if (sz && sz[0] !== 256) return t[(ay % sz[1]) * sz[0] + (ax % sz[0])];
   return t[((ay & 255) << 8) | (ax & 255)];
+}
+/* 권역 일러스트 — 변형 배열에서 고른 한 장 */
+function _artPick(fam, vi, ax, ay) {
+  const arr = TEX.art[fam];
+  if (!arr || !arr.length) return 0;
+  const n = arr.length;
+  let i = vi % n;
+  let t = arr[i];
+  if (!t) { i = 0; t = arr[0]; if (!t) for (let k = 0; k < n; k++) if (arr[k]) { t = arr[k]; i = k; break; } }
+  if (!t) return 0;
+  const sz = (TEX.artSz[fam] && TEX.artSz[fam][i]) || [512, 512];
+  return t[(ay % sz[1]) * sz[0] + (ax % sz[0])];
+}
+/* 구획(1024px)마다 변형·오프셋을 바꾼다 — 같은 무늬가 다시 나와도 위치가 어긋난다 */
+const ART_CS = 1024, ART_FB = 96;
+function _artCell(fam, cx, cy) {
+  const m = LAND.apc[fam] || (LAND.apc[fam] = {});
+  const key = (cx + 64) * 512 + (cy + 64);
+  let p = m[key];
+  if (p) return p;
+  const arr = TEX.art[fam] || [];
+  const n = arr.length || 1;
+  p = {
+    v: Math.min(n - 1, (_h2(cx * 3 + 11, cy * 5 + 7) * n) | 0),
+    ox: (_h1(cx * 7 + 3, cy * 11 + 5) * 512) | 0,
+    oy: (_h1(cx * 13 + 9, cy * 17 + 1) * 512) | 0
+  };
+  m[key] = p;
+  return p;
+}
+function _artSample(fam, ax, ay) {
+  const cx = Math.floor(ax / ART_CS), cy = Math.floor(ay / ART_CS);
+  const p = _artCell(fam, cx, cy);
+  const a1 = _artPick(fam, p.v, ax + p.ox, ay + p.oy);
+  const fx = ax - cx * ART_CS, fy = ay - cy * ART_CS;
+  const dl = fx, dr = ART_CS - 1 - fx, dt = fy, db = ART_CS - 1 - fy;
+  const d = Math.min(dl, dr, dt, db);
+  if (d >= ART_FB) return a1;
+  let nx = cx, ny = cy;
+  if (d === dl) nx--; else if (d === dr) nx++; else if (d === dt) ny--; else ny++;
+  const q = _artCell(fam, nx, ny);
+  const a2 = _artPick(fam, q.v, ax + q.ox, ay + q.oy);
+  let t = 1 - d / ART_FB;
+  t = t * t * (3 - 2 * t) * 0.5;
+  return _mixCol(a1, a2, t);
 }
 /* 폴리곤별 바운딩박스 캐시 — 해안 스트로크가 매 프레임 7,000점을 훑지 않게 */
 let _LAND_BB = null;
@@ -131,7 +192,8 @@ function _vn(x, y, cell, seed) {
   return t + (u - t) * fy;
 }
 const _BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-function _bay(x, y) { return _BAYER[((y & 3) << 2) | (x & 3)] / 16 - 0.469; }
+const _BAYF = (function () { const a = new Float32Array(16); for (let i = 0; i < 16; i++) a[i] = _BAYER[i] / 16 - 0.469; return a; })();
+function _bay(x, y) { return _BAYF[((y & 3) << 2) | (x & 3)]; }
 
 /* =========================================================================
    팔레트 (16비트 감성 — 채도 낮춘 자연색, 7단 램프)
@@ -358,7 +420,7 @@ function landAt(x, y) {
 /* =========================================================================
    타일 한 장 굽기
    ========================================================================= */
-function landTile(tx, ty) {
+function landTileSync(tx, ty) {
   const key = tx + ',' + ty;
   const hit = LAND.cache[key];
   if (hit) { hit.t = ++LAND.tick; return hit.cv; }
@@ -366,7 +428,6 @@ function landTile(tx, ty) {
   if (!cv) return null;
   LAND.cache[key] = { cv: cv, t: ++LAND.tick };
   LAND.order.push(key);
-  /* 오래된 타일 버리기 */
   while (LAND.order.length > LAND.maxTiles) {
     let worst = -1, worstT = 1e18;
     for (let i = 0; i < LAND.order.length; i++) {
@@ -375,10 +436,36 @@ function landTile(tx, ty) {
       if (e.t < worstT) { worstT = e.t; worst = i; }
     }
     if (worst < 0) break;
-    const k = LAND.order.splice(worst, 1)[0];
-    delete LAND.cache[k];
+    delete LAND.cache[LAND.order.splice(worst, 1)[0]];
   }
   return cv;
+}
+function landTile(tx, ty) {
+  const key = tx + ',' + ty;
+  const hit = LAND.cache[key];
+  if (hit) { hit.t = ++LAND.tick; return hit.cv; }
+  return null;                 /* 화면 그리기는 큐에 넣고, 프레임 예산 안에서 한 장씩 굽는다 */
+}
+/* 화면 밖 타일 미리 굽기 — 바다 진입 페이드 동안 미리 채워 두면 첫 진입이 끊기지 않는다 */
+function landPrefetch(wx, wy, n) {
+  const TW = LAND.T / LAND.s;
+  const cx = Math.floor((wx || 0) / TW), cy = Math.floor((wy || 0) / TW);
+  const list = [];
+  for (let r = 0; r <= 2; r++) {
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+      list.push([cx + dx, cy + dy]);
+    }
+  }
+  let made = 0;
+  const t0 = (typeof performance !== 'undefined') ? performance.now() : 0;
+  for (const q of list) {
+    if (made >= (n || 5)) break;
+    if (LAND.cache[q[0] + ',' + q[1]]) continue;
+    landTileSync(q[0], q[1]); made++;
+    if (((typeof performance !== 'undefined') ? performance.now() : 0) - t0 > 300) break;
+  }
+  return made;
 }
 
 function _bakeTile(tx, ty) {
@@ -388,30 +475,37 @@ function _bakeTile(tx, ty) {
   const x0 = tx * T - M, y0 = ty * T - M, w = T + M * 2, h = T + M * 2;
   const R = { x0: x0, y0: y0, w: w, h: h };
 
-  /* ---- 마스크들 ---- */
+  /* ---- 마스크들 ----
+     2026-12-17: 폴리곤 198개를 타일마다 다시 훑던 것을, landBuild 가 이미 구운
+     세계 비트마스크(LAND.bits, 캔버스 1:1 격자)를 그대로 읽는 것으로 바꿨다(같은 그림·같은 충돌). */
   const land = new Uint8Array(w * h);
-  const spans = [], rings = [];
-  const ports = (SEA && SEA.ports) ? SEA.ports : [];
-  for (let y = 0; y < h; y++) {
-    const yc = y0 + y + 0.5, row = y * w;
-    for (const L of G.land) {
-      rings.length = 0; rings.push(L.pts);
-      for (const ho of (L.holes || [])) rings.push(ho);
-      _spansForRow(rings, s, yc, spans);
-      for (let k = 0; k + 1 < spans.length; k += 2) {
-        const a = Math.max(0, Math.ceil(spans[k] - x0)), b = Math.min(w - 1, Math.floor(spans[k + 1] - x0));
-        for (let x = a; x <= b; x++) land[row + x] = 1;
+  const spans = [];
+  const A = landBuild();
+  if (A.bits && A.s === s) {
+    const stride = A.stride, bits = A.bits, mw = A.mw, mh = A.mh;
+    for (let y = 0; y < h; y++) {
+      const gy = y0 + y, row = y * w;
+      if (gy < 0 || gy >= mh) continue;
+      const base = gy * stride;
+      for (let x = 0; x < w; x++) {
+        const gx = x0 + x;
+        if (gx < 0 || gx >= mw) continue;
+        if (bits[base + (gx >> 3)] & (1 << (gx & 7))) land[row + x] = 1;
       }
     }
-    for (const p of ports) {
-      const hh = Math.round((p.sh || (p.sw || 120) * 0.86));
-      const cx = p.x * s - x0, cy = (p.y - hh * 0.30) * s - y0;
-      const rx = (p.sw || 120) * 0.34 * s, ry = (p.sw || 120) * 0.22 * s;
-      if (Math.abs(y - cy) > ry) continue;
-      const t = (y - cy) / ry;
-      const half = rx * Math.sqrt(Math.max(0, 1 - t * t));
-      const a = Math.max(0, Math.ceil(cx - half)), b = Math.min(w - 1, Math.floor(cx + half));
-      for (let x = a; x <= b; x++) land[row + x] = 1;
+  } else {
+    const rings = [];
+    for (let y = 0; y < h; y++) {
+      const yc = y0 + y + 0.5, row = y * w;
+      for (const L of G.land) {
+        rings.length = 0; rings.push(L.pts);
+        for (const ho of (L.holes || [])) rings.push(ho);
+        _spansForRow(rings, s, yc, spans);
+        for (let k = 0; k + 1 < spans.length; k += 2) {
+          const a = Math.max(0, Math.ceil(spans[k] - x0)), b = Math.min(w - 1, Math.floor(spans[k + 1] - x0));
+          for (let x = a; x <= b; x++) land[row + x] = 1;
+        }
+      }
     }
   }
   R.land = land;
@@ -428,14 +522,29 @@ function _bakeTile(tx, ty) {
   }
   R.dm = dm;
 
-  /* 노이즈 */
+  /* 노이즈 — 2026-12-17: 반 해상도로 계산하고 쌍선형 보간(굽기 시간 40% 절감) */
+  const hw = (w >> 1) + 2, hh = (h >> 1) + 2;
+  const q1 = new Uint8Array(hw * hh), q2 = new Uint8Array(hw * hh);
+  for (let y = 0; y < hh; y++) {
+    const ay = y0 + y * 2;
+    for (let x = 0; x < hw; x++) {
+      const ax = x0 + x * 2;
+      q1[y * hw + x] = (_vn(ax, ay, 78, 1) * 0.42 + _vn(ax, ay, 31, 2) * 0.36 + _vn(ax, ay, 14, 5) * 0.22) * 255;
+      q2[y * hw + x] = (_vn(ax, ay, 11, 3) * 0.66 + _vn(ax, ay, 5, 4) * 0.34) * 255;
+    }
+  }
   const n1 = new Uint8Array(w * h), n2 = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) {
-    const ay = y0 + y, row = y * w;
+    const row = y * w, qy = y >> 1, fy = (y & 1) * 0.5;
+    const r0 = qy * hw, r1 = (qy + 1) * hw;
     for (let x = 0; x < w; x++) {
-      const ax = x0 + x;
-      n1[row + x] = (_vn(ax, ay, 78, 1) * 0.42 + _vn(ax, ay, 31, 2) * 0.36 + _vn(ax, ay, 14, 5) * 0.22) * 255;
-      n2[row + x] = (_vn(ax, ay, 11, 3) * 0.66 + _vn(ax, ay, 5, 4) * 0.34) * 255;
+      const qx = x >> 1, fx = (x & 1) * 0.5;
+      const a1 = q1[r0 + qx] * (1 - fx) + q1[r0 + qx + 1] * fx;
+      const b1 = q1[r1 + qx] * (1 - fx) + q1[r1 + qx + 1] * fx;
+      n1[row + x] = a1 * (1 - fy) + b1 * fy;
+      const a2 = q2[r0 + qx] * (1 - fx) + q2[r0 + qx + 1] * fx;
+      const b2 = q2[r1 + qx] * (1 - fx) + q2[r1 + qx + 1] * fx;
+      n2[row + x] = a2 * (1 - fy) + b2 * fy;
     }
   }
   R.n1 = n1; R.n2 = n2;
@@ -447,6 +556,7 @@ function _bakeTile(tx, ty) {
 
   /* 해안 거리(육지→바다) */
   R.cd = _coastDist(land, w, h);
+  if (LAND.profOn) LAND.pMask = ((typeof performance !== 'undefined') ? performance.now() : 0) - t0;
 
   /* 그림 */
   const img = _paint(R, G);
@@ -454,6 +564,7 @@ function _bakeTile(tx, ty) {
   const g = cv.getContext('2d');
   g.putImageData(img, -M, -M);
   LAND.ms = ((typeof performance !== 'undefined') ? performance.now() : 0) - t0;
+  LAND.lastMs = LAND.ms;
   LAND.lastR = R; LAND.lastImg = img;
   return cv;
 }
@@ -650,7 +761,7 @@ function _nilePaint(R, G) {
         continue;
       }
       const hh = _h1(x * 3, y * 3);
-      const art = TEX.egypt ? _texPick('egypt', x, y) : 0;
+      const art = (TEX.art.egypt ? _artPick('egypt', 0, x, y) : 0);
       _px(R, x, y, art ? _mixCol(art, hh < 0.55 ? green : green2, 0.45) : (hh < 0.55 ? green : green2));
     }
     for (let k = 0; k < 5; k++) {
@@ -852,7 +963,7 @@ function _waterPaint(R, G) {
       }
     }
   };
-  for (const rv of (TEX.temp ? [] : RIVERS)) {
+  for (const rv of RIVERS) {
     const pts = rv[1].map(p => [(p[0] - P.lon0) * P.pxLon * s, (P.lat0 - p[1]) * P.pxLat * s]);
     let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
     for (const p of pts) { minx = Math.min(minx, p[0]); maxx = Math.max(maxx, p[0]); miny = Math.min(miny, p[1]); maxy = Math.max(maxy, p[1]); }
@@ -944,7 +1055,11 @@ function _paint(R, G) {
   })();
   const u32 = new Uint32Array(img.data.buffer);
   R.u32 = u32;
+  const _pb0 = (typeof performance !== 'undefined') ? performance.now() : 0;
   const land = R.land, dm = R.dm, el = R.el, cd = R.cd, n1 = R.n1, n2 = R.n2;
+  /* 경도 경계를 픽셀 x 문턱으로 미리 바꿔 둔다(픽셀마다 나눗셈 금지) */
+  const lonX4 = (4.0 - P.lon0) * s * P.pxLon - x0;
+  const lonXm2 = (-2.0 - P.lon0) * s * P.pxLon - x0;
 
   /* ---------- 1) 바탕 ---------- */
   for (let y = 0; y < h; y++) {
@@ -974,12 +1089,12 @@ function _paint(R, G) {
       if (e > 48) t -= (e - 48) * 0.0042;
       let idx = (t * (L - 1)) | 0;
       /* 잔디 결 — 3px 얼룩 디더 (16비트 월드맵 질감) */
-      const t2 = _vn(ax, ay, 7, 33);
+      const t2 = _h2(ax >> 1, ay >> 1);
       if (t2 > 0.66) idx += 1; else if (t2 < 0.34) idx -= 1;
       if (idx < 0) idx = 0; else if (idx > L - 1) idx = L - 1;
       let col = ramp[idx];
       /* 사막 — 사구 물결 (그림이 없을 때만) */
-      if (dd && !TEX.egypt) {
+      if (dd && !TEX.artN) {
         const warp = _vn(ax, ay, 27, 7) - 0.5 + (_vn(ax, ay, 9, 8) - 0.5) * 0.45;
         const sn = Math.sin((ax * 0.028 + ay * 0.017 + warp * 1.9) * 6.283);
         let di = 0;
@@ -993,16 +1108,15 @@ function _paint(R, G) {
         if (hz > 0.86) col = LP.clay[1 + ((_h2(ax, ay) * 3) | 0)];
         else if (hz > 0.76 && _h1(Math.floor(ax / 2), Math.floor(ay / 2)) < 0.35) col = LP.clay[0];
       }
-      /* 지역 16비트 일러스트 — 바탕을 그림으로 덮고 팔레트만 살짝 섞는다 */
-      if (TEX.n) {
-        /* 지역 일러스트 4종 — 기후·지형으로 고른다 */
-        const key = dd ? 'egypt' : (e > 46 ? 'alps' : (lat < 44.5 ? 'iberia' : 'temp'));
-        let art = _texPick(key, ax, ay);
+      /* 지역 16비트 일러스트 — 구획마다 변형·오프셋을 바꿔 깔고 경계에서 섞는다(반복 무늬 제거) */
+      if (TEX.artN) {
+        const fam = dd ? 'egypt' : (e > 46 ? 'alps' : (lat < 44.2 ? ((x > lonX4 || (x > lonXm2 && lat < 41.6)) ? 'med' : 'iberia') : 'temp'));
+        const art = (TEX.art[fam] ? _artSample(fam, ax, ay) : _texPick('grass', ax, ay));
         if (art) {
           col = _mixCol(art, col, dd ? 0.30 : 0.14);
           /* 지중해 — 42~45° 사이에서 서서히 따뜻한 황토빛으로 (경계선 없이) */
           const warm = clamp((45.2 - lat) / 2.6, 0, 1);
-          if (warm > 0.02) col = _mixCol(col, lpack(206, 178, 104), 0.28 * warm);
+          if (warm > 0.02) col = _mixCol(col, lpack(206, 178, 104), 0.26 * warm);
         } else {
           const tc = dd ? _texPick('sand', ax, ay) : _texPick('grass', ax, ay);
           if (tc) col = _mixCol(col, tc, dd ? 0.55 : 0.46);
@@ -1012,6 +1126,8 @@ function _paint(R, G) {
     }
   }
 
+  if (LAND.profOn) LAND.pBase = ((typeof performance !== 'undefined') ? performance.now() : 0) - _pb0;
+
   /* ---------- 2) 나일 강 골짜기·삼각주 ---------- */
   _nilePaint(R, G);
 
@@ -1019,7 +1135,7 @@ function _paint(R, G) {
      지역 일러스트가 있으면 밭·숲은 그림이 이미 갖고 있다 — 절차 생성은 건너뛴다 */
   const farm = new Uint8Array(w * h);
   R.farm = farm;
-  if (!TEX.temp) {
+  if (!TEX.artN) {
     _farmPaint(R, G, farm);
     _forestPaint(R, G);
   }
@@ -1039,98 +1155,165 @@ function _paint(R, G) {
   /* ---------- 9) 북쪽 설원 ---------- */
   _snowPaint(R, G);
 
+  if (LAND.profOn) LAND.pRest = ((typeof performance !== 'undefined') ? performance.now() : 0) - _pb0 - (LAND.pBase || 0);
   return img;
 }
 
-/* ---------- 7) 산맥 — 뾰족한 봉우리 스프라이트(양면 힐셰이드 + 설관) ---------- */
-const MTN = {
-  lit: ['#8e887e', '#a29a8f', '#b5ada0'],
-  dark: ['#4a463f', '#565149', '#636058'],
-  snowL: ['#eef5fa', '#ffffff'],
-  snowD: ['#b9cddd', '#d2e2ec'],
-  base: '#3f3b35'
-};
-function _peak(R, cx, cy, w, h, snow, back, seed) {
-  const lit = _P(back ? MTN.dark[1] : MTN.lit[1]);
-  const litH = _P(back ? MTN.dark[2] : MTN.lit[2]);
-  const dark = _P(back ? MTN.dark[0] : MTN.dark[1]);
-  const dark2 = _P(MTN.dark[0]);
-  const sl = _P(MTN.snowL[(seed * 3 | 0) & 1]);
-  const sd = _P(MTN.snowD[(seed * 5 | 0) & 1]);
-  const snowH = Math.round(h * (0.26 + 0.18 * _h1(seed | 0, 11)));
-  const kind = (seed | 0) % 4;             /* 0 원뿔 1 쌍봉 2 첨탑 3 넓은 산괴 */
-  for (let j = 0; j < h; j++) {
-    const t = j / h;                       /* 0 = 꼭대기 */
-    const jag = (_h1((seed | 0) * 7 + j, 3) - 0.5) * (w * 0.16);
-    let prof;
-    if (kind === 1) prof = 0.15 + Math.pow(t, 0.75) * 0.95 + Math.sin(t * 9.5) * 0.16;
-    else if (kind === 2) prof = 0.10 + Math.pow(t, 1.35) * 1.05;
-    else if (kind === 3) prof = 0.30 + Math.pow(t, 0.55) * 1.25;
-    else prof = 0.15 + Math.pow(t, 0.85) * 1.05;
-    const half = Math.round((w * 0.5) * prof + jag);
-    const y = cy - h + j;
-    const isSnow = j < snowH;
-    for (let i = -half; i <= half; i++) {
-      let c;
-      if (isSnow) {
-        /* 눈 — 왼쪽 밝은 흰색, 오른쪽 푸른 그늘, 경계는 지그재그 */
-        const edge = (j > snowH - 3) ? ((_h1(i + (seed | 0) * 13, 17) > 0.55) ? 1 : 0) : 1;
-        if (!edge) continue;
-        c = (i < 0) ? sl : sd;
-      } else {
-        c = (i < -1) ? litH : ((i < 0) ? lit : (i < 2 ? dark : dark2));
+/* ---------- 7) 산맥 — images 생성 산맥 스프라이트(설산·암릉·숲 능선·원경)를 겹쳐 깐다 ----------
+   옛 코드 봉우리(일렬 이빨) 대신, 실제 산악 일러스트를 알파 컷아웃해 능선을 따라
+   원경(헤이즈) → 중경 → 근경 순으로 크기·위치를 달리해 겹친다. */
+const MTNS = { spr: {}, n: 0, order: [] };
+(function mtnLoad() {
+  if (typeof MTNSPR === 'undefined' || !MTNSPR) return;
+  for (const k in MTNSPR) {
+    const def = MTNSPR[k];
+    const im = new Image();
+    im.onload = function () {
+      try {
+        const c = document.createElement('canvas'); c.width = def.w; c.height = def.h;
+        const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+        g.drawImage(im, 0, 0);
+        const d = g.getImageData(0, 0, def.w, def.h).data;
+        const n = def.w * def.h;
+        const px = new Uint32Array(n), al = new Uint8Array(n);
+        for (let i = 0; i < n; i++) {
+          const o = i * 4;
+          al[i] = d[o + 3];
+          px[i] = lpack(d[o], d[o + 1], d[o + 2]);
+        }
+        MTNS.spr[k] = { w: def.w, h: def.h, ar: def.ar || def.w / def.h, px: px, al: al, sc: {} };
+        MTNS.n++; MTNS.order.push(k);
+        LAND.cache = {}; LAND.order = [];
+      } catch (e) { }
+    };
+    im.src = def.d;
+  }
+})();
+/* 표시 폭별로 미리 박스 평균 축소 — 굽는 동안 픽셀마다 재샘플하지 않는다 */
+function _mtnScaled(spr, w) {
+  w = Math.max(24, Math.round(w / 8) * 8);
+  const hit = spr.sc[w];
+  if (hit) return hit;
+  const h = Math.max(8, Math.round(w / spr.ar));
+  const px = new Uint32Array(w * h), al = new Uint8Array(w * h);
+  const sx = spr.w / w, sy = spr.h / h;
+  for (let y = 0; y < h; y++) {
+    const y0 = (y * sy) | 0, y1 = Math.max(y0 + 1, ((y + 1) * sy) | 0);
+    for (let x = 0; x < w; x++) {
+      const x0 = (x * sx) | 0, x1 = Math.max(x0 + 1, ((x + 1) * sx) | 0);
+      let r = 0, g = 0, b = 0, a = 0, cnt = 0;
+      for (let yy = y0; yy < y1; yy++) {
+        const row = yy * spr.w;
+        for (let xx = x0; xx < x1; xx++) {
+          const ai = spr.al[row + xx]; cnt++;
+          if (!ai) continue;
+          const c = spr.px[row + xx];
+          r += (c & 255) * ai; g += ((c >> 8) & 255) * ai; b += ((c >> 16) & 255) * ai; a += ai;
+        }
       }
-      _pxRaw(R, cx + i, y, c);
+      const i = y * w + x;
+      if (!a) { al[i] = 0; continue; }
+      px[i] = lpack(r / a, g / a, b / a);
+      al[i] = Math.min(255, Math.round(a / Math.max(1, cnt)));
     }
   }
-  /* 산기슭 그늘 */
-  for (let i = -Math.round(w * 0.55); i <= Math.round(w * 0.55); i++) {
-    if (_h1(i + 91, (seed | 0) + 7) < 0.45) _pxRaw(R, cx + i, cy, _P(MTN.base));
+  const out = { w: w, h: h, px: px, al: al };
+  spr.sc[w] = out;
+  return out;
+}
+/* 스프라이트 하나를 바닥선(baseY)에 맞춰 놓는다 — 아래 16%는 알파로 지형에 녹인다 */
+function _blitMassif(R, spr, cx, baseY, w, alpha, tint, tintAmt) {
+  const S = _mtnScaled(spr, w);
+  const X = Math.round(cx - S.w / 2), Y = Math.round(baseY - S.h);
+  const fade = Math.max(5, Math.round(S.h * 0.16));
+  for (let y = 0; y < S.h; y++) {
+    const ay = Y + y;
+    if (ay < R.y0 || ay >= R.y0 + R.h) continue;
+    const row = (ay - R.y0) * R.w, srow = y * S.w;
+    let edge = 1;
+    if (y > S.h - 1 - fade) edge = (S.h - 1 - y) / fade;
+    for (let x = 0; x < S.w; x++) {
+      const ax = X + x;
+      if (ax < R.x0 || ax >= R.x0 + R.w) continue;
+      const si = srow + x;
+      const sai = S.al[si];
+      if (!sai) continue;
+      const i = row + (ax - R.x0);
+      if (!R.land[i]) continue;
+      const av = (sai / 255) * alpha * edge;
+      if (av <= 0.02) continue;
+      let c = S.px[si];
+      if (tintAmt > 0) c = _mixCol(c, tint, tintAmt);
+      R.u32[i] = av >= 0.996 ? c : _mixCol(R.u32[i], c, av);
+    }
   }
 }
+/* 봉우리 바닥이 실제로 땅인지 — 라군의 작은 섬 위에 설산이 서는 것을 막는다 */
+function _landSupport(R, cx, cy, rad) {
+  let n = 0, t = 0;
+  for (let rr = 0.6; rr <= 2.2; rr += 0.8) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+    const x = Math.round(cx + i * rad * rr - R.x0), y = Math.round(cy + j * rad * rr * 0.55 - R.y0);
+    t++;
+    if (x < 0 || y < 0 || x >= R.w || y >= R.h) { n++; continue; }   /* 타일 밖은 땅으로 본다 */
+    if (R.land[y * R.w + x]) n++;
+  }
+  return n / t;
+}
+const MTN_SNOW = ['snow_broad', 'snow_peak', 'snow_ridge', 'snow_peak', 'snow_broad'];
+const MTN_DRY = ['dry', 'rock', 'dry', 'rock'];
+const HAZE_TINT = lpack(150, 172, 190);
+/* 산맥 — 원경(헤이즈) 한 줄을 먼저 깔고, 근경 설산·암릉을 그 위에 겹친다.
+   스프라이트는 불투명 컷아웃으로 찍고 바닥만 알파로 녹인다(체커 디더 없음). */
 function _mountainPaint(R, G) {
-  const w = R.w, h = R.h, x0 = R.x0, y0 = R.y0, s = LAND.s;
+  const s = LAND.s;
+  if (!MTNS.n) return;
+  const w = R.w, h = R.h, x0 = R.x0, y0 = R.y0;
   for (let ri = 0; ri < G.ridges.length; ri++) {
     const A = RIDGE_ATTR[ri] || [150, 0.8, 13, 1];
     const Rl = G.ridges[ri];
-
-    /* 뒤줄 → 앞줄 순으로 그려 겹침이 자연스럽게 */
+    const snow = A[3] === 1;
+    const list = snow ? MTN_SNOW : MTN_DRY;
+    /* 능선을 10px 간격으로 촘촘히 */
+    const pts = [];
+    for (let i = 0; i < Rl.length - 1; i++) {
+      const ax = Rl[i][0] * s, ay = Rl[i][1] * s, bx = Rl[i + 1][0] * s, by = Rl[i + 1][1] * s;
+      const len = Math.hypot(bx - ax, by - ay);
+      const n = Math.max(1, Math.round(len / 10));
+      for (let k = 0; k < n; k++) { const t = k / n; pts.push([ax + (bx - ax) * t, ay + (by - ay) * t]); }
+    }
+    if (Rl.length) pts.push([Rl[Rl.length - 1][0] * s, Rl[Rl.length - 1][1] * s]);
+    if (pts.length < 2) continue;
+    let near = false;
+    for (const p of pts) if (p[0] > x0 - 340 && p[0] < x0 + w + 340 && p[1] > y0 - 340 && p[1] < y0 + h + 220) { near = true; break; }
+    if (!near) continue;
     for (let pass = 0; pass < 2; pass++) {
-      for (let i = 0; i < Rl.length - 1; i++) {
-        const ax = Rl[i][0] * s, ay = Rl[i][1] * s, bx = Rl[i + 1][0] * s, by = Rl[i + 1][1] * s;
-        const len = Math.hypot(bx - ax, by - ay);
-        if (len < 1) continue;
-        const ux = (bx - ax) / len, uy = (by - ay) / len;
-        const step = pass === 0 ? 11 : 9;
-        const n = Math.max(1, Math.round(len / step));
-        for (let k = 0; k < n; k++) {
-          const seed = ri * 977 + i * 57 + k + pass * 13;
-          const r1 = _h1(seed, 5), r2 = _h1(seed, 9), r3 = _h1(seed, 13);
-          if (pass === 0 && r3 < 0.28) continue;
-          const t = (k + 0.5) / n;
-          const jx = (r1 - 0.5) * step * 1.4, jy = (r2 - 0.5) * 6;
-          const cx = Math.round(ax + (bx - ax) * t + ux * jx - uy * (pass === 0 ? 5 : 0) + R.x0 - R.x0);
-          const cy = Math.round(ay + (by - ay) * t + uy * jx + ux * 0 + jy);
-          const ww = Math.round(A[2] * (0.42 + 0.55 * r1) * (pass === 0 ? 1.15 : 1));
-          const hh = Math.round(A[0] * 0.075 * (0.45 + 0.95 * r2) * (pass === 0 ? 1.25 : 1));
-          if (ww < 5 || hh < 5) continue;
-          const lx = cx - x0, ly = cy - y0;
-          if (lx < -40 || ly < -60 || lx > w + 40 || ly > h + 40) continue;
-          const lxi = Math.max(0, Math.min(w - 1, Math.round(lx))), lyi = Math.max(0, Math.min(h - 1, Math.round(ly)));
-          if (!R.land[lyi * w + lxi]) continue;
-          if (cx > R.x0 && cy > R.y0) {
-            /* 능선 몸통 — 봉우리 밑을 회색 산지로 깔아 '덩어리'로 보이게 */
-            const bodyH = Math.round(hh * 0.42);
-            for (let j = 0; j < bodyH; j++) {
-              const t2 = j / bodyH;
-              const half2 = Math.round(ww * (0.55 + t2 * 0.75));
-              for (let i = -half2; i <= half2; i++) {
-                _pxRaw(R, cx + i, cy - bodyH + j, (i < 0 ? _P('#6d675e') : _P('#54504a')));
-              }
-            }
-            _peak(R, cx, cy - Math.round(bodyH * 0.55), ww, hh, true, pass === 0, seed);
-          }
-        }
+      const sp = A[2] * (pass === 0 ? 1.35 : 0.85);
+      let acc = 0, next = 0, idx = 0;
+      for (let i = 1; i < pts.length; i++) {
+        acc += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+        if (acc < next) continue;
+        const q = pts[i];
+        const r1 = _h1(ri * 131 + i * 7 + pass * 977, 3), r2 = _h1(ri * 71 + i * 13 + pass * 31, 9);
+        next = acc + sp * (0.55 + 0.6 * r1);
+        idx++;
+        const cx = q[0] + (r1 - 0.5) * sp;
+        const cy = q[1] + (r2 - 0.5) * A[2] * 2.2 + (pass === 0 ? -A[2] * 0.9 : 0);
+        if (cx < x0 - 300 || cx > x0 + w + 300 || cy < y0 - 300 || cy > y0 + h + 40) continue;
+        const lxi = Math.max(0, Math.min(w - 1, Math.round(cx - x0))), lyi = Math.max(0, Math.min(h - 1, Math.round(cy - y0)));
+        if (!R.land[lyi * w + lxi]) continue;
+        if (_landSupport(R, cx, cy, A[2] * 1.4) < 0.80) continue;
+        let key;
+        if (pass === 0) key = snow ? 'haze' : 'haze';
+        else if (A[0] < 150 && r2 > 0.62 && MTNS.spr.forest && idx % 4 === 0) key = 'forest';
+        else if (snow && r2 > 0.82) key = 'rock';               /* 설산 사이 암봉 — 흰 띠가 끊긴다 */
+        else key = list[(idx + (r1 * 3 | 0)) % list.length];
+        const spr = MTNS.spr[key];
+        if (!spr) continue;
+        if (pass === 1 && r2 < 0.14) continue;                 /* 가끔 빈틈 — 줄무늬가 아니라 산맥 */
+        const hgt = Math.round(A[0] * (pass === 0 ? 0.185 : 0.135) * (0.45 + 1.15 * r2));
+        if (hgt < 7) continue;
+        const ww2 = Math.round(hgt * spr.ar * (0.8 + 0.4 * r1));
+        _blitMassif(R, spr, cx, cy, ww2, pass === 0 ? 0.92 : 1, pass === 0 ? HAZE_TINT : 0, pass === 0 ? 0.46 : 0);
       }
     }
   }
@@ -1334,20 +1517,48 @@ function _snowPaint(R, G) {
    ========================================================================= */
 function drawLandTiles(cam) {
   const T = LAND.T, s = LAND.s, TW = T / s;
-  const tx0 = Math.floor(cam.x / TW), tx1 = Math.floor((cam.x + (typeof CW !== 'undefined' ? CW : 720) - 1) / TW);
-  const ty0 = Math.floor(cam.y / TW), ty1 = Math.floor((cam.y + (typeof CH !== 'undefined' ? CH : 1558) - 1) / TW);
-  let drawn = 0;
   const VW = (typeof CW !== 'undefined' ? CW : 720), VH = (typeof CH !== 'undefined' ? CH : 1558);
+  const tx0 = Math.floor(cam.x / TW), tx1 = Math.floor((cam.x + VW - 1) / TW);
+  const ty0 = Math.floor(cam.y / TW), ty1 = Math.floor((cam.y + VH - 1) / TW);
+  const ccx = cam.x + VW / 2, ccy = cam.y + VH / 2;
+  let drawn = 0;
+  /* 1) 프레임 예산 — 큐에서 가장 가까운 한 장만 굽고, 다음 프레임은 온전히 그린다 */
+  const now = (typeof performance !== 'undefined') ? performance.now() : 0;
+  const miss = [];
   for (let ty = ty0; ty <= ty1; ty++) {
     for (let tx = tx0; tx <= tx1; tx++) {
-      const cv = landTile(tx, ty);
-      if (!cv) continue;
+      if (LAND.cache[tx + ',' + ty]) continue;
+      const dx = (tx + 0.5) * TW - ccx, dy = (ty + 0.5) * TW - ccy;
+      miss.push([tx, ty, dx * dx + dy * dy]);
+    }
+  }
+  miss.sort((a, b) => a[2] - b[2]);
+  LAND.bakeQ = miss;
+  if (miss.length && now >= (LAND.nextBakeAt || 0)) {
+    landTileSync(miss[0][0], miss[0][1]);
+    LAND.nextBakeAt = ((typeof performance !== 'undefined') ? performance.now() : 0) + 18;
+  }
+  /* 2) 그리기 — 아직 안 구운 타일은 개요도(미니맵) 조각을 늘려 임시로 깐다 */
+  const mini = (miss.length ? (typeof landMini === 'function' ? landMini() : null) : null);
+  const ms = mini ? mini.width / SEA.W : 0;
+  for (let ty = ty0; ty <= ty1; ty++) {
+    for (let tx = tx0; tx <= tx1; tx++) {
+      const e = LAND.cache[tx + ',' + ty];
       const wx = tx * TW, wy = ty * TW;
       const sx = Math.max(0, cam.x - wx), sy = Math.max(0, cam.y - wy);
       const sw = Math.min(TW - sx, VW - (wx + sx - cam.x));
       const sh = Math.min(TW - sy, VH - (wy + sy - cam.y));
       if (sw <= 0 || sh <= 0) continue;
-      ctx.drawImage(cv, sx * s, sy * s, sw * s, sh * s, wx + sx - cam.x, wy + sy - cam.y, sw, sh);
+      const dx = wx + sx - cam.x, dy = wy + sy - cam.y;
+      if (e) {
+        e.t = ++LAND.tick;
+        ctx.drawImage(e.cv, sx * s, sy * s, sw * s, sh * s, dx, dy, sw, sh);
+      } else if (mini) {
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(mini, (wx + sx) * ms, (wy + sy) * ms, sw * ms, sh * ms, dx, dy, sw, sh);
+        ctx.restore();
+      }
       drawn++;
     }
   }

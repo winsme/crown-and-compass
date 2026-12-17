@@ -97,8 +97,13 @@ function wellsSupplySheet() {
 /* ---------------- 출항 ---------------- */
 let DEPART_PORT = 'london';
 function openDepart() {
-  DEPART_PORT = (S.mode === 'plymouth') ? 'plymouth' : (S.mode === 'lisbon') ? 'lisbon' :
-    ((S.mode === 'm8port' && typeof M8 !== 'undefined' && M8.id) ? M8.id : 'london');
+  DEPART_PORT = (S.mode === 'plymouth') ? 'plymouth' : (function () {
+    /* const 로 선언된 M8/M8C 는 초기화 전 typeof 검사도 TDZ 예외가 난다 — try 로 감싼다 */
+    try { if (S.mode === 'm8port' && M8 && M8.id) return M8.id; } catch (e) { }
+    try { if (S.mode === 'm8city' && M8C && M8C.id) return M8C.id; } catch (e) { }
+    try { if (typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA && M8CITY_DATA.lisbon) return 'lisbon'; } catch (e) { }
+    return 'london';
+  })();
   const hp = Math.round(S.hull / S.hullMax * 100);
   const wind = windName();
   const line = (k, v, col) => '<div style="display:flex;justify-content:space-between;align-items:baseline;padding:calc(var(--u)*6) 0;border-bottom:calc(var(--u)*1) solid rgba(201,163,83,.18)">' +
@@ -119,7 +124,7 @@ function openDepart() {
     [['⚓ 닻을 올리고 출항', departNow, 'primary'],
      ['조선소에서 정비하기', () => { closeSheet(); fadeTo(() => {
        if (typeof M8P !== 'undefined' && M8P[DEPART_PORT]) { SCENES.m8port.enter({ port: DEPART_PORT }); return; }
-       (DEPART_PORT === 'plymouth' ? SCENES.ply_shipyard : (DEPART_PORT === 'lisbon' ? SCENES.lisbon : SCENES.shipyard)).enter();
+       (DEPART_PORT === 'plymouth' ? SCENES.ply_shipyard : SCENES.shipyard).enter();
      }); }, 'ghost'],
      ['아직은 아니다', closeSheet, 'ghost']]);
 }

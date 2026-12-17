@@ -89,25 +89,84 @@ const SEA_PORT_AR = {
    16비트 대양 — 승인 시안(sea_playable_1to1)의 물 타일을 추출해 미러 반복(심리스)
    + 연안 에메랄드 수심 그라데이션 + 물보라 크레스트 + 바람결 띠 + 동적 날씨
    ========================================================================= */
-const OCEAN = { pat: {}, ready: false, fogTex: null };
 function hashW(x, y, s) {
   let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(s | 0, 2147483647);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
 }
-/* 96px 타일 → 2×2 반전 합성 192px 패턴 (이음매 0) */
-function oceanMirrorPat(key) {
+/* 96px 물 타일 → 심리스 패턴
+   2026-12-17: 옛 2×2 미러 합성은 타일의 좌/우 밝기 차(약 9단)가 대칭으로 겹쳐
+   192px마다 넓은 세로 띠(옅은 이음매)로 보였다.
+   → ① 저주파(열·행 평균) 성분을 걷어내고 ② 반 칸 이동본과 테두리를 크로스페이드한다. */
+function _oceanFlatten(d, S0) {
+  const cm = new Float32Array(S0), rm = new Float32Array(S0);
+  for (let y = 0; y < S0; y++) {
+    const row = y * S0;
+    for (let x = 0; x < S0; x++) {
+      const o = (row + x) * 4;
+      const v = (d[o] + d[o + 1] + d[o + 2]) / 3;
+      cm[x] += v / S0; rm[y] += v / S0;
+    }
+  }
+  const smooth = (a) => {
+    const N = a.length, out = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      let s = 0;
+      for (let k = -8; k <= 8; k++) s += a[(i + k + N * 2) % N];
+      out[i] = s / 17;
+    }
+    return out;
+  };
+  const cs = smooth(cm), rs = smooth(rm);
+  let cmv = 0, rmv = 0;
+  for (let i = 0; i < S0; i++) { cmv += cs[i] / S0; rmv += rs[i] / S0; }
+  for (let y = 0; y < S0; y++) {
+    const row = y * S0;
+    const dy = (rs[y] - rmv) * 0.85;
+    for (let x = 0; x < S0; x++) {
+      const o = (row + x) * 4;
+      const dv = dy + (cs[x] - cmv) * 0.85;
+      d[o] = Math.max(0, Math.min(255, d[o] - dv));
+      d[o + 1] = Math.max(0, Math.min(255, d[o + 1] - dv));
+      d[o + 2] = Math.max(0, Math.min(255, d[o + 2] - dv));
+    }
+  }
+  /* ② 반 칸 이동 크로스페이드 — 테두리에서 이동본 100%, 안쪽은 원본 100% */
+  const src = new Uint8ClampedArray(d);
+  const F = Math.max(6, Math.round(S0 * 0.18));
+  for (let y = 0; y < S0; y++) {
+    const row = y * S0;
+    const dyv = Math.min(y, S0 - 1 - y);
+    for (let x = 0; x < S0; x++) {
+      const dv = Math.min(dyv, x, S0 - 1 - x);
+      if (dv >= F) continue;
+      let t = 1 - dv / F; t = t * t * (3 - 2 * t);
+      const o = (row + x) * 4;
+      const o2 = ((((y + S0 / 2) | 0) % S0) * S0 + (((x + S0 / 2) | 0) % S0)) * 4;
+      d[o] = src[o] * (1 - t) + src[o2] * t;
+      d[o + 1] = src[o + 1] * (1 - t) + src[o2 + 1] * t;
+      d[o + 2] = src[o + 2] * (1 - t) + src[o2 + 2] * t;
+    }
+  }
+}
+function oceanSeamlessPat(key) {
   const im = IMG['bg.' + key];
   if (!im || !im.complete || !im.naturalWidth) return null;
   const S0 = im.naturalWidth;
-  const c = document.createElement('canvas'); c.width = c.height = S0 * 2;
-  const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-  g.drawImage(im, 0, 0, S0, S0);
-  g.save(); g.translate(S0 * 2, 0); g.scale(-1, 1); g.drawImage(im, 0, 0, S0, S0); g.restore();
-  g.save(); g.translate(0, S0 * 2); g.scale(1, -1); g.drawImage(im, 0, 0, S0, S0); g.restore();
-  g.save(); g.translate(S0 * 2, S0 * 2); g.scale(-1, -1); g.drawImage(im, 0, 0, S0, S0); g.restore();
+  const c = document.createElement('canvas'); c.width = c.height = S0;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingEnabled = false;
+  g.drawImage(im, 0, 0);
+  try {
+    const id = g.getImageData(0, 0, S0, S0);
+    _oceanFlatten(id.data, S0);
+    g.putImageData(id, 0, 0);
+  } catch (e) { }
+  OCEAN.psz = S0;
   return ctx.createPattern(c, 'repeat');
 }
+function oceanMirrorPat(key) { return oceanSeamlessPat(key); }
+const OCEAN = { pat: {}, ready: false, fogTex: null, psz: 96 };
 function oceanInit() {
   if (OCEAN.ready) return;
   OCEAN.pat.deep = oceanMirrorPat('ocean_tile_deep');
@@ -116,13 +175,18 @@ function oceanInit() {
   /* 큰 물빛 얼룩(깊이 변화) — 480px 반복 패턴, 0.8 패럴랙스 */
   const b = document.createElement('canvas'); b.width = b.height = 480;
   const g = b.getContext('2d'); const rr = mulberry(4242);
+  /* 2026-12-17: 얼룩을 9번(±480) 겹쳐 그려 타일 경계에서 잘리던 세로·가로 이음매를 없앤다 */
   for (let i = 0; i < 30; i++) {
     const x = rr() * 480, y = rr() * 480, rad = 70 + rr() * 130;
-    const rg = g.createRadialGradient(x, y, 0, x, y, rad);
     const teal = rr() < .52;
-    rg.addColorStop(0, teal ? 'rgba(40,132,146,.17)' : 'rgba(2,12,30,.22)');
-    rg.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = rg; g.beginPath(); g.arc(x, y, rad, 0, TAU); g.fill();
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+      const px2 = x + ox * 480, py2 = y + oy * 480;
+      if (px2 + rad < 0 || px2 - rad > 480 || py2 + rad < 0 || py2 - rad > 480) continue;
+      const rg = g.createRadialGradient(px2, py2, 0, px2, py2, rad);
+      rg.addColorStop(0, teal ? 'rgba(40,132,146,.17)' : 'rgba(2,12,30,.22)');
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = rg; g.beginPath(); g.arc(px2, py2, rad, 0, TAU); g.fill();
+    }
   }
   OCEAN.pat.blotch = ctx.createPattern(b, 'repeat');
   /* 해무 결 텍스처 */
@@ -130,10 +194,15 @@ function oceanInit() {
   const fg = f.getContext('2d'); const r2 = mulberry(9191);
   for (let i = 0; i < 46; i++) {
     const x = r2() * 512, y = r2() * 512, rad = 40 + r2() * 100;
-    const rg = fg.createRadialGradient(x, y, 0, x, y, rad);
-    rg.addColorStop(0, 'rgba(214,228,238,' + (.16 + r2() * .12) + ')');
-    rg.addColorStop(1, 'rgba(214,228,238,0)');
-    fg.fillStyle = rg; fg.beginPath(); fg.arc(x, y, rad, 0, TAU); fg.fill();
+    const a0 = 'rgba(214,228,238,' + (.16 + r2() * .12) + ')';
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+      const px2 = x + ox * 512, py2 = y + oy * 512;
+      if (px2 + rad < 0 || px2 - rad > 512 || py2 + rad < 0 || py2 - rad > 512) continue;
+      const rg = fg.createRadialGradient(px2, py2, 0, px2, py2, rad);
+      rg.addColorStop(0, a0);
+      rg.addColorStop(1, 'rgba(214,228,238,0)');
+      fg.fillStyle = rg; fg.beginPath(); fg.arc(px2, py2, rad, 0, TAU); fg.fill();
+    }
   }
   OCEAN.fogTex = f;
   OCEAN.ready = true;
@@ -261,14 +330,14 @@ function drawOcean(cam, t, opt) {
   const W = CW, H = CH;
   /* 1) 심해 타일 */
   if (OCEAN.pat.deep) {
-    ctx.save(); ctx.translate(-(cx % 192), -(cy % 192));
-    ctx.fillStyle = OCEAN.pat.deep; ctx.fillRect(0, 0, W + 192, H + 192); ctx.restore();
+    ctx.save(); ctx.translate(-(cx % OCEAN.psz), -(cy % OCEAN.psz));
+    ctx.fillStyle = OCEAN.pat.deep; ctx.fillRect(0, 0, W + OCEAN.psz, H + OCEAN.psz); ctx.restore();
   } else { ctx.fillStyle = '#04305a'; ctx.fillRect(0, 0, W, H); }
   /* 2) 중간 물빛 타일 (반투명 겹침으로 깊이 변화) */
   if (OCEAN.pat.mid) {
     ctx.globalAlpha = (.58 + .10 * Math.sin(t * .11)) * al;
-    ctx.save(); ctx.translate(-(cx % 192), -(cy % 192));
-    ctx.fillStyle = OCEAN.pat.mid; ctx.fillRect(0, 0, W + 192, H + 192); ctx.restore();
+    ctx.save(); ctx.translate(-(cx % OCEAN.psz), -(cy % OCEAN.psz));
+    ctx.fillStyle = OCEAN.pat.mid; ctx.fillRect(0, 0, W + OCEAN.psz, H + OCEAN.psz); ctx.restore();
   }
   /* 3) 큰 물빛 얼룩 — 0.8 패럴랙스 */
   if (OCEAN.pat.blotch) {
@@ -1006,6 +1075,8 @@ SCENES.sea = {
     if (typeof m5OnSeaEnter === 'function') m5OnSeaEnter();
     seaReveal(SEA.ship.x, SEA.ship.y, 620, true);
     seaCam();
+    /* 첫 진입 끊김 방지 — 페이드가 걷히기 전에 주변 육지 타일을 미리 굽는다 */
+    if (typeof landPrefetch === 'function') { try { landPrefetch(SEA.ship.x, SEA.ship.y, 6); } catch (e) { } }
     SEA.actKey = null;
     seaSetActs();
     syncHUD();
@@ -1741,7 +1812,12 @@ function seaEnterPort(p) {
   if (p.id === 'tunis' || p.id === 'famagusta') { openIslePortSheet(p); return; }
   if (p.id === 'plymouth') { fadeTo(() => SCENES.plymouth.enter()); return; }
   if (p.id === 'london') { fadeTo(() => SCENES.port.enter()); return; }
-  if (p.id === 'lisbon') { fadeTo(() => SCENES.lisbon.enter()); return; }
+  /* 리스본 = 2×2 도시(m8city) — 옛 M3 정지 섬 화면(SCENES.lisbon)으로 보내지 않는다 */
+  if (typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[p.id] && typeof SCENES.m8port !== 'undefined') {
+    m8OnArriveFleet(p.id);
+    fadeTo(() => SCENES.m8port.enter({ port: p.id }));
+    return;
+  }
   /* M8 — 유럽 19항구 */
   if (typeof M8P !== 'undefined' && M8P[p.id]) {
     m8OnArriveFleet(p.id);
@@ -1783,7 +1859,7 @@ function openIslePortSheet(p) {
 function seaReturnPort() {
   if (typeof m5CrewRestore === 'function') m5CrewRestore();
   if (SEA.lastPort === 'plymouth') SCENES.plymouth.enter();
-  else if (SEA.lastPort === 'lisbon' && typeof SCENES.lisbon !== 'undefined') SCENES.lisbon.enter();
+  else if (typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[SEA.lastPort]) SCENES.m8port.enter({ port: SEA.lastPort });
   else if (typeof M8P !== 'undefined' && M8P[SEA.lastPort]) SCENES.m8port.enter({ port: SEA.lastPort });
   else SCENES.port.enter();
 }
