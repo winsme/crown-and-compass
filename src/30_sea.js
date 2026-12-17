@@ -2171,7 +2171,7 @@ function drawChart() {
   }
   // ── 제목 카르투슈
   {
-    const bw = 268, bh = 62, bx = 34, by = H - 96;
+    const bw = 300, bh = 62, bx = 34, by = H - 96;
     g.save();
     g.fillStyle = 'rgba(240,228,200,.92)';
     g.strokeStyle = '#8a6a2c'; g.lineWidth = 2;
@@ -2181,8 +2181,10 @@ function drawChart() {
     g.fillStyle = '#3a2a12'; g.textAlign = 'left';
     g.font = '500 19px "Hahmlet","Noto Serif KR",serif';
     g.fillText('MARIS EUROPAE', bx + 16, by + 27);
-    g.font = '500 14px "Hahmlet","Noto Serif KR",serif'; g.fillStyle = '#6b5027';
-    g.fillText('유럽·지중해 해도 · ' + dateStr() + ' · 스케일 1:' + Math.round(1 / L.sc * 12), bx + 16, by + 48);
+    g.font = '500 12.5px "Hahmlet","Noto Serif KR",serif'; g.fillStyle = '#6b5027';
+    g.fillText('유럽·지중해 해도 · ' + dateStr(), bx + 16, by + 40);
+    g.font = '500 11.5px "Hahmlet","Noto Serif KR",serif';
+    g.fillText('스케일 1:' + Math.round(1 / L.sc * 12), bx + 16, by + 54);
     g.restore();
   }
   // ── 범례
