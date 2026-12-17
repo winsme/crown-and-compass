@@ -98,7 +98,7 @@ function hashW(x, y, s) {
    2026-12-17: 옛 2×2 미러 합성은 타일의 좌/우 밝기 차(약 9단)가 대칭으로 겹쳐
    192px마다 넓은 세로 띠(옅은 이음매)로 보였다.
    → ① 저주파(열·행 평균) 성분을 걷어내고 ② 반 칸 이동본과 테두리를 크로스페이드한다. */
-function _oceanFlatten(d, S0) {
+function _oceanFlatten(d, S0, noFade) {
   const cm = new Float32Array(S0), rm = new Float32Array(S0);
   for (let y = 0; y < S0; y++) {
     const row = y * S0;
@@ -112,8 +112,8 @@ function _oceanFlatten(d, S0) {
     const N = a.length, out = new Float32Array(N);
     for (let i = 0; i < N; i++) {
       let s = 0;
-      for (let k = -8; k <= 8; k++) s += a[(i + k + N * 2) % N];
-      out[i] = s / 17;
+      for (let k = -12; k <= 12; k++) s += a[(i + k + N * 6) % N];
+      out[i] = s / 25;
     }
     return out;
   };
@@ -122,15 +122,16 @@ function _oceanFlatten(d, S0) {
   for (let i = 0; i < S0; i++) { cmv += cs[i] / S0; rmv += rs[i] / S0; }
   for (let y = 0; y < S0; y++) {
     const row = y * S0;
-    const dy = (rs[y] - rmv) * 0.85;
+    const dy = (rs[y] - rmv);
     for (let x = 0; x < S0; x++) {
       const o = (row + x) * 4;
-      const dv = dy + (cs[x] - cmv) * 0.85;
+      const dv = dy + (cs[x] - cmv);
       d[o] = Math.max(0, Math.min(255, d[o] - dv));
       d[o + 1] = Math.max(0, Math.min(255, d[o + 1] - dv));
       d[o + 2] = Math.max(0, Math.min(255, d[o + 2] - dv));
     }
   }
+  if (noFade) return;
   /* ② 반 칸 이동 크로스페이드 — 테두리에서 이동본 100%, 안쪽은 원본 100% */
   const src = new Uint8ClampedArray(d);
   const F = Math.max(6, Math.round(S0 * 0.18));
@@ -153,16 +154,23 @@ function oceanSeamlessPat(key) {
   const im = IMG['bg.' + key];
   if (!im || !im.complete || !im.naturalWidth) return null;
   const S0 = im.naturalWidth;
-  const c = document.createElement('canvas'); c.width = c.height = S0;
-  const g = c.getContext('2d', { willReadFrequently: true });
-  g.imageSmoothingEnabled = false;
-  g.drawImage(im, 0, 0);
+  const c0 = document.createElement('canvas'); c0.width = c0.height = S0;
+  const g0 = c0.getContext('2d', { willReadFrequently: true });
+  g0.imageSmoothingEnabled = false;
+  g0.drawImage(im, 0, 0);
   try {
-    const id = g.getImageData(0, 0, S0, S0);
-    _oceanFlatten(id.data, S0);
-    g.putImageData(id, 0, 0);
+    const id = g0.getImageData(0, 0, S0, S0);
+    _oceanFlatten(id.data, S0, true);
+    g0.putImageData(id, 0, 0);
   } catch (e) { }
-  OCEAN.psz = S0;
+  /* 저주파를 걷어낸 타일을 2×2 미러로 이어 붙인다 — 미러는 이음매가 정확히 0 */
+  const c = document.createElement('canvas'); c.width = c.height = S0 * 2;
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  g.drawImage(c0, 0, 0);
+  g.save(); g.translate(S0 * 2, 0); g.scale(-1, 1); g.drawImage(c0, 0, 0); g.restore();
+  g.save(); g.translate(0, S0 * 2); g.scale(1, -1); g.drawImage(c0, 0, 0); g.restore();
+  g.save(); g.translate(S0 * 2, S0 * 2); g.scale(-1, -1); g.drawImage(c0, 0, 0); g.restore();
+  OCEAN.psz = S0 * 2;
   return ctx.createPattern(c, 'repeat');
 }
 function oceanMirrorPat(key) { return oceanSeamlessPat(key); }
