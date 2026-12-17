@@ -846,3 +846,25 @@ const M8_TRADE_HIDDEN = {
     if (typeof TR_PORT_IDS !== 'undefined' && TR_PORT_IDS.indexOf(pid) < 0) TR_PORT_IDS.push(pid);
   }
 })();
+
+/* 2026-12-17 — 새 보급·교역항(튀니스·파마구스타)도 교역 장부를 연다 */
+(function isleTradePorts() {
+  if (typeof TR_PORTS === 'undefined' || typeof TR_GOOD_BY_ID === 'undefined') return;
+  const L = (typeof M8_TRADE_LOCAL !== 'undefined') ? M8_TRADE_LOCAL : null;
+  const extra = {
+    tunis: { ko: '튀니스', en: 'Tunis', region: 'ottoman',
+      spec: ['olive_oil', 'carpet'], dem: ['timber', 'wool_cloth'], hidden: { 2: 'silk' } },
+    famagusta: { ko: '파마구스타', en: 'Famagusta', region: 'med',
+      spec: ['sugar', 'coral'], dem: ['wheat', 'salt'], hidden: { 2: 'carpet' } }
+  };
+  for (const pid in extra) {
+    if (TR_PORTS[pid]) continue;
+    const e = extra[pid];
+    const local = ((L && L[e.region]) || (L && L.med) || ['wheat', 'salt', 'olive_oil', 'sugar']).slice();
+    for (const g of e.spec) if (local.indexOf(g) < 0) local.push(g);
+    TR_PORTS[pid] = { id: pid, ko: e.ko, en: e.en, region: e.region,
+      spec: e.spec, dem: e.dem, hidden: e.hidden, local: local };
+    if (typeof TR_PORT_IDS !== 'undefined' && TR_PORT_IDS.indexOf(pid) < 0) TR_PORT_IDS.push(pid);
+  }
+})();
+

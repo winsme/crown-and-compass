@@ -12,7 +12,7 @@
 const M7_RUIN = {
   id: 'serpent', ko: '뱀의 계단', en: "The Serpent's Stair",
   subKo: '무너진 석조 계단', subEn: 'A collapsed stone stair',
-  x: 1280, y: 1271, seen: false, dx: null, dy: null,
+  x: 652, y: 1882, seen: false, dx: null, dy: null,
 };
 function m7RuinDock() {
   try { seaDockPoint(M7_RUIN); } catch (e) { }

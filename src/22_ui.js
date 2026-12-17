@@ -134,54 +134,76 @@ function closeCheat() { $('#cheat').classList.add('hidden'); $('#cheatInput').va
 $('#cheatClose').onclick = closeCheat;
 $('#cheatRun').onclick = () => runCheat($('#cheatInput').value);
 $('#cheatInput').addEventListener('keydown', e => { if (e.key === 'Enter') { runCheat(e.target.value); } });
-/* ---- 치트 항구 즉시 이동 (2026-12-16 #28892 “M2때 넣어”) ---- */
-const CHEAT_PORTS = [
-  { id: 'london', ko: '런던', en: 'london' },
-  { id: 'plymouth', ko: '플리머스', en: 'plymouth' },
-  { id: 'lisbon', ko: '리스본', en: 'lisbon' },
-  { id: 'unknown', ko: '미지의항구', en: 'unknown', alt: ['미지', '미지의항구', 'unknownport'] },
-  { id: 'cove', ko: '해적은신처', en: 'cove', alt: ['해적은신처', '은신처', 'cove', 'piratecove'] },
-];
+/* ---- 치트 항구 즉시 이동 (2026-12-17 — 자동항해 없이 곧장 도시 안으로) ---- */
+const CHEAT_PORTS = [];
+const CHEAT_ALIAS = {
+  london: ['런던', 'london', '템스'], plymouth: ['플리머스', 'plymouth'], bristol: ['브리스틀', 'bristol'],
+  dover: ['도버', 'dover'], amsterdam: ['암스테르담', 'amsterdam'], hamburg: ['함부르크', 'hamburg'],
+  lubeck: ['뤼베크', '루벡', 'lubeck', 'lübeck'], bergen: ['베르겐', 'bergen'],
+  lisbon: ['리스본', 'lisbon', '리스보아'], seville: ['세비야', 'seville', 'sevilla'],
+  barcelona: ['바르셀로나', 'barcelona'], marseille: ['마르세유', 'marseille', '마르세이유'],
+  genoa: ['제노바', 'genoa', 'genova'], naples: ['나폴리', 'naples', 'napoli'],
+  venice: ['베네치아', 'venice', 'venezia', '베니스'], dubrovnik: ['두브로브니크', 'dubrovnik', '라구사'],
+  istanbul: ['이스탄불', 'istanbul', '콘스탄티노플'], alexandria: ['알렉산드리아', 'alexandria'],
+  tunis: ['튀니스', 'tunis', '튀니지'], famagusta: ['파마구스타', 'famagusta', '키프로스'],
+  madeira: ['마데이라', 'madeira'], canaries: ['카나리아', 'canaries'],
+  azores: ['아조레스', 'azores'], cape_verde: ['카보베르데', 'capeverde', '카보베르데제도'],
+  unknown: ['미지의항구', '미지', 'unknown'], cove: ['해적은신처', '은신처', 'cove']
+};
+for (const id in CHEAT_ALIAS) CHEAT_PORTS.push({ id: id, alt: CHEAT_ALIAS[id] });
+function cheatNorm(raw) {
+  return (raw || '').trim().toLowerCase()
+    .replace(/[\s"'`·_\-\.]/g, '')
+    .replace(/^(항구|항로|이동|입항하기|입항|go|tp|goto)/, '');
+}
 function cheatPortLookup(raw) {
-  const c = (raw || '').trim().toLowerCase().replace(/[\s"'`·_\-]/g, '').replace(/^(항구|항로|이동|입항|입항하기|go|tp|goto)/, '');
+  const c = cheatNorm(raw);
   if (!c) return null;
-  for (const p of CHEAT_PORTS) {
-    if (c === p.id || c === p.ko || c === p.en) return p.id;
-    if (p.alt && p.alt.indexOf(c) >= 0) return p.id;
+  for (const p of CHEAT_PORTS) for (const a of p.alt) {
+    const na = a.toLowerCase().replace(/[\s"'`·_\-\.]/g, '');
+    if (c === na || (na.length > 2 && c.indexOf(na) === 0)) return p.id;
   }
   for (const p of SEA.ports) if (c === String(p.id).toLowerCase()) return p.id;
   return null;
 }
 function cheatPortName(id) {
   const p = (SEA.ports || []).find(x => x.id === id);
-  if (p && LANG === 'en' && p.id === 'london') return 'London';
-  if (p && LANG === 'en' && p.id === 'plymouth') return 'Plymouth';
-  if (p && LANG === 'en' && p.id === 'lisbon') return 'Lisbon';
-  return p ? p.name : id;
+  if (!p) return id;
+  return (LANG === 'en') ? (p.en || p.name) : p.name;
 }
+/* 대양의 내 배를 그 항구 정박지로 옮기고, 곧바로 도시 안(항내)으로 입항한다 */
 function cheatEnterPort(id) {
   const p = SEA.ports.find(x => x.id === id);
   if (!p) return false;
   p.seen = true;
-  SEA.lastPort = id;
-  /* 대양의 내 배 위치도 그 항구 앞 바다(정박지)로 맞춰 둔다 */
+  SEA.lastPort = id; SEA.departPort = id;
+  SEA.auto = false; SEA.target = null;
+  if (typeof NAV !== 'undefined') NAV.path = null;
   try {
     seaLandBuild(); seaDockPoint(p);
-    SEA.ship.x = p.dx; SEA.ship.y = p.dy; SEA.ship.a = -Math.PI / 2; SEA.ship.v = 0; SEA.ship.sail = .72;
+    SEA.ship.x = p.dx; SEA.ship.y = p.dy; SEA.ship.a = -Math.PI / 2;
+    SEA.ship.v = 0; SEA.ship.sail = .72;
     if (SEA.fog) seaReveal(p.dx, p.dy, 900, true);
   } catch (e) { }
   closeCheat();
   fadeTo(() => {
-    if (id === 'london') SCENES.port.enter();
-    else if (id === 'plymouth') SCENES.plymouth.enter();
-    else {
-      /* 런던·플리머스 외 항구는 아직 항내가 없다 — 그 항구 앞 바다로 바로 입항 */
+    if (id === 'london') { SCENES.port.enter(); return; }
+    if (id === 'plymouth') { SCENES.plymouth.enter(); return; }
+    if (id === 'lisbon' && typeof SCENES.lisbon !== 'undefined') { SCENES.lisbon.enter(); return; }
+    if (id === 'cove') {
       SCENES.sea.enter({ depart: id });
-      if (SCENES.sea && SCENES.sea.revealAll) SCENES.sea.revealAll();
       SEA.launch = 0; SEA.ship.v = 0;
-      /* M5 — 해적 은신처는 입항 즉시 은신처 장부를 연다 */
-      if (id === 'cove' && typeof openCoveSheet === 'function') setTimeout(() => { if (S.mode === 'sea') openCoveSheet(); }, 80);
+      if (typeof openCoveSheet === 'function') setTimeout(() => { if (S.mode === 'sea') openCoveSheet(); }, 80);
+      return;
     }
+    if (id === 'tunis' || id === 'famagusta') {
+      SCENES.sea.enter({ depart: id });
+      SEA.launch = 0; SEA.ship.v = 0;
+      setTimeout(() => { if (S.mode === 'sea') openIslePortSheet(p); }, 80);
+      return;
+    }
+    if (typeof SCENES.m8port !== 'undefined') { SCENES.m8port.enter({ port: id }); return; }
+    SCENES.sea.enter({ depart: id });
   });
   return true;
 }
@@ -195,13 +217,8 @@ function runCheat(raw) {
   const pid = (typeof cheatPortLookup === 'function') ? cheatPortLookup(raw) : null;
   if (pid) {
     const nm = cheatPortName(pid);
-    if (pid === 'london' || pid === 'plymouth') {
-      ok(nm + (LANG === 'en' ? ' — sailing there at once.' : ' — 즉시 입항합니다.'));
-      toast((LANG === 'en' ? 'Cheat · enter ' : '치트 · ') + nm + (LANG === 'en' ? '' : ' 즉시 입항'), 1600);
-    } else {
-      ok(nm + (LANG === 'en' ? ' — moving to the sea before the port.' : (pid === 'lisbon' ? ' — 리스본 앞바다로 이동합니다. 「입항」을 누르세요.' : ' — 해당 항구 앞 바다로 이동합니다.')));
-      toast((LANG === 'en' ? 'Cheat · ' : '치트 · ') + nm, 1600);
-    }
+    ok(nm + (LANG === 'en' ? ' — entering the harbour at once.' : ' — 즉시 입항합니다.'));
+    toast((LANG === 'en' ? 'Cheat · enter ' : '치트 · ') + nm + (LANG === 'en' ? '' : ' 즉시 입항'), 1600);
     cheatEnterPort(pid);
     return;
   }

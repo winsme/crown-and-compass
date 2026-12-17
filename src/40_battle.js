@@ -1162,7 +1162,11 @@ layout();
   if (typeof SCENES === 'undefined') return;
   const SEA_KEYS = ['bg.ocean_tile_deep', 'bg.ocean_tile_mid', 'bg.ocean_tile_shal', 'bg.sea_crests', 'bg.map_london'].concat(
     ['s.player', 's.enemy', 's.bark', 's.caravel', 's.galleon', 's.frigate', 's.ship_of_line'].concat(
-      ['l.sea_coast', 'l.sea_cove', 'l.sea_island', 'l.sea_islet', 'l.sea_peninsula', 'l.sea_port']));
+      ['l.sea_cove', 'l.sea_islet', 'l.sea_port'].concat(
+        ['london', 'plymouth', 'bristol', 'dover', 'amsterdam', 'hamburg', 'lubeck', 'bergen', 'lisbon',
+          'seville', 'barcelona', 'marseille', 'genoa', 'naples', 'venice', 'dubrovnik', 'istanbul',
+          'alexandria', 'tunis', 'famagusta', 'madeira', 'canaries', 'azores', 'cape_verde']
+          .map(k => 'l.port_' + k)).concat(['bg.m7_serpent'])));
   if (SCENES.sea && !SCENES.sea._warm) { const e = SCENES.sea.enter; SCENES.sea.enter = function (o) { if (typeof warm === 'function') warm(SEA_KEYS); return e.call(this, o); }; SCENES.sea._warm = 1; }
   if (SCENES.m8port && !SCENES.m8port._warm) { const e = SCENES.m8port.enter; SCENES.m8port.enter = function (o) { if (typeof warm === 'function') { try { warm(['bg.m8_' + ((o && o.port) || (typeof M8 !== 'undefined' ? M8.id : ''))]); } catch (x) { } } return e.call(this, o); }; SCENES.m8port._warm = 1; }
   if (SCENES.plymouth && !SCENES.plymouth._warm) { const e = SCENES.plymouth.enter; SCENES.plymouth.enter = function (o) { if (typeof warm === 'function') warm(['bg.pz1', 'bg.pz2', 'bg.pz3']); return e.call(this, o); }; SCENES.plymouth._warm = 1; }
