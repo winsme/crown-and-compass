@@ -1337,6 +1337,10 @@ SCENES.port = {
     let best = null, bd = 104;
     for (const b of LON_BLDS) {
       if (b.noDoor) continue;
+        /* 문 정면(아래·일부는 위) 좁은 창 안에서만 인식 — 옆을 스쳐도 잡히지 않게 */
+      const relL = p.y - b._door.y;
+      const frontL = b.enterAtTop ? (relL <= -2 && relL >= -70) : (relL >= 2 && relL <= 70);
+      if (Math.abs(p.x - b._door.x) > 46 || !frontL) continue;
       const d = dist(p.x, p.y, b._door.x, b._door.y + 22);
       if (d < bd) { bd = d; best = { type: 'door', b: b }; }
     }
@@ -1375,7 +1379,9 @@ SCENES.port = {
     if (IN.up && !LON.upGhost && !window.__QA_NOAUTO && best && best.type === 'door') {
       const b = best.b;
       const atDoor = !(b.enterAtTop && p.y > b._door.y - 6);
-      if (atDoor && Math.abs(p.x - b._door.x) < 96 && p.y > b._door.y - 40) { lonEnterDoor(b); return; }
+      const relA = p.y - b._door.y;
+      const frontA = b.enterAtTop ? (relA <= 0 && relA >= -26) : (relA >= 0 && relA <= 26);
+      if (atDoor && Math.abs(p.x - b._door.x) < 34 && frontA) { lonEnterDoor(b); return; }
     }
   },
   draw() { lonDraw(); }

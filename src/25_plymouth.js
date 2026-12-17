@@ -50,8 +50,8 @@ const PLY_HERO = {
   /* ══════════ Z2 · 호크 조선소 · 원형 포대 ══════════ */
   z2: {
     walk: [
-      [11.95, 0.00, 1.50, 0.62],       /* 북쪽 성벽 계단 착지대 (←Z1) */
-      [12.00, 0.55, 1.45, 2.45],       /* 북쪽 계단 */
+      [11.28, 0.00, 2.56, 0.62],       /* 북쪽 성벽 계단 착지대 (←Z1) — 그림 계단 전체 폭 */
+      [11.30, 0.30, 2.52, 2.72],       /* 북쪽 계단 — 폭 70px→121px */
       [11.95, 2.95, 2.50, 6.60],       /* 조선소 옆 길 */
       [11.70, 9.35, 24.90, 3.60],      /* 가운데 화강암 거리 */
       [4.55, 11.15, 4.10, 1.80],       /* 조선소 앞 자갈마당 (왼쪽 계단 위) */
@@ -60,11 +60,12 @@ const PLY_HERO = {
       [0.40, 15.60, 36.60, 1.19]       /* 남쪽 아래 돌길 (→Z3 돌길) */
     ],
     block: [
-      [0.00, 0.00, 11.95, 11.15],      /* 호크 조선소 (지붕·늑재·작업장) */
+      [0.00, 0.00, 11.28, 11.15],      /* 호크 조선소 (지붕·늑재·작업장) */
+      [11.28, 2.98, 0.70, 8.17],       /* 계단 오른쪽 조선소 벽 — 계단 폭만큼만 열어 둔다 */
       [0.00, 11.15, 4.55, 1.80],       /* 자갈마당 서쪽 */
       [8.65, 11.15, 3.30, 1.80],       /* 자갈마당 동쪽 */
       [5.60, 10.85, 6.35, 0.62],       /* 자갈마당 위 재목·통나무 더미 */
-      [13.45, 0.00, 15.50, 1.55],      /* 북쪽 성벽 (계단 오른쪽) */
+      [13.82, 0.00, 15.13, 1.55],      /* 북쪽 성벽 (계단 오른쪽) */
       [14.45, 1.50, 14.50, 7.50],      /* 교역소·창고 건물 줄 (문 5곳) */
       [28.95, 0.00, 8.40, 1.80],       /* 북동 성벽 모서리 */
       [21.25, 8.90, 1.15, 0.72],       /* 4번 문 앞 술통 */
@@ -214,7 +215,7 @@ plyNpc('carpenter', 'z1', 21.0, 7.4, '밧줄 잡이',
 plyNpc('molly', 'z1', 5.6, 7.35, '등대지기 딸',
   ['아버지가 등대 불을 지키고 계세요. 밤마다 탑 위에서 바다를 봅니다.', '등대 앞까지는 그 돌길로 올라가면 돼요.'], 'saturate(1.02)');
 /* Z2 조선소·교역소 */
-plyNpc('carpenter', 'z2', 12.9, 5.4, '조선소 목수 루크',
+plyNpc('carpenter', 'z2', 14.05, 10.85, '조선소 목수 루크',
   ['호크 조선소는 아직 썩 괜찮은 배만 짓습니다. 작업장 안으로 들어가 보시겠습니까?', '새 배는 조선공에게 말을 걸면 시험 탑승으로 갈아탈 수 있습니다.'], 'saturate(.9) brightness(1.04)');
 plyNpc('merchant', 'z2', 20.6, 10.25, '교역소 점원',
   ['교역 상회·창고는 저기 문이 여러 곳입니다. 짐은 어느 문으로 들어와도 매어 둡니다.', '오늘은 청어 절임 값이 좋습니다.'], 'hue-rotate(-25deg)');
@@ -256,11 +257,11 @@ plyWalker({ zid: 'z1', k: 'docker', wt: 'sailor', name: '상선 선원',
   lines: ['이 바람이면 런던까지 하루 반입니다.', '방파제 너머는 물이 깊어 조심해야죠.'] });
 /* Z1 부두 인부 — 성벽 아래 돌길 */
 plyWalker({ zid: 'z1', k: 'docker', wt: 'docker', name: '하역 인부',
-  pts: [[2.0, 13.8], [13.0, 13.8]], sp: 32,
+  pts: [[2.6, 10.7], [13.0, 10.7]], sp: 32,
   lines: ['짐을 나르는 길이 좁아서 미안합니다.', '성벽 위로는 올라가지 마십시오.'] });
 /* Z2 상선 선원 — 조선소 옆 길 ↔ 교역소 거리 */
 plyWalker({ zid: 'z2', k: 'docker', wt: 'sailor', name: '조선소 견습 선원',
-  pts: [[13.0, 4.2], [13.0, 11.2], [27.0, 11.2], [27.0, 9.95]], sp: 34,
+  pts: [[17.2, 11.0], [27.4, 11.0], [27.4, 12.2], [17.2, 12.2]], sp: 34,
   lines: ['갑판 닦는 법부터 배우고 있지요.', '호크 조선소 배는 튼튼합니다. 값은 좀 비싸도요.'] });
 /* Z2 부두 인부 — 아래 돌길 */
 plyWalker({ zid: 'z2', k: 'docker', wt: 'docker', name: '하역 인부',
@@ -356,6 +357,82 @@ function plyWalkP(x, y) {
   if (!plyCanWalk(x, y, 17)) return false;
   if (plyNpcHit(PLY.player.x, PLY.player.y)) return true;
   return !plyNpcHit(x, y);
+}
+
+/* ---------------- 지도 핀 자동 도보 (BFS) ----------------
+   지도에서 「출항」 핀을 누르면 계단·통로를 피해 배 앞까지 걸어간다. */
+function plyLineFree(a, b) {
+  const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 12));
+  for (let i = 1; i <= n; i++) {
+    const x = a[0] + (b[0] - a[0]) * i / n, y = a[1] + (b[1] - a[1]) * i / n;
+    if (!plyCanWalk(x, y, 14)) return false;
+  }
+  return true;
+}
+function plyPathFind(tx, ty) {
+  const G = 24, x0 = PLY_X0, y0 = 8;
+  const nx = Math.ceil((PLY_X1 - x0) / G), ny = Math.ceil((PLY_H - y0) / G);
+  const idx = (i, j) => j * nx + i;
+  const sI = Math.round((PLY.player.x - x0) / G), sJ = Math.round((PLY.player.y - y0) / G);
+  const gI = Math.round((tx - x0) / G), gJ = Math.round((ty - y0) / G);
+  const free = (i, j) => i >= 0 && j >= 0 && i < nx && j < ny && plyCanWalk(x0 + i * G, y0 + j * G, 14);
+  if (!free(sI, sJ) || !free(gI, gJ)) {
+    /* 목표 칸이 좁은 통로면 주변에서 가장 가까운 자유 칸으로 */
+    let best = null, bd = 1e9;
+    for (let dj = -3; dj <= 3; dj++) for (let di = -3; di <= 3; di++) {
+      const i = gI + di, j = gJ + dj;
+      if (!free(i, j)) continue;
+      const dd = di * di + dj * dj;
+      if (dd < bd) { bd = dd; best = [i, j]; }
+    }
+    if (!best) return null;
+    return plyPathFindPt(x0, y0, G, nx, ny, free, [sI, sJ], best, [x0 + best[0] * G, y0 + best[1] * G]);
+  }
+  return plyPathFindPt(x0, y0, G, nx, ny, free, [sI, sJ], [gI, gJ], [tx, ty]);
+}
+function plyPathFindPt(x0, y0, G, nx, ny, free, st, gl, target) {
+  const idx = (i, j) => j * nx + i;
+  const seen = new Uint8Array(nx * ny), prev = new Int32Array(nx * ny).fill(-1);
+  const q = [idx(st[0], st[1])]; seen[q[0]] = 1;
+  const gi = idx(gl[0], gl[1]);
+  let found = false;
+  for (let qi = 0; qi < q.length && qi < 40000; qi++) {
+    const cur = q[qi];
+    if (cur === gi) { found = true; break; }
+    const ci = cur % nx, cj = (cur - ci) / nx;
+    for (const d2 of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const ni = ci + d2[0], nj = cj + d2[1];
+      if (!free(ni, nj)) continue;
+      const k = idx(ni, nj);
+      if (seen[k]) continue;
+      seen[k] = 1; prev[k] = cur; q.push(k);
+    }
+  }
+  if (!found) return null;
+  const pts = [];
+  for (let k = gi; k !== -1; k = prev[k]) {
+    const i = k % nx, j = (k - i) / nx;
+    pts.push([x0 + i * G, y0 + j * G]);
+    if (k === idx(st[0], st[1])) break;
+  }
+  pts.reverse();
+  const out = [];
+  let i = 0;
+  while (i < pts.length) {
+    out.push(pts[i]);
+    let j = Math.min(pts.length - 1, i + 8);
+    for (; j > i + 1; j--) if (plyLineFree(pts[i], pts[j])) break;
+    i = j;
+  }
+  out.push(target);
+  return out;
+}
+function plyGoTo(tx, ty, label) {
+  const path = plyPathFind(tx, ty);
+  if (!path || !path.length) { toast(T('그 자리로 가는 길을 찾지 못했습니다', 'No path there'), 1600); return false; }
+  PLY.path = path; PLY.autoDir = null; PLY.stallT = 0; PLY.stallX = PLY.player.x; PLY.stallY = PLY.player.y;
+  if (label) toast(label, 1600);
+  return true;
 }
 
 /* 걷는 NPC 키 규격 — 보행 시트 정면 71px → 고정 NPC(75px)와 1:1 */
@@ -486,7 +563,8 @@ function plyBakeCanvas(g) {
 /* 외부 웹(온디맨드) 빌드 — 구역 아트가 늦게 도착하면 한 번 굽고 끝나 화면이 비어 버린다.
    도착한 구역 수를 서명으로 두고, 바뀌면 다시 굽는다. */
 function plySig() {
-  return PLYZ.map(z => { const im = IMG[z.key]; return (im && im.complete && im.naturalWidth) ? 1 : 0; }).join('');
+  return (typeof imgSig === 'function') ? imgSig(PLYZ.map(z => z.key))
+    : PLYZ.map(z => { const im = IMG[z.key]; return (im && im.complete && im.naturalWidth) ? 1 : 0; }).join('');
 }
 function plyInit(force) {
   const sig = plySig();
@@ -689,6 +767,25 @@ for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) {
 }
 
 /* ---------------- 그리기 ---------------- */
+/* Z2 → Z1 부두로 올라가는 계단 푯말 (▲ 부두 · 출항) — 길을 한눈에 찾게 */
+function plyStairSign() {
+  const cam = PLY.cam;
+  const wx = 14.35 * 48 - PLY_OFF, wy = 674 + 3.05 * 48;
+  const sx = wx - cam.x, sy = wy - cam.y;
+  if (sx < -220 || sx > CW + 220 || sy < -90 || sy > CH + 90) return;
+  const txt = T('▲ 부두 · 출항', '▲ Quay · Sail');
+  const fs = 18;
+  const w = Math.max(132, txt.length * (LANG === 'en' ? 11 : 19) + 28), hh = 34;
+  ctx.save();
+  const g = ctx.createLinearGradient(0, sy, 0, sy + hh);
+  g.addColorStop(0, '#4a3218'); g.addColorStop(1, '#150e04');
+  ctx.fillStyle = g; ctx.globalAlpha = .94;
+  ctx.beginPath(); ctx.roundRect(sx - w / 2, sy, w, hh, 5); ctx.fill();
+  ctx.strokeStyle = '#e8c878'; ctx.lineWidth = 2.2; ctx.stroke();
+  ctx.globalAlpha = 1;
+  textC(txt, sx, sy + hh / 2 + 1, fs, '#ffeab4', 'center', 800);
+  ctx.restore();
+}
 function plyDoorSigns() {
   const cam = PLY.cam;
   for (const b of PLY_DOORS) {
@@ -754,6 +851,9 @@ function plyGlow(ph, t) {
   }
 }
 function plyDraw() {
+  /* 구역 아트가 늦게 도착해도 검은 화면으로 남지 않게 — 그리기 직전에 매번 확인해 다시 굽는다.
+     (컷신 중에는 tick 이 멈추므로 tick 에만 두면 1-2 진입 직후 배경이 비어 보인다) */
+  if (!PLY.bake || PLY.bakeSig !== plySig()) { try { plyInit(true); } catch (e) { } }
   const cam = PLY.cam, t = performance.now() / 1000, ph = phaseNow();
   plyViewCalc();
   ctx.fillStyle = '#0a1b24'; ctx.fillRect(0, 0, CW, CH);
@@ -844,6 +944,7 @@ function plyDraw() {
   }
   plyGlow(ph, t);
   plyDoorSigns();
+  plyStairSign();
   for (const b of PLY_DOORS) {
     if (PLY.near && PLY.near.type === 'door' && PLY.near.b === b) bubble(b._door.x - cam.x, b._door.y - cam.y - 14);
   }
@@ -953,7 +1054,16 @@ SCENES.plymouth = {
       }
       if (best) { p.x = best[0]; p.y = best[1]; plyCamUpdate(); }
     }
+    /* 지도 핀 자동 도보 — 경로가 있으면 그쪽으로 */
+    if (PLY.path && PLY.path.length) {
+      const wp = PLY.path[0];
+      const vx = wp[0] - p.x, vy = wp[1] - p.y, dl = Math.hypot(vx, vy);
+      if (dl < 10) { PLY.path.shift(); PLY.autoDir = null; }
+      else PLY.autoDir = [vx / dl, vy / dl];
+      if (PLY.path && !PLY.path.length) PLY.path = null;
+    }
     let dx = (IN.right - IN.left), dy = (IN.down - IN.up);
+    if (PLY.autoDir && !dx && !dy) { dx = PLY.autoDir[0]; dy = PLY.autoDir[1]; }
     if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
     const prevX = p.x, prevY = p.y;
     const nx = p.x + dx * sp * dt, ny = p.y + dy * sp * dt;
@@ -969,6 +1079,14 @@ SCENES.plymouth = {
       if (typeof stepSfx === 'function') stepSfx();
       if (Math.random() < dt * 5) PLY.parts.push({ x: p.x + rnd(-8, 8), y: p.y, t: 0, life: .55 });
     } else { p.bob *= 0.9; p.walkT = 0; }
+    if (PLY.path) {
+      if (Math.abs(p.x - (PLY.stallX || 0)) + Math.abs(p.y - (PLY.stallY || 0)) > 4) {
+        PLY.stallX = p.x; PLY.stallY = p.y; PLY.stallT = 0;
+      } else {
+        PLY.stallT = (PLY.stallT || 0) + dt;
+        if (PLY.stallT > 0.9) { PLY.path = null; PLY.autoDir = null; PLY.stallT = 0; }
+      }
+    }
     for (const q of PLY.parts) q.t += dt;
     PLY.parts = PLY.parts.filter(q => q.t < q.life);
     if (PLY.pan && (PLY.pan.x || PLY.pan.y) && (dx || dy)) {
@@ -982,6 +1100,7 @@ SCENES.plymouth = {
     /* 근접 대상 */
     let best = null, bd = 104;
     for (const b of PLY_DOORS) {
+      if (!doorFrontHit(p.x, p.y, b._door.x, b._door.y, 44, 2, 62)) continue;
       const d = dist(p.x, p.y, b._door.x, b._door.y + 22);
       if (d < bd) { bd = d; best = { type: 'door', b: b }; }
     }
@@ -1003,7 +1122,7 @@ SCENES.plymouth = {
     if (!IN.up) PLY.upGhost = false;
     if (IN.up && !PLY.upGhost && best && best.type === 'door') {
       const b = best.b;
-      if (Math.abs(p.x - b._door.x) < 96 && p.y > b._door.y - 40) { plyEnterDoor(b); return; }
+      if (doorFrontHit(p.x, p.y, b._door.x, b._door.y, 34, 0, 30)) { plyEnterDoor(b); return; }
     }
   },
   draw() { plyDraw(); }
@@ -1398,6 +1517,24 @@ function plyMapLoop() {
     g.fillText(String(i + 1), px, py + .5);
     g.restore();
   });
+  /* 출항(배 타기) 핀 — 배 앞 */
+  {
+    const sx = L.X(PLY_SHIP.near * 48 + PLYZ[0].ox), sy = L.Y(PLY_SHIP.nearY * 48);
+    const on = PLY_MAP.sel === 'ship';
+    g.save();
+    g.fillStyle = on ? '#8c2f2a' : '#ffd670';
+    g.beginPath(); g.arc(sx, sy, on ? 12 : 10, 0, TAU); g.fill();
+    g.strokeStyle = on ? '#3a1408' : 'rgba(74,52,24,.95)'; g.lineWidth = 1.6;
+    g.beginPath(); g.arc(sx, sy, on ? 12 : 10, 0, TAU); g.stroke();
+    g.font = '700 ' + (on ? 14 : 12) + 'px "Hahmlet","Noto Serif KR",serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#160c02';
+    g.fillText('⚓', sx, sy + 1);
+    g.fillStyle = on ? '#fff2d2' : '#2a1a04';
+    g.font = '800 12px "Hahmlet","Noto Serif KR",serif';
+    g.fillText(T('출항', 'Sail'), sx, sy - 18);
+    g.restore();
+  }
   /* 현재 위치 — 금빛 마커 */
   if (S.mode === 'plymouth') {
     const px = L.X(PLY.player.x), py = L.Y(PLY.player.y);
@@ -1414,6 +1551,21 @@ function plyMapLoop() {
 function plyMapLegend() {
   const box = document.getElementById('plymapLegend'); if (!box) return;
   box.innerHTML = '';
+  {
+    const d = document.createElement('div');
+    const on = PLY_MAP.sel === 'ship';
+    d.style.cssText = 'display:flex;align-items:center;gap:calc(var(--u)*5);font-size:calc(var(--u)*17);line-height:1.3;' +
+      'color:' + (on ? '#ffe08a' : '#ffd670') + ';font-weight:' + (on ? '800' : '700') + ';cursor:pointer';
+    d.textContent = '⚓ ' + T('출항 (배 타기)', 'Sail (board ship)');
+    d.onclick = () => {
+      PLY_MAP.sel = 'ship'; plyMapLegend(); plyMapInfo();
+      if (S.mode === 'plymouth') {
+        closeSheet();
+        setTimeout(() => plyGoTo(PLY_SHIP.near * 48 + PLYZ[0].ox, PLY_SHIP.nearY * 48 + 24, T('배 앞으로 걸어갑니다', 'Walking to the ship')), 220);
+      }
+    };
+    box.appendChild(d);
+  }
   PLY_DOORS.forEach((b, i) => {
     const d = document.createElement('div');
     const on = PLY_MAP.sel === b.id;
@@ -1427,6 +1579,12 @@ function plyMapLegend() {
 function plyMapInfo() {
   const el = document.getElementById('plymapInfo'); if (!el) return;
   const b = PLY_DOORS.find(x => x.id === PLY_MAP.sel);
+  if (PLY_MAP.sel === 'ship') {
+    const d = Math.hypot(PLY.player.x - (PLY_SHIP.near * 48 + PLYZ[0].ox), PLY.player.y - PLY_SHIP.nearY * 48);
+    el.innerHTML = '<b style="color:#ffdf9d">' + T('출항 (배 타기)', 'Sail (board ship)') + '</b>' +
+      '<br>' + T('지금 자리에서 ' + Math.round(d / 48 * 4) + ' 걸음 · 누르면 배 앞까지 걸어갑니다', Math.round(d / 48 * 4) + ' steps · tap to walk there');
+    return;
+  }
   if (!b) { el.innerHTML = T('금빛 표식이 지금 서 있는 자리입니다. 번호 핀을 눌러 보세요.', 'The gold mark is where you stand. Tap a numbered pin.'); return; }
   const z = b._z;
   const d = Math.hypot(PLY.player.x - b._door.x, PLY.player.y - b._door.y);
@@ -1440,6 +1598,18 @@ function plyMapClick(e) {
   const x = (e.clientX - r.left) / r.width * cv2.width;
   const y = (e.clientY - r.top) / r.height * cv2.height;
   const L = PLY_MAP.view || plyMapLayout();
+  /* 출항 핀 — 누르면 배 앞까지 걸어간다 */
+  {
+    const sx = L.X(PLY_SHIP.near * 48 + PLYZ[0].ox), sy = L.Y(PLY_SHIP.nearY * 48);
+    if (Math.hypot(sx - x, sy - y) < 24) {
+      PLY_MAP.sel = 'ship'; plyMapLegend(); plyMapInfo();
+      if (S.mode === 'plymouth') {
+        closeSheet();
+        setTimeout(() => plyGoTo(PLY_SHIP.near * 48 + PLYZ[0].ox, PLY_SHIP.nearY * 48 + 24, T('배 앞으로 걸어갑니다', 'Walking to the ship')), 220);
+      }
+      return;
+    }
+  }
   let best = null, bd = 22;
   for (const b of PLY_DOORS) {
     const dd = Math.hypot(L.X(b._door.x) - x, L.Y(b._door.y) - y);

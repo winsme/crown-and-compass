@@ -669,8 +669,8 @@ function m7Draw(floor, t) {
     });
   }
   /* 플레이어 */
-  const wf = p.mv ? ('c.ew_' + (p.dir === 'left' || p.dir === 'right' ? 'side' : p.dir) + '_p' + (Math.floor(p.ph) % 4) + '_r')
-    : ('c.edward_' + (p.dir === 'left' || p.dir === 'right' ? 'side' : p.dir));
+  const wf = p.mv ? heroWalkKey((p.dir === 'left' || p.dir === 'right' ? 'side' : p.dir), Math.floor(p.ph))
+    : heroIdleKey((p.dir === 'left' || p.dir === 'right' ? 'side' : p.dir));
   const im = IMG[wf];
   if (im && im.complete) {
     const w = 36 * pad, h = 54 * pad;

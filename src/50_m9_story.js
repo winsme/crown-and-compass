@@ -138,16 +138,56 @@ function m9Fx(str) {
   try { syncHUD(); } catch (e) { }
 }
 
-/* ---------------- 목표 배너 ---------------- */
-function m9ObjSync() {
-  const el = $('#m9obj'); if (!el) return;
+/* ---------------- 목표 배지·알림 ----------------
+   2026-12-18 — 조타륜 위 상시 「현재 할 일」 바(#m9obj)는 없앴다.
+   · 상단 HUD 아래(바다는 나침반 아래)에 「📜 1-3 소금과 그물 ›」 1줄 배지를 늘 띄운다. 누르면 항해 일지.
+   · 목표가 새로 바뀔 때만 그 아래 중앙에 2.7초 한 줄 알림을 띄운다. */
+let M9_GOAL_LAST = '', M9_GOAL_T = 0;
+function m9GoalLine() {   /* 상단 배지·메뉴 공통 한 줄 목표 — 지금 씬 제목, 없으면 목표 문장 */
   const sc = m9Scene(M9.beat);
-  if (!M9.started || !sc || !M9.obj) { el.classList.add('hidden'); return; }
-  el.classList.remove('hidden');
-  const lbl = el.querySelector('.lb');
-  const tx = el.querySelector('.tx');
-  if (lbl) lbl.textContent = T('현재 할 일', 'Now');
-  if (tx) tx.textContent = m9Tokens(m9L(M9.obj));
+  if (sc && sc.title) return sc.id + ' ' + m9Tokens(m9L(sc.title));
+  return M9.obj ? m9Tokens(m9L(M9.obj)) : '';
+}
+function m9GoalBadge() {
+  const el = $('#m9goal'); if (!el) return;
+  const txt = m9GoalLine();
+  const tx = el.querySelector('.tx'); if (tx) tx.textContent = txt;
+  el.classList.toggle('sea', (typeof S !== 'undefined' && S.mode === 'sea'));
+  el.classList.toggle('hidden', !M9.started || !txt || !!(M9.on || M9.dv));
+  el.onclick = ev => { ev.stopPropagation(); try { m9Journal(); } catch (e) { } };
+}
+function m9GoalToast(txt, tries) {
+  const el = $('#m9toast'); if (!el) return;
+  const st = $('#stage');
+  if (st && st.classList.contains('m9cut') && (tries | 0) < 30) {   /* 컷신 중이면 끝난 뒤로 */
+    setTimeout(() => m9GoalToast(txt, (tries | 0) + 1), 500);
+    return;
+  }
+  const tx = el.querySelector('.tx'); if (tx) tx.textContent = txt;
+  const hint = el.querySelector('.hint');
+  if (hint) hint.textContent = T('(메뉴 → 항해 일지)', '(Menu → Ship’s log)');
+  el.classList.remove('hidden', 'out');
+  void el.offsetWidth;
+  clearTimeout(M9_GOAL_T);
+  M9_GOAL_T = setTimeout(() => {
+    el.classList.add('out');
+    setTimeout(() => { if (el.classList.contains('out')) el.classList.add('hidden'); }, 480);
+  }, 2700);
+}
+function m9ObjSync(silent) {
+  const el = $('#m9obj');
+  const txt = M9.obj ? m9Tokens(m9L(M9.obj)) : '';
+  if (el) {   /* 상시 바는 화면에 띄우지 않는다 — 글자만 최신으로 유지(검사·호환) */
+    const lbl = el.querySelector('.lb'); if (lbl) lbl.textContent = T('현재 할 일', 'Now');
+    const tx = el.querySelector('.tx'); if (tx) tx.textContent = txt;
+    el.classList.add('hidden');
+  }
+  m9GoalBadge();
+  if (!M9.started || !txt) { M9_GOAL_LAST = ''; return; }
+  if (txt !== M9_GOAL_LAST) {
+    M9_GOAL_LAST = txt;
+    if (!silent) m9GoalToast(txt);
+  }
 }
 function m9ObjSet(o) { M9.obj = o || null; m9ObjSync(); }
 
@@ -160,6 +200,16 @@ function m9Stage(on) {
   else { for (const k in SCENES) SCENES[k].paused = false; }
   const el = $('#m9obj');
   if (el) el.classList.toggle('hidden', !!on || !M9.obj || !M9.started);
+}
+/* 장 제목만 화면 위에 잠깐 — 게임 화면을 가리지 않는다 */
+function m9ShowChap(txt) {
+  const el = $('#m9chap'); if (!el) return;
+  el.querySelector('.tt').textContent = txt;
+  el.classList.add('on');
+}
+function m9HideChap() {
+  const el = $('#m9chap'); if (el) el.classList.remove('on');
+  clearTimeout(M9.chapT);
 }
 function m9ShowCard(kind, title, sub) {
   const c = $('#m9cCard');
@@ -210,6 +260,8 @@ function m9Type(text, done) {
 }
 function m9Tap() {
   if (!M9.on) return;
+  const chap = $('#m9chap');
+  if (chap && chap.classList.contains('on')) { m9HideChap(); M9.si++; m9Step(); return; }
   const card = $('#m9cCard');
   if (card && !card.classList.contains('hidden')) { m9HideCard(); return m9Step(); }
   if (M9.typing) {                       /* 타이핑 중이면 먼저 다 보여준다 */
@@ -232,6 +284,14 @@ function m9Step() {
       M9.lockTap = false;
       m9ShowCard(st.t, st, null);
       M9.si++;
+      break;
+    case 'cht':                       /* 장 제목만 2초 — 검은 대기 화면 없이 게임 화면 위에서 */
+      m9HideCard();
+      M9.lockTap = false;
+      m9ShowChap(m9Tokens(m9L(st)));
+      M9.si++;
+      clearTimeout(M9.chapT);
+      M9.chapT = setTimeout(() => { if (M9.on) { m9HideChap(); m9Step(); } }, 2000);
       break;
     case 'n':
       m9HideCard();
@@ -301,7 +361,8 @@ function m9Step() {
       break;
     case 'go': {
       const to = st.to || 'plymouth';
-      $('#title').classList.add('hidden');
+      const tt = $('#title');
+      if (tt) { tt.classList.add('leave'); setTimeout(() => { tt.classList.remove('leave'); tt.classList.add('hidden'); }, 320); }
       M9.si++; m9Finish();
       setTimeout(() => {
         try {
@@ -343,6 +404,7 @@ function m9Finish() {
   m9Close();
   if (sc) {
     M9.seen[sc.id] = 1;
+    if (sc.id === '1-2') M9.seen['1-1'] = 1;   /* 1-1 은 1-2 로 합쳐졌다 — 함께 본 것으로 기록 */
     if (sc.obj) M9.obj = sc.obj;
     M9.cur = null;
   }
@@ -413,8 +475,8 @@ const M9_TUT = {
     steps: [
       { ko: '빚 1,800 G, 만기 30일. 플리머스에서 청어절임을 사서 런던에 팔면 첫 항차가 됩니다.',
         en: 'A debt of 1,800 G, due in 30 days. Buy pickled herring at Plymouth and sell it in London — that is your first voyage.' },
-      { ko: '화면 아래 「현재 할 일」을 누르면 언제든 일지·조작 안내·저장을 열 수 있습니다.',
-        en: 'Tap “Now” at the bottom of the screen for the log, controls and saving.' }
+      { ko: '현재 목표와 조종법 다시보기는 아래 [메뉴] → [항해 일지]에서 언제든 볼 수 있습니다.',
+        en: 'Your current goal and the sailing guide are always in [Menu] → [Ship’s log] below.' }
     ]
   },
   city: {
@@ -425,7 +487,9 @@ const M9_TUT = {
       { ko: '문패가 반짝이는 문 앞에 서면 「입장하기」가 켜집니다. 누르거나 위로 걸어 들어가면 실내로 들어갑니다.',
         en: 'Stand at a door whose sign glows and “Enter” lights up. Press it, or walk up through the door.' },
       { ko: '「지도」 버튼을 누르면 지금 서 있는 구역과 건물 위치가 1:1로 표시됩니다.',
-        en: 'The “Map” button shows your zone and the buildings at 1:1.' }
+        en: 'The “Map” button shows your zone and the buildings at 1:1.' },
+      { ko: '현재 목표와 조종법 다시보기는 아래 [메뉴] → [항해 일지]에서 언제든 볼 수 있습니다.',
+        en: 'Your current goal and the sailing guide are always in [Menu] → [Ship’s log] below.' }
     ]
   },
   sea: {
@@ -580,7 +644,7 @@ const M9_CHNAME = {
 };
 function m9Journal() {
   const sc = m9Scene(M9.beat);
-  let h = '<p style="font-size:calc(var(--u)*17);color:#8a7b58">' + T('1부 「유리 뒤의 바다」', 'Part One · The Sea Behind Glass') + '</p>';
+  let h = '<p style="font-size:calc(var(--u)*21);color:#c2ad83;font-weight:600">' + T('1부 「유리 뒤의 바다」', 'Part One · The Sea Behind Glass') + '</p>';
   if (M9.obj) {
     h += '<div class="m9jobj"><b>' + T('현재 할 일', 'Now') + '</b><span>' + m9Tokens(m9L(M9.obj)) + '</span></div>';
   }
@@ -596,7 +660,7 @@ function m9Journal() {
       '<i>' + (seen ? '✓' : (now ? '▸' : '·')) + '</i><span>' + s.id + ' ' + m9Tokens(m9L(s.title)) + '</span></div>';
   }
   h += '<div class="sep"></div>' +
-    '<p style="font-size:calc(var(--u)*16);color:#8a7b58;line-height:1.45">' +
+    '<p style="font-size:calc(var(--u)*21);color:#d3c2a0;line-height:1.6">' +
     T('빚 1,800 G · 만기 30일 · 현재 ' + Math.round(S.gold) + ' G', 'Debt 1,800 G · due in 30 days · now ' + Math.round(S.gold) + ' G') + '</p>';
   openSheet(T('항해 일지', 'Ship’s log'), h, [
     [T('배 조종법 다시보기', 'Sailing guide again'), () => { closeSheet(); setTimeout(() => m9Tut('sea'), 260); }, 'ghost'],
@@ -674,7 +738,7 @@ function m9Continue() {
   if (!S.cargo) S.cargo = {};
   $('#title').classList.add('hidden');
   M9.holdUntil = performance.now() + 1200;
-  m9ObjSync();
+  m9ObjSync(true);
   syncHUD();
   const port = d.port || (m9Where().indexOf('port:') === 0 ? m9Where().slice(5) : '');
   const mode = d.mode || '';
@@ -712,6 +776,10 @@ function m9ResetRun() {
 }
 function m9NewGame() {
   m9ResetRun();
+  /* 「새 항해 시작」 → 타이틀 글자·버튼은 즉시 걷고 원화만 배경으로 남긴 채 1-1 이름 선택부터 */
+  const tt0 = $('#title');
+  if (tt0) { tt0.classList.add('pick'); tt0.classList.remove('leave'); }
+  try { M9.seen['1-1'] = 1; } catch (e) { }   /* 1-1 은 이름 선택과 함께 시작된다 */
   /* 인트로는 타이틀 원화 위에 얹는다 — 플리머스로 넘어갈 때 타이틀을 닫는다 */
   $('#m9obj').classList.add('hidden');
   M9.steps = (m9Scene(0) || {}).steps || [];
@@ -817,6 +885,7 @@ setInterval(m9Tick, 150);
       if (mm[2]) {
         const n = clamp(parseInt(mm[2], 10) - 1, 0, m9Scenes().length - 1);
         M9.beat = n; M9.si = 0; M9.started = true;
+        if (n >= 1) M9.seen['1-1'] = 1;   /* 이름 선택(1-1)은 이미 지난 것으로 */
         M9.steps = (m9Scene(n) || {}).steps || [];
         M9.on = true; m9Open(); m9StepSoon();
         toast(T('스토리 ' + (n + 1) + '씬', 'Story scene ' + (n + 1)), 1500);

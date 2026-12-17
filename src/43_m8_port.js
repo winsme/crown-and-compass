@@ -571,8 +571,10 @@ function m8Tick(dt) {
   /* 근접 — 문 → NPC → 명소 */
   let best = null, bd = 96;
   for (const d of (P.doors || [])) {
+    /* 문 정면 바로 앞(좁은 가로 폭 + 짧은 거리)에서만 인식 */
+    const relP = M8.py - d.y;
+    if (Math.abs(M8.px - d.x) > 46 || relP < 6 || relP > 70) continue;
     const dd = Math.hypot(M8.px - d.x, M8.py - (d.y + 30));
-    if (dd < 74) { bd = dd; best = { type: 'door', d: d }; break; }
     if (dd < bd) { bd = dd; best = { type: 'door', d: d }; }
   }
   const doorLock = best && best.type === 'door' && bd < 74;
@@ -585,6 +587,11 @@ function m8Tick(dt) {
     if (dd < 86 && dd < bd) { bd = dd; best = { type: 'spot', s: s }; }
   }
   M8.near = best;
+  /* 문 정면 앞에서 ▲ → 바로 입장 (2026-12-18 통일) */
+  if (best && best.type === 'door') {
+    if (!IN.up) M8._upGhost = false;
+    else if (!M8._upGhost) { M8._upGhost = true; try { m8EnterDoor(best.d); } catch (e) { } return; }
+  } else { M8._upGhost = !!IN.up; }
   const lbl = best ? (best.type === 'door' ? T('입장', 'Enter') : '대화하기') : '대화하기';
   if (M8._lbl !== lbl) { M8._lbl = lbl; setActLabel('act', lbl); }
   setActDisabled('act', !best);

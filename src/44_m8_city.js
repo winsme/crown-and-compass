@@ -402,8 +402,11 @@ function m8cNear() {
   let best = null, bd = 1e9;
   for (const dd of d.doors) {
     const x = dd.x * d.w, y = dd.y * d.h;
+    /* 문 정면 바로 앞(좁은 가로 폭 + 짧은 거리)에서만 인식 */
+    const relC = M8C.py - y;
+    if (Math.abs(M8C.px - x) > 46 || relC < 4 || relC > 70) continue;
     const dist = Math.hypot(M8C.px - x, M8C.py - (y + 26));
-    if (dist < 74 && dist < bd) { bd = dist; best = { type: 'door', d: dd, x: x, y: y }; }
+    if (dist < bd) { bd = dist; best = { type: 'door', d: dd, x: x, y: y }; }
   }
   if (!(best && bd < 74)) for (const n of M8C.npcs) {
     const dist = Math.hypot(M8C.px - n.x, M8C.py - n.y);
@@ -615,7 +618,13 @@ function m8cTickWalk(dt) {
         return false;
       }
       M8C._retry = 0; M8C._goto = null; M8C.mv = false;
-      if (dist > 8) { M8C._snaps = (M8C._snaps || 0) + 1; M8C.px = g.x; M8C.py = g.y; }  /* 최후 폴백 — 문 앞 도달 보장 (검수 카운터) */
+      /* 최후 폴백도 벽을 뚫지 않는다 — 직선 위 세 점이 모두 보행 가능할 때만 스냅 */
+      if (dist > 8) {
+        const mx = (M8C.px + g.x) / 2, my = (M8C.py + g.y) / 2;
+        if (m8cCanWalk(g.x, g.y, 1) && m8cCanWalk(M8C.px, M8C.py, 1) && m8cCanWalk(mx, my, 1)) {
+          M8C._snaps = (M8C._snaps || 0) + 1; M8C.px = g.x; M8C.py = g.y;
+        }
+      }
       if (g.done) g.done();
       return false;
     }
@@ -626,7 +635,8 @@ function m8cTickWalk(dt) {
     const step = Math.max(Math.min(spd, dist), Math.min(1.6, dist));
     const nx = M8C.px + dx / dist * step, ny = M8C.py + dy / dist * step;
     /* 경로는 보행 그리드 위 — 중심점이 rect 합집합 안이면 전진 (좁은 연결 통로도 통과) */
-    if (m8cCanWalk(nx, ny, 1)) { M8C.px = nx; M8C.py = ny; }
+    /* 한 걸음도 벽을 뚫지 않게 — 중간점까지 확인 */
+    if (m8cCanWalk(nx, ny, 1) && m8cCanWalk((M8C.px + nx) / 2, (M8C.py + ny) / 2, 1)) { M8C.px = nx; M8C.py = ny; }
     else { M8C._pi++; continue; }
     if (Math.abs(dx) > Math.abs(dy)) M8C.dir = dx > 0 ? 'right' : 'left';
     else M8C.dir = dy > 0 ? 'down' : 'up';
@@ -717,6 +727,11 @@ SCENES.m8city = {
     }
     const n = m8cNear();
     M8C.near = n;
+    /* 문 정면 앞에서 ▲ → 바로 입장 (2026-12-18 통일) */
+    if (n && n.type === 'door') {
+      if (!IN.up) M8C._upGhost = false;
+      else if (!M8C._upGhost) { M8C._upGhost = true; try { m8cEnterDoor(n.d); } catch (e) { } return; }
+    } else { M8C._upGhost = !!IN.up; }
     const lbl = n ? (n.type === 'door' ? T('입장', 'Enter') : '대화하기') : '대화하기';
     if (M8C._lbl !== lbl) { M8C._lbl = lbl; if (typeof setActLabel === 'function') setActLabel('act', lbl); }
     if (typeof setActDisabled === 'function') setActDisabled('act', !n);

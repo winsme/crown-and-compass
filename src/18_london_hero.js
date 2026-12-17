@@ -761,8 +761,11 @@ function heroBake(g) {
 /* ------------------------------------------------------------------ *
  * 9. 초기화
  * ------------------------------------------------------------------ */
-function lonInit() {
-  if (LON.bake) return;
+function lonSig() {
+  return (typeof imgSig === 'function') ? imgSig(ARTZ.map(z => z.key)) : '';
+}
+function lonInit(force) {
+  if (LON.bake && !force) return;
   LON.solid = [];
   const c = document.createElement('canvas');
   c.width = LON_W; c.height = LON_H + 520;
@@ -771,6 +774,7 @@ function lonInit() {
   g.fillStyle = '#151009'; g.fillRect(0, 0, LON_W, LON_H + 520);
   heroBake(g);
   LON.bake = c;
+  LON.bakeSig = lonSig();
   for (const p of LON_PROPS) {
     if (!p.solid) continue;
     p._sol = { x: p.x - p.solid[0] / 2, y: p.y - p.solid[1] / 2, w: p.solid[0], h: p.solid[1] };
@@ -795,10 +799,10 @@ function shadowEllipse(x, y, rx, ry, a) { heroContactShadow(x, y, rx, ry, a); }
 function drawPlayer(x, y, dir, bob, moving, walkT) {
   const d = (dir === 'left' || dir === 'right') ? 'side' : dir;
   /* 정지 = 새 시트 p0 그대로(보행 p0와 동일 그림) → 멈출 때·걸을 때 외형 100% 동일 */
-  let key = 'c.edward_' + d;
+  let key = heroIdleKey(d);
   if (moving) {
     const fr = Math.floor((walkT % TAU) / (TAU / 4)) % 4;
-    key = 'c.ew_' + d + '_p' + fr + '_r';
+    key = heroWalkKey(d, fr);
   }
   const squash = 1;
   const w = 48 * PSCALE * squash, h = 72 * PSCALE / squash;
@@ -814,6 +818,8 @@ function lonDraw() {
   ctx.save();
   ctx.translate(VM.ox, VM.oy);
   ctx.scale(VM.z, VM.z);
+  /* 구역 아트가 늦게 도착해도 검게 남지 않게 — 그리기 직전 확인 후 다시 굽는다 */
+  if (LON.bakeSig !== lonSig()) { try { lonInit(true); } catch (e) { } }
   ctx.drawImage(LON.bake, cam.x + ARTOFF, cam.y, VM.w, VM.h, 0, 0, VM.w, VM.h);
   lonSmoke(t);
   const items = [];

@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#05070d">
-<!-- 2026-12-17 — 안드로이드 Chrome·삼성 브라우저의 자동 다크 테마(Auto Dark Mode)가
-     HUD·패널·캔버스를 강제로 어둡게 누르던 문제 차단. 이 게임은 항상 밝은 테마로 그린다. -->
-<meta name="color-scheme" content="light">
-<meta name="supported-color-schemes" content="light">
+<!-- 2026-12-17~18 — 안드로이드 Chrome·삼성 브라우저의 자동·강제 다크 테마(Auto/Force Dark)가
+     HUD·패널을 갈색+흰글씨로 반전시키던 문제 차단. 이 게임은 항상 밝은 테마로 그린다.
+     · Chrome Auto Dark 의 공식 opt-out 은 content="only light" 이다(2026-12-18 "light" → "only light" 수정).
+     · 페이지 전체(:root) + 각 UI 판(#dlg·#m9tut·.sheet·#hud…)에 color-scheme:only light 를 함께 건다. -->
+<meta name="color-scheme" content="only light">
+<meta name="supported-color-schemes" content="only light">
 <title>바다를 건너는 시간</title>
 <style>
 /* 2026-12-16 — 게임에 쓰인 글자만 담은 Hahmlet 가변 서체(100~900)를 페이지에 품는다.
@@ -18,7 +20,9 @@
 html,body{height:100%;background:#04060b;overflow:hidden;font-family:"Hahmlet","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;color:#f2e5c6;
   color-scheme:only light;forced-color-adjust:none;-webkit-text-size-adjust:100%}
 :root{color-scheme:only light}
-#stage,#cv,#hud,#bottom,#title{forced-color-adjust:none}
+#stage,#cv,#hud,#bottom,#title,#dlg,#m9tut,#m9obj,#modal,.modal,.sheet,.tut{forced-color-adjust:none;color-scheme:only light}
+/* Force Dark 가 색을 반전시키지 못하도록, 글자·판이 있는 곳은 모두 light 스킴으로 고정한다. */
+button,.btn,.opt,.prb,input,select,textarea{color-scheme:only light;forced-color-adjust:none}
 body{display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 38%,#0c1727 0%,#05080e 62%,#020306 100%)}
 #stage{position:relative;overflow:hidden;background:#05080e;--u:0.6px;box-shadow:0 0 0 calc(var(--u)*2) #0b1220,0 0 calc(var(--u)*80) rgba(0,0,0,.9);
   --brass:#c9a353;--brass-l:#f0d79a;--brass-d:#7a5c22;--ink:#3a2a10;
@@ -257,16 +261,19 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
   box-shadow:inset 0 0 0 calc(var(--u)*2) rgba(255,255,255,.28),0 calc(var(--u)*9) calc(var(--u)*26) rgba(0,0,0,.62);
   color:var(--ink)}
 #dlgNameWrap{display:flex;align-items:center;gap:calc(var(--u)*10);margin-bottom:calc(var(--u)*8)}
-#dlgName{display:inline-block;font-size:calc(var(--u)*27);font-weight:500;color:#3a2408;letter-spacing:calc(var(--u)*.5);line-height:1.2;
+#dlgName{display:inline-block;font-size:calc(var(--u)*31);font-weight:600;color:#3a2408;letter-spacing:calc(var(--u)*.5);line-height:1.2;
   padding:calc(var(--u)*3) calc(var(--u)*12);border-radius:calc(var(--u)*4);
   background-image:linear-gradient(180deg,#e8d3a4,#cbae76);border:calc(var(--u)*1.2) solid rgba(110,82,36,.9);
   box-shadow:inset 0 calc(var(--u)*1) 0 rgba(255,255,255,.45)}
-#dlgRole{font-size:calc(var(--u)*16);color:#7a6134;font-weight:500;line-height:1.3}
-#dlgText{font-size:calc(var(--u)*26);line-height:1.62;color:#2c2010;min-height:calc(var(--u)*120);letter-spacing:calc(var(--u)*.1);font-weight:600}
+#dlgRole{font-size:calc(var(--u)*20);color:#6d5730;font-weight:600;line-height:1.3}
+/* 2026-12-18 — 폰에서 대사가 잘 안 보인다 → 본문 26u→32u(약 19px), 줄간 1.72, 여백 넉넉히.
+   색은 먹빛("칙칙해지지 않게") + 미세한 밝은 그림자로 대비를 올린다. */
+#dlgText{font-size:calc(var(--u)*32);line-height:1.72;color:#241806;min-height:calc(var(--u)*152);letter-spacing:calc(var(--u)*.1);font-weight:600;
+  text-shadow:0 0 calc(var(--u)*1.4) rgba(255,252,240,.55)}
 #dlgOpts{display:flex;flex-direction:column;gap:calc(var(--u)*6);margin-top:calc(var(--u)*8)}
-.opt{display:flex;align-items:center;gap:calc(var(--u)*10);padding:calc(var(--u)*11) calc(var(--u)*13);border-radius:calc(var(--u)*6);
+.opt{display:flex;align-items:center;gap:calc(var(--u)*10);padding:calc(var(--u)*13) calc(var(--u)*15);border-radius:calc(var(--u)*6);
   background-image:linear-gradient(180deg, rgba(255,250,232,.85), rgba(226,206,164,.92));
-  border:calc(var(--u)*1.2) solid rgba(120,92,40,.75);font-size:calc(var(--u)*24);line-height:1.3;font-weight:500;color:#33240e;
+  border:calc(var(--u)*1.2) solid rgba(120,92,40,.75);font-size:calc(var(--u)*28);line-height:1.35;font-weight:500;color:#2f210c;
   box-shadow:inset 0 calc(var(--u)*1) 0 rgba(255,255,255,.5),0 calc(var(--u)*2) calc(var(--u)*5) rgba(0,0,0,.28)}
 .opt img{width:calc(var(--u)*28);height:calc(var(--u)*28);image-rendering:pixelated}
 .opt .n{color:#8a6a2c;font-weight:500}
@@ -303,7 +310,7 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
     radial-gradient(circle at calc(100% - var(--u)*10) calc(100% - var(--u)*10), rgba(255,242,204,.95) 0 calc(var(--u)*1.8), rgba(146,112,52,.95) calc(var(--u)*2.4), rgba(0,0,0,0) calc(var(--u)*4)),
     linear-gradient(180deg, rgba(74,44,28,.97) 0%, rgba(26,26,34,.97) 38%, rgba(9,12,20,.98) 100%);
   box-shadow:inset 0 0 0 calc(var(--u)*1) rgba(4,7,14,.8),inset 0 0 calc(var(--u)*24) rgba(0,0,0,.5),0 calc(var(--u)*10) calc(var(--u)*30) rgba(0,0,0,.66)}
-.sheet h3{font-size:calc(var(--u)*25);color:var(--ink);letter-spacing:calc(var(--u)*.6);margin-bottom:calc(var(--u)*4);display:flex;align-items:center;gap:calc(var(--u)*10);
+.sheet h3{font-size:calc(var(--u)*30);color:var(--ink);letter-spacing:calc(var(--u)*.6);margin-bottom:calc(var(--u)*4);display:flex;align-items:center;gap:calc(var(--u)*10);
   background-image:linear-gradient(180deg,#f5e9cb 0%,#e4d2a8 58%,#d2b78a 100%);
   border:calc(var(--u)*1.4) solid rgba(138,106,44,.9);border-radius:calc(var(--u)*4);
   padding:calc(var(--u)*7) calc(var(--u)*11);
@@ -311,7 +318,7 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
 .sheet h3::before{content:"";flex:0 0 auto;width:calc(var(--u)*24);height:calc(var(--u)*24);
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='none' stroke='%238a6a2c' stroke-width='5'/%3E%3Cpath d='M50 14 L56 44 L86 50 L56 56 L50 86 L44 56 L14 50 L44 44 Z' fill='%23b08f47'/%3E%3Cpath d='M50 30 L54 46 L70 50 L54 54 L50 70 L46 54 L30 50 L46 46 Z' fill='%23e8d3a4'/%3E%3Ccircle cx='50' cy='50' r='3' fill='%233a2a10'/%3E%3C/svg%3E") center/contain no-repeat}
 .sheet h3 img{display:none}
-.sheet p{font-size:calc(var(--u)*21);line-height:1.66;color:#dbcdad}
+.sheet p{font-size:calc(var(--u)*23);line-height:1.68;color:#e2d5b8}
 .sheet .sep{height:calc(var(--u)*1.4);background:rgba(201,163,83,.35);margin:calc(var(--u)*12) 0}
 .btn{margin-top:calc(var(--u)*9);width:100%;height:calc(var(--u)*60);border-radius:calc(var(--u)*8);border:calc(var(--u)*1.6) solid #d8b268;
   background:linear-gradient(180deg,#6b5426,#3d2f13 52%,#1a1408);color:#ffe6b0;font-family:inherit;font-weight:500;font-size:calc(var(--u)*23);letter-spacing:calc(var(--u)*.4)}
@@ -552,14 +559,20 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
   background:#060a10;padding-bottom:calc(var(--u)*44)}
 /* 2026-12-17 피드백 — 배경 원화가 노을/새벽 톤인데 어두운 셰이드가 덮어 화면이 칙칙했다.
    배경은 ::before 에 따로 그려 밝기만 올리고(글자 영향 없음), 셰이드는 글자 가독성만 남긴다. */
+/* 2026-12-18 — 강제 다크(Force Dark)가 CSS background-image 를 어둡게 누르던 문제.
+   타이틀 원화를 <canvas> 에 그린다. 게임 캔버스는 강제 다크가 건드리지 않으므로 그림 밝기가 유지된다.
+   canvas 를 못 썼을 때만 예전 CSS 배경(::before)을 폴백으로 남긴다. */
 #title::before{content:'';position:absolute;inset:0;pointer-events:none;
   background:var(--title-bg,none) center/cover no-repeat;filter:brightness(1.12) saturate(1.03)}
+#title.hasart::before{display:none}
+#title canvas.tart{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 #title .tshade{position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(180deg,rgba(3,6,12,.32) 0%,rgba(3,6,12,.06) 20%,rgba(3,6,12,0) 50%,rgba(3,6,12,.40) 80%,rgba(2,4,8,.66) 100%)}
 #title .thead{position:absolute;left:0;right:0;top:calc(var(--u)*74);text-align:center;pointer-events:none}
 #title .logo{font-size:calc(var(--u)*62);font-weight:500;letter-spacing:calc(var(--u)*3);color:#ffe9b8;
   text-shadow:0 calc(var(--u)*2) 0 rgba(46,30,6,.85),0 0 calc(var(--u)*26) rgba(255,190,90,.28);line-height:1.16}
-#title .sub{margin-top:calc(var(--u)*8);font-size:calc(var(--u)*18);color:#d8c69b;letter-spacing:calc(var(--u)*5);font-weight:500}
+#title .sub{margin-top:calc(var(--u)*8);font-size:calc(var(--u)*19);color:#faefcd;letter-spacing:calc(var(--u)*5);font-weight:600;
+  text-shadow:0 calc(var(--u)*1) calc(var(--u)*3) rgba(0,0,0,.9)}
 #title .rule{width:calc(var(--u)*360);height:calc(var(--u)*2);margin:calc(var(--u)*16) auto 0;
   background:linear-gradient(90deg,transparent,#d8b268,transparent)}
 #title .tbtns{position:relative;display:flex;flex-direction:column;gap:calc(var(--u)*12);width:calc(var(--u)*420)}
@@ -578,6 +591,11 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
 #title .cpr{position:relative;margin-top:calc(var(--u)*16);font-size:calc(var(--u)*14);color:#b7a887;letter-spacing:calc(var(--u)*.4);
   text-shadow:0 calc(var(--u)*1) calc(var(--u)*3) rgba(0,0,0,.8)}
 #title .hint{position:relative;margin-top:calc(var(--u)*6);font-size:calc(var(--u)*15);color:#a2937a;text-align:center}
+/* 2026-12-18 — 「새 항해 시작」을 누르면 타이틀 글자·버튼을 즉시 걷고(원화만 배경으로 남김),
+   주인공 선택 화면만 보이게 한다. 이름을 고르면 .leave 로 부드럽게 닫고 부두로 넘어간다. */
+#title.pick .thead,#title.pick .tbtns,#title.pick .trow,#title.pick .cpr,#title.pick .hint{display:none}
+#title.pick .tshade{background:linear-gradient(180deg,rgba(3,6,12,.55),rgba(3,6,12,.35) 45%,rgba(2,4,8,.72))}
+#title.leave{opacity:0;transition:opacity .34s ease}
 
 /* 주사위 */
 #diceRow{display:flex;gap:calc(var(--u)*10);justify-content:center;margin:calc(var(--u)*14) 0}
@@ -851,7 +869,7 @@ body.desk #desk{display:block}
 
 /* ===== M9 — 1부 스토리 컷신 · 시작 안내 · 배 조종법 (2026-12-17) ===== */
 #stage.m9cut #hud,#stage.m9cut #seahud,#stage.m9cut #bottom,#stage.m9cut #extras,
-#stage.m9cut #dlg,#stage.m9cut #autobanner,#stage.m9cut #m9obj,#stage.m9cut #ruinbar,
+#stage.m9cut #dlg,#stage.m9cut #autobanner,#stage.m9cut #m9obj,#stage.m9cut #m9goal,#stage.m9cut #m9toast,#stage.m9cut #ruinbar,
 #stage.m9cut #wheelcap,#stage.m9cut #bathud{display:none!important}
 #m9c{position:absolute;inset:0;z-index:72;background:transparent}
 #m9c.hidden{display:none}
@@ -859,6 +877,14 @@ body.desk #desk{display:block}
 #m9c .lb.t{top:0}
 #m9c .lb.b{bottom:0}
 #m9c.on .lb{height:calc(var(--u)*54)}
+/* 1부·장 제목이 화면 위에 2초 떴다 사라진다 — 검은 대기 화면 없이 부두 위에서 바로 이어진다 */
+#m9chap{position:absolute;left:0;right:0;top:calc(var(--u)*246);z-index:74;text-align:center;pointer-events:none;
+  opacity:0;transition:opacity .55s ease;color-scheme:only light;forced-color-adjust:none}
+#m9chap.on{opacity:1}
+#m9chap .tt{font-family:'Hahmlet',serif;font-weight:700;font-size:calc(var(--u)*42);color:#ffe6ab;letter-spacing:calc(var(--u)*2);
+  text-shadow:0 calc(var(--u)*3) calc(var(--u)*9) rgba(0,0,0,.92),0 0 calc(var(--u)*26) rgba(255,190,90,.34)}
+#m9chap .ln{width:calc(var(--u)*300);height:calc(var(--u)*2);margin:calc(var(--u)*14) auto 0;
+  background:linear-gradient(90deg,transparent,#d8b268,transparent)}
 #m9cBox{position:absolute;left:calc(var(--u)*12);right:calc(var(--u)*12);bottom:calc(var(--u)*26);
   padding:calc(var(--u)*15) calc(var(--u)*18) calc(var(--u)*13);border:calc(var(--u)*1.7) solid rgba(214,180,116,.92);
   border-radius:calc(var(--u)*8);
@@ -870,12 +896,13 @@ body.desk #desk{display:block}
 #m9cBox.hidden{display:none}
 #m9cBox .nm{display:flex;align-items:baseline;gap:calc(var(--u)*8);margin-bottom:calc(var(--u)*7);
   padding-bottom:calc(var(--u)*6);border-bottom:calc(var(--u)*1) solid rgba(201,163,83,.28)}
-#m9cBox .nm span{font-family:'Hahmlet',serif;font-weight:700;font-size:calc(var(--u)*26);color:#ffdf9d;letter-spacing:calc(var(--u)*.2)}
-#m9cBox .nm i{font-style:normal;font-size:calc(var(--u)*15.5);color:#b6a37b}
+#m9cBox .nm span{font-family:'Hahmlet',serif;font-weight:700;font-size:calc(var(--u)*30);color:#ffdf9d;letter-spacing:calc(var(--u)*.2)}
+#m9cBox .nm i{font-style:normal;font-size:calc(var(--u)*19);color:#c8b58b}
 #m9cBox .nm:empty{display:none}
-#m9cTx{font-family:'Hahmlet',serif;font-weight:400;font-size:calc(var(--u)*25);line-height:1.62;color:#f3e8cd;
-  min-height:calc(var(--u)*84);letter-spacing:calc(var(--u)*.1)}
-#m9cBox.narr #m9cTx{color:#c9bc9c;font-style:italic}
+/* 2026-12-18 — 나레이션·대사가 폰에서 잘 안 들어온다 → 25u→30u(약 16px), 줄간 1.7, 나레이션 색도 밝게 */
+#m9cTx{font-family:'Hahmlet',serif;font-weight:500;font-size:calc(var(--u)*30);line-height:1.7;color:#f8efd8;
+  min-height:calc(var(--u)*100);letter-spacing:calc(var(--u)*.1);text-shadow:0 calc(var(--u)*1) calc(var(--u)*2) rgba(0,0,0,.45)}
+#m9cBox.narr #m9cTx{color:#e6dcc0;font-style:italic}
 #m9cBox.narr .nm{display:none}
 #m9cBox.ch #m9cTx{min-height:calc(var(--u)*34)}
 #m9cNx{position:absolute;right:calc(var(--u)*14);bottom:calc(var(--u)*8);font-size:calc(var(--u)*15);color:#d8b877;
@@ -887,7 +914,7 @@ body.desk #desk{display:block}
 #m9cOpts .opt{display:flex;align-items:center;gap:calc(var(--u)*8);width:100%;text-align:left;cursor:pointer;
   padding:calc(var(--u)*9) calc(var(--u)*12);border-radius:calc(var(--u)*6);
   border:calc(var(--u)*1.2) solid rgba(201,163,83,.45);background:rgba(255,240,200,.045);
-  color:#f4e8ca;font-family:'Hahmlet',serif;font-size:calc(var(--u)*21);font-weight:500;min-height:calc(var(--u)*58)}
+  color:#f6ebce;font-family:'Hahmlet',serif;font-size:calc(var(--u)*26);font-weight:500;min-height:calc(var(--u)*62)}
 #m9cOpts .opt span{color:#d8b877}
 #m9cOpts .opt b{font-weight:500}
 #m9cOpts .opt:active{background:rgba(255,240,200,.12)}
@@ -924,6 +951,44 @@ body.desk #desk{display:block}
 #m9obj .tx{font-family:'Hahmlet',serif;font-weight:600;font-size:calc(var(--u)*18.5);line-height:1.3;
   overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 #m9obj .ch{color:#7a5c26;font-size:calc(var(--u)*16);line-height:1}
+/* 2026-12-18 — 조타륜 위 「현재 할 일」 바를 없애고, 상용 모바일 RPG식 **상단 1줄 퀘스트 배지**로 옮긴다.
+   도시·실내·유적: #hud 바로 아래 왼쪽. 바다: 나침반(#seaLeft) 아래. 누르면 항해 일지가 열린다.
+   Force Dark 에 색이 뒤집히지 않도록 :root·이 요소에 color-scheme:only light 를 걸고, 어두운 반투명 판 위에 밝은 글씨로 둔다. */
+#m9goal{position:absolute;left:calc(var(--u)*14);top:calc(var(--u)*203);z-index:26;
+  display:flex;align-items:center;gap:calc(var(--u)*8);max-width:calc(var(--u)*470);
+  padding:calc(var(--u)*7) calc(var(--u)*14) calc(var(--u)*7) calc(var(--u)*12);
+  border-radius:calc(var(--u)*20);border:calc(var(--u)*1.3) solid rgba(226,192,126,.92);
+  background-image:linear-gradient(180deg,rgba(26,20,10,.86) 0%,rgba(10,12,18,.9) 100%);
+  color:#ffe8b6;font-family:'Hahmlet',serif;font-weight:700;font-size:calc(var(--u)*20);line-height:1.25;
+  box-shadow:0 calc(var(--u)*4) calc(var(--u)*12) rgba(0,0,0,.5),inset 0 0 0 calc(var(--u)*1) rgba(255,236,190,.16);
+  pointer-events:auto;cursor:pointer;white-space:nowrap;color-scheme:only light;forced-color-adjust:none}
+#m9goal .ic{font-style:normal;font-size:calc(var(--u)*17);line-height:1}
+#m9goal .tx{overflow:hidden;text-overflow:ellipsis;min-width:0}
+#m9goal .ar{color:#e8c878;font-size:calc(var(--u)*18);font-style:normal;line-height:1}
+#m9goal:active{background-image:linear-gradient(180deg,rgba(56,42,18,.92),rgba(20,18,12,.94))}
+#m9goal.sea{top:calc(var(--u)*412);max-width:calc(var(--u)*392)}
+/* 목표가 새로 바뀔 때만 HUD 아래 중앙에 2.7초 한 줄 알림 */
+#m9toast{position:absolute;left:calc(var(--u)*30);right:calc(var(--u)*30);top:calc(var(--u)*258);z-index:27;
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:calc(var(--u)*4) calc(var(--u)*10);
+  padding:calc(var(--u)*11) calc(var(--u)*16);border-radius:calc(var(--u)*9);
+  border:calc(var(--u)*1.6) solid rgba(214,180,116,.95);
+  background-image:linear-gradient(180deg,#fdf5e0 0%,#f0dfb8 58%,#dfc795 100%);
+  color:#2b1d07;font-family:'Hahmlet',serif;font-weight:700;font-size:calc(var(--u)*23);line-height:1.32;
+  text-align:center;pointer-events:none;color-scheme:only light;forced-color-adjust:none;
+  box-shadow:0 calc(var(--u)*7) calc(var(--u)*20) rgba(0,0,0,.55),inset 0 0 0 calc(var(--u)*1.6) rgba(255,255,255,.5);
+  transition:opacity .45s ease,transform .45s ease}
+#m9toast .tx{max-width:calc(var(--u)*560)}
+#m9toast .hint{font-style:normal;font-size:calc(var(--u)*16);font-weight:600;color:#6d5730;white-space:nowrap}
+#m9toast.out{opacity:0;transform:translateY(calc(var(--u)*-10))}
+/* 메뉴(선장의 기록) 맨 위 — 현재 목표 + 큰 항해 일지 열기 */
+.m9menugoal{margin:calc(var(--u)*4) 0 calc(var(--u)*10);padding:calc(var(--u)*12) calc(var(--u)*14);border-radius:calc(var(--u)*7);
+  border:calc(var(--u)*1.3) solid rgba(201,163,83,.62);border-left:calc(var(--u)*4) solid #c9a353;
+  background:linear-gradient(180deg,rgba(74,52,24,.55),rgba(26,20,10,.55));display:flex;flex-direction:column;gap:calc(var(--u)*5)}
+.m9menugoal b{font-size:calc(var(--u)*16);color:#e2bd6c;letter-spacing:calc(var(--u)*.6)}
+.m9menugoal span{font-family:'Hahmlet',serif;font-size:calc(var(--u)*25);line-height:1.45;color:#fff3d6}
+.btn.journalbig{height:calc(var(--u)*74);font-size:calc(var(--u)*28);margin-top:calc(var(--u)*6);
+  background:linear-gradient(180deg,#e8c977,#b58c3c 55%,#7c5c1e);border-color:#ffe2a4;color:#251704;
+  text-shadow:0 calc(var(--u)*1) 0 rgba(255,255,255,.35);font-weight:700}
 /* 튜토리얼 배너 */
 #m9tut{position:absolute;left:calc(var(--u)*14);right:calc(var(--u)*14);bottom:calc(var(--u)*318);z-index:33;
   padding:calc(var(--u)*11) calc(var(--u)*14) calc(var(--u)*10);border-radius:calc(var(--u)*7);
@@ -933,13 +998,14 @@ body.desk #desk{display:block}
 #m9tut.hidden{display:none}
 #m9tut .hd{display:flex;align-items:center;gap:calc(var(--u)*6);margin-bottom:calc(var(--u)*5)}
 #m9tut .hd i{width:calc(var(--u)*8);height:calc(var(--u)*8);transform:rotate(45deg);background:#a8762a}
-#m9tut .hd .tt{font-family:'Hahmlet',serif;font-weight:700;font-size:calc(var(--u)*19);color:#5a3f16;letter-spacing:calc(var(--u)*.3)}
+#m9tut .hd .tt{font-family:'Hahmlet',serif;font-weight:700;font-size:calc(var(--u)*23);color:#4a3210;letter-spacing:calc(var(--u)*.3)}
 #m9tut .dots{margin-left:auto;display:flex;gap:calc(var(--u)*4)}
 #m9tut .dots i{width:calc(var(--u)*6);height:calc(var(--u)*6);border-radius:50%;background:rgba(122,92,40,.3)}
 #m9tut .dots i.on{background:#8a6420}
-#m9tut .tx{font-family:'Hahmlet',serif;font-size:calc(var(--u)*20);line-height:1.52;color:#241a08;min-height:calc(var(--u)*86);font-weight:500}
+#m9tut .tx{font-family:'Hahmlet',serif;font-size:calc(var(--u)*27);line-height:1.66;color:#221806;min-height:calc(var(--u)*108);font-weight:600;
+  text-shadow:0 0 calc(var(--u)*1.3) rgba(255,252,240,.5)}
 #m9tut .bt{display:flex;align-items:center;justify-content:flex-end;gap:calc(var(--u)*8);margin-top:calc(var(--u)*9)}
-#m9tut .bt button{font-family:'Hahmlet',serif;font-size:calc(var(--u)*18);font-weight:700;border-radius:calc(var(--u)*6);
+#m9tut .bt button{font-family:'Hahmlet',serif;font-size:calc(var(--u)*21);font-weight:700;border-radius:calc(var(--u)*6);
   height:calc(var(--u)*44);padding:0 calc(var(--u)*18);cursor:pointer}
 #m9tut .bt .nx{border:calc(var(--u)*1.2) solid #7a5c26;background:linear-gradient(180deg,#e9cb85,#c39c50);color:#241606}
 #m9tut .bt .sk{border:calc(var(--u)*1.2) solid rgba(122,92,40,.45);background:transparent;color:#6b5730}
@@ -988,14 +1054,15 @@ body.desk #desk{display:block}
 #m9endBtn{border:calc(var(--u)*1.4) solid #f0d79a;background:linear-gradient(180deg,#e8c977,#b58c3c);color:#241606}
 #m9endTitle{border:calc(var(--u)*1.4) solid rgba(201,163,83,.55);background:transparent;color:#d8c8a2}
 /* 일지 목록 */
-#modalBody .m9jobj{display:flex;flex-direction:column;gap:calc(var(--u)*3);margin:calc(var(--u)*8) 0;padding:calc(var(--u)*9) calc(var(--u)*11);
+#modalBody .m9jobj{display:flex;flex-direction:column;gap:calc(var(--u)*5);margin:calc(var(--u)*10) 0;padding:calc(var(--u)*11) calc(var(--u)*13);
   border-left:calc(var(--u)*3) solid #c9a353;background:rgba(255,240,200,.07);border-radius:calc(var(--u)*5)}
-#modalBody .m9jobj b{font-size:calc(var(--u)*13);color:#c9a353;letter-spacing:calc(var(--u)*.6)}
-#modalBody .m9jobj span{font-family:'Hahmlet',serif;font-size:calc(var(--u)*19);line-height:1.4}
-#modalBody .m9jch{margin:calc(var(--u)*11) 0 calc(var(--u)*4);font-family:'Hahmlet',serif;font-weight:700;
-  font-size:calc(var(--u)*14);color:#c9a353;letter-spacing:calc(var(--u)*.8)}
-#modalBody .m9jsc{display:flex;gap:calc(var(--u)*7);align-items:baseline;font-size:calc(var(--u)*16.5);color:#cdbb93;line-height:1.55}
-#modalBody .m9jsc i{font-style:normal;width:calc(var(--u)*12);text-align:center;color:#b9a475}
+#modalBody .m9jobj b{font-size:calc(var(--u)*16);color:#d9b465;letter-spacing:calc(var(--u)*.6)}
+/* 2026-12-18 — 항해 일지 글씨가 폰에서 너무 작다 → 목록 16.5u→24u(약 14px), 줄간 1.8 */
+#modalBody .m9jobj span{font-family:'Hahmlet',serif;font-size:calc(var(--u)*25);line-height:1.45;color:#fff3d6}
+#modalBody .m9jch{margin:calc(var(--u)*15) 0 calc(var(--u)*6);font-family:'Hahmlet',serif;font-weight:700;
+  font-size:calc(var(--u)*20);color:#e2bd6c;letter-spacing:calc(var(--u)*.8)}
+#modalBody .m9jsc{display:flex;gap:calc(var(--u)*9);align-items:baseline;font-size:calc(var(--u)*24);color:#dccaa2;line-height:1.8}
+#modalBody .m9jsc i{font-style:normal;width:calc(var(--u)*14);text-align:center;color:#c8b184}
 #modalBody .m9jsc.on{color:#efe4c8}
 #modalBody .m9jsc.on i{color:#9ff0ab}
 #modalBody .m9jsc.now{color:#ffe6ab;font-weight:600}
@@ -1140,6 +1207,9 @@ body.desk #desk{display:block}
     </div>
   </div>
 
+  <div id="m9chap"><div class="tt"></div><div class="ln"></div></div>
+  <div id="m9goal" class="hidden"><i class="ic">📜</i><span class="tx"></span><i class="ar">›</i></div>
+  <div id="m9toast" class="hidden"><span class="tx"></span><i class="hint">(메뉴 → 항해 일지)</i></div>
   <div id="m9obj" class="hidden">
     <i class="pin"></i><span class="lb">현재 할 일</span><span class="tx"></span><span class="ch">›</span>
   </div>
@@ -1164,6 +1234,7 @@ body.desk #desk{display:block}
   </div>
 
   <div id="title">
+    <canvas id="titleArt" class="tart"></canvas>
     <div class="tshade"></div>
     <div class="thead">
       <div class="logo" data-i18n data-ko="바다를 건너는 시간" data-en="TIME TO CROSS THE SEA">바다를 건너는 시간</div>

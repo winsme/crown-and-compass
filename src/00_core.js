@@ -703,6 +703,7 @@ const FADE = { a: 0, dir: 0, cb: null };
 function fadeTo(cb) { FADE.a = 0; FADE.dir = 1; FADE.cb = cb; }
 
 let last = 0;
+const FRAME = {};
 function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000) || 0;
   last = t;
@@ -716,8 +717,45 @@ function frame(t) {
   ctx.clearRect(0, 0, CW, CH);
   const sc = SCENES[S.mode];
   if (sc) { if (!sc.paused) sc.tick(dt); sc.draw(dt); }
+  /* 상단 목표 배지 — 씬(도시↔바다) 전환·목표 변경을 0.5초 간격으로 따라간다 */
+  if (t - (FRAME.lastBadge || 0) > 500) {
+    FRAME.lastBadge = t;
+    if (typeof m9GoalBadge === 'function') { try { m9GoalBadge(); } catch (e) { } }
+  }
   if (FADE.a > 0) { ctx.save(); ctx.globalAlpha = FADE.a; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, CW, CH); ctx.restore(); }
   requestAnimationFrame(frame);
 }
 
 const SCENES = {};
+
+/* ---------------- 주인공 스프라이트 선택 -------------
+   M9.hero('edward'·'evelyn')에 맞춰 남선장·여선장 16비트 시트를 고른다.
+   정지 = c.<edward|evelyn>_<down|up|side> (보행 p0 와 동일 그림)
+   보행 = c.<ew|ev>_<down|up|side>_p0~3_r                                        */
+/* 문 인식 — 문이 있는 벽면 '바로 정면(아래)'의 좁은 사각 창 안에 섰을 때만.
+   예전에는 사방 원형(d<104)이라 옆을 지나가기만 해도 문이 잡혔다(2026-12-18 지적).
+   px,py = 플레이어 · dx,dy = 문 좌표 · halfW = 좌우 폭 · back/front = 문에서 아래로 허용 거리 */
+function doorFrontHit(px, py, dx, dy, halfW, back, front) {
+  const hw = (halfW == null ? 44 : halfW);
+  const bk = (back == null ? 2 : back), fr = (front == null ? 62 : front);
+  if (Math.abs(px - dx) > hw) return false;
+  const rel = py - dy;
+  return rel >= bk && rel <= fr;
+}
+/* 온디맨드 로딩 — 이미지 도착 여부 서명(늦게 오면 0→1 로 바뀐다). 베이크 재실행 판단에 쓴다. */
+function imgSig(keys) {
+  let sig = '';
+  for (let i = 0; i < keys.length; i++) {
+    const im = IMG[keys[i]];
+    sig += (im && im.complete && im.naturalWidth) ? '1' : '0';
+  }
+  return sig;
+}
+function heroIsEvelyn() {
+  try { return typeof M9 !== 'undefined' && !!M9 && M9.hero === 'evelyn'; } catch (e) { return false; }
+}
+function heroIdleKey(dir) { return 'c.' + (heroIsEvelyn() ? 'evelyn' : 'edward') + '_' + dir; }
+function heroWalkKey(dir, fr) {
+  const i = (((fr | 0) % 4) + 4) % 4;
+  return 'c.' + (heroIsEvelyn() ? 'ev' : 'ew') + '_' + dir + '_p' + i + '_r';
+}

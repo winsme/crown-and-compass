@@ -156,7 +156,34 @@ function stepSfx() {
 }
 
 /* ---- 타이틀 배경 · 소리 토글 ---- */
+/* 타이틀 원화를 캔버스에 그린다 — 강제 다크(삼성 인터넷·Chrome Auto Dark)가 CSS 배경 이미지를
+   어둡게 누르는 것을 막기 위해서다(게임 캔버스는 반전 대상이 아니다). 실패하면 CSS 폴백 유지. */
+function titleArtDraw(c2, im) {
+  const r = c2.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
+  if (c2.width !== W || c2.height !== H) { c2.width = W; c2.height = H; }
+  const g = c2.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const s = Math.max(W / im.naturalWidth, H / im.naturalHeight);
+  const dw = im.naturalWidth * s, dh = im.naturalHeight * s;
+  g.save();
+  if ('filter' in g) g.filter = 'brightness(1.12) saturate(1.03)';
+  g.drawImage(im, Math.round((W - dw) / 2), Math.round((H - dh) / 2), Math.round(dw), Math.round(dh));
+  g.restore();
+  const tt = document.getElementById('title');
+  if (tt) tt.classList.add('hasart');
+}
 function initTitleArt() {
+  const c2 = document.getElementById('titleArt');
+  const src = (window.ASSETS_TITLE && ASSETS_TITLE.title) || '';
+  if (c2 && src) {
+    const im = new Image();
+    im.onload = () => { try { titleArtDraw(c2, im); } catch (e) { } };
+    im.src = src;
+    window.addEventListener('resize', () => { try { if (im.complete && im.naturalWidth) titleArtDraw(c2, im); } catch (e) { } });
+  }
   if (window.ASSETS_TITLE && ASSETS_TITLE.title) {
     document.documentElement.style.setProperty('--title-bg', 'url("' + ASSETS_TITLE.title + '")');
   }

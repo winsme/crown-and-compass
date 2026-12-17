@@ -13,16 +13,9 @@ window.M9_SCENES = [
   {
     id: '1-1', ch: 1, at: 'newgame',
     title: { ko: '빚의 항구', en: 'The Port of Debt' },
+    /* 2026-12-18 — 타이틀 「새 항해 시작」 → 이름 선택만. 배경 나레이션·1부 제목은 부두(1-2)에서 이어진다. */
     steps: [
-      { t: 'ch', ko: '1부 · 유리 뒤의 바다', en: 'Part One · The Sea Behind Glass' },
-      { t: 'ti', ko: 'Ch1 · 빚의 항구', en: 'Ch1 · The Port of Debt' },
-      { t: 'n', ko: '1588년 4월. 잉글랜드 남서쪽, 플리머스. 바람은 아직 차갑고 항구의 물은 기름처럼 검다.',
-        en: 'April, 1588. Plymouth, on England’s south-west coast. The wind is still cold, and the harbour water lies black as oil.' },
-      { t: 'n', ko: '아버지의 배는 돌아오지 않았다. 부두에 남은 것은 낡은 캐러벨 「소금의 딸」 한 척과, 아직 지워지지 않은 이름뿐이다.',
-        en: 'Your father’s ship never came back. What remains at the quay is one weathered caravel, the Daughter of Salt — and a name not yet struck from the register.' },
       { t: 'hero' },
-      { t: 'n', ko: '닻줄이 물을 훑는다. 오늘 아침, 채권자가 사람을 보냈다.',
-        en: 'An anchor line scrapes the water. This morning, the creditor sent men.' },
       { t: 'go', to: 'plymouth' }
     ]
   },
@@ -32,7 +25,11 @@ window.M9_SCENES = [
     obj: { ko: '주점 「소금과 그물」에서 청어절임 소문을 들어 보자', en: 'Hear the herring talk at the Salt & Net tavern' },
     tut: 'start',
     steps: [
-      { t: 'ti', ko: '1-2 · 압류 통고', en: '1-2 · Notice of Seizure' },
+      { t: 'cht', ko: '1부 · 유리 뒤의 바다', en: 'Part One · The Sea Behind Glass' },
+      { t: 'n', ko: '1588년 4월. 잉글랜드 남서쪽, 플리머스. 아버지의 배는 돌아오지 않았고, 부두에 남은 것은 낡은 캐러벨 「소금의 딸」 한 척과 아직 지워지지 않은 이름뿐이다.',
+        en: 'April, 1588. Plymouth, on England’s south-west coast. Your father’s ship never came back; what remains at the quay is one weathered caravel, the Daughter of Salt — and a name not yet struck from the register.' },
+      { t: 'n', ko: '닻줄이 물을 훑는다. 오늘 아침, 채권자가 사람을 보냈다.',
+        en: 'An anchor line scrapes the water. This morning, the creditor sent men.' },
       { t: 'n', ko: '부두 끝, 밧줄 냄새와 소금기가 끼는 자리에 채권자 마틴스가 서 있다. 뒤에는 서기 둘.',
         en: 'At the end of the quay, where rope and salt hang in the air, the creditor Martins waits with two clerks behind him.' },
       { t: 's', w: '마틴스', we: 'Martins', r: '채권자', re: 'Creditor',

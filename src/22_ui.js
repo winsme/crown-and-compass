@@ -92,7 +92,15 @@ function openMenu() {
       (exp >= 0 ? '+' : '') + num(exp) + ' G</b> <span style="font-size:calc(var(--u)*14);color:#8d7f5e">(' + trPortName(bs.pid) + ' ' + T('시세 기준', 'prices') + ')</span></p>';
   }
   const heroNm = (typeof m9HeroName === 'function') ? m9HeroName() : T('에드워드 호크', 'Edward Hawk');
-  openSheet('선장의 기록', '<p>' + T('이름', 'Name') + ' <b class="gold">' + heroNm + '</b>' + T(' · 24세', ' · 24') + '</p><p>선박 <b class="gold">' +
+  /* 2026-12-18 — 메뉴 맨 위에 현재 목표 한 줄 + 큰 「항해 일지」 열기 (일지가 메뉴 안에 있다는 걸 알 수 있게) */
+  const goalTxt = (typeof M9 !== 'undefined' && M9 && M9.started && typeof m9GoalLine === 'function') ? m9GoalLine() : '';
+  const goalBlock = goalTxt
+    ? '<div class="m9menugoal"><b>' + T('현재 할 일', 'Now') + '</b><span>' + goalTxt + '</span></div>'
+    : '';
+  const journalBtn = (typeof m9Journal === 'function')
+    ? '<button class="btn journalbig" id="m9openJournal">' + T('📜 항해 일지 열기', '📜 Open ship’s log') + '</button><div class="sep"></div>'
+    : '';
+  openSheet('선장의 기록', goalBlock + journalBtn + '<p>' + T('이름', 'Name') + ' <b class="gold">' + heroNm + '</b>' + T(' · 24세', ' · 24') + '</p><p>선박 <b class="gold">' +
     (LANG === 'en' ? 'the ' + cls : cls) + '</b>' + (LANG === 'en' ? '' : ' (호크 가문)') + ' · ' + T('화물칸 ', 'hold ') + trCargoMax() + '</p>' +
     '<div class="sep"></div>' + cargoLine +
     '<div class="sep"></div><p>빚 <b style="color:#ff9d7a">1,800 G</b> · 만기 30일</p><p>선원 6명 · 장교 1명(마틴 홀)</p>' +
@@ -108,6 +116,8 @@ function openMenu() {
      [T('🎨 외형 커스텀', '🎨 Exterior look'), () => { openShipyardMod('look'); }, 'ghost'],
      [T('화물 장부 보기', 'Cargo ledger'), () => { openCargoSheet(); }, 'ghost'],
      [T('닫기', 'Close'), closeSheet, 'ghost']]);
+  const jb = $('#m9openJournal');
+  if (jb) jb.onclick = () => { closeSheet(); setTimeout(() => { try { m9Journal(); } catch (e) { } }, 160); };
 }
 
 /* ---------------- 치트 ---------------- */
@@ -224,6 +234,14 @@ function runCheat(raw) {
     ok(nm + (LANG === 'en' ? ' — entering the harbour at once.' : ' — 즉시 입항합니다.'));
     toast((LANG === 'en' ? 'Cheat · enter ' : '치트 · ') + nm + (LANG === 'en' ? '' : ' 즉시 입항'), 1600);
     cheatEnterPort(pid);
+    return;
+  }
+  /* ---- 배 · 바다 — 즉시 배를 타고 앞바다로 (2026-12-18 지시) ---- */
+  if (/^(배|바다|배타기|출항|ship|sea|sail)$/.test(code)) {
+    closeCheat();
+    const from = (typeof m9PortId === 'function' && m9PortId()) || 'plymouth';
+    toast(T('치트 · 배를 타고 앞바다로 나갑니다', 'Cheat · setting sail'), 1700);
+    fadeTo(() => SCENES.sea.enter({ depart: from }));
     return;
   }
   /* ---- M5 치트: 해전 테스트 · 현상수배 · 악명 ---- */

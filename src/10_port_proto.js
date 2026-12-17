@@ -379,11 +379,11 @@ const PSCALE = 1.27;
 function drawPlayer(x, y, dir, bob, moving, walkT) {
   const d = (dir === 'left' || dir === 'right') ? 'side' : dir;
   /* 정지 = 새 시트 p0 그대로(보행 p0와 동일 그림) → 멈출 때·걸을 때 외형 100% 동일 */
-  let key = 'c.edward_' + d;
+  let key = heroIdleKey(d);
   const squash = 1;
   if (moving) {
     const fr = Math.floor((walkT % TAU) / (TAU / 4)) % 4;
-    key = 'c.ew_' + d + '_p' + fr + '_r';
+    key = heroWalkKey(d, fr);
   }
   const w = 48 * PSCALE * squash, h = 72 * PSCALE / squash;
   ctx.save();
