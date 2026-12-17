@@ -5,7 +5,9 @@
    육지 그림과 충돌 마스크는 29c_sea_land.js 가 같은 캔버스에서 만든다(1px 일치).
    ========================================================================= */
 const SEA = {
-  W: 4800, H: 4800, cell: 60,
+  W: (typeof SEAGEO !== 'undefined' && SEAGEO.W) || 15000,
+  H: (typeof SEAGEO !== 'undefined' && SEAGEO.H) || 15225,
+  cell: 60,
   ship: { x: 2040, y: 1690, a: -Math.PI / 2, v: 0, sail: 0.72 },
   start: { x: 2040, y: 1690 },
   lastPort: 'london', departPort: 'london',
@@ -16,12 +18,12 @@ const SEA = {
   ],
   auto: false, mul: 1, discovered: 0, target: null, launch: 0,
   immune: 0, stuckT: 0, blockT: 0, escDir: 1, escT: 0, escA: 0,
-  trail: [], fog: null, fogCtx: null, fogScale: 0.34,
+  trail: [], fog: null, fogCtx: null, fogScale: 0.12,
   cam: { x: 0, y: 0 },
   near: null, encounter: 0,
   nearRuin: false,
   bump: 0,
-  shallow: null, shallowScale: 1 / 3.2, layersBuilt: false,
+  shallow: null, shallowScale: 1 / 3.2, layersBuilt: false, speedK: 1.55,
   wx: null, floats: null, floatT: 0, nearFloat: null, dolphins: [], dolT: 2, gulls: null
 };
 
@@ -30,32 +32,32 @@ const SEA = {
    region: north(북해·발트) · iberia · med · ottoman · atlantic
    lbl: 해도/화면 이름표 방향                                     */
 const SEA_PORT_META = {
-  london:     ['런던', 'London', '템스 어귀', 'Mouth of the Thames', 'big', 'north', 230, 'left', true],
-  plymouth:   ['플리머스', 'Plymouth', '왕실 해군 부두', 'Royal Navy quay', 'mid', 'north', 180, 'left', true],
-  bristol:    ['브리스틀', 'Bristol', '에이번 강어귀', 'Avon mouth', 'mid', 'north', 180, 'up'],
-  dover:      ['도버', 'Dover', '백악 절벽 아래', 'Below the chalk', 'mid', 'north', 173, 'right'],
-  amsterdam:  ['암스테르담', 'Amsterdam', '에이 강 부두', 'Amstel quays', 'big', 'north', 223, 'right'],
-  hamburg:    ['함부르크', 'Hamburg', '엘베 강 부두', 'Elbe quays', 'big', 'north', 223, 'down'],
-  lubeck:     ['뤼베크', 'Lübeck', '발트 해 어귀', 'Baltic mouth', 'mid', 'north', 176, 'up'],
-  bergen:     ['베르겐', 'Bergen', '브뤼겐 목조 부두', 'Bryggen wharf', 'mid', 'north', 180, 'left'],
-  lisbon:     ['리스본', 'Lisbon', '타구스 강어귀', 'Tagus estuary', 'big', 'iberia', 223, 'left'],
-  seville:    ['세비야', 'Seville', '과달키비르 하구', 'Guadalquivir mouth', 'big', 'iberia', 216, 'left'],
-  barcelona:  ['바르셀로나', 'Barcelona', '카탈루냐 해안', 'Catalan coast', 'big', 'iberia', 216, 'right'],
-  marseille:  ['마르세유', 'Marseille', '사자 만', 'Gulf of Lions', 'big', 'med', 216, 'left'],
-  genoa:      ['제노바', 'Genoa', '리구리아 해', 'Ligurian sea', 'big', 'med', 216, 'right'],
-  naples:     ['나폴리', 'Naples', '나폴리 만', 'Bay of Naples', 'big', 'med', 216, 'right'],
-  venice:     ['베네치아', 'Venice', '아드리아 해', 'Adriatic', 'big', 'med', 230, 'up'],
-  dubrovnik:  ['두브로브니크', 'Dubrovnik', '라구사 성벽', 'Ragusan walls', 'mid', 'med', 176, 'right'],
-  istanbul:   ['이스탄불', 'Istanbul', '금각만', 'Golden Horn', 'big', 'ottoman', 230, 'left'],
-  alexandria: ['알렉산드리아', 'Alexandria', '나일 하구', 'Nile mouth', 'big', 'ottoman', 216, 'right'],
-  tunis:      ['튀니스', 'Tunis', '라굴레트 부두', 'La Goulette quay', 'mid', 'ottoman', 180, 'down'],
-  famagusta:  ['파마구스타', 'Famagusta', '키프로스 동해안', 'Cyprus east coast', 'mid', 'med', 173, 'right'],
-  madeira:    ['마데이라', 'Madeira', '대서양 섬', 'Atlantic isle', 'supply', 'atlantic', 144, 'left'],
-  canaries:   ['카나리아', 'Canaries', '카나리아 해류', 'Canary current', 'supply', 'atlantic', 144, 'left'],
-  azores:     ['아조레스', 'Azores', '대서양 중부', 'Mid-Atlantic', 'supply', 'atlantic', 137, 'left'],
-  cape_verde: ['카보베르데', 'Cape Verde', '적도 앞바다', 'Before the line', 'supply', 'atlantic', 144, 'up'],
-  unknown:    ['미지의 항구', 'Unknown harbour', '지도에 없는 곳', 'Not on the chart', 'mid', 'atlantic', 250, 'left'],
-  cove:       ['해적 은신처', 'Pirate cove', '붉은 갈고리', 'Red Hook', 'mid', 'atlantic', 260, 'left']
+  london:     ['런던', 'London', '템스 어귀', 'Mouth of the Thames', 'big', 'north', 120, 'left', true],
+  plymouth:   ['플리머스', 'Plymouth', '왕실 해군 부두', 'Royal Navy quay', 'mid', 'north', 94, 'left', true],
+  bristol:    ['브리스틀', 'Bristol', '에이번 강어귀', 'Avon mouth', 'mid', 'north', 94, 'up'],
+  dover:      ['도버', 'Dover', '백악 절벽 아래', 'Below the chalk', 'mid', 'north', 94, 'right'],
+  amsterdam:  ['암스테르담', 'Amsterdam', '에이 강 부두', 'Amstel quays', 'big', 'north', 120, 'right'],
+  hamburg:    ['함부르크', 'Hamburg', '엘베 강 부두', 'Elbe quays', 'big', 'north', 120, 'down'],
+  lubeck:     ['뤼베크', 'Lübeck', '발트 해 어귀', 'Baltic mouth', 'mid', 'north', 94, 'up'],
+  bergen:     ['베르겐', 'Bergen', '브뤼겐 목조 부두', 'Bryggen wharf', 'mid', 'north', 94, 'left'],
+  lisbon:     ['리스본', 'Lisbon', '타구스 강어귀', 'Tagus estuary', 'big', 'iberia', 120, 'left'],
+  seville:    ['세비야', 'Seville', '과달키비르 하구', 'Guadalquivir mouth', 'big', 'iberia', 120, 'left'],
+  barcelona:  ['바르셀로나', 'Barcelona', '카탈루냐 해안', 'Catalan coast', 'big', 'iberia', 120, 'right'],
+  marseille:  ['마르세유', 'Marseille', '사자 만', 'Gulf of Lions', 'big', 'med', 120, 'left'],
+  genoa:      ['제노바', 'Genoa', '리구리아 해', 'Ligurian sea', 'big', 'med', 120, 'right'],
+  naples:     ['나폴리', 'Naples', '나폴리 만', 'Bay of Naples', 'big', 'med', 120, 'right'],
+  venice:     ['베네치아', 'Venice', '아드리아 해', 'Adriatic', 'big', 'med', 120, 'up'],
+  dubrovnik:  ['두브로브니크', 'Dubrovnik', '라구사 성벽', 'Ragusan walls', 'mid', 'med', 94, 'right'],
+  istanbul:   ['이스탄불', 'Istanbul', '금각만', 'Golden Horn', 'big', 'ottoman', 120, 'left'],
+  alexandria: ['알렉산드리아', 'Alexandria', '나일 하구', 'Nile mouth', 'big', 'ottoman', 120, 'right'],
+  tunis:      ['튀니스', 'Tunis', '라굴레트 부두', 'La Goulette quay', 'mid', 'ottoman', 94, 'down'],
+  famagusta:  ['파마구스타', 'Famagusta', '키프로스 동해안', 'Cyprus east coast', 'mid', 'med', 94, 'right'],
+  madeira:    ['마데이라', 'Madeira', '대서양 섬', 'Atlantic isle', 'supply', 'atlantic', 75, 'left'],
+  canaries:   ['카나리아', 'Canaries', '카나리아 해류', 'Canary current', 'supply', 'atlantic', 75, 'left'],
+  azores:     ['아조레스', 'Azores', '대서양 중부', 'Mid-Atlantic', 'supply', 'atlantic', 75, 'left'],
+  cape_verde: ['카보베르데', 'Cape Verde', '적도 앞바다', 'Before the line', 'supply', 'atlantic', 75, 'up'],
+  unknown:    ['미지의 항구', 'Unknown harbour', '지도에 없는 곳', 'Not on the chart', 'mid', 'atlantic', 132, 'left'],
+  cove:       ['해적 은신처', 'Pirate cove', '붉은 갈고리', 'Red Hook', 'mid', 'atlantic', 142, 'left']
 };
 /* 항구 마을 스프라이트 픽셀 비율(가로:세로) — 2026-12-17 새로 만든 22종 실측값 */
 const SEA_PORT_AR = {
@@ -136,8 +138,10 @@ function oceanInit() {
   OCEAN.fogTex = f;
   OCEAN.ready = true;
 }
-/* 연안 수심 그라데이션 맵(1/3 해상도) — 육지까지의 거리로 에메랄드 여울을 그린다 */
-function seaBuildShallow() {
+/* 연안 수심 그라데이션 — 2026-12-17 대양 확대(15000)로 마스크 방식 폐기.
+   drawCoastFoam 이 해안선을 따라 에메랄드 여울 띠를 직접 그린다(메모리 0). */
+function seaBuildShallow() { return; }
+function seaBuildShallowOld() {
   if (SEA.shallow) return;
   const s = SEA.shallowScale, w = Math.ceil(SEA.W * s), h = Math.ceil(SEA.H * s);
   const occ = new Uint8Array(w * h);
@@ -273,13 +277,7 @@ function drawOcean(cam, t, opt) {
     ctx.save(); ctx.translate(-bx, -by); ctx.fillStyle = OCEAN.pat.blotch; ctx.fillRect(0, 0, W + 480, H + 480); ctx.restore();
   }
   ctx.globalAlpha = 1;
-  /* 4) 연안 에메랄드 여울 그라데이션 */
-  if (SEA.shallow) {
-    const s = SEA.shallowScale;
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(SEA.shallow, cx * s, cy * s, W * s, H * s, 0, 0, W, H);
-    ctx.imageSmoothingEnabled = false;
-  }
+  /* 4) 연안 에메랄드 여울 — drawCoastFoam 이 해안선 띠로 그린다 */
   /* 4.5) 해역 3색 — 북해(청회색) · 대서양(네이비) · 지중해(코발트·터키옥)
      경계는 29c 가 미리 크게 흐려 둔 마스크로만 칠한다(직선 칼자국 없음) */
   const seaReg = seaRegionAt(cx + W / 2, cy + H / 2);
@@ -348,7 +346,7 @@ function mulberry(seed) {
 /* 육지 캔버스는 29c_sea_land.js 가 만든다 — 그림과 충돌이 같은 캔버스에서 나온다 */
 function seaLandBuild() {
   if (typeof landBuild === 'function') landBuild();
-  if (typeof LAND !== 'undefined' && LAND.bits) { SEALAND.ready = true; SEALAND.mask = LAND.bits; SEALAND.mw = LAND.mw; SEALAND.mh = LAND.mh; }
+  if (typeof LAND !== 'undefined' && LAND.bits) { SEALAND.ready = true; SEALAND.mask = LAND.bits; SEALAND.mw = LAND.mw; SEALAND.mh = LAND.mh; SEALAND.stride = LAND.stride; }
   if (typeof seaTintBuild === 'function') seaTintBuild();
   if (typeof LAND !== 'undefined' && LAND.seaS) SEA.medS = LAND.seaS;
   return SEALAND;
@@ -357,10 +355,11 @@ function seaLandBuild() {
 function seaIsLand(x, y) {
   const A = seaLandBuild();
   if (!A.ready || !A.mask) return false;
-  const xi = Math.floor(x), yi = Math.floor(y);
+  const ls = (typeof LAND !== 'undefined' && LAND.s) ? LAND.s : 1;
+  const xi = Math.floor(x * ls), yi = Math.floor(y * ls);
   if (xi < 0 || yi < 0 || xi >= A.mw || yi >= A.mh) return true;
-  const p = yi * A.mw + xi;
-  return (A.mask[p >> 3] & (1 << (p & 7))) !== 0;
+  const p = yi * (A.stride || ((A.mw + 7) >> 3)) + (xi >> 3);
+  return (A.mask[p] & (1 << (xi & 7))) !== 0;
 }
 /* 배 몸통(원)이 땅에 닿는가 — 8방 링 + 중심, 3점 이상이면 막힘 */
 function shipBlockedAt(x, y, r) {
@@ -902,19 +901,43 @@ function drawCoastFoam(cam, t) {
   if (!G) return;
   ctx.save();
   ctx.lineJoin = 'round';
-  for (let pass = 0; pass < 2; pass++) {
-    ctx.strokeStyle = pass === 0 ? 'rgba(226,244,248,.42)' : 'rgba(255,255,255,.72)';
-    ctx.lineWidth = pass === 0 ? 7 : 2;
-    for (const L of G.land) {
-      const pts = L.pts;
-      /* 화면 밖 폴리곤은 건너뛴다 */
-      let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
+  /* 0) 연안 에메랄드 여울 — 해안선을 따라 넓게 번지는 얕은 물 */
+  const shelf = [[34, 'rgba(64,166,152,.10)'], [18, 'rgba(60,180,166,.13)'], [8, 'rgba(120,214,200,.14)']];
+  const BB = (typeof landBoxes === 'function') ? landBoxes() : null;
+  for (const sh of shelf) {
+    ctx.strokeStyle = sh[1]; ctx.lineWidth = sh[0];
+    const SIMP = (typeof landSimplified === 'function') ? landSimplified() : null;
+    for (let li = 0; li < G.land.length; li++) {
+      const L = G.land[li], pts = (SIMP && SIMP[li]) || L.pts;
+      const bb = BB && BB[li];
+      const minx = bb ? bb[0] : -1e9, miny = bb ? bb[1] : -1e9;
+      const maxx = bb ? bb[2] : 1e9, maxy = bb ? bb[3] : 1e9;
+      if (maxx - cam.x < -40 || minx - cam.x > CW + 40 || maxy - cam.y < -40 || miny - cam.y > CH + 40) continue;
+      ctx.beginPath();
       for (let i = 0; i < pts.length; i++) {
-        if (pts[i][0] < minx) minx = pts[i][0];
-        if (pts[i][0] > maxx) maxx = pts[i][0];
-        if (pts[i][1] < miny) miny = pts[i][1];
-        if (pts[i][1] > maxy) maxy = pts[i][1];
+        const x = pts[i][0] - cam.x, y = pts[i][1] - cam.y;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
+      ctx.closePath(); ctx.stroke();
+      for (const ho of (L.holes || [])) {
+        ctx.beginPath();
+        for (let i = 0; i < ho.length; i += 3) {
+          const x = ho[i][0] - cam.x, y = ho[i][1] - cam.y;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath(); ctx.stroke();
+      }
+    }
+  }
+  for (let pass = 0; pass < 2; pass++) {
+    ctx.strokeStyle = pass === 0 ? 'rgba(226,244,248,.20)' : 'rgba(255,255,255,.42)';
+    ctx.lineWidth = pass === 0 ? 5 : 1.6;
+    const SIMP2 = (typeof landSimplified === 'function') ? landSimplified() : null;
+    for (let li = 0; li < G.land.length; li++) {
+      const L = G.land[li], pts = (SIMP2 && SIMP2[li]) || L.pts;
+      const bb = BB && BB[li];
+      const minx = bb ? bb[0] : -1e9, miny = bb ? bb[1] : -1e9;
+      const maxx = bb ? bb[2] : 1e9, maxy = bb ? bb[3] : 1e9;
       if (maxx - cam.x < -20 || minx - cam.x > CW + 20 || maxy - cam.y < -20 || miny - cam.y > CH + 20) continue;
       ctx.beginPath();
       for (let i = 0; i < pts.length; i++) {
@@ -1071,7 +1094,7 @@ SCENES.sea = {
     }
     // 바람 — 순풍/역풍 차이를 크게
     const wf = 0.18 + 0.98 * Math.cos(sh.a - S.wind.a);
-    const targetV = sh.sail * (48 + 148 * Math.max(0, wf)) * (typeof shipSpeedFactor === 'function' ? shipSpeedFactor() : 1) * (typeof fleetSpeedMult === 'function' ? fleetSpeedMult() : 1);
+    const targetV = sh.sail * (48 + 148 * Math.max(0, wf)) * (SEA.speedK || 1) * (typeof shipSpeedFactor === 'function' ? shipSpeedFactor() : 1) * (typeof fleetSpeedMult === 'function' ? fleetSpeedMult() : 1);
     sh.v += (targetV - sh.v) * Math.min(1, step * 1.6);
     // 이동 — 8px 씩 나눠 '선체 다각형' 충돌을 매 스텝 검사한다(빠른 속도로도 육지를 뚫지 못한다)
     {
@@ -1131,7 +1154,7 @@ SCENES.sea = {
     seaCam();
     // 항적
     if (Math.random() < dt * 18 && sh.v > 24) {
-      SEA.trail.push({ x: sh.x, y: sh.y, a: sh.a, t: 0, life: 1.9, s: clamp(sh.v / 170, .45, 1.25) });
+      SEA.trail.push({ x: sh.x, y: sh.y, a: sh.a, t: 0, life: 1.9, s: clamp(sh.v / (170 * (SEA.speedK || 1)), .45, 1.25) });
     }
     for (const q of SEA.trail) q.t += dt;
     SEA.trail = SEA.trail.filter(q => q.t < q.life);
@@ -1274,11 +1297,8 @@ SCENES.sea = {
     /* 육지 — 29c 가 구운 16비트 육지 캔버스(1/2 해상)를 2배로 그린다 */
     ctx.imageSmoothingEnabled = false;
     {
-      const LD = landBuild();
-      if (LD && LD.cv) {
-        const s2 = LD.s;
-        ctx.drawImage(LD.cv, cam.x * s2, cam.y * s2, CW * s2, CH * s2, 0, 0, CW, CH);
-      }
+      if (typeof landBuild === 'function') landBuild();
+      if (typeof drawLandTiles === 'function') drawLandTiles(cam);
       drawCoastFoam(cam, t);
       /* 항구 마을 — 권역별·규모별 개별 스프라이트 */
       for (const p of SEA.ports) drawSeaPortSprite(p, cam, t);
@@ -1363,7 +1383,12 @@ SCENES.sea = {
     /* 탐험 안개 (배보다 아래 레이어 — 배는 항상 맨 위) */
     ctx.save();
     ctx.globalAlpha = 1;
-    ctx.drawImage(SEA.fog, -cam.x, -cam.y, SEA.W, SEA.H);
+    /* 안개는 화면에 보이는 부분만 그린다(전체 확대는 매 프레임 비싸다) */
+    {
+      const fs = SEA.fogScale || 0.12;
+      const sw = Math.ceil(CW * fs) + 2, sh = Math.ceil(CH * fs) + 2;
+      ctx.drawImage(SEA.fog, Math.floor(cam.x * fs), Math.floor(cam.y * fs), sw, sh, 0, 0, CW, CH);
+    }
     ctx.restore();
     for (const p of SEA.pirates) {
       if (!p.alive) continue;
@@ -1439,7 +1464,7 @@ SCENES.sea = {
 /* =========================================================================
    자동항해 항로 — 격자 A* (육지 알파마스크 기반, 배 반경 여유 포함)
    ========================================================================= */
-const NAV = { cell: 40, gw: 0, gh: 0, blocked: null, ready: false, path: null, pi: 0, tg: null, built: 0 };
+const NAV = { cell: 100, gw: 0, gh: 0, blocked: null, ready: false, path: null, pi: 0, tg: null, built: 0 };
 function navBuild() {
   if (NAV.ready) return;
   const cs = NAV.cell;
@@ -1631,7 +1656,7 @@ function drawSeaCompass() {
   g.beginPath(); g.arc(cx, cy, 4, 0, TAU); g.fillStyle = '#ffe6ab'; g.fill();
   const sw = document.getElementById('seawind');
   if (sw) {
-    const kn = (SEA.ship.v / 26).toFixed(1);
+    const kn = (SEA.ship.v / (26 * (SEA.speedK || 1))).toFixed(1);
     const head = Math.cos(SEA.ship.a - S.wind.a) < -0.2;
     const wxn = (typeof seaWeatherName === 'function' && SEA.wx) ? seaWeatherName() : '';
     /* 360px 폭에서 왼쪽으로 잘리지 않게 두 줄로 나눈다 — 1줄: 풍향·풍속 / 2줄: 속도·역풍·날씨 */
@@ -1656,8 +1681,8 @@ function drawSeaMini() {
   // 육지 · 항구 스프라이트 축소
   g.imageSmoothingEnabled = true;
   {
-    const LD = landBuild();
-    if (LD && LD.cv) g.drawImage(LD.cv, ox, oy, SEA.W * sc, SEA.H * sc);
+    const ov = (typeof landMini === 'function') ? landMini() : null;
+    if (ov) g.drawImage(ov, ox, oy, SEA.W * sc, SEA.H * sc);
   }
   // 안개(탐험 상태)
   if (SEA.fog) { g.save(); g.globalAlpha = .9; g.drawImage(SEA.fog, ox, oy, SEA.W * sc, SEA.H * sc); g.restore(); }
@@ -1955,16 +1980,16 @@ function drawChart() {
   g.imageSmoothingEnabled = true;
   g.globalAlpha = .97;
   {
-    const LD = landBuild();
-    if (LD && LD.cv) {
+    const ovc = (typeof landChart === 'function') ? landChart() : null;
+    if (ovc) {
       g.save();
       g.globalAlpha = .30;
-      g.drawImage(LD.cv, L.ox, L.oy, SEA.W * L.sc, SEA.H * L.sc);
+      g.drawImage(ovc, L.ox, L.oy, SEA.W * L.sc, SEA.H * L.sc);
       g.restore();
       g.save();
       g.globalAlpha = .78;
       g.globalCompositeOperation = 'multiply';
-      g.drawImage(LD.cv, L.ox, L.oy, SEA.W * L.sc, SEA.H * L.sc);
+      g.drawImage(ovc, L.ox, L.oy, SEA.W * L.sc, SEA.H * L.sc);
       g.restore();
       /* 해안선 */
       g.save();
