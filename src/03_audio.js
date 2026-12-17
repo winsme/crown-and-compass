@@ -22,9 +22,42 @@ function setSound(on) {
   try { toast(AUD.on ? T('소리 켬', 'Sound on') : T('음소거', 'Muted'), 1100); } catch (e) { }
 }
 
+/* 권역별 항구 BGM — 항구·도시의 region/도시 id 로 고른다 */
+const M8_PORT_REGION = {
+  london: 'england', plymouth: 'england', lisbon: 'iberia', seville: 'iberia', barcelona: 'iberia',
+  venice: 'med', genoa: 'med', naples: 'med', marseille: 'med', dubrovnik: 'med',
+  istanbul: 'ottoman', alexandria: 'ottoman',
+  amsterdam: 'north', hamburg: 'north', lubeck: 'north', bergen: 'north',
+  bristol: 'north', dover: 'north',
+  madeira: 'island', canaries: 'island', azores: 'island', cape_verde: 'island'
+};
+function m8PortBGM(pid) {
+  const r = M8_PORT_REGION[pid] || 'england';
+  if (r === 'england') return 'bgm_port';
+  return 'bgm_port_' + r;
+}
+function m8CityBGM(pid) {
+  const r = (typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[pid]) ? M8CITY_DATA[pid].region : 'med';
+  return { med: 'bgm_port_med', iberia: 'bgm_port_iberia', northsea: 'bgm_port_north', nordic: 'bgm_port_north' }[r] || 'bgm_port_med';
+}
+function m8RoomBGMName(key) {
+  /* m8c_{city}_{n} → 문 종류별 실내 BGM */
+  if (typeof M8CITY_DATA === 'undefined' || typeof M8C === 'undefined') return null;
+  const m = /^m8c_([a-z]+)_(\d+)$/.exec(key || '');
+  if (!m || !M8CITY_DATA[m[1]]) return null;
+  const dd = (M8CITY_DATA[m[1]].doors || []).find(x => String(x.n) === m[2]);
+  if (!dd) return null;
+  return { trade: 'bgm_trade', inn: 'bgm_tavern', ship: 'bgm_shipyard', guild: 'bgm_guild',
+           temple: 'bgm_temple', throne: 'bgm_palace' }[dd.kind === 'landmark' ? dd.room : dd.kind] || null;
+}
 function bgmFor(mode) {
-  if (mode === 'sea' || mode === 'battle') bgmPlay('bgm_ocean');
-  else bgmPlay('bgm_port');
+  if (mode === 'sea' || mode === 'battle') return bgmPlay('bgm_ocean');
+  if (/^ruin/.test(mode || '')) return bgmPlay('bgm_ruin');
+  if (mode && mode.indexOf('m8c_') === 0) { const n = m8RoomBGMName(mode); if (n) return bgmPlay(n); }
+  if (mode === 'm8city' && typeof M8C !== 'undefined' && M8C.id) return bgmPlay(m8CityBGM(M8C.id));
+  if (mode === 'm8port' && typeof M8 !== 'undefined' && M8.id) return bgmPlay(m8PortBGM(M8.id));
+  if (mode === 'room' && typeof S !== 'undefined' && S.lastPort) return bgmPlay(m8PortBGM(S.lastPort));
+  bgmPlay('bgm_port');
 }
 
 function bgmPlay(name, force) {

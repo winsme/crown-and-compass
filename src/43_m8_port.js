@@ -322,7 +322,7 @@ function m8WaterColor(P, im) {
     let r = 0, gg = 0, b = 0, n = 0;
     for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; }
     P._wcol = 'rgb(' + Math.round(r / n) + ',' + Math.round(gg / n) + ',' + Math.round(b / n) + ')';
-  } catch (e) { P._wcol = '#0d2338'; }
+  } catch (e) { P._wcol = 'rgb(13,35,56)'; }
   return P._wcol;
 }
 function m8DrawArt(P, cam, im) {
@@ -338,9 +338,11 @@ function m8DrawArt(P, cam, im) {
     if (gap > 4) {
       /* 남는 아래 공간은 이 항구 아트의 물빛 그대로 — 아트 아래 100px 를 알파 페더링해
          경계선이 보이지 않게 잇고, 잔잔한 물결 반짝임만 얹는다 */
-      const col = m8WaterColor(P, im);
+      let col = m8WaterColor(P, im);
       const y0 = TOP + 761;
-      const rgb = col.replace('rgb(', '').replace(')', '').split(',');
+      /* 잘못된 물색(예: '#0d2338' 이 그대로 남은 경우)이면 표준 심해색으로 대체 — addColorStop 파싱 에러 방지 */
+      if (!/^rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)$/.test(col)) col = 'rgb(13,35,56)';
+      const rgb = col.replace('rgb(', '').replace(')', '').split(',').map(v => parseInt(v, 10));
       const rgba = a => 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + a + ')';
       ctx.save();
       /* 1) 아트 아래쪽을 물빛으로 녹이기 (알파 0 → 1) */
@@ -777,7 +779,7 @@ SCENES.m8port = {
     syncHUD(); closeDialog();
     m8SetActs();
     m8CamUpdate();
-    if (typeof bgmFor === 'function') bgmFor('port');
+    if (typeof bgmFor === 'function') bgmFor('m8port');
     if (typeof m6OnArrive === 'function') { try { m6OnArrive(pid); } catch (e) { } }
     if (!S.flags['m8_' + pid]) {
       S.flags['m8_' + pid] = 1;

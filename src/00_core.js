@@ -107,6 +107,7 @@ const ASSET_PREFIX = { tile: 't.', bld: 'b.', char: 'c.', ship: 's.', icon: 'i.'
 function applyManifest(M) {
   const B = assetBaseURL();
   window.ASSETS = window.ASSETS || {};
+  const core = {}; (M.core || []).forEach(k => { core[k] = 1; });
   for (const g in M.img) {
     ASSETS[g] = ASSETS[g] || {};
     const pre = ASSET_PREFIX[g] || (g + '.');
@@ -122,6 +123,13 @@ function applyManifest(M) {
   window.ASSETS_HUD = {};
   for (const k in (M.hud || {})) ASSETS_HUD[k] = B + M.hud[k];
   window.ASSETS_TITLE = { title: B + M.title };
+  for (const c in (M.cities || {})) {
+    const ent = M.cities[c];
+    ASSETS.bg = ASSETS.bg || {};
+    ASSETS.bg['city_' + c] = B + ent.u;
+    if (ent.w && ent.h) MET['bg.city_' + c] = { w: ent.w, h: ent.h };
+    if (!core['bg.city_' + c]) LAZY['bg.city_' + c] = { u: B + ent.u, a: 0, st: 0 };
+  }
 }
 function loadFromManifest(M) {
   applyManifest(M);

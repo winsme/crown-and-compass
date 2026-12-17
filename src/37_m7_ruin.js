@@ -175,6 +175,7 @@ function m7Enter(floor, opts) {
   st.floor = floor;
   const k = 'ruin' + floor, F = M7FLOOR[floor];
   S.mode = k;
+  if (typeof bgmFor === 'function') { try { bgmFor('ruin'); } catch (e) { } }
   roomEnter(k, null);
   const p = ROOMST[k];
   const sp = (opts && opts.at) || F.spawn;

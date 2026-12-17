@@ -275,6 +275,36 @@ function drawOcean(cam, t, opt) {
     ctx.drawImage(SEA.shallow, cx * s, cy * s, W * s, H * s, 0, 0, W, H);
     ctx.imageSmoothingEnabled = false;
   }
+  /* 4.5) 지중해 해색 — 코발트·터키옥 바다 + 햇살 반사 글린트 (북대서양·북해는 짙은 남색 유지)
+     · 항구별 '가장 가까운 항구' 판정(보로노이)으로 지중해 항구의 바다만 물빛을 바꾼다
+       → 함부르크·암스테르담처럼 지중해와 가까운 북해 항구가 물들지 않는다 */
+  if (!SEA.medReady && SEA.ports && SEA.ports.length) seaBuildMed();
+  if (SEA.medReady && SEA.medCanvas) {
+    const sx0 = Math.round(cx * SEA.medS), sy0 = Math.round(cy * SEA.medS);
+    const sw = Math.round(W * SEA.medS), sh = Math.round(H * SEA.medS);
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.globalCompositeOperation = 'screen';   /* 어두운 남색 바다를 밝은 코발트·터키옥으로 */
+    ctx.globalAlpha = .82;
+    ctx.drawImage(SEA.medCanvas, sx0, sy0, sw, sh, 0, 0, W, H);
+    ctx.restore();
+    /* 햇살 반사 글린트 — 지중해 물빛 위에서만 반짝인다 */
+    const gs = Math.floor(t * 2.4);
+    ctx.save();
+    for (let i = 0; i < 44; i++) {
+      const rx = (Math.sin((i + gs) * 12.9898) * 43758.5453) % 1;
+      const ry = (Math.sin((i + gs) * 78.233) * 24634.6345) % 1;
+      const gx2 = ((rx < 0 ? rx + 1 : rx) * W), gy2 = ((ry < 0 ? ry + 1 : ry) * H);
+      const kk = seaMedAt(cx + gx2, cy + gy2);
+      if (kk < .25) continue;
+      const gw = 4 + ((i * 7 + gs) % 3) * 5;
+      ctx.globalAlpha = .80 * kk * (.30 + .70 * Math.abs(Math.sin(t * 3 + i * 1.7)));
+      ctx.fillStyle = '#eafcff';
+      ctx.fillRect(gx2, gy2, gw, 2);
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
   /* 5) 날씨에 따른 색조 — 스콜은 어둡게, 해무는 뿌옇게 */
   if (squall > .01) { ctx.fillStyle = 'rgba(6,14,28,' + (.30 * squall).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
   if (fog > .01) { ctx.fillStyle = 'rgba(168,194,206,' + (.16 * fog).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
@@ -352,13 +382,15 @@ function seaIsLand(x, y) {
 }
 /* 배 몸통이 땅에 닿는가 — 선체 반경 링 샘플 */
 function shipBlockedAt(x, y, r) {
-  const rad = r || 64;
+  const rad = r || 60;
   if (seaIsLand(x, y)) return true;
+  /* 해안 스키밍 — 링 점 대부분이 육지일 때만 막힌다: 해협·연안 수로가 체감상 넓어진다 */
+  let landN = 0;
   for (let i = 0; i < 12; i++) {
     const a = i / 12 * TAU;
-    if (seaIsLand(x + Math.cos(a) * rad, y + Math.sin(a) * rad)) return true;
+    if (seaIsLand(x + Math.cos(a) * rad, y + Math.sin(a) * rad)) landN++;
   }
-  return false;
+  return landN >= 4;
 }
 /* ── 항구 정박지: 항구 마을에서 '뱃길이 통하는' 가장 가까운 바다 좌표 ── */
 const NAVR = { ready: false, arr: null };
@@ -943,13 +975,20 @@ SCENES.sea = {
     sh.v += (targetV - sh.v) * Math.min(1, step * 1.6);
     // 이동 + 육지 충돌(해안선 따라 미끄러짐)
     const vx = Math.cos(sh.a) * sh.v * step, vy = Math.sin(sh.a) * sh.v * step;
-    if (!shipBlockedAt(sh.x + vx, sh.y + vy, 64)) { sh.x += vx; sh.y += vy; }
+    if (!shipBlockedAt(sh.x + vx, sh.y + vy, 60)) { sh.x += vx; sh.y += vy; }
     else {
       let moved = false;
-      if (!shipBlockedAt(sh.x + vx, sh.y, 64)) { sh.x += vx; moved = true; }
-      if (!shipBlockedAt(sh.x, sh.y + vy, 64)) { sh.y += vy; moved = true; }
-      if (!moved) { seaPushOut(sh, 64); seaUnstick(sh, 64); sh.v *= .82; NAV.path = null; }
-      else sh.v *= .955;
+      /* 해안선 따라 미끄러짐 — 진행각 ±사선으로 먼저 우회 시도 */
+      for (const off of [.5, -.5, .95, -.95, 1.4, -1.4]) {
+        const vx2 = Math.cos(sh.a + off) * sh.v * step, vy2 = Math.sin(sh.a + off) * sh.v * step;
+        if (!shipBlockedAt(sh.x + vx2, sh.y + vy2, 60)) { sh.x += vx2; sh.y += vy2; moved = true; break; }
+      }
+      if (!moved) {
+        if (!shipBlockedAt(sh.x + vx, sh.y, 60)) { sh.x += vx; moved = true; }
+        if (!shipBlockedAt(sh.x, sh.y + vy, 60)) { sh.y += vy; moved = true; }
+      }
+      if (!moved) { seaPushOut(sh, 60); seaUnstick(sh, 60); sh.v *= .82; NAV.path = null; }
+      else sh.v *= .975;
       if (SEA.auto && performance.now() - NAV.built > 900) NAV.path = null;   // 막히면 즉시 재탐색
       if (SEA.auto) SEA.blockT = (SEA.blockT || 0) + step;
     }
@@ -1942,4 +1981,65 @@ function updateAutoBanner() {
     el.innerHTML = '<span class="k">🧭 자동항해 중</span> → ' + (tg ? (tg.name || tg.ko || '미지항') : '미지항') + ' <span style="opacity:.7;font-size:.85em">(터치·D패드 입력 시 수동 복귀)</span>';
     el.classList.add('show');
   } else el.classList.remove('show');
+}
+
+/* =========================================================================
+   지중해 물빛 마스크 — 항구별 보로노이(가장 가까운 항구) 판정으로
+   지중해 항구의 바다에만 코발트·터키옥 물빛을 입힌다 (1/8 해상도, 1회 생성)
+   ========================================================================= */
+const MED_PORTS = ['venice', 'genoa', 'naples', 'marseille', 'barcelona', 'istanbul', 'alexandria', 'dubrovnik'];
+function seaBuildMed() {
+  if (SEA.medReady) return;
+  SEA.medS = 1 / 8;
+  const w = Math.ceil(SEA.W * SEA.medS), h = Math.ceil(SEA.H * SEA.medS);
+  const ports = SEA.ports.filter(p => p.x != null);
+  if (!ports.length) return;
+  let A = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const wy = (y + .5) / SEA.medS;
+    for (let x = 0; x < w; x++) {
+      const wx = (x + .5) / SEA.medS;
+      let bd = 1e18, med = false;
+      for (const p of ports) {
+        const dd = (p.x - wx) * (p.x - wx) + (p.y - wy) * (p.y - wy);
+        if (dd < bd) { bd = dd; med = MED_PORTS.indexOf(p.id) >= 0; }
+      }
+      A[y * w + x] = med ? 1 : 0;
+    }
+  }
+  /* 부드러운 경계 — 3×3 평균 2회 */
+  for (let pass = 0; pass < 4; pass++) {
+    const B = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let s = 0, n = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const yy = y + dy, xx = x + dx;
+        if (yy < 0 || xx < 0 || yy >= h || xx >= w) continue;
+        s += A[yy * w + xx]; n++;
+      }
+      B[y * w + x] = s / n;
+    }
+    A = B;
+  }
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  const img = g.createImageData(w, h), d = img.data;
+  for (let i = 0; i < w * h; i++) {
+    const a = A[i];
+    if (a <= .01) continue;
+    /* 코발트 → 터키옥 그라데이션(연안 쪽이 더 밝고 초록빛) */
+    d[i * 4] = Math.round(18 + 40 * (1 - a));
+    d[i * 4 + 1] = Math.round(118 + 66 * (1 - a));
+    d[i * 4 + 2] = Math.round(158 + 30 * (1 - a));
+    d[i * 4 + 3] = Math.round(255 * .70 * a);
+  }
+  g.putImageData(img, 0, 0);
+  SEA.medCanvas = c; SEA.medAlpha = A; SEA.medW = w; SEA.medH = h; SEA.medReady = true;
+}
+function seaMedAt(x, y) {
+  if (!SEA.medReady) return 0;
+  const w = SEA.medW, h = SEA.medH;
+  const gx = Math.max(0, Math.min(w - 1, Math.floor(x * SEA.medS)));
+  const gy = Math.max(0, Math.min(h - 1, Math.floor(y * SEA.medS)));
+  return SEA.medAlpha[gy * w + gx];
 }
