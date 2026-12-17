@@ -556,6 +556,9 @@ function _bakeTile(tx, ty) {
 
   /* 해안 거리(육지→바다) */
   R.cd = _coastDist(land, w, h);
+  /* 본토 마스크 — 주변 41×41px 안에서 60% 이상이 땅인 픽셀만 '본토'로 본다.
+     라군의 작은 섬·사취(폭 30~50px)는 주변이 대부분 바다라 여기서 걸린다(산맥 전용). */
+  R.mo = _mainlandMask(land, w, h, 20, 0.60);
   if (LAND.profOn) LAND.pMask = ((typeof performance !== 'undefined') ? performance.now() : 0) - t0;
 
   /* 그림 */
@@ -569,6 +572,34 @@ function _bakeTile(tx, ty) {
   return cv;
 }
 function _vh(x, y) { return _h2(x, y); }
+
+/* 본토 마스크 — 정적분(integral) 이미지로 41×41 박스의 땅 비율을 한 번에 구한다.
+   섬·라군 사취 위에 산맥이 붙는 것을 막기 위한 픽셀별 판정. */
+function _mainlandMask(land, w, h, rad, need) {
+  const sw = w + 1;
+  const I = new Uint32Array(sw * (h + 1));
+  for (let y = 0; y < h; y++) {
+    const row = y * w, cur = (y + 1) * sw, up = y * sw;
+    let run = 0;
+    for (let x = 0; x < w; x++) {
+      run += land[row + x] ? 1 : 0;
+      I[cur + x + 1] = I[up + x + 1] + run;
+    }
+  }
+  const Mo = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - rad), y1 = Math.min(h - 1, y + rad), row = y * w;
+    const up = y0 * sw, dn = (y1 + 1) * sw;
+    for (let x = 0; x < w; x++) {
+      if (!land[row + x]) continue;
+      const x0 = Math.max(0, x - rad), x1 = Math.min(w - 1, x + rad);
+      const s = I[dn + x1 + 1] - I[up + x1 + 1] - I[dn + x0] + I[up + x0];
+      const area = (x1 - x0 + 1) * (y1 - y0 + 1);
+      if (s >= area * need) Mo[row + x] = 1;
+    }
+  }
+  return Mo;
+}
 
 function _splatRidges(el, R) {
   const G = _geo(), s = LAND.s;
@@ -1240,6 +1271,9 @@ function _blitMassif(R, spr, cx, baseY, w, alpha, tint, tintAmt) {
       if (!sai) continue;
       const i = row + (ax - R.x0);
       if (!R.land[i]) continue;
+      /* 해안선·섬 — 본토 안쪽 픽셀에만 찍는다(설산이 백사장·라군 섬 위로 흘러내리던 문제) */
+      if (R.cd[i] < MTN_COAST_GAP) continue;
+      if (R.mo && !R.mo[i]) continue;
       const av = (sai / 255) * alpha * edge;
       if (av <= 0.02) continue;
       let c = S.px[si];
@@ -1258,6 +1292,43 @@ function _landSupport(R, cx, cy, rad) {
     if (R.land[y * R.w + x]) n++;
   }
   return n / t;
+}
+/* 2026-12-17: 산맥은 '본토 내륙'에만 세운다.
+   옛 검사는 바닥점 주변만 봐서, 바닥은 내륙인데 폭 300~400px 짜리 스프라이트가
+   라군·작은 섬·사취 위로 흘러내렸다(베네치아 남동쪽 설산). 세 겹으로 막는다.
+     ① 바닥점은 해안에서 충분히 떨어져 있어야 (cd ≥ 산맥 폭에 비례)
+     ② 넓은 반경(폭의 2.8배)의 땅 비율 — 섬·사취·라군 배제
+     ③ _blitMassif 는 해안선 MTN_COAST_GAP px 안쪽 픽셀에 찍지 않는다 */
+const MTN_COAST_GAP = 7;
+function _mtnSpotOk(R, cx, cy, A) {
+  const w = R.w, h = R.h;
+  const lx = Math.round(cx - R.x0), ly = Math.round(cy - R.y0);
+  if (lx < 0 || ly < 0 || lx >= w || ly >= h) return false;
+  const i = ly * w + lx;
+  if (!R.land[i]) return false;
+  const cdMin = Math.min(52, Math.max(16, A[2] * 1.5));     /* ① 해안 이격 */
+  if (R.cd[i] < cdMin) return false;
+  if (_landSupport(R, cx, cy, A[2] * 2.8) < 0.72) return false;   /* ② 넓은 땅 */
+  if (R.mo && !R.mo[i]) return false;                            /* ③ 주변이 바다뿐인 섬·사취 금지 */
+  return true;
+}
+/* 스프라이트 발자국(사각형) 검사 — 바다·해안 띠에 걸친 스프라이트는 통째로 건너뛴다.
+   일부만 해안에서 잘리면 흰 눈 덩어리가 사취·섬에 붙은 채 남기 때문이다. */
+function _mtnFootOk(R, cx, baseY, w, h) {
+  if (w < 8 || h < 4) return true;
+  const X = Math.round(cx - w / 2), Y = Math.round(baseY - h);
+  const step = Math.max(2, Math.round(w / 40));
+  let good = 0, bad = 0;
+  for (let y = Y; y < baseY; y += step) {
+    if (y < R.y0 || y >= R.y0 + R.h) { bad += Math.ceil(w / step); continue; }
+    const row = (y - R.y0) * R.w;
+    for (let x = X; x < X + w; x += step) {
+      if (x < R.x0 || x >= R.x0 + R.w) { bad++; continue; }
+      const i = row + (x - R.x0);
+      if (R.land[i] && R.cd[i] >= MTN_COAST_GAP) good++; else bad++;
+    }
+  }
+  return good + bad > 0 && bad / (good + bad) <= 0.42;
 }
 const MTN_SNOW = ['snow_broad', 'snow_peak', 'snow_ridge', 'snow_peak', 'snow_broad'];
 const MTN_DRY = ['dry', 'rock', 'dry', 'rock'];
@@ -1302,6 +1373,7 @@ function _mountainPaint(R, G) {
         const lxi = Math.max(0, Math.min(w - 1, Math.round(cx - x0))), lyi = Math.max(0, Math.min(h - 1, Math.round(cy - y0)));
         if (!R.land[lyi * w + lxi]) continue;
         if (_landSupport(R, cx, cy, A[2] * 2.0) < 0.88) continue;
+        if (!_mtnSpotOk(R, cx, cy, A)) continue;                 /* 바다·라군·작은 섬 위 금지 */
         let key;
         if (pass === 0) key = snow ? 'haze' : 'haze';
         else if (A[0] < 150 && r2 > 0.62 && MTNS.spr.forest && idx % 4 === 0) key = 'forest';
@@ -1313,6 +1385,7 @@ function _mountainPaint(R, G) {
         const hgt = Math.round(A[0] * (pass === 0 ? 0.155 : 0.14) * (0.45 + 1.15 * r2));
         if (hgt < 7) continue;
         const ww2 = Math.round(hgt * spr.ar * (0.8 + 0.4 * r1));
+        if (!_mtnFootOk(R, cx, cy, ww2, Math.round(ww2 / spr.ar))) continue;   /* 스프라이트 발자국이 바다에 걸치면 통째로 건너뜀 */
         _blitMassif(R, spr, cx, cy, ww2, pass === 0 ? 0.80 : 1, pass === 0 ? HAZE_TINT : 0, pass === 0 ? 0.38 : 0);
       }
     }
