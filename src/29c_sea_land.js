@@ -104,6 +104,11 @@ function landBuild() {
       cg.globalAlpha = .92;
       cg.fillStyle = cg.createPattern(tc, 'repeat');
       cg.fillRect(0, 0, cw, chh);
+      /* 대칭 결을 깨는 두 번째 겹(위상 이동) */
+      cg.globalAlpha = .38;
+      cg.translate(313, 197);
+      cg.fillStyle = cg.createPattern(tc, 'repeat');
+      cg.fillRect(-313, -197, cw, chh);
       cg.restore();
       LAND.tex = 1;
     } catch (e) { }
@@ -206,7 +211,7 @@ function landBuild() {
     const px = 31.05, py = 29.95;
     const bx = (px - G.proj.lon0) * G.proj.pxLon * s, by = (G.proj.lat0 - py) * G.proj.pxLat * s;
     for (let i = 0; i < 3; i++) {
-      const ox = bx + i * 10, w = 10 - i * 1.6, h = 8 - i;
+      const ox = bx + i * 15, w = 15 - i * 2.4, h = 12 - i * 1.5;
       cg.fillStyle = '#b99253';
       cg.beginPath(); cg.moveTo(ox - w, by); cg.lineTo(ox, by - h); cg.lineTo(ox + w, by); cg.closePath(); cg.fill();
       cg.fillStyle = '#dcc08c';
