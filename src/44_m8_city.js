@@ -516,7 +516,16 @@ function m8cArtMask(d) {
     for (let c2 = 0; c2 < nc; c2++) if (sizes[c2] > 400) keep[c2] = 1;
     for (let k = 0; k < N; k++) if (mask[k] && !keep[lab[k]]) mask[k] = 0;
   }
-  d._am = { w: W, h: H, m: mask, street: street, roof: roof, solid: solid };
+  /* 2026-12-18 — 도시별 보정 통로: block(막을 띠 — 성벽·수로 위로 넘어가지 않게) → force(열 통로 — 새 돌계단·다리·테라코타 광장) */
+  const _rect = (q, val) => {
+    if (!q || q.length < 4) return;
+    const i0 = Math.max(0, Math.floor(q[0] * W)), i1 = Math.min(W - 1, Math.ceil(q[2] * W));
+    const j0 = Math.max(0, Math.floor(q[1] * H)), j1 = Math.min(H - 1, Math.ceil(q[3] * H));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) mask[j * W + i] = val;
+  };
+  for (const q of (d.block || [])) _rect(q, 0);
+  for (const q of (d.force || [])) _rect(q, 1);
+  d._am = { w: W, h: H, m: mask, street: street, roof: roof, solid: solid, water: water };
   /* 주인공 시작점은 무조건 서 있어야 한다 — 부두·계단 끝에서 물에 서는 일 방지.
      마스크 위라도 주변 10px 가 막혀 있으면(▲가 안 먹는다) 조금 넓게 열고 길에 잇는다. */
   try {
@@ -700,6 +709,14 @@ function m8cCanWalk(x, y, r) {
   }
   return false;
 }
+/* 2026-12-18 — 걷는 NPC가 물 위(A.water)로 나가지 않게 하는 판정 */
+function m8cOnWater(x, y) {
+  const A = M8C.d && M8C.d._am;
+  if (!A || !A.water) return false;
+  const i = Math.floor(x / M8C_AMS), j = Math.floor(y / M8C_AMS);
+  if (i < 0 || j < 0 || i >= A.w || j >= A.h) return false;
+  return !!A.water[j * A.w + i];
+}
 function m8cFree(x, y) {
   /* 2026-12-18 — 몸 반경을 10 → 7px 로. 24px 격자 길(7칸=21px)에서 ±10px 를 요구하면
      정작 길 한가운데서도 막혀 방향키가 먹지 않았다(걸어서 문까지 못 감). */
@@ -786,15 +803,22 @@ function m8cInteract() {
   const s = n.s;
   M8C.talk = M8C.talk || {};
   const key = M8C.id + '|spot|' + s.ko;
-  const i = (M8C.talk[key] || 0) % M8C_LINES.length;
+  const lines = (s.lines && s.lines.length) ? s.lines : M8C_LINES;
+  const i = (M8C.talk[key] || 0) % lines.length;
   M8C.talk[key] = i + 1;
-  say(T(s.ko, s.en), T(s.lines[i], s.lines[i]), [{ label: T('닫기', 'Close'), fn: closeDialog }], T('명소', 'Landmark'));
+  const ln = lines[i];
+  const body = Array.isArray(ln) ? T(ln[0], ln[1] || ln[0]) : T(String(ln), String(ln));
+  say(T(s.ko, s.en), body, [{ label: T('닫기', 'Close'), fn: closeDialog }], T('명소', 'Landmark'));
 }
 
 /* 도시 → 실내 권역 (이스탄불·알렉산드리아는 오스만, 이베리아 3곳은 이베리아 실내) */
 function m8cRoomRegion(city) {
+  /* 2026-12-18 — 1×2 중소·보급항 11곳도 권역별 실내(m8rr_*)로 들어간다 */
   const RR = { istanbul: 'ottoman', alexandria: 'ottoman', seville: 'iberia', lisbon: 'iberia', barcelona: 'iberia',
-               amsterdam: 'north', hamburg: 'north', venice: 'med', genoa: 'med', naples: 'med', marseille: 'med' };
+               amsterdam: 'north', hamburg: 'north', venice: 'med', genoa: 'med', naples: 'med', marseille: 'med',
+               dover: 'north', bristol: 'north', lubeck: 'north', bergen: 'north',
+               dubrovnik: 'med', famagusta: 'med', tunis: 'ottoman',
+               madeira: 'iberia', canaries: 'iberia', azores: 'iberia', cape_verde: 'iberia' };
   return RR[city] || 'med';
 }
 function m8cRoomSrc(dd) {
@@ -814,7 +838,7 @@ function m8cEnterDoor(dd) {
   const kind = dd.kind === 'landmark' ? dd.room : dd.kind;
   const key = 'm8c_' + M8C.id + '_' + dd.n;
   if (typeof m8MakeRoom === 'function' && ROOMS[srcKey]) {
-    if (typeof M8 !== 'undefined') M8.p = { ko: M8C.d.ko, en: M8C.d.en, region: M8C.d.region, w: 2432 };
+    if (typeof M8 !== 'undefined') { M8.p = { ko: M8C.d.ko, en: M8C.d.en, region: M8C.d.region, w: M8C.d.w || 2432 }; M8.id = M8C.id; }
     m8MakeRoom(key, srcKey, kind);
     const R = ROOMS[key];
     if (R) {

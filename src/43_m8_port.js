@@ -658,11 +658,17 @@ function m8MakeRoom(key, srcKey, kind) {
   const P = M8.p, nm = M8_ROOMNAME[kind];
   const R = JSON.parse(JSON.stringify({
     bg: src.bg, bgRect: src.bgRect, map: src.map, walk: src.walk, solid: src.solid,
-    door: src.door, spawn: src.spawn, npcs: src.npcs, talks: src.talks, flick: src.flick
+    door: src.door, spawn: src.spawn, npcs: src.npcs, talks: src.talks, flick: src.flick, kind: kind
   }));
   R.name = T(P.ko, P.en) + ' · ' + T(nm.ko, nm.en);
   R.npcs = (R.npcs || []).map(n => ({ spr: n.spr, x: n.x, y: n.y, z: n.z, bob: n.bob }));
   R.talks = (R.talks || []).map(t => ({ id: t.id, at: t.at, head: t.head, label: T(nm.label_ko, nm.label_en) }));
+  /* 2026-12-18 — 권역별 실내(m8rr_*)는 talks 가 비어 있어 안내인 nearTalk 가 영영 null 이었다(안내인에게 대화 불가).
+     안내인(NPC) 바로 앞을 대화 지점으로 채운다 — 교역소 상점 시트 · 여관 숙박 시트가 열린다. */
+  if (!R.talks.length && (R.npcs || []).length) {
+    const n0 = R.npcs[0];
+    R.talks = [{ id: 'main', at: [n0.x, n0.y + 36], head: [n0.x, n0.y - 78], label: T(nm.label_ko, nm.label_en) }];
+  }
   R.talkR = 230;
   R.exit = () => m8BackToPort();
   ROOMS[key] = R;

@@ -1841,7 +1841,8 @@ function seaEnterPort(p) {
   SEA.departPort = p.id;
   p.seen = true;
   if (typeof m5CrewRestore === 'function') m5CrewRestore();
-  if (p.id === 'tunis' || p.id === 'famagusta') { openIslePortSheet(p); return; }
+  /* 2026-12-18 — 튀니스·파마구스타도 1×2 스크롤 맵(M8CITY_DATA)으로 입항한다. 옛 부두 장부 시트는 맵이 없을 때만 */
+  if ((p.id === 'tunis' || p.id === 'famagusta') && !(typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[p.id])) { openIslePortSheet(p); return; }
   if (p.id === 'plymouth') { fadeTo(() => SCENES.plymouth.enter()); return; }
   if (p.id === 'london') { fadeTo(() => SCENES.port.enter()); return; }
   /* 리스본 = 2×2 도시(m8city) — 옛 M3 정지 섬 화면(SCENES.lisbon)으로 보내지 않는다 */

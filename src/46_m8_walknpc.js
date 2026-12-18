@@ -22,12 +22,30 @@ function m8cBuildWalkers(d) {
   const want = M8_REGION_OF[d.id || M8C.id] || d.region;
   const reg = M8NPCSHEET[want] ? want : 'med';
   const list = [];
+  const wet = (x, y) => (typeof m8cOnWater === 'function' && m8cOnWater(x, y));
   for (const base of (d.npcFixed || [])) {
-    const x = base.x * d.w, y = base.y * d.h;
-    /* 좌우로 걸을 수 있는 구간(최대 ±150px) — 없으면 제자리 대기 */
+    let x = base.x * d.w, y = base.y * d.h;
+    /* 2026-12-18 — 시작점이 물 위(또는 물가)면 육지 보행칸으로 옮긴다(암스테르담 부두 NPC가 바다 위를 걷던 문제) */
+    if (wet(x, y)) {
+      let best = null, bd = 1e9;
+      for (let r = 18; r <= 300 && !best; r += 12) {
+        for (let a = 0; a < 24; a++) {
+          const cx = x + Math.cos(a * Math.PI / 12) * r, cy = y + Math.sin(a * Math.PI / 12) * r;
+          if (wet(cx, cy) || !m8cCanWalk(cx, cy, 9)) continue;
+          let ll = 0, rr2 = 0;
+          while (ll < 96 && m8cCanWalk(cx - (ll + 12), cy, 9) && !wet(cx - (ll + 12), cy)) ll += 12;
+          while (rr2 < 96 && m8cCanWalk(cx + (rr2 + 12), cy, 9) && !wet(cx + (rr2 + 12), cy)) rr2 += 12;
+          if (ll + rr2 < 48) continue;
+          const dd = (cx - x) * (cx - x) + (cy - y) * (cy - y);
+          if (dd < bd) { bd = dd; best = [cx, cy]; }
+        }
+      }
+      if (best) { x = best[0]; y = best[1]; }
+    }
+    /* 좌우로 걸을 수 있는 구간(최대 ±150px) — 물 위로는 범위를 넓히지 않는다 */
     let l = 0, r = 0;
-    while (l < 150 && m8cCanWalk(x - (l + 12), y, 9)) l += 12;
-    while (r < 150 && m8cCanWalk(x + (r + 12), y, 9)) r += 12;
+    while (l < 150 && m8cCanWalk(x - (l + 12), y, 9) && !wet(x - (l + 12), y)) l += 12;
+    while (r < 150 && m8cCanWalk(x + (r + 12), y, 9) && !wet(x + (r + 12), y)) r += 12;
     if (l + r < 36) { l = 8; r = 8; }
     list.push({
       x: x, y: y, x0: x - l, x1: x + r, dir: (r >= l ? 1 : -1),
@@ -41,7 +59,10 @@ function m8cTickWalkers(dt) {
   const list = M8C.npcs || [];
   for (const n of list) {
     if (n.wait > 0) { n.wait -= dt; n.moving = false; n.walkFr = 0; continue; }
-    n.x += n.dir * 20 * dt;
+    const nx = n.x + n.dir * 20 * dt;
+    /* 물 위로는 한 걸음도 내딛지 않는다 */
+    if (typeof m8cOnWater === 'function' && m8cOnWater(nx, n.y)) { n.dir = -n.dir; n.wait = .4; continue; }
+    n.x = nx;
     if (n.x <= n.x0) { n.x = n.x0; n.dir = 1; n.wait = .8 + Math.random() * 1.4; }
     else if (n.x >= n.x1) { n.x = n.x1; n.dir = -1; n.wait = .8 + Math.random() * 1.4; }
     n.moving = true;
