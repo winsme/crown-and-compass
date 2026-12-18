@@ -39,12 +39,30 @@ function m9Scenes() { return window.M9_SCENES || []; }
 function m9Scene(i) { return m9Scenes()[i] || null; }
 
 /* ---------------- 지금 있는 곳 ---------------- */
+/* 런던 실내(광역 런던 15_london + 20_rooms + 26_rooms_v3 + 27_london_shops) 모드 — 세이브 복원·항구 판정 공용 */
+const M9_LONDON_MODES = { port: 1, tavern: 1, throne: 1, trade: 1, shipyard: 1, inn: 1, guild: 1, temple: 1,
+  bank: 1, customs: 1, insurance: 1, exchange: 1, letter: 1, blackmarket: 1, coffeehouse: 1, tailor: 1, chandlery: 1 };
+/* 2026-12-18 — 1×2 거점·중소항(new m8city) 실내는 모드가 m8c_<city>_<doorNo> 다.
+   문 번호로 문 종류(inn/trade/ship/guild/throne/temple)를 되찾아 room:<city>_<kind> 로 맞춘다. */
+function m9RoomKind(cid, n) {
+  try {
+    const d = (typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[cid]) ? M8CITY_DATA[cid] : null;
+    if (d) {
+      const dd = (d.doors || []).find(x => String(x.n) === String(n));
+      if (dd) return dd.kind === 'landmark' ? (dd.room || 'temple') : dd.kind;
+    }
+  } catch (e) { }
+  return '';
+}
 function m9PortId() {
-  try { if (S.mode === 'm8port' && M8 && M8.id) return M8.id; } catch (e) { }
-  try { if (S.mode === 'm8city' && M8C && M8C.id) return M8C.id; } catch (e) { }
-  if (S.mode === 'port') return 'london';
-  if (S.mode === 'plymouth' || (S.mode || '').indexOf('ply_') === 0) return 'plymouth';
-  try { if (S.mode === 'sea' && SEA && SEA.departPort) return SEA.departPort; } catch (e) { }
+  const m = S.mode || '';
+  try { if (m === 'm8port' && M8 && M8.id) return M8.id; } catch (e) { }
+  try { if (m === 'm8city' && M8C && M8C.id) return M8C.id; } catch (e) { }
+  try { if (m.indexOf('m8c_') === 0 && M8C && M8C.id) return M8C.id; } catch (e) { }
+  try { if (m.indexOf('m8r_') === 0 && M8 && M8.id) return M8.id; } catch (e) { }
+  if (M9_LONDON_MODES[m]) return 'london';
+  if (m === 'plymouth' || m.indexOf('ply_') === 0) return 'plymouth';
+  try { if (m === 'sea' && SEA && SEA.departPort) return SEA.departPort; } catch (e) { }
   return '';
 }
 function m9Where() {
@@ -61,6 +79,13 @@ function m9Where() {
     const rest = m.slice(4);
     const i = rest.lastIndexOf('_');
     return 'room:' + rest.slice(0, i) + rest.slice(i);
+  }
+  if (/^m8c_/.test(m)) {            /* m8c_<city>_<n> → room:<city>_<kind> */
+    const rest = m.slice(4);
+    const i = rest.lastIndexOf('_');
+    const cid = rest.slice(0, i), n = rest.slice(i + 1);
+    const kind = m9RoomKind(cid, n) || n;
+    return 'room:' + cid + '_' + kind;
   }
   if (m === 'm8port') { const p = m9PortId(); return p ? 'port:' + p : 'port'; }
   if (m === 'm8city') { const p = m9PortId(); return p ? 'city:' + p : 'city'; }
@@ -152,8 +177,10 @@ function m9GoalBadge() {
   const el = $('#m9goal'); if (!el) return;
   const txt = m9GoalLine();
   const tx = el.querySelector('.tx'); if (tx) tx.textContent = txt;
-  el.classList.toggle('sea', (typeof S !== 'undefined' && S.mode === 'sea'));
-  el.classList.toggle('hidden', !M9.started || !txt || !!(M9.on || M9.dv));
+  const m0 = (typeof S !== 'undefined') ? (S.mode || '') : '';
+  el.classList.toggle('sea', m0 === 'sea');
+  /* 2026-12-18 — 해전·유적(ruinbar)에서는 같은 자리 상단 HUD 와 겹치므로 배지를 숨긴다 */
+  el.classList.toggle('hidden', !M9.started || !txt || !!(M9.on || M9.dv) || m0 === 'battle' || /^ruin[123]$/.test(m0));
   el.onclick = ev => { ev.stopPropagation(); try { m9Journal(); } catch (e) { } };
 }
 function m9GoalToast(txt, tries) {
@@ -166,6 +193,8 @@ function m9GoalToast(txt, tries) {
   const tx = el.querySelector('.tx'); if (tx) tx.textContent = txt;
   const hint = el.querySelector('.hint');
   if (hint) hint.textContent = T('(메뉴 → 항해 일지)', '(Menu → Ship’s log)');
+  /* 2026-12-18 — 유적에서는 상단 왼쪽 ruinbar 와 겹치지 않게 아래로 내린다 */
+  el.classList.toggle('ruin', /^ruin[123]$/.test((typeof S !== 'undefined' && S.mode) || ''));
   el.classList.remove('hidden', 'out');
   void el.offsetWidth;
   clearTimeout(M9_GOAL_T);
@@ -243,19 +272,24 @@ function m9Close() {
   if (el) { el.classList.add('hidden'); el.classList.remove('on'); }
   clearInterval(M9.ty);
   M9.typing = false;
+  M9.tyDone = null;
   M9.on = false;
   m9Stage(false);
 }
 function m9Type(text, done) {
   const t = $('#m9cTx');
-  M9.full = text; M9.typing = true;
+  M9.full = text; M9.typing = true; M9.tyDone = done || null;
   let i = 0;
   t.textContent = '';
   clearInterval(M9.ty);
   M9.ty = setInterval(() => {
     i += 2;
     t.textContent = text.slice(0, i);
-    if (i >= text.length) { clearInterval(M9.ty); M9.typing = false; if (done) done(); }
+    if (i >= text.length) {
+      clearInterval(M9.ty); M9.typing = false;
+      const d = M9.tyDone; M9.tyDone = null;
+      if (d) d();
+    }
   }, 14);
 }
 function m9Tap() {
@@ -267,6 +301,10 @@ function m9Tap() {
   if (M9.typing) {                       /* 타이핑 중이면 먼저 다 보여준다 */
     clearInterval(M9.ty); M9.typing = false;
     $('#m9cTx').textContent = M9.full;
+    /* 2026-12-18 — 타자 완료 콜백을 건너뛰어 선택지(c)가 아예 뜨지 않고 다음 탭에 선택이 통째로 넘어가던 버그.
+       선택지·화자 표시를 박은 직후 콜백(선택지 생성)을 그대로 실행한다. */
+    const d = M9.tyDone; M9.tyDone = null;
+    if (d) { try { d(); } catch (e) { } }
     return;
   }
   if (M9.lockTap) return;                 /* 선택지·이름 고르기는 버튼으로만 */
@@ -274,10 +312,12 @@ function m9Tap() {
   m9Step();
 }
 function m9Step() {
+  if (!M9.on || !M9.steps) return;      /* 2026-12-18 — 전투 뒤 420ms 창에 겹친 탭/타이머가 다음 씬까지 두 번 마무리하던 것 방지 */
   const steps = M9.steps || [];
   if (M9.si >= steps.length) return m9Finish();
   const st = steps[M9.si];
   if (st.if && !M9.flags[st.if]) { M9.si++; return m9Step(); }
+  M9.lockTap = true;                     /* 스텝이 화면에 그려지기 전의 탭은 버린다 */
   switch (st.t) {
     case 'ch':
     case 'ti':
@@ -286,7 +326,9 @@ function m9Step() {
       M9.si++;
       break;
     case 'cht':                       /* 장 제목만 2초 — 검은 대기 화면 없이 게임 화면 위에서 */
-      m9HideCard();
+      $('#m9cCard').classList.add('hidden');
+      $('#m9cBox').classList.add('hidden');      /* 2026-12-18 — 직전 화면(이름 고르기 등)의 글자가 제목 밑에 남아 보이던 것 */
+      $('#m9cOpts').innerHTML = '';
       M9.lockTap = false;
       m9ShowChap(m9Tokens(m9L(st)));
       M9.si++;
@@ -321,6 +363,7 @@ function m9Step() {
       $('#m9cBox').classList.add('ch');
       $('#m9cWho').textContent = '';
       $('#m9cRole').textContent = '';
+      M9.lockTap = false;
       m9Type(m9Tokens(m9L(st)), () => {
         const box = $('#m9cOpts');
         box.innerHTML = '';
@@ -592,6 +635,7 @@ function m9DiveTap() {
     M9.on = true;
     m9Open();
     M9.si++;
+    M9.lockTap = true;
     setTimeout(() => m9Step(), 320);
     return;
   }
@@ -747,10 +791,9 @@ function m9Continue() {
       if (mode === 'sea') { SCENES.sea.enter({ depart: port || 'plymouth' }); return; }
       if (mode === 'plymouth' || mode.indexOf('ply_') === 0) { SCENES.plymouth.enter(); return; }
       if (mode === 'm8city' && typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[port]) { SCENES.m8city.enter({ port: port }); return; }
-      if ((mode === 'm8port' || mode.indexOf('m8r_') === 0) && port) { SCENES.m8port.enter({ port: port }); return; }
-      if (mode === 'throne') { SCENES.port.enter(); return; }
+      if ((mode === 'm8port' || mode.indexOf('m8r_') === 0 || mode.indexOf('m8c_') === 0) && port) { SCENES.m8port.enter({ port: port }); return; }
       if (mode === 'ruin1' || mode === 'ruin2' || mode === 'ruin3') { SCENES.port.enter(); return; }
-      if (mode === 'port' || mode === 'tavern') { SCENES.port.enter(); return; }
+      if (M9_LONDON_MODES[mode]) { SCENES.port.enter(); return; }
       SCENES.plymouth.enter();
     } catch (e) { try { SCENES.port.enter(); } catch (e2) { } }
   });
@@ -785,6 +828,7 @@ function m9NewGame() {
   M9.steps = (m9Scene(0) || {}).steps || [];
   M9.si = 0;
   M9.on = true;
+  M9.lockTap = true;
   m9Open();
   M9.holdUntil = performance.now() + 400;
   setTimeout(() => m9Step(), 260);
@@ -794,8 +838,15 @@ function m9NewGame() {
 function m9AtMatch(sc, w) {
   const at = sc.at;
   if (at === 'chain') return true;
-  if (Array.isArray(at)) return at.indexOf(w) >= 0;
-  return at === w;
+  if (Array.isArray(at)) return at.some(a => m9AtMatch({ at: a }, w));
+  if (at === w) return true;
+  /* 2026-12-18 — 같은 항구라도 큰 도시는 m8city(city:), 작은 부두는 m8port(port:) 로 모드가 갈린다.
+     대본의 port:<id> 는 city:<id> 와 같은 항구로 본다 (도버·브리스톨이 1×2 m8city 로 바뀐 뒤). */
+  if (typeof at === 'string' && typeof w === 'string' && at.indexOf(':') > 0 && w.indexOf(':') > 0) {
+    const a = at.split(':'), b = w.split(':');
+    if (a[1] === b[1] && ((a[0] === 'port' && b[0] === 'city') || (a[0] === 'city' && b[0] === 'port'))) return true;
+  }
+  return false;
 }
 function m9Tick() {
   if (!M9.started) return;
@@ -803,13 +854,27 @@ function m9Tick() {
   /* 해전이 끝나기를 기다리는 장면 */
   if (M9.awaitBattle) {
     try {
-      if (S.mode === 'battle') { if (BAT && BAT.over) M9.battleDone = 1; return; }
+      if (S.mode === 'battle') {
+        if (BAT && BAT.over) { M9.battleDone = 1; M9.battleRes = BAT.result || ''; }
+        return;
+      }
       if (M9.battleDone) {
-        M9.awaitBattle = null; M9.battleDone = 0;
-        M9.on = true;
+        const res = M9.battleRes || '';
+        const won = !(res === 'defeat' || res === 'flee' || res === 'enemy-escaped');   /* 2026-12-18 — 패배·도주는 장면을 넘기지 않고 재도전 */
+        M9.awaitBattle = null; M9.battleDone = 0; M9.battleRes = '';
         M9.steps = M9.steps || (m9Scene(M9.beat) || {}).steps || [];
+        if (!won) {
+          const sb = M9.steps[M9.si] || {};
+          M9.awaitBattle = { kind: sb.kind || 'sloop' };
+          M9.on = true;
+          toast(T('해전에서 물러설 수 없다 — 다시 맞서자', 'There is no turning back — face them again'), 2200);
+          setTimeout(() => { try { fadeTo(() => SCENES.battle.enter({ testKind: M9.awaitBattle && M9.awaitBattle.kind })); } catch (e) { } }, 900);
+          return;
+        }
+        M9.on = true;
         m9Open();
         M9.si++;
+        M9.lockTap = true;             /* 첫 스텝이 뜨기 전 탭으로 다음 씬을 건너뛰지 않게 */
         setTimeout(() => m9Step(), 420);
       }
     } catch (e) { M9.awaitBattle = null; }
@@ -833,6 +898,7 @@ function m9Tick() {
   M9.steps = sc.steps || [];
   M9.si = 0;
   M9.on = true;
+  M9.lockTap = true;
   m9Open();
   m9StepSoon();
 }

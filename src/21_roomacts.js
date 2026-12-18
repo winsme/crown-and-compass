@@ -101,7 +101,9 @@ function openDepart() {
     /* const 로 선언된 M8/M8C 는 초기화 전 typeof 검사도 TDZ 예외가 난다 — try 로 감싼다 */
     try { if (S.mode === 'm8port' && M8 && M8.id) return M8.id; } catch (e) { }
     try { if (S.mode === 'm8city' && M8C && M8C.id) return M8C.id; } catch (e) { }
-    try { if (typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA && M8CITY_DATA.lisbon) return 'lisbon'; } catch (e) { }
+    /* 2026-12-18 — 런던 항구(S.mode 'port')에서 출항하면 리스본 앞바다로 순간이동하던 버그.
+       M3 정지 섬 화면('lisbon')만 리스본으로 보고, 런던은 런던에서 출항한다. */
+    if (S.mode === 'lisbon') return 'lisbon';
     return 'london';
   })();
   const hp = Math.round(S.hull / S.hullMax * 100);
