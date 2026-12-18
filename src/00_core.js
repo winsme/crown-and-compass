@@ -104,7 +104,7 @@ function prefetchFirstPortAssets() {
   if (typeof LAZY === 'undefined') return;
   const PLY = ['bg.pz1', 'bg.pz2', 'bg.pz3', 's.caravel'];
   const LON = ['bg.z2hero', 'bg.z3hero', 'bg.z4hero', 'bg.z5hero', 's.player'];
-  prefetch(PLY, () => prefetch(LON));
+  prefetch(PLY, () => prefetch(LON, () => { try { window.__PREFETCH_FIRST_DONE = true; } catch (e) { } }));
 }
 function retryFailedAssets() {
   for (const k in LAZY) {

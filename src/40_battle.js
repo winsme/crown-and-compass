@@ -1196,6 +1196,11 @@ loadAssets().then(() => {
 (function _seaTexIdle() {
   if (typeof S === 'undefined' || !S.mode || S.mode === 'title') { setTimeout(_seaTexIdle, 400); return; }
   if (typeof ensureSeaTexLoaded !== 'function') return;
+  /* 첫 화면(플리머스·런던) 아트 프리로드가 끝난 뒤에 받는다 — 느린 회선에서 서로 대역폭을 뺏지 않게 */
+  if (!window.__PREFETCH_FIRST_DONE && !(S.mode === 'sea')) {
+    if (!_seaTexIdle.t0) _seaTexIdle.t0 = Date.now();
+    if (Date.now() - _seaTexIdle.t0 < 12000) { setTimeout(_seaTexIdle, 400); return; }
+  }
   const go = () => { try { const p = ensureSeaTexLoaded(); if (p && p.catch) p.catch(() => { }); } catch (e) { } };
-  if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2200 }); else setTimeout(go, 900);
+  if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2200 }); else setTimeout(go, 600);
 })();
