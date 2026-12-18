@@ -211,9 +211,15 @@ function cheatEnterPort(id) {
       return;
     }
     if (id === 'tunis' || id === 'famagusta') {
+      /* 2026-12-18 — 예전엔 sea.enter 전에 80ms 로 시트를 열어, 장면 진입이 시트를 닫아버렸다.
+         장면이 선 뒤(페이드 완료 뒤) 부두 장부를 연다. */
       SCENES.sea.enter({ depart: id });
       SEA.launch = 0; SEA.ship.v = 0;
-      setTimeout(() => { if (S.mode === 'sea') openIslePortSheet(p); }, 80);
+      const openQuay = () => {
+        if (S.mode !== 'sea') { setTimeout(openQuay, 120); return; }
+        seaEnterPort(p);
+      };
+      setTimeout(openQuay, 420);
       return;
     }
     if (typeof SCENES.m8port !== 'undefined') { SCENES.m8port.enter({ port: id }); return; }

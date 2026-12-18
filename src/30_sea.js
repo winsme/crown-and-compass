@@ -972,67 +972,88 @@ function drawSeaPhase(ph, sx, sy, t) {
   ctx.restore();
 }
 
-/* ---------------- 육지 연출 — 해안 거품선 · 항구 마을 스프라이트 ---------------- */
-function drawCoastFoam(cam, t) {
-  const G = (typeof SEAGEO !== 'undefined') ? SEAGEO : null;
-  if (!G) return;
-  ctx.save();
-  ctx.lineJoin = 'round';
-  /* 0) 연안 에메랄드 여울 — 해안선을 따라 넓게 번지는 얕은 물 */
-  const shelf = [[34, 'rgba(64,166,152,.10)'], [18, 'rgba(60,180,166,.13)'], [8, 'rgba(120,214,200,.14)']];
-  const BB = (typeof landBoxes === 'function') ? landBoxes() : null;
-  for (const sh of shelf) {
-    ctx.strokeStyle = sh[1]; ctx.lineWidth = sh[0];
-    const SIMP = (typeof landSimplified === 'function') ? landSimplified() : null;
-    for (let li = 0; li < G.land.length; li++) {
-      const L = G.land[li], pts = (SIMP && SIMP[li]) || L.pts;
-      const bb = BB && BB[li];
-      const minx = bb ? bb[0] : -1e9, miny = bb ? bb[1] : -1e9;
-      const maxx = bb ? bb[2] : 1e9, maxy = bb ? bb[3] : 1e9;
-      if (maxx - cam.x < -40 || minx - cam.x > CW + 40 || maxy - cam.y < -40 || miny - cam.y > CH + 40) continue;
-      ctx.beginPath();
-      for (let i = 0; i < pts.length; i++) {
-        const x = pts[i][0] - cam.x, y = pts[i][1] - cam.y;
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      }
-      ctx.closePath(); ctx.stroke();
-      for (const ho of (L.holes || [])) {
-        ctx.beginPath();
-        for (let i = 0; i < ho.length; i += 3) {
-          const x = ho[i][0] - cam.x, y = ho[i][1] - cam.y;
-          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-        ctx.closePath(); ctx.stroke();
-      }
+/* ---------------- 육지 연출 — 해안 거품선 ----------------
+   2026-12-18 — 폴리곤 스트로크 폐기.
+   옛 구현은 SEAGEO 육지 폴리곤을 34/18/8px 굵기로 그대로 따라 그려서, 단순화(DP)된
+   꼭짓점이 만드는 '뾰족한 하늘색/흰색 직선'이 물 위에 남았다(사용자 스샷 1000025642·644).
+   지금은 육지 비트마스크(그림 픽셀 = 충돌 비트)에서 거리장을 뽑아 256px 월드 타일로 굽는다.
+   → 거품·여울 띠가 실제 16비트 해안선 픽셀을 정확히 따라간다. */
+const FOAM_T = 256;              /* 월드 타일 한 변 */
+const FOAM_CELL = 2;             /* 셀 = 2 월드 px (타일당 128×128) */
+const FOAM_MAXD = 24;            /* 셀 단위 거리 상한 (48 월드 px) */
+const FOAM_CACHE = { n: {}, order: [], max: 40 };
+function _foamTile(tx, ty) {
+  const key = tx + ',' + ty;
+  const hit = FOAM_CACHE.n[key];
+  if (hit) return hit;
+  const A = landBuild();
+  if (!A.bits) return null;
+  const N = FOAM_T / FOAM_CELL;                     /* 128 */
+  const x0 = tx * FOAM_T, y0 = ty * FOAM_T;
+  const d = new Float32Array(N * N);
+  const big = FOAM_MAXD + 1;
+  for (let j = 0; j < N; j++) {
+    const wy = y0 + j * FOAM_CELL + 1;
+    for (let i = 0; i < N; i++) {
+      const wx = x0 + i * FOAM_CELL + 1;
+      d[j * N + i] = (typeof landAt === 'function' && landAt(wx, wy)) ? 0 : big;
     }
   }
-  for (let pass = 0; pass < 2; pass++) {
-    ctx.strokeStyle = pass === 0 ? 'rgba(226,244,248,.20)' : 'rgba(255,255,255,.42)';
-    ctx.lineWidth = pass === 0 ? 5 : 1.6;
-    const SIMP2 = (typeof landSimplified === 'function') ? landSimplified() : null;
-    for (let li = 0; li < G.land.length; li++) {
-      const L = G.land[li], pts = (SIMP2 && SIMP2[li]) || L.pts;
-      const bb = BB && BB[li];
-      const minx = bb ? bb[0] : -1e9, miny = bb ? bb[1] : -1e9;
-      const maxx = bb ? bb[2] : 1e9, maxy = bb ? bb[3] : 1e9;
-      if (maxx - cam.x < -20 || minx - cam.x > CW + 20 || maxy - cam.y < -20 || miny - cam.y > CH + 20) continue;
-      ctx.beginPath();
-      for (let i = 0; i < pts.length; i++) {
-        const x = pts[i][0] - cam.x, y = pts[i][1] - cam.y;
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-      ctx.stroke();
-      for (const ho of (L.holes || [])) {
-        ctx.beginPath();
-        for (let i = 0; i < ho.length; i++) {
-          const x = ho[i][0] - cam.x, y = ho[i][1] - cam.y;
-          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-        ctx.closePath();
-        ctx.stroke();
-      }
+  /* 2패스 챔퍼 거리 변환 */
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const k = j * N + i; let v = d[k];
+    if (v === 0) continue;
+    if (i > 0) v = Math.min(v, d[k - 1] + 1);
+    if (j > 0) v = Math.min(v, d[k - N] + 1);
+    if (i > 0 && j > 0) v = Math.min(v, d[k - N - 1] + 1.41);
+    if (i < N - 1 && j > 0) v = Math.min(v, d[k - N + 1] + 1.41);
+    d[k] = v;
+  }
+  for (let j = N - 1; j >= 0; j--) for (let i = N - 1; i >= 0; i--) {
+    const k = j * N + i; let v = d[k];
+    if (v === 0) continue;
+    if (i < N - 1) v = Math.min(v, d[k + 1] + 1);
+    if (j < N - 1) v = Math.min(v, d[k + N] + 1);
+    if (i < N - 1 && j < N - 1) v = Math.min(v, d[k + N + 1] + 1.41);
+    if (i > 0 && j < N - 1) v = Math.min(v, d[k + N - 1] + 1.41);
+    d[k] = v;
+  }
+  const cv = document.createElement('canvas');
+  cv.width = N; cv.height = N;
+  const g = cv.getContext('2d');
+  const img = g.createImageData(N, N);
+  const px = img.data;
+  for (let k = 0; k < N * N; k++) {
+    const v = d[k];
+    if (v <= 0 || v > FOAM_MAXD) continue;
+    let r, gg, b, a;
+    if (v <= 1.6) { r = 244; gg = 252; b = 255; a = .52; }                 /* 젖은 백사장·거품 */
+    else if (v <= 4) { const t2 = (v - 1.6) / 2.4; r = 236; gg = 248; b = 252; a = .40 * (1 - t2) + .10; }
+    else { /* 여울 — 청록 → 옅은 청록 */
+      const t2 = Math.min(1, (v - 4) / (FOAM_MAXD - 4));
+      r = 46 + 30 * t2; gg = 186 - 60 * t2; b = 176 - 30 * t2;
+      a = .17 * Math.pow(1 - t2, 1.4);
     }
+    const o = k * 4;
+    px[o] = r; px[o + 1] = gg; px[o + 2] = b; px[o + 3] = Math.round(a * 255);
+  }
+  g.putImageData(img, 0, 0);
+  FOAM_CACHE.n[key] = cv;
+  FOAM_CACHE.order.push(key);
+  while (FOAM_CACHE.order.length > FOAM_CACHE.max) delete FOAM_CACHE.n[FOAM_CACHE.order.shift()];
+  return cv;
+}
+function drawCoastFoam(cam, t) {
+  if (typeof landBuild !== 'function') return;
+  const cx = cam.x, cy = cam.y;
+  const t0x = Math.floor(cx / FOAM_T) - 1, t1x = Math.floor((cx + CW) / FOAM_T) + 1;
+  const t0y = Math.floor(cy / FOAM_T) - 1, t1y = Math.floor((cy + CH) / FOAM_T) + 1;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  for (let ty = t0y; ty <= t1y; ty++) for (let tx = t0x; tx <= t1x; tx++) {
+    const cv = _foamTile(tx, ty);
+    if (!cv) continue;
+    ctx.drawImage(cv, Math.round(tx * FOAM_T - cx), Math.round(ty * FOAM_T - cy), FOAM_T, FOAM_T);
   }
   ctx.restore();
 }
@@ -1264,9 +1285,12 @@ SCENES.sea = {
     for (const p of SEA.ports) {
       if (!p.seen) continue;
       seaDockPoint(p);
-      if (dist(sh.x, sh.y, p.dx, p.dy) >= 170) continue;
-      /* M8 — 22항구라 정박지가 가까이 붙는 곳이 있다. 그때는 '항구 마을'이 더 가까운 쪽으로 입항한다 */
+      /* 2026-12-18 — 정박지 170px 만 보던 탓에 해안에 바투 붙어도 버튼이 죽어 있었다(튀니스 앞바다 1000025642).
+         정박지 210px 또는 항구 마을 250px 안이면 입항으로 잡는다. */
+      const dDock = dist(sh.x, sh.y, p.dx, p.dy);
       const dt2 = dist(sh.x, sh.y, p.x, p.y);
+      if (dDock >= 210 && dt2 >= 250) continue;
+      /* M8 — 22항구라 정박지가 가까이 붙는 곳이 있다. 그때는 '항구 마을'이 더 가까운 쪽으로 입항한다 */
       if (dt2 < nearTown) { nearTown = dt2; SEA.near = p; }
     }
     /* 표류물 — 배가 가까이 붙으면 ‘건져 올리기’

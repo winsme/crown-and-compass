@@ -53,6 +53,8 @@ function m8RoomBGMName(key) {
            temple: 'bgm_temple', throne: 'bgm_palace' }[dd.kind === 'landmark' ? dd.room : dd.kind] || null;
 }
 function bgmFor(mode) {
+  /* 타이틀도 '대양을 향한 여정' — 시작 화면부터 bgm_ocean 이 흐른다 (2026-12-18) */
+  if (mode === 'title') return bgmPlay('bgm_ocean');
   if (mode === 'sea' || mode === 'battle') return bgmPlay('bgm_ocean');
   if (/^ruin/.test(mode || '')) return bgmPlay('bgm_ruin');
   if (mode && mode.indexOf('m8c_') === 0) { const n = m8RoomBGMName(mode); if (n) return bgmPlay(n); }
@@ -158,6 +160,7 @@ function stepSfx() {
 /* ---- 타이틀 배경 · 소리 토글 ---- */
 /* 타이틀 원화를 캔버스에 그린다 — 강제 다크(삼성 인터넷·Chrome Auto Dark)가 CSS 배경 이미지를
    어둡게 누르는 것을 막기 위해서다(게임 캔버스는 반전 대상이 아니다). 실패하면 CSS 폴백 유지. */
+const DARKSCHEME = (() => { try { return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) { return false; } })();
 function titleArtDraw(c2, im) {
   const r = c2.getBoundingClientRect();
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -169,11 +172,11 @@ function titleArtDraw(c2, im) {
   const s = Math.max(W / im.naturalWidth, H / im.naturalHeight);
   const dw = im.naturalWidth * s, dh = im.naturalHeight * s;
   g.save();
-  if ('filter' in g) g.filter = 'brightness(1.12) saturate(1.03)';
+  if ('filter' in g) g.filter = 'brightness(' + (DARKSCHEME ? 1.34 : 1.24) + ') saturate(1.04)';
   g.drawImage(im, Math.round((W - dw) / 2), Math.round((H - dh) / 2), Math.round(dw), Math.round(dh));
   g.restore();
   const tt = document.getElementById('title');
-  if (tt) tt.classList.add('hasart');
+  if (tt) { tt.classList.add('hasart'); tt.classList.toggle('darkscheme', DARKSCHEME); }
 }
 function initTitleArt() {
   const c2 = document.getElementById('titleArt');
@@ -191,7 +194,7 @@ function initTitleArt() {
   if (sb) {
     sb.textContent = AUD.on ? '♪' : '♪̸';
     sb.classList.toggle('off', !AUD.on);
-    sb.onclick = e => { e.stopPropagation(); setSound(!AUD.on); if (AUD.on) bgmPlay('bgm_port', true); };
+    sb.onclick = e => { e.stopPropagation(); setSound(!AUD.on); if (AUD.on) bgmPlay('bgm_ocean', true); };
   }
   document.querySelectorAll('[data-lang]').forEach(b => {
     b.onclick = e => { e.stopPropagation(); setLang(b.getAttribute('data-lang')); sfx('tap', .2); };
@@ -202,6 +205,26 @@ function refreshTitleLang() {
   if (sb) sb.setAttribute('aria-label', T('소리', 'Sound'));
 }
 initTitleArt();
+
+/* 2026-12-18 — 타이틀 BGM. 브라우저 자동재생 정책 때문에 소리가 막히면,
+   타이틀 화면 아무 곳이나 처음 터치/클릭/키를 누르는 순간 bgm_ocean 을 켠다. */
+(function titleBGM() {
+  if (typeof AUD === 'undefined') return;
+  const kick = () => { if (!AUD.on) return; try { bgmPlay('bgm_ocean'); } catch (e) { } };
+  const titleUp = () => { const t = document.getElementById('title'); return !!(t && !t.classList.contains('hidden')); };
+  const arm = () => {
+    const once = () => {
+      document.removeEventListener('pointerdown', once, true);
+      document.removeEventListener('touchstart', once, true);
+      document.removeEventListener('keydown', once, true);
+      if (titleUp()) kick();
+    };
+    document.addEventListener('pointerdown', once, true);
+    document.addEventListener('touchstart', once, true);
+    document.addEventListener('keydown', once, true);
+  };
+  setTimeout(() => { if (titleUp()) { kick(); arm(); } }, 500);
+})();
 
 /* 화면별 BGM — 씬 진입 훅 */
 (function audioHooks() {

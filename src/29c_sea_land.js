@@ -1253,28 +1253,39 @@ function _mtnScaled(spr, w) {
   return out;
 }
 /* 스프라이트 하나를 바닥선(baseY)에 맞춰 놓는다 — 아래 16%는 알파로 지형에 녹인다 */
-function _blitMassif(R, spr, cx, baseY, w, alpha, tint, tintAmt) {
+function _blitMassif(R, spr, cx, baseY, w, alpha, tint, tintAmt, feather) {
   const S = _mtnScaled(spr, w);
   const X = Math.round(cx - S.w / 2), Y = Math.round(baseY - S.h);
   const fade = Math.max(5, Math.round(S.h * 0.16));
+  /* 2026-12-18 — 원경 헤이즈 스프라이트는 사각 캔버스째 흐린 그림이라, 그대로 찍으면
+     육지 위에 '회색 반투명 사각형'이 얹힌 것처럼 보였다(사용자 스샷 1000025644).
+     feather>0 이면 위·좌우 가장자리를 부드럽게 녹여 사각 테두리를 없앤다. */
+  const FE = feather || 0;
+  const fh = FE ? Math.max(6, Math.round(S.h * FE)) : 0;
+  const fw = FE ? Math.max(8, Math.round(S.w * FE)) : 0;
   for (let y = 0; y < S.h; y++) {
     const ay = Y + y;
     if (ay < R.y0 || ay >= R.y0 + R.h) continue;
     const row = (ay - R.y0) * R.w, srow = y * S.w;
     let edge = 1;
     if (y > S.h - 1 - fade) edge = (S.h - 1 - y) / fade;
+    if (fh && y < fh) edge *= y / fh;
+    if (edge <= 0.01) continue;
     for (let x = 0; x < S.w; x++) {
       const ax = X + x;
       if (ax < R.x0 || ax >= R.x0 + R.w) continue;
       const si = srow + x;
       const sai = S.al[si];
       if (!sai) continue;
+      let e2 = edge;
+      if (fw) { const dxe = Math.min(x, S.w - 1 - x); if (dxe < fw) e2 *= dxe / fw; }
+      if (e2 <= 0.01) continue;
       const i = row + (ax - R.x0);
       if (!R.land[i]) continue;
       /* 해안선·섬 — 본토 안쪽 픽셀에만 찍는다(설산이 백사장·라군 섬 위로 흘러내리던 문제) */
       if (R.cd[i] < MTN_COAST_GAP) continue;
       if (R.mo && !R.mo[i]) continue;
-      const av = (sai / 255) * alpha * edge;
+      const av = (sai / 255) * alpha * e2;
       if (av <= 0.02) continue;
       let c = S.px[si];
       if (tintAmt > 0) c = _mixCol(c, tint, tintAmt);
@@ -1386,7 +1397,8 @@ function _mountainPaint(R, G) {
         if (hgt < 7) continue;
         const ww2 = Math.round(hgt * spr.ar * (0.8 + 0.4 * r1));
         if (!_mtnFootOk(R, cx, cy, ww2, Math.round(ww2 / spr.ar))) continue;   /* 스프라이트 발자국이 바다에 걸치면 통째로 건너뜀 */
-        _blitMassif(R, spr, cx, cy, ww2, pass === 0 ? 0.80 : 1, pass === 0 ? HAZE_TINT : 0, pass === 0 ? 0.38 : 0);
+        _blitMassif(R, spr, cx, cy, ww2, pass === 0 ? 0.80 : 1, pass === 0 ? HAZE_TINT : 0, pass === 0 ? 0.38 : 0,
+                    pass === 0 ? 0.46 : 0);
       }
     }
   }

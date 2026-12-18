@@ -52,7 +52,7 @@ const PLY_HERO = {
     walk: [
       [11.28, 0.00, 2.56, 0.62],       /* 북쪽 성벽 계단 착지대 (←Z1) — 그림 계단 전체 폭 */
       [11.30, 0.30, 2.52, 2.72],       /* 북쪽 계단 — 폭 70px→121px */
-      [11.95, 2.95, 2.50, 6.60],       /* 조선소 옆 길 */
+      [11.86, 2.95, 2.59, 6.60],       /* 조선소 옆 길 — 울타리 문 앞까지 */
       [11.70, 9.35, 24.90, 3.60],      /* 가운데 화강암 거리 */
       [4.55, 11.15, 4.10, 1.80],       /* 조선소 앞 자갈마당 (왼쪽 계단 위) */
       [5.80, 12.95, 1.40, 2.85],       /* 남쪽 계단 1 */
@@ -81,8 +81,11 @@ const PLY_HERO = {
     ],
     ellipses: [[31.40, 5.35, 4.05, 3.95, 2]],   /* 원형 포대 */
     doors: [
-      { id: 'ply_shipyard', name: '호크 조선소', en: 'HAWK SHIPYARD', room: 'ply_shipyard', tag: 'YARD',
-        at: [12.35, 7.55], out: [13.1, 7.9] },
+      /* 2026-12-18 — 계단 통로 한가운데 있어 오르내릴 때마다 조선소로 빨려 들어가던 문.
+         그림 속 울타리 출입구(계단 왼쪽 벽)로 옮기고 '왼쪽(◀)으로만' 입장한다. */
+      { id: 'ply_shipyard', name: '◀ 호크 조선소', en: '◀ HAWK SHIPYARD', room: 'ply_shipyard', tag: 'YARD',
+        dir: 'left', labelDx: -96,
+        at: [11.92, 7.55], out: [12.6, 7.85] },
       { id: 'ply_trade1', name: '교역 상회', en: 'MERCHANT HOUSE', room: 'ply_trade', tag: 'TRADE',
         at: [15.00, 8.88] },
       { id: 'ply_trade2', name: '호크 창고', en: 'HAWK WAREHOUSE', room: 'ply_trade', tag: 'CARGO',
@@ -770,7 +773,8 @@ for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) {
 /* Z2 → Z1 부두로 올라가는 계단 푯말 (▲ 부두 · 출항) — 길을 한눈에 찾게 */
 function plyStairSign() {
   const cam = PLY.cam;
-  const wx = 14.35 * 48 - PLY_OFF, wy = 674 + 3.05 * 48;
+  /* 2026-12-18 — 오른쪽 건물 지붕 위로 치우쳐 있던 푯말을 계단 바로 앞 중앙으로 */
+  const wx = 12.55 * 48 - PLY_OFF, wy = 674 + 2.92 * 48;
   const sx = wx - cam.x, sy = wy - cam.y;
   if (sx < -220 || sx > CW + 220 || sy < -90 || sy > CH + 90) return;
   const txt = T('▲ 부두 · 출항', '▲ Quay · Sail');
@@ -800,7 +804,7 @@ function plyDoorSigns() {
     const fs = 19;
     const w = Math.max(112, nm.length * (LANG === 'en' ? 12 : 20) + 26);
     const hh = 32;
-    const lx = clamp(sx - w / 2, 8, CW - w - 8);
+    const lx = clamp(sx - w / 2 + (b._door.labelDx || 0), 8, CW - w - 8);
     ctx.save();
     const g = ctx.createLinearGradient(0, sy, 0, sy + hh);
     g.addColorStop(0, near ? '#4a3218' : '#33240f'); g.addColorStop(1, '#150e04');
@@ -1100,7 +1104,12 @@ SCENES.plymouth = {
     /* 근접 대상 */
     let best = null, bd = 104;
     for (const b of PLY_DOORS) {
-      if (!doorFrontHit(p.x, p.y, b._door.x, b._door.y, 44, 2, 62)) continue;
+      if (b._door.dir === 'left') {
+        /* 왼쪽으로 들어가는 문 — 문 오른쪽(복도 쪽)에 서 있어야 잡힌다 */
+        if (Math.abs(p.y - b._door.y) > 46) continue;
+        const rx = p.x - b._door.x;
+        if (rx < 2 || rx > 66) continue;
+      } else if (!doorFrontHit(p.x, p.y, b._door.x, b._door.y, 44, 2, 62)) continue;
       const d = dist(p.x, p.y, b._door.x, b._door.y + 22);
       if (d < bd) { bd = d; best = { type: 'door', b: b }; }
     }
@@ -1120,9 +1129,17 @@ SCENES.plymouth = {
     if (PLY.lbl !== lbl) { PLY.lbl = lbl; setActLabel('act', lbl); }
     /* 문 앞에서 ▲ → 자동 입장 */
     if (!IN.up) PLY.upGhost = false;
-    if (IN.up && !PLY.upGhost && best && best.type === 'door') {
+    if (!IN.left) PLY.leftGhost = false;
+    if (best && best.type === 'door') {
       const b = best.b;
-      if (doorFrontHit(p.x, p.y, b._door.x, b._door.y, 34, 0, 30)) { plyEnterDoor(b); return; }
+      const leftDoor = (b._door.dir === 'left');
+      if (leftDoor) {
+        /* 왼쪽 문 — ◀ 를 눌렀을 때만. ▲(계단 오르기)로는 절대 들어가지 않는다 */
+        if (IN.left && !PLY.leftGhost) { PLY.leftGhost = true; plyEnterDoor(b); return; }
+      } else if (IN.up && !PLY.upGhost) {
+        PLY.upGhost = true;
+        if (doorFrontHit(p.x, p.y, b._door.x, b._door.y, 34, 0, 30)) { plyEnterDoor(b); return; }
+      }
     }
   },
   draw() { plyDraw(); }

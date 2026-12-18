@@ -271,6 +271,27 @@ function m8BuildWalkers() {
     M8.walkers.push({ wt: w.wt, pts: pts, i: st, x: pts[st][0], y: pts[st][1],
       face: 'down', fr: 0, walkFr: 0, bob: 0, sp: w.sp || 34, ko: w.ko, en: w.en, wait: 0, pauseT: 0, side: 1 });
   });
+  /* 2026-12-18 — 걷는 NPC끼리·고정 NPC와 겹쳐 서면 '반쪽만 잘린 사람'처럼 보였다(도버 Z2 스샷).
+     시작점이 서로 56px 안이면 보행로 위에서 서로 반대쪽으로 밀어 둔다. */
+  const fixed = (M8.p.npcs || []).map(n => [n.x, n.y]);
+  M8.walkers.forEach((a, ai) => {
+    for (let t = 0; t < 6; t++) {
+      let moved = false;
+      for (const [fx, fy] of fixed) {
+        if (Math.hypot(a.x - fx, a.y - fy) < 56) { a.x += (a.x >= fx ? 1 : -1) * 22; moved = true; }
+      }
+      for (let bi = 0; bi < M8.walkers.length; bi++) {
+        if (bi === ai) continue;
+        const b = M8.walkers[bi];
+        if (Math.hypot(a.x - b.x, a.y - b.y) < 56) { a.x += (a.x >= b.x ? 1 : -1) * 22; moved = true; }
+      }
+      /* 보행로 밖으로 밀려나면 멈춘다 */
+      if (!m8CanWalk(a.x, a.y, 12)) { a.x = a.pts[a.i][0]; a.y = a.pts[a.i][1]; break; }
+      if (!moved) break;
+    }
+    a.pts = a.pts.map(q => [Math.min(Math.max(q[0], 20), (M8.p.w || 1122) - 20), q[1]]);
+    a.x0 = a.pts[0][0]; a.x1 = a.pts[a.pts.length - 1][0];
+  });
 }
 function m8TickWalkers(dt) {
   const px = M8.px, py = M8.py;
