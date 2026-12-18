@@ -275,6 +275,93 @@ const M8RR_SPEC = {
     keeper: { ko: '집정관 마르턴', en: 'Stadtholder Maarten', role: '집정관', roleEn: 'Stadtholder',
       lines: [['{city}의 결정은 이 상석에서 내려집니다. 용건을 말씀하시지요.', 'The decisions of {city} come down from this bench. State your case.'],
               ['상인들의 도시에서는 신용이 곧 왕관이오.', 'In a merchants\u2019 city, credit is the crown.']] }
+  },
+
+  /* ══════════════ 아프리카·스와힐리 (africa) — 2026-12-19 2부 신규 6룸 ══════════════
+     산호석·조각목·금·상아·스와힐리 아치 — 유럽 4권역 재탕 금지, 아프리카 전용 배경 africa_* 6장 */
+  africa_trade: {
+    walk: [[40, 395, 690, 900]],
+    solid: [[45, 430, 145, 135], [32, 665, 240, 125], [45, 570, 55, 80], [425, 468, 78, 74],
+            [620, 425, 50, 100], [440, 592, 200, 108], [598, 555, 90, 70], [595, 650, 92, 118],
+            [420, 700, 86, 62], [40, 850, 115, 55], [500, 848, 190, 58]],
+    door: [300, 792, 120, 40], spawn: [360, 738],
+    npc: { spr: 'c.afr_trade', x: 360, y: 470, z: 1.9, bob: 1 },
+    talk: { at: [360, 508], head: [360, 356], r: 230 },
+    keeper: { ko: '금가루 상인 코피', en: 'Kofi the Gold Trader', role: '교역소 주인', roleEn: 'Trade broker',
+      lines: [['{city} 교역소는 금가루와 상아, 정향까지 다 있습니다. 무엇을 찾으십니까?', 'The {city} trade house deals in gold dust, ivory and cloves alike. What do you seek?'],
+              ['저울은 정직합니다. 값은 장부와 대화로 정하지요.', 'The scales are honest. The price we settle by ledger and talk.']] }
+  },
+  africa_inn: {
+    walk: [[40, 280, 690, 898]],
+    solid: [[62, 212, 136, 72], [220, 226, 92, 58], [346, 232, 50, 58], [394, 172, 48, 120],
+            [545, 212, 98, 66], [36, 290, 96, 112], [106, 328, 118, 100], [36, 470, 226, 32],
+            [36, 488, 66, 114], [110, 512, 118, 70], [246, 580, 42, 38], [36, 638, 226, 30],
+            [266, 512, 54, 50], [238, 688, 60, 55], [36, 772, 70, 90], [110, 752, 128, 80],
+            [243, 798, 54, 50], [106, 862, 130, 44], [562, 392, 128, 110], [478, 462, 64, 146],
+            [540, 528, 150, 80], [432, 502, 50, 40], [432, 558, 50, 42], [523, 602, 44, 40],
+            [637, 602, 46, 44], [483, 748, 110, 70], [498, 812, 84, 55], [483, 868, 110, 40],
+            [628, 755, 64, 135]],
+    door: [305, 795, 105, 40], spawn: [360, 742],
+    npc: { spr: 'c.afr_inn', x: 452, y: 560, z: 1.75, bob: 1 },
+    talk: { at: [452, 598], head: [452, 446], r: 220 },
+    keeper: { ko: '여관 주인 에시', en: 'Esi the Innkeeper', role: '여관 주인', roleEn: 'Innkeeper',
+      lines: [['{city} 여관에 오신 걸 환영해요. 향신료 차 한 잔 올릴까요?', 'Welcome to the {city} inn. Shall I bring a cup of spiced tea?'],
+              ['발 담그고 한숨 돌리세요. 내일 배는 내일의 바람을 탑니다.', 'Rest your feet a while. Tomorrow\u2019s ship sails on tomorrow\u2019s wind.']] }
+  },
+  africa_ship: {
+    walk: [[45, 250, 690, 898], [50, 100, 440, 260]],
+    solid: [[52, 162, 126, 130], [68, 288, 80, 100], [260, 292, 72, 66], [308, 298, 74, 110],
+            [118, 378, 154, 94], [328, 408, 70, 74], [388, 272, 262, 195], [150, 508, 400, 130],
+            [40, 615, 62, 180], [118, 728, 176, 78],
+            [118, 832, 166, 60], [440, 745, 150, 58], [600, 742, 64, 88], [472, 852, 170, 50],
+            [625, 610, 55, 100]],
+    door: [300, 792, 120, 40], spawn: [360, 742],
+    npc: { spr: 'c.afr_ship', x: 630, y: 545, z: 1.9, bob: 1 },
+    talk: { at: [630, 583], head: [630, 430], r: 230 },
+    keeper: { ko: '조선공 마부토', en: 'Mabuto the Shipwright', role: '조선소 목수', roleEn: 'Shipwright',
+      lines: [['보세요, 이 다우는 맹그로브 목재라 큰 물결에도 견딥니다.', 'Look — this dhow is built of mangrove timber and shrugs off heavy swells.'],
+              ['{city} 조선소의 늦은 돛대와 야자 섬유 밧줄은 늘 말라 있어야 합니다.', 'At the {city} yard, the lateen yard and palm-fibre cordage must stay dry.']] }
+  },
+  africa_guild: {
+    walk: [[40, 300, 690, 898], [210, 170, 510, 300]],
+    solid: [[145, 285, 50, 245], [520, 285, 50, 245], [145, 635, 50, 205], [520, 635, 50, 205],
+            [240, 368, 232, 322], [28, 358, 90, 155], [28, 648, 90, 155], [592, 358, 100, 155],
+            [592, 648, 100, 155], [42, 218, 96, 70], [192, 252, 66, 70], [502, 212, 90, 66],
+            [592, 222, 70, 70], [38, 852, 86, 60], [118, 868, 60, 42], [478, 872, 70, 38],
+            [543, 852, 100, 58], [628, 838, 56, 70]],
+    door: [300, 792, 120, 40], spawn: [360, 740],
+    npc: { spr: 'c.afr_guild', x: 360, y: 330, z: 1.9, bob: 1 },
+    talk: { at: [360, 372], head: [360, 216], r: 240 },
+    keeper: { ko: '상회 서기 아두', en: 'Adu the Guild Clerk', role: '상회 서기', roleEn: 'Guild clerk',
+      lines: [['{city} 상회의 장부에는 금가루와 정향, 계절풍의 방향까지 적혀 있습니다.', 'The ledgers of {city} record gold dust, cloves and even the monsoon winds.'],
+              ['이 탁자에 펼친 해도가 다음 계절의 교역 항로를 정하지요.', 'The chart unrolled on this table sets next season\u2019s trading route.']] }
+  },
+  africa_temple: {
+    walk: [[40, 420, 690, 898]],
+    solid: [[270, 255, 175, 145], [185, 400, 345, 130], [148, 348, 60, 64], [522, 348, 60, 64],
+            [48, 382, 64, 120], [612, 378, 60, 124], [28, 328, 46, 94], [645, 328, 48, 94]],
+    door: [300, 792, 120, 40], spawn: [360, 738],
+    npc: { spr: 'c.afr_temple', x: 360, y: 445, z: 1.8, bob: 1 },
+    talk: { at: [360, 492], head: [360, 340], r: 240 },
+    keeper: { ko: '예배당 사제 하산', en: 'Hasan the Imam', role: '성전 사제', roleEn: 'Priest',
+      lines: [['별을 읽는 자는 길을 잃지 않습니다. 잠시 기도하고 가시지요.', 'Whoever reads the stars does not lose the way. Stay and pray a while.'],
+              ['{city}의 뱃사람들은 출항 전 이 기도소에 향을 올립니다.', 'Sailors of {city} burn incense at this prayer niche before they sail.']] }
+  },
+  africa_throne: {
+    walk: [[40, 420, 690, 898]],
+    solid: [[155, 385, 390, 158], [112, 332, 52, 68], [552, 332, 52, 68], [192, 282, 48, 78],
+            [482, 282, 48, 78], [192, 402, 46, 52], [482, 402, 52, 52], [76, 200, 44, 124],
+            [600, 200, 50, 124], [38, 588, 46, 74], [82, 562, 76, 60], [70, 618, 52, 44],
+            [642, 578, 48, 84], [572, 562, 70, 60], [508, 588, 50, 50], [82, 762, 76, 60],
+            [158, 772, 56, 50], [82, 852, 76, 50], [32, 798, 46, 80], [42, 778, 50, 70],
+            [572, 762, 70, 60], [508, 778, 46, 54], [558, 852, 80, 50], [636, 818, 56, 60],
+            [622, 782, 56, 64]],
+    door: [300, 792, 120, 40], spawn: [360, 742],
+    npc: { spr: 'c.afr_throne', x: 360, y: 420, z: 1.55, bob: 1 },
+    talk: { at: [360, 470], head: [360, 300], r: 240 },
+    keeper: { ko: '술탄 이브라힘', en: 'Sultan Ibrahim', role: '술탄', roleEn: 'Sultan',
+      lines: [['{city}의 이름으로 그대를 맞이하노라. 용건을 말하시오.', 'In the name of {city} I receive you. State your business.'],
+              ['정향과 금가루가 오가는 바다, 그 바다를 지키는 자가 이 자리에 앉는다.', 'Whoever keeps the sea where cloves and gold dust flow is fit for this seat.']] }
   }
 };
 
@@ -288,7 +375,7 @@ function m8rrBuild() {
     temple: { ko: '성전', en: 'Basilica' },
     throne: { ko: '알현실', en: 'Presence chamber' }
   };
-  const REGIONS = ['med', 'ottoman', 'iberia', 'north'];
+  const REGIONS = ['med', 'ottoman', 'iberia', 'north', 'africa'];
   for (const reg of REGIONS) {
     for (const kind in KIND_META) {
       const key = 'm8rr_' + reg + '_' + kind;

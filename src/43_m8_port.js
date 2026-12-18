@@ -876,7 +876,11 @@ const M8_TRADE_LOCAL = {
     'wool_cloth', 'wheat'],
   med: ['olive_oil', 'salt', 'silk', 'glassware', 'carpet', 'coral', 'perfume', 'linen', 'sugar', 'pepper',
     'cinnamon', 'wheat', 'iron', 'copper', 'silver_ingot', 'hemp_cloth'],
-  atlantic: ['salt', 'sugar', 'dried_cod', 'timber', 'rope', 'canvas', 'wheat', 'tobacco', 'hemp', 'ironware']
+  atlantic: ['salt', 'sugar', 'dried_cod', 'timber', 'rope', 'canvas', 'wheat', 'tobacco', 'hemp', 'ironware'],
+  /* 2부 아프리카·남대서양 권역 (2026-12-18) */
+  africa: ['salt', 'wheat', 'dried_meat', 'gold_dust', 'ivory', 'clove', 'cotton_cloth', 'herb', 'fur',
+    'pepper', 'iron', 'gunpowder', 'copper', 'timber', 'tar', 'glassware', 'silk', 'carpet', 'sugar',
+    'linen', 'wool_cloth', 'silver_ingot', 'ironware', 'hemp', 'rope', 'canvas']
 };
 const M8_TRADE_HIDDEN = {
   bristol: { 2: 'amber' }, dover: { 2: 'silk' }, seville: { 2: 'saffron' },
@@ -901,6 +905,26 @@ const M8_TRADE_HIDDEN = {
       id: pid, ko: v.name_ko || M8P[pid].ko, en: v.name_en || M8P[pid].en, region: reg,
       spec: spec, dem: dem, hidden: M8_TRADE_HIDDEN[pid] || {}, local: local
     };
+    if (typeof TR_PORT_IDS !== 'undefined' && TR_PORT_IDS.indexOf(pid) < 0) TR_PORT_IDS.push(pid);
+  }
+})();
+
+/* 2026-12-18 — 2부 신규 9항구(엘미나·케이프타운·카파 등)도 교역 장부를 연다.
+   M8CITY_DATA 에 있고 아직 TR_PORTS 에 없는 항구를 PORTSV3(특산·수요·권역) 로 등록 */
+(function part2TradePorts() {
+  if (typeof TR_PORTS === 'undefined' || typeof TR_GOOD_BY_ID === 'undefined' || typeof M8CITY_DATA === 'undefined') return;
+  const L = (typeof M8_TRADE_LOCAL !== 'undefined') ? M8_TRADE_LOCAL : null;
+  const V = (typeof PORTSV3 !== 'undefined' && PORTSV3.ports) || [];
+  for (const pid in M8CITY_DATA) {
+    if (TR_PORTS[pid] || pid === 'tunis' || pid === 'famagusta') continue;
+    const v = V.find(q => q.id === pid) || {};
+    const c = M8CITY_DATA[pid];
+    const reg = v.region || c.region || 'africa';
+    const spec = (v.specialty || []).filter(g => TR_GOOD_BY_ID[g]);
+    const dem = (v.demand || []).filter(g => TR_GOOD_BY_ID[g]);
+    const local = ((L && (L[reg] || L.med)) || ['wheat', 'salt']).filter(g => TR_GOOD_BY_ID[g]).slice();
+    for (const g of spec) if (local.indexOf(g) < 0) local.push(g);
+    TR_PORTS[pid] = { id: pid, ko: v.name_ko || c.ko, en: v.name_en || c.en, region: reg, spec: spec, dem: dem, hidden: {}, local: local };
     if (typeof TR_PORT_IDS !== 'undefined' && TR_PORT_IDS.indexOf(pid) < 0) TR_PORT_IDS.push(pid);
   }
 })();

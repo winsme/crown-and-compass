@@ -57,7 +57,17 @@ const SEA_PORT_META = {
   azores:     ['아조레스', 'Azores', '대서양 중부', 'Mid-Atlantic', 'supply', 'atlantic', 75, 'left'],
   cape_verde: ['카보베르데', 'Cape Verde', '적도 앞바다', 'Before the line', 'supply', 'atlantic', 75, 'up'],
   unknown:    ['미지의 항구', 'Unknown harbour', '지도에 없는 곳', 'Not on the chart', 'mid', 'atlantic', 132, 'left'],
-  cove:       ['해적 은신처', 'Pirate cove', '붉은 갈고리', 'Red Hook', 'mid', 'atlantic', 142, 'left']
+  cove:       ['해적 은신처', 'Pirate cove', '붉은 갈고리', 'Red Hook', 'mid', 'atlantic', 142, 'left'],
+  /* ── 2부 신규 9항구 (2026-12-18) ── */
+  kaffa:          ['카파', 'Kaffa', '흑해 성벽 항구', 'Black Sea walled port', 'mid', 'africa', 94, 'right'],
+  elmina:         ['엘미나', 'Elmina', '황금해안 성채', 'Gold Coast castle', 'big', 'africa', 120, 'left'],
+  capetown:       ['케이프타운', 'Cape Town', '테이블만 부두', 'Table Bay', 'big', 'africa', 120, 'left'],
+  cape_anchorage: ['희망봉 정박지', 'Cape Anchorage', '희망봉 앞바다', 'Off the Cape', 'supply', 'africa', 75, 'right'],
+  sofala:         ['소팔라', 'Sofala', '모잠비크 금항', 'Mozambique gold coast', 'mid', 'africa', 94, 'right'],
+  mombasa:        ['몸바사', 'Mombasa', '스와힐리 산호항', 'Swahili coral port', 'mid', 'africa', 94, 'right'],
+  zanzibar:       ['잔지바르', 'Zanzibar', '향료의 섬', 'Isle of cloves', 'mid', 'africa', 94, 'right'],
+  st_helena:      ['세인트헬레나', 'St. Helena', '남대서양 화산섬', 'South Atlantic isle', 'supply', 'atlantic', 75, 'left'],
+  noronha:        ['페르난두 지 노로냐', 'Fernando de Noronha', '적도 대서양', 'Equatorial Atlantic', 'supply', 'atlantic', 75, 'right']
 };
 /* 항구 마을 스프라이트 픽셀 비율(가로:세로) — 2026-12-17 새로 만든 22종 실측값 */
 const SEA_PORT_AR = {
@@ -66,10 +76,15 @@ const SEA_PORT_AR = {
   plymouth: 0.870, dover: 1.028, bristol: 0.768, lubeck: 0.772, bergen: 0.890, dubrovnik: 0.796,
   tunis: 0.833, famagusta: 0.849, madeira: 0.848, canaries: 0.808, azores: 0.795, cape_verde: 0.828,
   unknown: 0.930, cove: 0.876,
+  kaffa: 0.612, elmina: 0.649, capetown: 0.794, cape_anchorage: 0.795, sofala: 0.536,
+  mombasa: 0.657, zanzibar: 0.761, st_helena: 0.853, noronha: 0.735,
 };(function seaPorts() {
   const G = (typeof SEAGEO !== 'undefined' && SEAGEO) ? SEAGEO : null;
   if (!G) return;
   for (const id in SEA_PORT_META) {
+    /* 2026-12-19 — '미지의 항구(unknown)'는 스토리상 입항할 수 없는 곳(전용 항구 맵 없음).
+       바다 항구 목록에 넣지 않아 가까이 가도 입항 버튼·닻 마커·자동항해·지도 표시가 잡히지 않게 한다. */
+    if (id === 'unknown') continue;
     const m = SEA_PORT_META[id], gp = G.ports[id];
     if (!gp) continue;
     const sp = (id === 'unknown') ? 'sea_islet' : (id === 'cove') ? 'sea_cove' : ('port_' + id);
@@ -1579,6 +1594,24 @@ function navBuild() {
     /* 40px 여유 — 좁은 해협(알보란 120px·오트란토 80px)도 뱃길로 인정한다 */
     blocked[gy * gw + gx] = shipBlockedAt(cx, cy, 40) ? 1 : 0;
   }
+  /* 2026-12-19 — 2부: 튀르크 해협은 격자(100px)보다 좁아 막힌다 — 해협 물길 중심선 46px 안의 칸은 뱃길로 연다 */
+  if (typeof seaStraitWorld === 'function') {
+    for (const line of seaStraitWorld()) {
+      for (let i = 0; i + 1 < line.length; i++) {
+        const a = line[i], b = line[i + 1];
+        const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1;
+        const gx0 = Math.max(0, Math.floor((Math.min(a[0], b[0]) - 95) / cs)), gx1 = Math.min(gw - 1, Math.ceil((Math.max(a[0], b[0]) + 95) / cs));
+        const gy0 = Math.max(0, Math.floor((Math.min(a[1], b[1]) - 95) / cs)), gy1 = Math.min(gh - 1, Math.ceil((Math.max(a[1], b[1]) + 95) / cs));
+        for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
+          const cx = gx * cs + cs / 2, cy = gy * cs + cs / 2;
+          let t = ((cx - a[0]) * dx + (cy - a[1]) * dy) / L2;
+          t = t < 0 ? 0 : (t > 1 ? 1 : t);
+          const qx = a[0] + dx * t, qy = a[1] + dy * t;
+          if ((cx - qx) * (cx - qx) + (cy - qy) * (cy - qy) <= 80 * 80) blocked[gy * gw + gx] = 0;
+        }
+      }
+    }
+  }
   NAV.gw = gw; NAV.gh = gh; NAV.blocked = blocked; NAV.ready = true;
 }
 function navFree(gx, gy) {
@@ -1920,7 +1953,8 @@ function seaSetActs() {
           openAutoSailSheet();        /* 목적지를 먼저 고른다 */
         }
       } },
-    { id: 'mul', kind: 'chip', label: '×' + SEA.mul, icon: 'chart', fn: () => {
+    /* 2026-12-19 — 배속(×1/×2/×3) 칩: 옆의 지도·수배서와 같은 양피지(chart) 아이콘을 쓰면 헷갈려 불꽃(fire) 아이콘으로 구분 */
+    { id: 'mul', kind: 'chip', label: T('배속', 'Speed') + ' ×' + SEA.mul, icon: 'fire', fn: () => {
         SEA.mul = SEA.mul === 1 ? 2 : SEA.mul === 2 ? 3 : 1; seaSetActs();
       } },
     { id: 'map', kind: 'chip', label: '지도', icon: 'chart', fn: openSeaMap },

@@ -32,7 +32,13 @@ const M8NPCSHEET = {
   ws_guard:     { key: 'ws_guard', fw: 48, fh: 72, sc: 1.30 },
   wp_navy:      { key: 'wp_navy', fw: 48, fh: 72, sc: 1.30 },
   wp_sailor:    { key: 'wp_sailor', fw: 48, fh: 72, sc: 1.30 },
-  wp_docker:    { key: 'wp_docker', fw: 48, fh: 72, sc: 1.30 }
+  wp_docker:    { key: 'wp_docker', fw: 48, fh: 72, sc: 1.30 },
+  /* 2026-12-19 — 2부 아프리카·스와힐리 권역 시트 (피부 갈색·스와힐리 복식 팔레트) */
+  africa:             { key: 'np_africa', fw: 49, fh: 80 },
+  np_africa:          { key: 'np_africa', fw: 49, fh: 80 },
+  ws_africa_woman:    { key: 'ws_africa_woman', fw: 48, fh: 72, sc: 1.30 },
+  ws_swahili_merchant:{ key: 'ws_swahili_merchant', fw: 48, fh: 72, sc: 1.30 },
+  wp_africa_sailor:   { key: 'wp_africa_sailor', fw: 48, fh: 72, sc: 1.30 }
 };
 /* 주인공과 같은 1:1 키 — 74px 인물 × 1.22 = 90px (주인공 71×1.27=90px) */
 const M8NPC_SCALE = 1.22;

@@ -126,6 +126,8 @@ function openDepart() {
     [['⚓ 닻을 올리고 출항', departNow, 'primary'],
      ['조선소에서 정비하기', () => { closeSheet(); fadeTo(() => {
        if (typeof M8P !== 'undefined' && M8P[DEPART_PORT]) { SCENES.m8port.enter({ port: DEPART_PORT }); return; }
+       /* 2026-12-19 — 2부 신규 항구·튀니스·파마구스타도 m8city 항구 화면으로 돌아가 정비(옛 유럽 조선소로 튀지 않게) */
+       if (typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[DEPART_PORT] && typeof SCENES.m8port !== 'undefined') { SCENES.m8port.enter({ port: DEPART_PORT }); return; }
        (DEPART_PORT === 'plymouth' ? SCENES.ply_shipyard : SCENES.shipyard).enter();
      }); }, 'ghost'],
      ['아직은 아니다', closeSheet, 'ghost']]);

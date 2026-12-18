@@ -56,7 +56,15 @@ const TR_GOODS = [
   { id: 'gunpowder', ko: '화약', en: 'Gunpowder', cat: 'misc', base: 70, vol: 1, vola: 'H' },
   { id: 'amber', ko: '호박', en: 'Amber', cat: 'misc', base: 130, vol: 1, vola: 'H' },
   { id: 'tobacco', ko: '담배', en: 'Tobacco', cat: 'misc', base: 84, vol: 2, vola: 'H' },
-  { id: 'furniture', ko: '가구', en: 'Furniture', cat: 'misc', base: 58, vol: 4, vola: 'L' }
+  { id: 'furniture', ko: '가구', en: 'Furniture', cat: 'misc', base: 58, vol: 4, vola: 'L' },
+  /* ── 2부 신규 7종 (DESIGN.md 8.4) ── */
+  { id: 'dried_meat', ko: '말린고기', en: 'Dried meat', cat: 'grain_salt', base: 26, vol: 1, vola: 'L' },
+  { id: 'clove', ko: '정향', en: 'Cloves', cat: 'spice', base: 130, vol: 2, vola: 'H' },
+  { id: 'cotton_cloth', ko: '면직물', en: 'Cotton cloth', cat: 'textile', base: 38, vol: 2, vola: 'M' },
+  { id: 'gold_dust', ko: '금가루', en: 'Gold dust', cat: 'metal', base: 480, vol: 1, vola: 'H' },
+  { id: 'herb', ko: '약초', en: 'Herbs', cat: 'misc', base: 36, vol: 2, vola: 'M' },
+  { id: 'fur', ko: '모피', en: 'Furs', cat: 'craft', base: 95, vol: 2, vola: 'H' },
+  { id: 'ivory', ko: '상아', en: 'Ivory', cat: 'craft', base: 190, vol: 3, vola: 'H' }
 ];
 const TR_GOOD_BY_ID = {};
 for (const g of TR_GOODS) TR_GOOD_BY_ID[g.id] = g;
