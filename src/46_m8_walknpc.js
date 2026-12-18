@@ -1,31 +1,47 @@
 /* =========================================================================
-   46 — M8 권역별 걷는 NPC (지중해·오스만·이베리아·북유럽)
+   46 — M8 권역별 NPC: 고정 NPC(npcFixed) + 걷는 NPC(walkers)
    · 시트: np_<region>.png 4열×3행 = [아래][위][왼쪽] · 오른쪽은 왼쪽 행 좌우 반전
-     (side 행이 '왼쪽'을 보므로 f==='right' 일 때만 뒤집는다 — 빽스텝 금지)
-   · 크기: 런던 시민과 같은 75px 높이 · 16비트 결 · 발끝 기준선 정렬
+     (side 행이 '왼쪽'을 보므로 face==='right' 일 때만 뒤집는다 — 빽스텝 금지)
+   · 크기: 주인공 1:1 — 주인공 프레임 72px×PSCALE(1.27)=91px, 이 시트의 인물 높이는
+     프레임 80px 중 74px 이므로 74×1.22≈90px 로 그린다 (M8NPC_SCALE).
+   · npcFixed: 3명 — 그 자리에 서서(아래쪽) 권역별 역할·대사로 말을 건다.
+   · walkers:  3~4명 — 도시 데이터의 왕복 경로(pts, 정규화 좌표)를 따라 걷는다.
+     경로는 전부 보행 마스크로 검증된 넓은 광장·부두·큰길만 지난다.
+   · 옛 데이터(walkers 없음: 바르셀로나·소항구)는 npcFixed 자리에서 좌우 왕복(legacy).
    © 2026 흑풍동자(wins1983). All rights reserved.
    ========================================================================= */
 'use strict';
 
 const M8NPCSHEET = {
-  med:      { key: 'np_med', fw: 52, fh: 80, h: 75, side: 'left' },
-  ottoman:  { key: 'np_ottoman', fw: 49, fh: 80, h: 75, side: 'left' },
-  iberia:   { key: 'np_iberia', fw: 52, fh: 80, h: 75, side: 'left' },
-  north:    { key: 'np_north', fw: 52, fh: 80, h: 75, side: 'left' },
-  northsea: { key: 'np_north', fw: 52, fh: 80, h: 75, side: 'left' },
-  nordic:   { key: 'np_north', fw: 52, fh: 80, h: 75, side: 'left' }
+  med:      { key: 'np_med', fw: 52, fh: 80 },
+  ottoman:  { key: 'np_ottoman', fw: 49, fh: 80 },
+  iberia:   { key: 'np_iberia', fw: 52, fh: 80 },
+  north:    { key: 'np_north', fw: 52, fh: 80 },
+  northsea: { key: 'np_north', fw: 52, fh: 80 },
+  nordic:   { key: 'np_north', fw: 52, fh: 80 }
 };
+/* 주인공과 같은 1:1 키 — 74px 인물 × 1.22 = 90px (주인공 71×1.27=90px) */
+const M8NPC_SCALE = 1.22;
 
-/* 걷는 NPC — 도시 데이터의 npcFixed 지점에서 좌우 보행로를 찾아 왕복한다 */
+/* 걷는 NPC — 도시 데이터의 npcFixed(고정) + walkers(왕복 경로)로 목록을 만든다 */
 const M8_REGION_OF = { istanbul: 'ottoman', alexandria: 'ottoman' };
 function m8cBuildWalkers(d) {
   const want = M8_REGION_OF[d.id || M8C.id] || d.region;
-  const reg = M8NPCSHEET[want] ? want : 'med';
+  const baseReg = M8NPCSHEET[want] ? want : 'med';
+  const regOf = (r) => (r && M8NPCSHEET[r]) ? r : baseReg;
   const list = [];
   const wet = (x, y) => (typeof m8cOnWater === 'function' && m8cOnWater(x, y));
-  for (const base of (d.npcFixed || [])) {
+  const hasWalkers = Array.isArray(d.walkers) && d.walkers.length > 0;
+  const make = (o, x, y, fixed) => ({
+    uid: '', fixed: !!fixed, x: x, y: y, reg: regOf(o.reg),
+    ko: o.ko || '', en: o.en || '', role: o.role || '', roleEn: o.roleEn || '',
+    lines: o.lines || null, face: o.face || 'down',
+    moving: false, walkFr: 0, bob: 0, wait: 0
+  });
+  /* ① 고정 NPC — npcFixed 3명 */
+  (d.npcFixed || []).forEach((base, k) => {
     let x = base.x * d.w, y = base.y * d.h;
-    /* 2026-12-18 — 시작점이 물 위(또는 물가)면 육지 보행칸으로 옮긴다(암스테르담 부두 NPC가 바다 위를 걷던 문제) */
+    /* 시작점이 물 위(또는 물가)면 육지 보행칸으로 옮긴다(암스테르담 부두 NPC가 바다 위를 걷던 문제) */
     if (wet(x, y)) {
       let best = null, bd = 1e9;
       for (let r = 18; r <= 300 && !best; r += 12) {
@@ -42,14 +58,41 @@ function m8cBuildWalkers(d) {
       }
       if (best) { x = best[0]; y = best[1]; }
     }
-    /* 좌우로 걸을 수 있는 구간(최대 ±150px) — 물 위로는 범위를 넓히지 않는다 */
-    let l = 0, r = 0;
-    while (l < 150 && m8cCanWalk(x - (l + 12), y, 9) && !wet(x - (l + 12), y)) l += 12;
-    while (r < 150 && m8cCanWalk(x + (r + 12), y, 9) && !wet(x + (r + 12), y)) r += 12;
-    if (l + r < 36) { l = 8; r = 8; }
-    list.push({
-      x: x, y: y, x0: x - l, x1: x + r, dir: (r >= l ? 1 : -1),
-      reg: reg, walkFr: 0, wait: Math.random() * 1.2, bob: 0, moving: false
+    const n = make(base, x, y, hasWalkers);
+    n.uid = 'f' + k;
+    if (!hasWalkers) {
+      /* 옛 데이터(바르셀로나·소항구) — 지금까지처럼 자리에서 좌우 왕복 */
+      let l = 0, r = 0;
+      while (l < 150 && m8cCanWalk(x - (l + 12), y, 9) && !wet(x - (l + 12), y)) l += 12;
+      while (r < 150 && m8cCanWalk(x + (r + 12), y, 9) && !wet(x + (r + 12), y)) r += 12;
+      if (l + r < 36) { l = 8; r = 8; }
+      n.fixed = false; n.legacy = true;
+      n.x0 = x - l; n.x1 = x + r;
+      n.dir = (r >= l ? 1 : -1);
+      n.face = n.dir > 0 ? 'right' : 'left';
+      n.wait = Math.random() * 1.2;
+    }
+    list.push(n);
+  });
+  /* ② 걷는 NPC — walkers (경로 왕복) */
+  if (hasWalkers) {
+    d.walkers.forEach((w, k) => {
+      const pts = (w.pts || []).map(q => [q[0] * d.w, q[1] * d.h]);
+      if (pts.length < 2) return;
+      let si = 0;
+      for (let t = 0; t < pts.length; t++) {
+        const p = pts[t];
+        const farP = Math.hypot(p[0] - M8C.px, p[1] - M8C.py) > 70;
+        const farN = !list.some(n => Math.hypot(p[0] - n.x, p[1] - n.y) < 70);
+        if (farP && farN) { si = t; break; }
+      }
+      const n = make(w, pts[si][0], pts[si][1], false);
+      n.uid = 'w' + k;
+      n.pts = pts; n.i = si; n.step = (si < pts.length - 1) ? 1 : -1;
+      n.sp = w.sp || 42;
+      n.wait = Math.random() * 0.8;
+      n.face = 'down';
+      list.push(n);
     });
   }
   return list;
@@ -58,36 +101,65 @@ function m8cBuildWalkers(d) {
 function m8cTickWalkers(dt) {
   const list = M8C.npcs || [];
   for (const n of list) {
+    if (n.fixed) { n.moving = false; n.walkFr = 0; continue; }
     if (n.wait > 0) { n.wait -= dt; n.moving = false; n.walkFr = 0; continue; }
-    const nx = n.x + n.dir * 20 * dt;
-    /* 물 위로는 한 걸음도 내딛지 않는다 */
-    if (typeof m8cOnWater === 'function' && m8cOnWater(nx, n.y)) { n.dir = -n.dir; n.wait = .4; continue; }
-    n.x = nx;
-    if (n.x <= n.x0) { n.x = n.x0; n.dir = 1; n.wait = .8 + Math.random() * 1.4; }
-    else if (n.x >= n.x1) { n.x = n.x1; n.dir = -1; n.wait = .8 + Math.random() * 1.4; }
+    if (n.legacy) {
+      const nx = n.x + n.dir * 20 * dt;
+      /* 물 위로는 한 걸음도 내딛지 않는다 */
+      if (typeof m8cOnWater === 'function' && m8cOnWater(nx, n.y)) { n.dir = -n.dir; n.face = n.dir > 0 ? 'right' : 'left'; n.wait = .4; continue; }
+      n.x = nx;
+      if (n.x <= n.x0) { n.x = n.x0; n.dir = 1; n.face = 'right'; n.wait = .8 + Math.random() * 1.4; }
+      else if (n.x >= n.x1) { n.x = n.x1; n.dir = -1; n.face = 'left'; n.wait = .8 + Math.random() * 1.4; }
+      n.moving = true;
+      n.walkFr = (n.walkFr + dt * 6.4) % 4;
+      n.bob = Math.abs(Math.sin(n.walkFr * Math.PI / 2)) * -1.2;
+      continue;
+    }
+    /* 경로 왕복 — 꼭짓점에 닿으면 다음 꼭짓점으로, 양 끝에서는 잠시 쉬고 되돌아간다 */
+    const tgt = n.pts[n.i + n.step];
+    if (!tgt) { n.step = -n.step; continue; }
+    const dx = tgt[0] - n.x, dy = tgt[1] - n.y, d = Math.hypot(dx, dy);
+    if (d < 4) {
+      n.i += n.step;
+      if (n.i <= 0) { n.i = 0; n.step = 1; n.wait = .7 + Math.random() * 1.2; }
+      else if (n.i >= n.pts.length - 1) { n.i = n.pts.length - 1; n.step = -1; n.wait = .7 + Math.random() * 1.2; }
+      n.moving = false;
+      continue;
+    }
+    /* 주인공과 겹치지 않게 — 가까우면 잠깐 멈춘다 */
+    if (Math.hypot(M8C.px - n.x, M8C.py - n.y) < 46) { n.moving = false; continue; }
+    const nx = n.x + dx / d * n.sp * dt, ny = n.y + dy / d * n.sp * dt;
+    if (typeof m8cOnWater === 'function' && m8cOnWater(nx, ny)) { n.step = -n.step; n.wait = .3; continue; }
+    if (typeof m8cCanWalk === 'function' && !m8cCanWalk(nx, ny, 5)) { n.step = -n.step; n.wait = .3; continue; }
+    n.x = nx; n.y = ny;
+    if (Math.abs(dx) > Math.abs(dy)) n.face = dx > 0 ? 'right' : 'left';
+    else n.face = dy > 0 ? 'down' : 'up';
     n.moving = true;
     n.walkFr = (n.walkFr + dt * 6.4) % 4;
     n.bob = Math.abs(Math.sin(n.walkFr * Math.PI / 2)) * -1.2;
   }
 }
 
-/* 시트 그리기 — 발끝(nx, ny) 기준, 좌우는 side 행 반전 */
+/* 시트 그리기 — 발끝(nx, ny) 기준, 4방향 행(0=아래 1=위 2=옆) · 오른쪽은 옆 행 반전 */
 function m8cDrawWalker(n, nx, ny) {
   const S = M8NPCSHEET[n.reg] || M8NPCSHEET.med;
   const im = IMG['c.' + S.key];
   const fr = n.moving ? Math.floor(n.walkFr) : 0;
-  const row = 2;                        /* 좌우 행만 쓴다 — 걷는 NPC는 좌우로만 왕복 */
+  const face = n.face || 'down';
+  const row = face === 'down' ? 0 : (face === 'up' ? 1 : 2);
+  const flip = (face === 'right');
+  const sc = M8NPC_SCALE;
+  const w = Math.round(S.fw * sc), h = Math.round(S.fh * sc);
   ctx.save();
   ctx.globalAlpha = .26; ctx.fillStyle = '#04080f';
-  ctx.beginPath(); ctx.ellipse(nx, ny - 2, 15, 5.5, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(nx, ny - 2, 18, 6.5, 0, 0, TAU); ctx.fill();
   ctx.restore();
   if (!im || !im.naturalWidth) return;
-  const flip = (n.dir > 0);            /* side 행은 왼쪽을 봄 → 오른쪽으로 갈 때 뒤집는다 */
-  const w = S.fw, h = S.fh;
   const bobY = n.moving && Math.floor(n.walkFr) % 2 ? 1 : 0;
   ctx.save();
   if (flip) { ctx.translate(Math.round(nx), 0); ctx.scale(-1, 1); }
   ctx.drawImage(im, fr * S.fw, row * S.fh, S.fw, S.fh,
-                flip ? -Math.round(w / 2) : Math.round(nx - w / 2), Math.round(ny - h + 3 + (n.bob || 0) + bobY), w, h);
+                flip ? -Math.round(w / 2) : Math.round(nx - w / 2),
+                Math.round(ny - h + 3 * sc + (n.bob || 0) + bobY), w, h);
   ctx.restore();
 }

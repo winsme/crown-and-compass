@@ -804,11 +804,18 @@ function m8cInteract() {
   if (n.type === 'door') { m8cEnterDoor(n.d); return; }
   if (n.type === 'dock') { openDepart(); return; }
   if (n.type === 'npc') {
+    /* 2026-12-18 — NPC마다 권역별 역할 이름과 대사(없으면 옛 공용 대사)로 말을 건다 */
+    const q = n.n;
     M8C.talk = M8C.talk || {};
-    const key = M8C.id + '|' + Math.round(n.x) + '|' + Math.round(n.y);
-    const i = (M8C.talk[key] || 0) % M8C_LINES.length;
+    const key = M8C.id + '|npc|' + (q.uid || (Math.round(n.x) + '|' + Math.round(n.y)));
+    const lines = (q.lines && q.lines.length) ? q.lines : M8C_LINES;
+    const i = (M8C.talk[key] || 0) % lines.length;
     M8C.talk[key] = i + 1;
-    say(T(M8C_LINES[i][0], M8C_LINES[i][1]), T('사람', 'Folk'), [{ label: T('닫기', 'Close'), fn: closeDialog }], T(M8C.d.ko, M8C.d.en));
+    const ln = lines[i];
+    const body = Array.isArray(ln) ? T(ln[0], ln[1] || ln[0]) : T(String(ln), String(ln));
+    const nm = q.ko ? T(q.ko, q.en || q.ko) : T('사람', 'Folk');
+    const rl = q.role ? T(q.role, q.roleEn || q.role) : T(M8C.d.ko, M8C.d.en);
+    say(nm, body, [{ label: T('닫기', 'Close'), fn: closeDialog }], rl);
     return;
   }
   const s = n.s;
