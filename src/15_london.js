@@ -1487,14 +1487,23 @@ function lonSheet(id) {
        [T('런던 항구 투자', 'Invest in London'), () => { closeSheet(); openTradeSheet('london', 'invest'); }, 'ghost'],
        B('닫기', closeSheet, 'ghost')]);
   } else if (id === 'inn') {
-    openSheet('여관 「황금 사슴」',
-      '<p>여관 주인이 열쇠를 집어 듭니다.</p><div class="sep"></div>' +
-      '<p>· 6시간 휴식 — 60 G</p><p>· 항해 일지 저장</p>',
-      [B('6시간 휴식 (60 G)', () => {
-        if (S.gold < 60) { toast('금화가 부족합니다'); return; }
-        S.gold -= 60; advanceTime(6 * 60); syncHUD(); closeSheet();
-        toast('여관에서 6시간 쉬었습니다 — ' + clockStr());
+    openSheet(T('여관 「황금 사슴」', 'The Golden Hart Inn'),
+      '<p>' + T('여관 주인이 열쇠를 집어 듭니다. 층 아래 잔 부딪는 소리가 잦아듭니다.', 'The innkeeper lifts a key from its hook as the din below fades.') + '</p><div class="sep"></div>' +
+      '<p>· ' + T('하룻밤 숙박 — 60 G', 'A night’s lodging — 60 G') + '</p>' +
+      '<p>· ' + T('다음 날 아침 07:00 에 깨어납니다 (식량·물 보급 · 선원 회복)', 'You wake at 07:00 next morning (stores refilled · crew rested)') + '</p>',
+      [B(T('하룻밤 묵는다 (60 G)', 'Rest for the night (60 G)'), () => {
+        if (S.gold < 60) { toast(T('금화가 부족합니다', 'Not enough gold')); return; }
+        S.gold -= 60; syncHUD(); closeSheet();
+        if (typeof cutInnRest === 'function') {
+          cutInnRest({ apply: () => { if (typeof cutInnSleepApply === 'function') cutInnSleepApply(); },
+            onDone: () => { toast(T('푹 잤습니다 — 식량과 물이 가득 찼습니다', 'Well rested — stores and water are full'), 2200); } });
+        } else {
+          advanceTime(6 * 60); S.food = 100; S.water = 100;
+          if (typeof m5CrewRestore === 'function') m5CrewRestore();
+          syncHUD(); toast('여관에서 6시간 쉬었습니다 — ' + clockStr());
+        }
       }, 'primary'),
+       B(T('🙏 기도하기', '🙏 Pray'), () => { closeSheet(); if (typeof cutInnPray === 'function') cutInnPray('inn'); }, 'ghost'),
        B('닫기', closeSheet, 'ghost')]);
   } else if (id === 'crew') {
     openSheet('선원 모집소',

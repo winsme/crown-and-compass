@@ -773,7 +773,10 @@ function frame(t) {
   }
   ctx.clearRect(0, 0, CW, CH);
   const sc = SCENES[S.mode];
-  if (sc) { if (!sc.paused) sc.tick(dt); sc.draw(dt); }
+  /* 48_cutscenes — 컷신 중에는 씬 tick 을 멈추고(입력·시간 정지) 컷신만 진행시킨 뒤, 씬 위에 연출을 얹는다 */
+  const cutting = (typeof cutActive === 'function' && cutActive());
+  if (sc) { if (!sc.paused) { if (cutting) cutTick(dt); else sc.tick(dt); } sc.draw(dt); }
+  if (cutting && typeof cutDraw === 'function') cutDraw(dt);
   /* 상단 목표 배지 — 씬(도시↔바다) 전환·목표 변경을 0.5초 간격으로 따라간다 */
   if (t - (FRAME.lastBadge || 0) > 500) {
     FRAME.lastBadge = t;

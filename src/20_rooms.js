@@ -170,7 +170,9 @@ function roomDraw(k, t) {
   const wf = p.mv ? heroWalkKey((p.dir === 'left' || p.dir === 'right' ? 'side' : p.dir), Math.floor(p.ph))
                   : heroIdleKey((p.dir === 'left' || p.dir === 'right' ? 'side' : p.dir));
   const im = IMG[wf];
-  if (im && im.complete) {
+  /* 48_cutscenes — 컷신 중에는 서 있는 주인공을 건너뛰고 무릎 꿇은 포즈가 그 자리에 그려진다 */
+  const cutHide = (typeof cutHeroHidden === 'function' && cutHeroHidden(k));
+  if (!cutHide && im && im.complete) {
     const w = 36 * pad, h = 54 * pad;
     const cx = rmX(R, p.x), cy = rmY(R, p.y);
     items.push({ y: cy, f: () => {
@@ -186,7 +188,7 @@ function roomDraw(k, t) {
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.f();
   /* 말풍선 */
-  if (p.near) {
+  if (p.near && !cutHide) {
     const hd = (p.nearTalk && p.nearTalk.head) || (R.talk && R.talk.head);
     if (hd) bubble(rmX(R, hd[0]), rmY(R, hd[1]) - 10);
   }

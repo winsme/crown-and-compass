@@ -94,8 +94,13 @@ function templeActs() {
 function templeInteract() {
   const st = ROOMST.temple;
   if (!st.nearTalk) { toast(T('제단이나 감정 데스크에 가까이 가세요', 'Step closer to the altar or the appraisal desk')); return; }
-  if (st.nearTalk.id === 'altar') templeAltar();
+  if (st.nearTalk.id === 'altar') templePrayStart();
   else templeRelics();
+}
+/* 기도하기 — 무릎 꿇고 기도하는 연출(48_cutscenes) 뒤에 제단 시트가 열린다 */
+function templePrayStart() {
+  if (typeof cutLondonTemplePray === 'function') cutLondonTemplePray(() => templeAltar());
+  else templeAltar();
 }
 
 /* =========================================================================
@@ -198,9 +203,15 @@ function templeAltar() {
   const bb = $('#m6btns');
   m6Btn(bb, taken ? T('오늘의 축복은 이미 받았습니다', 'Blessing already received today')
     : T('출항 축복 받기', 'Receive the blessing'), () => {
-      if (!m6TakeBless()) { toast(T('오늘은 이미 축복을 받았습니다', 'You already took today’s blessing')); return; }
-      toast(T('출항 축복 — 3일간 항해 +6% · 명중 +5% · 폭풍 -25%', 'Blessing — 3 days: +6% speed · +5% gunnery · −25% storm'), 3200);
-      templeAltar();
+      if (taken) { toast(T('오늘은 이미 축복을 받았습니다', 'You already took today’s blessing')); return; }
+      closeSheet();
+      const apply = () => {
+        if (!m6TakeBless()) { toast(T('오늘은 이미 축복을 받았습니다', 'You already took today’s blessing')); templeAltar(); return; }
+        toast(T('출항 축복 — 3일간 항해 +6% · 명중 +5% · 폭풍 -25%', 'Blessing — 3 days: +6% speed · +5% gunnery · −25% storm'), 3200);
+        templeAltar();
+      };
+      if (typeof cutLondonTemplePray === 'function') cutLondonTemplePray(apply);
+      else apply();
     }, taken ? 'ghost' : 'primary');
   m6Btn(bb, T('헌금 200 G', 'Offering 200 G'), () => {
     if (S.gold < 200) { toast(T('금화가 부족합니다', 'Not enough gold')); return; }
@@ -293,7 +304,7 @@ SCENES.throne = {
       S.flags.audienceSeen = 1;
       setTimeout(() => say('체임벌린 윈덤', T('호크 선장이오. 왕실 알현실에 온 것을 환영하오. 용건을 말하시오.',
         'Captain Hawk. Welcome to the royal presence chamber. State your business.'), [
-        { label: T('알현하기', 'Attend audience'), icon: null, fn: throneTalk },
+        { label: T('알현하기', 'Attend audience'), icon: null, fn: throneAudienceStart },
         { label: '나가기', icon: null, fn: closeDialog }], T('궁정 서기', 'Court secretary')), 700);
     }
   },
@@ -302,10 +313,15 @@ SCENES.throne = {
 };
 function throneActs() {
   setActs([
-    { id: 'act', kind: 'act', label: '알현하기', icon: 'compass', fn: throneTalk },
+    { id: 'act', kind: 'act', label: '알현하기', icon: 'compass', fn: throneAudienceStart },
     { id: 'map', kind: 'chip', label: '지도', icon: 'chart', fn: openSeaMap },
     { id: 'menu', kind: 'chip', label: '메뉴', icon: 'chest', fn: openMenu },
   ]);
+}
+/* 알현하기 — 한쪽 무릎 꿇고 예를 갖춘 뒤(48_cutscenes) 알현 대사·시트로 이어진다 */
+function throneAudienceStart() {
+  if (typeof cutLondonAudience === 'function') cutLondonAudience(() => throneTalk());
+  else throneTalk();
 }
 function throneTalk() {
   const opts = [

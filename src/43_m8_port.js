@@ -720,21 +720,30 @@ function m8RoomTalk(key, kind) {
 function m8RestSheet() {
   const P = M8.p;
   const cost = 24;
-  let h = '<div class="trnote">' + T('여관에서 하룻밤 묵으면 항해 식량·물이 채워지고 선원이 쉽니다. (숙박 ' + cost + ' G)',
-    'A night at the inn refills stores and water, and the crew rests. (' + cost + ' G)') + '</div>';
+  let h = '<div class="trnote">' + T('여관에서 하룻밤 묵으면 항해 식량·물이 채워지고 선원이 쉽니다. 다음 날 아침 07:00 에 깨어납니다. (숙박 ' + cost + ' G)',
+    'A night at the inn refills stores and water, and the crew rests. You wake at 07:00 next morning. (' + cost + ' G)') + '</div>';
   h += '<div class="trcard"><div class="trkv"><span>' + T('식량', 'Food') + '</span><b>' + Math.round(S.food) + '</b></div>' +
     '<div class="trkv"><span>' + T('물', 'Water') + '</span><b>' + Math.round(S.water) + '</b></div>' +
     '<div class="trkv"><span>' + T('금화', 'Gold') + '</span><b>' + num(S.gold) + ' G</b></div></div>';
   openSheet(T(P.ko + ' · ' + T('여관', 'Inn'), P.en + ' · Inn'), h, [
     [T('하룻밤 묵는다 (' + cost + ' G)', 'Rest for the night (' + cost + ' G)'), () => {
       if (S.gold < cost) { toast(T('금화가 모자랍니다', 'Not enough gold')); return; }
-      S.gold -= cost;
-      S.food = (typeof foodMax === 'function' ? foodMax() : 100);
-      S.water = (typeof waterMax === 'function' ? waterMax() : 100);
-      if (typeof m5CrewRestore === 'function') m5CrewRestore();
-      syncHUD(); closeSheet();
-      toast(T('푹 쉬었습니다 — 식량과 물이 가득 찼습니다', 'Rested — stores and water are full'), 2200);
+      S.gold -= cost; syncHUD(); closeSheet();
+      if (typeof cutInnRest === 'function') {
+        cutInnRest({ apply: () => {
+            if (typeof cutInnSleepApply === 'function') cutInnSleepApply();
+            else { S.food = 100; S.water = 100; if (typeof m5CrewRestore === 'function') m5CrewRestore(); syncHUD(); }
+          },
+          onDone: () => { toast(T('푹 쉬었습니다 — 식량과 물이 가득 찼습니다', 'Rested — stores and water are full'), 2200); } });
+      } else {
+        S.food = (typeof foodMax === 'function' ? foodMax() : 100);
+        S.water = (typeof waterMax === 'function' ? waterMax() : 100);
+        if (typeof m5CrewRestore === 'function') m5CrewRestore();
+        syncHUD();
+        toast(T('푹 쉬었습니다 — 식량과 물이 가득 찼습니다', 'Rested — stores and water are full'), 2200);
+      }
     }],
+    [T('🙏 기도하기', '🙏 Pray'), () => { closeSheet(); if (typeof cutInnPray === 'function') cutInnPray(S.mode); }],
     [T('나간다', 'Leave'), closeSheet, 'ghost']
   ]);
 }

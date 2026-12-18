@@ -145,6 +145,69 @@ function sfx(kind, gain) {
       g.gain.setValueAtTime(vol * 0.35, t);
       g.gain.exponentialRampToValueAtTime(0.0006, t + 0.16);
       o.connect(g); o.start(t); o.stop(t + 0.17);
+    } else if (kind === 'pray') {
+      /* 기도 — 신성한 종소리 아르페지오(C5-E5-G5-C6-E6) + 따뜻한 화음 패드 */
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+        const o = c.createOscillator(), g2 = c.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(f, t + i * 0.09);
+        g2.gain.setValueAtTime(0.0001, t + i * 0.09);
+        g2.gain.linearRampToValueAtTime(vol * 0.42, t + i * 0.09 + 0.04);
+        g2.gain.exponentialRampToValueAtTime(0.0008, t + i * 0.09 + 1.35);
+        o.connect(g2); g2.connect(c.destination); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 1.45);
+      });
+      [261.63, 392.0].forEach(f => {
+        const o = c.createOscillator(), g2 = c.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(f, t);
+        g2.gain.setValueAtTime(0.0001, t);
+        g2.gain.linearRampToValueAtTime(vol * 0.22, t + 0.18);
+        g2.gain.exponentialRampToValueAtTime(0.0008, t + 1.55);
+        o.connect(g2); g2.connect(c.destination); o.start(t); o.stop(t + 1.6);
+      });
+    } else if (kind === 'audience') {
+      /* 알현 — 궁정 나팔 팡파르(G4-C5-E5-G5) + 낮은 북 */
+      [[392, 0.0, 0.13], [523.25, 0.17, 0.13], [659.25, 0.34, 0.13], [783.99, 0.51, 0.66]].forEach(([f, d, len]) => {
+        [['triangle', 0.36], ['sawtooth', 0.11]].forEach(([type, k]) => {
+          const o = c.createOscillator(), g2 = c.createGain();
+          o.type = type; o.frequency.setValueAtTime(f, t + d);
+          g2.gain.setValueAtTime(0.0001, t + d);
+          g2.gain.linearRampToValueAtTime(vol * k, t + d + 0.02);
+          g2.gain.exponentialRampToValueAtTime(0.0008, t + d + len);
+          o.connect(g2); g2.connect(c.destination); o.start(t + d); o.stop(t + d + len + 0.06);
+        });
+      });
+      const o = c.createOscillator(), g2 = c.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(98, t);
+      o.frequency.exponentialRampToValueAtTime(55, t + 0.22);
+      g2.gain.setValueAtTime(vol * 0.7, t); g2.gain.exponentialRampToValueAtTime(0.0008, t + 0.28);
+      o.connect(g2); g2.connect(c.destination); o.start(t); o.stop(t + 0.3);
+    } else if (kind === 'night') {
+      /* 여관의 밤 — 잔잔한 자장가 (느린 하행 4음) */
+      [[659.25, 0.0], [523.25, 0.34], [440.0, 0.68], [329.63, 1.02]].forEach(([f, d]) => {
+        const o = c.createOscillator(), g2 = c.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(f, t + d);
+        g2.gain.setValueAtTime(0.0001, t + d);
+        g2.gain.linearRampToValueAtTime(vol * 0.34, t + d + 0.06);
+        g2.gain.exponentialRampToValueAtTime(0.0008, t + d + 0.95);
+        o.connect(g2); g2.connect(c.destination); o.start(t + d); o.stop(t + d + 1.0);
+      });
+    } else if (kind === 'dawn') {
+      /* 아침 — 밝게 올라가는 종소리 + 작은 새소리 */
+      [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568.0].forEach((f, i) => {
+        const o = c.createOscillator(), g2 = c.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(f, t + i * 0.08);
+        g2.gain.setValueAtTime(0.0001, t + i * 0.08);
+        g2.gain.linearRampToValueAtTime(vol * 0.30, t + i * 0.08 + 0.03);
+        g2.gain.exponentialRampToValueAtTime(0.0008, t + i * 0.08 + 0.9);
+        o.connect(g2); g2.connect(c.destination); o.start(t + i * 0.08); o.stop(t + i * 0.08 + 1.0);
+      });
+      [[0.95, 2300, 2900], [1.15, 2600, 3200], [1.35, 2200, 2800]].forEach(([d, f0, f1]) => {
+        const o = c.createOscillator(), g2 = c.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(f0, t + d);
+        o.frequency.exponentialRampToValueAtTime(f1, t + d + 0.09);
+        g2.gain.setValueAtTime(0.0001, t + d); g2.gain.linearRampToValueAtTime(vol * 0.12, t + d + 0.02);
+        g2.gain.exponentialRampToValueAtTime(0.0006, t + d + 0.12);
+        o.connect(g2); g2.connect(c.destination); o.start(t + d); o.stop(t + d + 0.14);
+      });
     }
   } catch (e) { }
 }
