@@ -460,6 +460,7 @@ function m8cArtMask(d) {
     let ok = score[k] >= CFG.THR;
     if (solid[k] || roof[k]) ok = ok && score[k] >= CFG.THR * 1.35;
     if (rect[k] && !roof[k]) ok = true;
+    if (d.noRoof && roof[k]) ok = false;   /* 2026-12-18 리스본 — 지붕 위는 절대 밟지 않는다 (force 로 여는 길 제외) */
     mask[k] = ok ? 1 : 0;
   }
   /* ⑤ 지붕·물이 아닌 칸으로만 6칸 번지기 — 그림자 몇 px 로 끊긴 길을 잇는다 */
@@ -652,7 +653,8 @@ function m8cFixDoors(d) {
   d._doorsFixed = 1;
   try { m8cLinkDoors(d); } catch (e) { }
   for (const dd of (d.doors || [])) {
-    const ap = m8cDoorApron(d, dd);
+    /* 2026-12-18 — 데이터에 발판 y(apy) 를 직접 지정한 문은 그 자리를 발판으로 쓴다 (리스본 교역소 1층 아치 앞 등) */
+    const ap = (dd.apy != null) ? Math.round(dd.apy * d.h) : m8cDoorApron(d, dd);
     if (ap != null) { dd.ap = ap; dd.ay = Math.round(ap - 24); }
     else { dd.ap = Math.round(dd.y * d.h + 44); dd.ay = Math.round(dd.y * d.h); }
     m8cCarve(d, dd.x * d.w, dd.ap, 26, 20);
@@ -858,7 +860,7 @@ function m8cEnterDoor(dd) {
 function m8cBack() {
   const dd = M8C.lastDoor;
   if (!dd) { SCENES.m8city.enter({ port: M8C.id }); return; }
-  SCENES.m8city.enter({ port: M8C.id, at: [dd.x * M8C.d.w, dd.y * M8C.d.h + 40] });
+  SCENES.m8city.enter({ port: M8C.id, at: [dd.x * M8C.d.w, (dd.ap != null ? dd.ap + 14 : dd.y * M8C.d.h + 40)] });
 }
 
 /* ---------------- 1:1 도시 지도 (한 장) ---------------- */
@@ -891,7 +893,7 @@ function openM8CityMap() {
       el.addEventListener('click', () => {
         const dd = d.doors[i];
         closeSheet();
-        m8cWalkTo(dd.x * d.w, dd.y * d.h + 34, () => m8cEnterDoor(dd));
+        m8cWalkTo(dd.x * d.w, (dd.ap != null ? dd.ap : dd.y * d.h + 34), () => m8cEnterDoor(dd));
       });
     });
   }, 80);
