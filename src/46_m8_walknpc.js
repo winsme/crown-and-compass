@@ -13,12 +13,26 @@
 'use strict';
 
 const M8NPCSHEET = {
-  med:      { key: 'np_med', fw: 52, fh: 80 },
-  ottoman:  { key: 'np_ottoman', fw: 49, fh: 80 },
-  iberia:   { key: 'np_iberia', fw: 52, fh: 80 },
-  north:    { key: 'np_north', fw: 52, fh: 80 },
-  northsea: { key: 'np_north', fw: 52, fh: 80 },
-  nordic:   { key: 'np_north', fw: 52, fh: 80 }
+  med:        { key: 'np_med', fw: 52, fh: 80 },
+  ottoman:    { key: 'np_ottoman', fw: 49, fh: 80 },
+  iberia:     { key: 'np_iberia', fw: 52, fh: 80 },
+  north:      { key: 'np_north', fw: 52, fh: 80 },
+  northsea:   { key: 'np_north', fw: 52, fh: 80 },
+  nordic:     { key: 'np_north', fw: 52, fh: 80 },
+  /* 도시 데이터의 sheet 필드에서 직접 쓰는 권역 시트 별칭 */
+  np_med:     { key: 'np_med', fw: 52, fh: 80 },
+  np_ottoman: { key: 'np_ottoman', fw: 49, fh: 80 },
+  np_iberia:  { key: 'np_iberia', fw: 52, fh: 80 },
+  np_north:   { key: 'np_north', fw: 52, fh: 80 },
+  /* 2026-12-18 — 도시 거리 NPC 다양화: 기존 4×3 걷기 시트(48×72 프레임)를 그대로 쓴다 */
+  ws_woman:     { key: 'ws_woman', fw: 48, fh: 72, sc: 1.30 },
+  ws_merchant:  { key: 'ws_merchant', fw: 48, fh: 72, sc: 1.30 },
+  ws_sailor:    { key: 'ws_sailor', fw: 48, fh: 72, sc: 1.30 },
+  ws_gentleman: { key: 'ws_gentleman', fw: 48, fh: 72, sc: 1.30 },
+  ws_guard:     { key: 'ws_guard', fw: 48, fh: 72, sc: 1.30 },
+  wp_navy:      { key: 'wp_navy', fw: 48, fh: 72, sc: 1.30 },
+  wp_sailor:    { key: 'wp_sailor', fw: 48, fh: 72, sc: 1.30 },
+  wp_docker:    { key: 'wp_docker', fw: 48, fh: 72, sc: 1.30 }
 };
 /* 주인공과 같은 1:1 키 — 74px 인물 × 1.22 = 90px (주인공 71×1.27=90px) */
 const M8NPC_SCALE = 1.22;
@@ -32,8 +46,9 @@ function m8cBuildWalkers(d) {
   const list = [];
   const wet = (x, y) => (typeof m8cOnWater === 'function' && m8cOnWater(x, y));
   const hasWalkers = Array.isArray(d.walkers) && d.walkers.length > 0;
+  const sheetOf = (o) => (o && o.sheet && M8NPCSHEET[o.sheet]) ? o.sheet : '';
   const make = (o, x, y, fixed) => ({
-    uid: '', fixed: !!fixed, x: x, y: y, reg: regOf(o.reg),
+    uid: '', fixed: !!fixed, x: x, y: y, reg: regOf(o.reg), sheet: sheetOf(o),
     ko: o.ko || '', en: o.en || '', role: o.role || '', roleEn: o.roleEn || '',
     lines: o.lines || null, face: o.face || 'down',
     moving: false, walkFr: 0, bob: 0, wait: 0
@@ -142,13 +157,13 @@ function m8cTickWalkers(dt) {
 
 /* 시트 그리기 — 발끝(nx, ny) 기준, 4방향 행(0=아래 1=위 2=옆) · 오른쪽은 옆 행 반전 */
 function m8cDrawWalker(n, nx, ny) {
-  const S = M8NPCSHEET[n.reg] || M8NPCSHEET.med;
+  const S = M8NPCSHEET[n.sheet] || M8NPCSHEET[n.reg] || M8NPCSHEET.med;
   const im = IMG['c.' + S.key];
   const fr = n.moving ? Math.floor(n.walkFr) : 0;
   const face = n.face || 'down';
   const row = face === 'down' ? 0 : (face === 'up' ? 1 : 2);
   const flip = (face === 'right');
-  const sc = M8NPC_SCALE;
+  const sc = S.sc || M8NPC_SCALE;
   const w = Math.round(S.fw * sc), h = Math.round(S.fh * sc);
   ctx.save();
   ctx.globalAlpha = .26; ctx.fillStyle = '#04080f';

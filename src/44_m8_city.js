@@ -16,27 +16,23 @@ if (typeof M8_ROOMNAME !== 'undefined') {
   M8_ROOMNAME.temple = { ko: '성전', en: 'Basilica', npc_ko: '사제', npc_en: 'Priest', label_ko: '기도하기', label_en: 'Pray' };
   M8_ROOMNAME.throne = { ko: '알현실', en: 'Presence chamber', npc_ko: '시종장', npc_en: 'Chamberlain', label_ko: '알현', label_en: 'Audience' };
 }
-/* 상회·조선소·성전·알현실 안내인 대화 (m8RoomTalk 의 확장) */
+/* 건물 안내인 대화 (m8RoomTalk 확장) — 권역·건물·도시별 이름·역할·대사 */
 if (typeof m8RoomTalk === 'function') {
   const _m8RoomTalk0 = m8RoomTalk;
   m8RoomTalk = function (key, kind) {
-    const st = ROOMST[key];
+    const st = ROOMST[key], R = (typeof ROOMS !== 'undefined') ? ROOMS[key] : null;
     if (!st.nearTalk) { toast(T('안내인에게 가까이 가세요', 'Walk closer to the keeper')); return; }
     if (kind === 'trade') { openTradeSheet(M8C.id, 'buy'); return; }
     if (kind === 'inn') { m8RestSheet(); return; }
-    const L = {
-      ship: [['이번 시즌에는 선체를 다시 두르면 좋겠군요.', 'This season she could use a new hull skin.'],
-             ['돛대는 발틱 목재가 제일입니다.', 'Baltic timber makes the finest masts.']],
-      guild: [['이 항구의 상회는 신용이 생명입니다.', 'Credit is the life of a guild house.'],
-              ['외교 서류도 대신 부칩니다. 수수료는 적고요.', 'We forward papers too — for a small fee.']],
-      temple: [['바다는 하나의 성경입니다.', 'The sea is a scripture of its own.'],
-               ['항해자의 기도는 침묵으로 들립니다.', "A sailor's prayer is heard in silence."]],
-      throne: [['각하의 이름은 이미 알고 있습니다.', 'Your name is already known here.'],
-               ['칙령은 기회를 기다립니다.', 'The decree awaits its moment.']]
-    }[kind] || [['환영합니다.', 'Welcome.']];
+    const kp = (R && R.keeper) ? R.keeper : {
+      ko: T('안내인', 'Keeper'), en: 'Keeper', role: T('안내인', 'Keeper'), roleEn: 'Keeper',
+      lines: [['환영합니다.', 'Welcome.']]
+    };
+    const L = (kp.lines && kp.lines.length) ? kp.lines : [['환영합니다.', 'Welcome.']];
     const i = (st._t || 0) % L.length;
     st._t = (st._t || 0) + 1;
-    say(T(L[i][0], L[i][1]), T('안내인', 'Keeper'), [{ label: T('닫기', 'Close'), fn: closeDialog }], T('안내인', 'Keeper'));
+    const ln = L[i];
+    say(T(kp.ko, kp.en), T(ln[0], ln[1]), [{ label: T('닫기', 'Close'), fn: closeDialog }], T(kp.role, kp.roleEn));
   };
 }
 
@@ -660,8 +656,47 @@ function m8cFixDoors(d) {
     m8cCarve(d, dd.x * d.w, dd.ap, 26, 20);
     m8cConnectTo(d, dd.x * d.w, dd.ap);
   }
+  /* 2026-12-18 — ⚓ 출항 승선 지점(나무 잔교 끝·돌부두)까지 보행 마스크를 뚫고 본래 길과 잇는다.
+     예전엔 문(apron)만 뚫어 잔교 위 흰 타원 중심을 밟을 수 없었다(특히 꺾인 잔교). */
+  if (d.dock) {
+    try {
+      const dx = d.dock[0] * d.w, dy = d.dock[1] * d.h;
+      m8cOpenDock(d, dx, dy);
+    } catch (e) { }
+  }
   if (typeof m8cBuildGrid === 'function') m8cBuildGrid();
   return true;
+}
+/* 잔교 승선 지점: ① 먼저 본래 열린 길 덩어리에서 가장 가까운 칸을 찾고 ② 잔교 끝을 타원으로 열고
+   ③ 둘 사이를 9px 폭 통로로 잇는다 — 물을 가로지르지 않고 잔교 방향으로만 이어지게. */
+function m8cOpenDock(d, x, y) {
+  const A = d._am; if (!A) return;
+  const ci = Math.round(x / M8C_AMS), cj = Math.round(y / M8C_AMS);
+  let bi = -1, bj = -1, bd = 1e9;
+  for (let r = 2; r <= 90; r++) {
+    for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+      if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
+      const i = ci + di, j = cj + dj;
+      if (i < 1 || j < 1 || i >= A.w - 1 || j >= A.h - 1) continue;
+      if (!A.m[j * A.w + i]) continue;
+      if (A.water && A.water[j * A.w + i]) continue;      /* 물 칸은 길로 보지 않는다 */
+      const dd2 = di * di + dj * dj;
+      if (dd2 < bd) { bd = dd2; bi = i; bj = j; }
+    }
+    if (bi >= 0 && r * r > bd) break;
+  }
+  m8cCarve(d, x, y, 38, 28);
+  if (bi < 0) return;
+  const n = Math.max(Math.abs(bi - ci), Math.abs(bj - cj));
+  for (let k = 0; k <= n; k++) {
+    const i = Math.round(ci + (bi - ci) * k / Math.max(1, n));
+    const j = Math.round(cj + (bj - cj) * k / Math.max(1, n));
+    for (let w = -1; w <= 1; w++) {
+      for (const q of [[i + w, j], [i, j + w]]) {
+        if (q[0] > 0 && q[1] > 0 && q[0] < A.w - 1 && q[1] < A.h - 1) A.m[q[1] * A.w + q[0]] = 1;
+      }
+    }
+  }
 }
 /* 문 앞 발판 — 문 좌표에서 아래로 내려가며 '사람이 설 수 있는 돌길'을 찾는다.
    아치 문 아래(문턱)가 나오면 그 값을 문 좌표로 삼는다(지붕 위 좌표 교정). */
@@ -725,11 +760,14 @@ function m8cFree(x, y) {
   const r = 3;
   return m8cCanWalk(x - r, y, 1) && m8cCanWalk(x + r, y, 1) && m8cCanWalk(x, y - 8, 1) && m8cCanWalk(x, y + 8, 1);
 }
-/* 큰 한 걸음을 3px 씩 나눠 옮긴다 — 빠른 이동(테스트·터보)에서도 벽을 통과하지 않는다 */
+/* 큰 한 걸음을 3px 씩 나눠 옮긴다 — 빠른 이동(테스트·터보)에서도 벽을 통과하지 않는다
+   2026-12-18 — 하위 스텝마다 좌표를 M8C.px/py 에 반영한다. 예전엔 m8cClampMove 가 늘 첫 좌표를
+   기준으로 미끄러져, 1스텝은 통과하고 2스텝째가 막히면 첫 좌표로 되돌아가 제자리에서 떨었다. */
 function m8cMoveStep(dx, dy) {
   const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 3));
   let x = M8C.px, y = M8C.py;
   for (let i = 0; i < n; i++) {
+    M8C.px = x; M8C.py = y;
     const r = m8cClampMove(x + dx / n, y + dy / n);
     x = r[0]; y = r[1];
   }
@@ -737,8 +775,10 @@ function m8cMoveStep(dx, dy) {
 }
 function m8cClampMove(nx, ny) {
   if (m8cFree(nx, ny)) return [nx, ny];
-  if (m8cFree(nx, M8C.py)) return [nx, M8C.py];
-  if (m8cFree(M8C.px, ny)) return [M8C.px, ny];
+  /* 2026-12-18 — 순수 좌우/상하 이동(dy=0 또는 dx=0)일 때 아래 미끄러짐 분기가 제자리(m8cFree(px,py))를
+     '성공'으로 반환해, 중심 칸이 열려 있어도 한 걸음도 못 가고 제자리에 떨던 버그를 막는다. */
+  if (nx !== M8C.px && ny !== M8C.py && m8cFree(nx, M8C.py)) return [nx, M8C.py];
+  if (nx !== M8C.px && ny !== M8C.py && m8cFree(M8C.px, ny)) return [M8C.px, ny];
   /* 2026-12-18 — 길이 8~9px 로 좁아 몸이 벽에 살짝 걸리면 통째로 멈추던 문제.
      진행 방향은 그대로 두고 옆으로 1~5px 비켜서며 통과한다(벽 타고 미끄러지기).
      방향키를 꾹 눌러도 문 앞에서 딱 멈추지 않게 하는 핵심. */
@@ -875,6 +915,7 @@ function m8cEnterDoor(dd) {
 }
 function m8cBack() {
   const dd = M8C.lastDoor;
+  M8C._enterCool = (M8C.t || 0) + 0.6;
   if (!dd) { SCENES.m8city.enter({ port: M8C.id }); return; }
   SCENES.m8city.enter({ port: M8C.id, at: [dd.x * M8C.d.w, (dd.ap != null ? dd.ap + 14 : dd.y * M8C.d.h + 40)] });
 }
@@ -884,10 +925,13 @@ function openM8CityMap() {
   if (typeof openSheet !== 'function') return;
   const d = M8C.d;
   const uri = (typeof ASSETS !== 'undefined' && ASSETS.bg && ASSETS.bg['city_' + M8C.id]) ? ASSETS.bg['city_' + M8C.id] : '';
-  const KC = { trade: '#e8ac3a', inn: '#6cb070', ship: '#5c9cd8', guild: '#b680e2', landmark: '#e8685c' };
+  const KC = { trade: '#e8ac3a', inn: '#6cb070', ship: '#5c9cd8', guild: '#b680e2', temple: '#3fc7c2', throne: '#d64545', landmark: '#e8685c' };
   let pins = '';
   for (const dd of d.doors) {
-    pins += '<div class="m8cp" style="left:' + (dd.x * 100).toFixed(2) + '%;top:' + (dd.y * 100).toFixed(2) + '%;background:' + KC[dd.kind] + '">' + dd.n + '</div>';
+    /* 2026-12-18 — 5번 성전·6번 알현실(landmark 포함)에도 1~4번과 다른 색 원형 배지 */
+    const kk = dd.kind === 'landmark' ? (dd.room || 'temple') : dd.kind;
+    const col = KC[kk] || KC.landmark;
+    pins += '<div class="m8cp" style="left:' + (dd.x * 100).toFixed(2) + '%;top:' + (dd.y * 100).toFixed(2) + '%;background:' + col + '">' + dd.n + '</div>';
   }
   for (const sp of (d.spots || [])) {
     pins += '<div class="m8cp sp" style="left:' + (sp.x * 100).toFixed(2) + '%;top:' + (sp.y * 100).toFixed(2) + '%"></div>';
@@ -1164,10 +1208,15 @@ SCENES.m8city = {
     }
     const n = m8cNear();
     M8C.near = n;
-    /* 문 정면 앞에서 ▲ → 바로 입장 (2026-12-18 통일) */
+    /* 문 정면 앞에서 ▲ → 입장 (2026-12-18) — ▲를 누른 채 걸어와도 문 앞 발판에 닿으면 반드시 들어간다.
+       (예전 _upGhost 는 접근 중 계속 누르고 있으면 입장을 막아 중소항에서 ▲가 안 먹었다) */
     if (n && (n.type === 'door' || n.type === 'dock')) {
+      if (IN.up && M8C.t > (M8C._enterCool || 0)) {
+        M8C._enterCool = M8C.t + 0.45; M8C._upGhost = true;
+        try { if (n.type === 'door') m8cEnterDoor(n.d); else openDepart(); } catch (e) { }
+        return;
+      }
       if (!IN.up) M8C._upGhost = false;
-      else if (!M8C._upGhost) { M8C._upGhost = true; try { if (n.type === 'door') m8cEnterDoor(n.d); else openDepart(); } catch (e) { } return; }
     } else { M8C._upGhost = !!IN.up; }
     const lbl = n ? (n.type === 'door' ? T('입장', 'Enter') : (n.type === 'dock' ? T('출항', 'Set sail') : '대화하기')) : '대화하기';
     if (M8C._lbl !== lbl) { M8C._lbl = lbl; if (typeof setActLabel === 'function') setActLabel('act', lbl); }
@@ -1189,6 +1238,54 @@ function m8cCam() {
   M8C.camy = clamp(M8C.py - visH / 2, 0, Math.max(0, d.h - visH));
 }
 
+/* 문 발판 노란 타원·승선 지점 물색 타원·근접 링 — 배경 바로 위(인물보다 먼저) 그리는 바닥 레이어.
+   2026-12-18 — 예전엔 인물 뒤에 그려져 중소항에서 플레이어 머리 위에 타원이 얹혔다. */
+function m8cDrawFloorPads(d, band) {
+  for (const dd of (d.doors || [])) {
+    const wx2 = dd.x * d.w, wy2 = (dd.ay != null ? dd.ay : dd.y * d.h);
+    const mx = wx2 - M8C.camx, my = wy2 - M8C.camy + band.top;
+    if (mx < -60 || mx > CW + 60 || my < band.top - 6 || my > CH - 230) continue;
+    const nearD = Math.hypot(M8C.px - wx2, M8C.py - wy2);
+    const fade = nearD < 220 ? 1 : Math.max(.55, 1 - (nearD - 220) / 700);
+    const pulse = .60 + .40 * Math.sin(M8C.t * 2.6 + (dd.n || 0) * 1.7);
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = 'rgba(255,226,150,' + (.20 + .16 * pulse).toFixed(3) + ')';
+    ctx.beginPath(); ctx.ellipse(mx, my + 4, 26, 9, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,232,170,' + (.55 + .35 * pulse).toFixed(3) + ')';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.ellipse(mx, my + 4, 26, 9, 0, 0, TAU); ctx.stroke();
+    ctx.restore();
+  }
+  if (d.dock) {
+    const wx3 = d.dock[0] * d.w, wy3 = d.dock[1] * d.h;
+    const mx = wx3 - M8C.camx, my = wy3 - M8C.camy + band.top;
+    if (mx > -80 && mx < CW + 80 && my > band.top - 20 && my < CH - 200) {
+      const nearD = Math.hypot(M8C.px - wx3, M8C.py - wy3);
+      const fade = nearD < 220 ? 1 : Math.max(.55, 1 - (nearD - 220) / 700);
+      const pulse = .60 + .40 * Math.sin(M8C.t * 2.6 + 4.2);
+      const hot = !!(M8C.near && M8C.near.type === 'dock');
+      ctx.save();
+      ctx.globalAlpha = fade;
+      ctx.fillStyle = 'rgba(120,220,255,' + (hot ? .34 : .20 + .14 * pulse).toFixed(3) + ')';
+      ctx.beginPath(); ctx.ellipse(mx, my + 4, 30, 11, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(160,235,255,' + (hot ? .95 : .55 + .35 * pulse).toFixed(3) + ')';
+      ctx.lineWidth = hot ? 2.6 : 1.8;
+      ctx.beginPath(); ctx.ellipse(mx, my + 4, 30, 11, 0, 0, TAU); ctx.stroke();
+      ctx.restore();
+    }
+  }
+  const n = M8C.near;
+  if (n) {
+    const bx = n.x - M8C.camx, by = n.y - M8C.camy + band.top;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(250,220,140,.95)'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.ellipse(bx, by - 6, 20, 8, 0, 0, TAU); ctx.stroke();
+    ctx.fillStyle = 'rgba(12,18,30,.9)';
+    ctx.beginPath(); ctx.arc(bx, by - 6, 3.4, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+}
 function m8cDraw() {
   const d = M8C.d;
   const band = (typeof m8Band === 'function') ? m8Band() : { top: 215, h: CH - 215 - 304 };
@@ -1209,6 +1306,8 @@ function m8cDraw() {
     ctx.fillText(T('도시를 불러오는 중…', 'Loading the city…'), CW / 2, band.top + band.h / 2);
     ctx.textAlign = 'left';
   }
+  /* 바닥 표시(문 발판·승선 지점·근접 링)는 인물보다 먼저 — 플레이어 머리 위에 겹치지 않게 */
+  m8cDrawFloorPads(d, band);
   /* 걷는 NPC + 주인공 — 발끝 y 로 정렬해 그린다 */
   const items = [];
   for (const n of M8C.npcs) {
@@ -1220,17 +1319,6 @@ function m8cDraw() {
   items.push({ y: M8C.py, f: () => drawPlayer(sx, sy, M8C.dir, M8C.bob, M8C.mv, M8C.walkT) });
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.f();
-  /* 근접 표시 */
-  const n = M8C.near;
-  if (n) {
-    const bx = n.x - M8C.camx, by = n.y - M8C.camy + band.top;
-    ctx.save();
-    ctx.strokeStyle = 'rgba(250,220,140,.95)'; ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.ellipse(bx, by - 6, 20, 8, 0, 0, TAU); ctx.stroke();
-    ctx.fillStyle = 'rgba(12,18,30,.9)';
-    ctx.beginPath(); ctx.arc(bx, by - 6, 3.4, 0, TAU); ctx.fill();
-    ctx.restore();
-  }
   /* 문 표시 — 지도를 열지 않아도 어디가 교역소·여관·조선소·길드·성전·궁전 문인지 보인다 */
   for (const dd of (d.doors || [])) {
     const wx2 = dd.x * d.w, wy2 = (dd.ay != null ? dd.ay : dd.y * d.h);
@@ -1244,12 +1332,7 @@ function m8cDraw() {
     const pulse = .60 + .40 * Math.sin(M8C.t * 2.6 + (dd.n || 0) * 1.7);
     ctx.save();
     ctx.globalAlpha = fade;
-    /* 바닥 반짝임 */
-    ctx.fillStyle = 'rgba(255,226,150,' + (.20 + .16 * pulse).toFixed(3) + ')';
-    ctx.beginPath(); ctx.ellipse(mx, my + 4, 26, 9, 0, 0, TAU); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,232,170,' + (.55 + .35 * pulse).toFixed(3) + ')';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.ellipse(mx, my + 4, 26, 9, 0, 0, TAU); ctx.stroke();
+    /* (바닥 반짝임은 m8cDrawFloorPads 로 인물 뒤에 그린다) */
     /* 문 위 표지 — 작은 금빛 다이아 + 이름표 */
     const ty2 = my - 40;                    /* 이름표는 1층 문틀 바로 위 */
     ctx.fillStyle = 'rgba(10,16,28,.82)';
@@ -1283,11 +1366,7 @@ function m8cDraw() {
       const hot = !!(M8C.near && M8C.near.type === 'dock');
       ctx.save();
       ctx.globalAlpha = fade;
-      ctx.fillStyle = 'rgba(120,220,255,' + (hot ? .34 : .20 + .14 * pulse).toFixed(3) + ')';
-      ctx.beginPath(); ctx.ellipse(mx, my + 4, 30, 11, 0, 0, TAU); ctx.fill();
-      ctx.strokeStyle = 'rgba(160,235,255,' + (hot ? .95 : .55 + .35 * pulse).toFixed(3) + ')';
-      ctx.lineWidth = hot ? 2.6 : 1.8;
-      ctx.beginPath(); ctx.ellipse(mx, my + 4, 30, 11, 0, 0, TAU); ctx.stroke();
+      /* (잔교 위 반짝임은 m8cDrawFloorPads 로 인물 뒤에 그린다) */
       const ty2 = my - 46;
       const lab = '⚓ ' + T('출항', 'Set sail');
       ctx.font = '700 16px "Hahmlet",serif';

@@ -658,7 +658,8 @@ function m8MakeRoom(key, srcKey, kind) {
   const P = M8.p, nm = M8_ROOMNAME[kind];
   const R = JSON.parse(JSON.stringify({
     bg: src.bg, bgRect: src.bgRect, map: src.map, walk: src.walk, solid: src.solid,
-    door: src.door, spawn: src.spawn, npcs: src.npcs, talks: src.talks, flick: src.flick, kind: kind
+    door: src.door, spawn: src.spawn, npcs: src.npcs, talks: src.talks, flick: src.flick, kind: kind,
+    talkR: src.talkR || 230, keeper: src.keeper || null
   }));
   R.name = T(P.ko, P.en) + ' · ' + T(nm.ko, nm.en);
   R.npcs = (R.npcs || []).map(n => ({ spr: n.spr, x: n.x, y: n.y, z: n.z, bob: n.bob }));
@@ -669,7 +670,21 @@ function m8MakeRoom(key, srcKey, kind) {
     const n0 = R.npcs[0];
     R.talks = [{ id: 'main', at: [n0.x, n0.y + 36], head: [n0.x, n0.y - 78], label: T(nm.label_ko, nm.label_en) }];
   }
-  R.talkR = 230;
+  R.talkR = src.talkR || 230;
+  /* 2026-12-18 — 건물·권역·도시별 안내인 이름·역할·대사. {city} 는 현재 도시명으로 치환 */
+  if (R.keeper) {
+    const ck = (typeof M8 !== 'undefined' && M8 && M8.p) ? M8.p : { ko: '', en: '' };
+    const cen = ck.en ? (ck.en.charAt(0) + ck.en.slice(1).toLowerCase()) : '';
+    const sub = (s, c) => String(s == null ? '' : s).replace(/\{city\}/g, c || '');
+    const kp = R.keeper;
+    R.keeper = {
+      ko: (ck.ko ? ck.ko + ' ' : '') + sub(kp.ko, ck.ko),
+      en: sub(kp.en, cen) + (cen ? ' of ' + cen : ''),
+      role: (ck.ko ? ck.ko + ' ' : '') + sub(kp.role, ck.ko),
+      roleEn: (cen ? cen + ' ' : '') + sub(kp.roleEn, cen),
+      lines: (kp.lines || []).map(l => [sub(l[0], ck.ko), sub(l[1], cen)])
+    };
+  }
   R.exit = () => m8BackToPort();
   ROOMS[key] = R;
   ROOMST[key] = { x: R.spawn[0], y: R.spawn[1], dir: 'up', ph: 0, mv: false, near: false, nearTalk: null };
