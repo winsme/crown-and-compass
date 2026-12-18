@@ -2355,3 +2355,24 @@ function updateAutoBanner() {
 
 /* 지중해·북해 물빛은 29c_sea_land.js 의 해역 마스크(seaRegionAt)로 칠한다.
    보로노이(항구 최근접) 방식은 바다 한가운데 직선 경계가 생겨 폐기했다. */
+
+/* ---- 2026-12-18: 대양 육지 텍스처(04d·04e) 온디맨드 — 바다에 들어가기 전 로드·디코딩 보장 ----
+   두 파일은 이제 초기 defer 목록에 없다. 항구에 머무는 동안 미리 받아 두고(40_battle.js),
+   아직 준비되지 않은 채 바다로 나갈 때는 검은 페이드를 유지한 채 다 받은 뒤 원래 enter 를 실행한다. */
+(function () {
+  const _seaEnter = SCENES.sea.enter;
+  SCENES.sea.enter = function (o) {
+    let ok = true;
+    try { ok = (typeof seaTexReady === 'function') ? seaTexReady() : true; } catch (e) { ok = true; }
+    if (ok || typeof ensureSeaTexLoaded !== 'function') return _seaEnter.call(this, o);
+    const self = this, args = arguments;
+    let hold = false;
+    try { if (typeof FADE !== 'undefined' && FADE.dir === -1) { FADE.dir = 0; FADE.a = 1; hold = true; } } catch (e) { }
+    try { toast(T('대양 지도를 펼치는 중…', 'Unfolding the ocean chart…'), 1600); } catch (e) { }
+    const go = () => {
+      try { _seaEnter.apply(self, args); } catch (e) { }
+      finally { if (hold) { try { FADE.a = 0.999; FADE.dir = -1; } catch (e) { } } }
+    };
+    ensureSeaTexLoaded().then(go, go);
+  };
+})();

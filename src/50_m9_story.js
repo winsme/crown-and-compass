@@ -868,6 +868,10 @@ setInterval(m9Tick, 150);
   const bs = $('#btnStart'), bc = $('#btnCont');
   if (bs) bs.onclick = () => m9NewGame();
   if (bc) bc.onclick = () => m9Continue();
+  /* 2026-12-18 — 타이틀이 뜨자마자(스크립트가 다 받아지기 전에) 누른 클릭은 셸 선행 로더가
+     __START_REQ 에 담아 둔는다. 부트(bootTitle)가 끝난 뒤 그 요청을 그대로 실행한다. */
+  window.__START_HANDLER_READY = true;
+  if (window.__BOOTED && window.__START_REQ && typeof window.__consumeStartReq === 'function') { try { window.__consumeStartReq(); } catch (e) { } }
   /* 컷신·튜토리얼 중에는 액션 버튼이 먹지 않게 */
   const _main = mainAction;
   mainAction = function () { if (M9.on || M9.tutCur || M9.dv) return true; return _main(); };
@@ -907,6 +911,13 @@ setInterval(m9Tick, 150);
 })();
 
 /* ---------------- 검수용 공개 API ---------------- */
+function m9ConsumeStartReq() {
+  const k = window.__START_REQ; if (!k || !window.__BOOTED) return;
+  window.__START_REQ = null;
+  try { const tt = $('#title'); if (tt) tt.classList.remove('await'); } catch (e) { }
+  try { if (k === 'cont') m9Continue(); else m9NewGame(); } catch (e) { }
+}
+window.__consumeStartReq = m9ConsumeStartReq;
 window.m9QA = {
   state() {
     return {

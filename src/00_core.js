@@ -61,8 +61,8 @@ function assetLoaderUI() {
     _assetEl.textContent = (typeof T === 'function' ? T('에셋 ' + LAZY_FAIL + '개 불러오기 실패 — 눌러서 다시 시도', LAZY_FAIL + ' asset(s) failed — tap to retry') : 'retry ' + LAZY_FAIL);
   } else { _assetEl.className = ''; }
 }
-function lazyRequest(key) {
-  const e = LAZY[key]; e.st = 1; LAZY_PENDING++; assetLoaderUI();
+function lazyRequest(key, quiet) {
+  const e = LAZY[key]; e.st = 1; if (!quiet) LAZY_PENDING++; if (!quiet) assetLoaderUI();
   const im = new Image();
   im.decoding = 'async';
   const go = (tryNo) => {
@@ -70,16 +70,41 @@ function lazyRequest(key) {
     im.src = e.u + (tryNo > 1 ? (e.u.indexOf('?') < 0 ? '?' : '&') + 'r=' + tryNo : '');
   };
   im.onload = () => {
-    e.st = 2; LAZY_PENDING = LAZY_PENDING > 0 ? LAZY_PENDING - 1 : 0;
+    e.st = 2; if (!quiet) LAZY_PENDING = LAZY_PENDING > 0 ? LAZY_PENDING - 1 : 0;
     if (!MET[key] && im.naturalWidth) MET[key] = { w: im.naturalWidth, h: im.naturalHeight };
-    assetLoaderUI();
+    if (!quiet) assetLoaderUI();
   };
   im.onerror = () => {
     if (e.a < 3) { setTimeout(() => { if (e.st === 1) go(e.a + 1); }, 350 * e.a); }
-    else { e.st = 3; LAZY_PENDING = LAZY_PENDING > 0 ? LAZY_PENDING - 1 : 0; LAZY_FAIL++; assetLoaderUI(); }
+    else { e.st = 3; if (!quiet) { LAZY_PENDING = LAZY_PENDING > 0 ? LAZY_PENDING - 1 : 0; LAZY_FAIL++; } assetLoaderUI(); }
   };
   go(1);
   return im;
+}
+/* 조용한 선행 프리로드 — 로더 배지(에셋 불러오는 중…) 없이 미리 받아 둔다.
+   다 받거나 실패하면 cb(0) 을 부른다(다음 묶음을 이어 받을 때 쓴다). */
+function prefetch(keys, cb) {
+  const list = [];
+  if (keys) for (const k of keys) { if (LAZY[k] && !(k in IMG_RAW)) list.push(k); }
+  if (!list.length) { if (cb) cb(0); return 0; }
+  let left = list.length, called = false;
+  const tick = () => { if (--left <= 0 && !called) { called = true; if (cb) cb(1); } };
+  for (const k of list) {
+    const im = lazyRequest(k, true);
+    im.addEventListener('load', tick, { once: true });
+    im.addEventListener('error', tick, { once: true });
+  }
+  return list.length;
+}
+/* 첫 화면 필수 에셋 선행 프리로드 — 타이틀 그림이 뜬 직후 조용히 받아 둔다.
+   · 새 항해 첫 화면(플리머스): bg.pz1~3(1.4MB) · 캐러벨 배 그림
+   · 런던(이어하기·입항): bg.z2~z5hero(2.4MB) · 내 배 그림
+   플리머스 묶음을 먼저 다 받은 뒤 런던 묶음으로 넘어간다(대역폭을 먼저 필요한 쪽에). */
+function prefetchFirstPortAssets() {
+  if (typeof LAZY === 'undefined') return;
+  const PLY = ['bg.pz1', 'bg.pz2', 'bg.pz3', 's.caravel'];
+  const LON = ['bg.z2hero', 'bg.z3hero', 'bg.z4hero', 'bg.z5hero', 's.player'];
+  prefetch(PLY, () => prefetch(LON));
 }
 function retryFailedAssets() {
   for (const k in LAZY) {
@@ -102,6 +127,35 @@ function loadScriptTag(src) {
     sc.onload = () => res(); sc.onerror = () => rej(new Error('load failed: ' + src));
     document.head.appendChild(sc);
   });
+}
+/* ---- 대양 육지 텍스처(04d 4MB + 04e 750KB) 온디맨드 로딩 ----
+   예전에는 defer 목록 맨 앞에 있어 6MB 가 다 받아지고 파싱될 때까지 타이틀 버튼·첫 화면이
+   통째로 막혔다. 이제 필요할 때만(바다 진입 직전·항구에 들어간 뒤 유휴 시간) 받는다.
+   build.py 가 __LAZY_SRC 에 경로를 넣어 준다(모놀리식 빌드는 이미 포함돼 있어 목록이 없다). */
+let _seaTexP = null;
+function seaTexReady() {
+  if (typeof window.__SEA_TEX_STATE === 'function') { try { return !!window.__SEA_TEX_STATE().ready; } catch (e) { } }
+  return typeof LANDTEX !== 'undefined' && typeof MTNSPR !== 'undefined';
+}
+function ensureSeaTexLoaded() {
+  if (_seaTexP) return _seaTexP;
+  const _finish = () => new Promise(res => {
+    const chk = () => {
+      if (typeof seaTexDecodeStart === 'function') { try { seaTexDecodeStart(); } catch (e) { } }
+      if (typeof window.__SEA_TEX_STATE !== 'function' || window.__SEA_TEX_STATE().ready) res(true);
+      else setTimeout(chk, 24);
+    };
+    chk();
+  });
+  if (typeof LANDTEX !== 'undefined' && typeof MTNSPR !== 'undefined') { _seaTexP = _finish(); return _seaTexP; }
+  const urls = window.__LAZY_SRC || [];
+  if (!urls.length) { _seaTexP = Promise.resolve(false); return _seaTexP; }
+  _seaTexP = Promise.all(urls.map(u => loadScriptTag(u))).then(_finish).catch(err => {
+    _seaTexP = null;            /* 실패하면 다음 진입 때 다시 시도 */
+    try { console.warn('[sea-tea] ' + (err && err.message || err)); } catch (e) { }
+    return false;
+  });
+  return _seaTexP;
 }
 const ASSET_PREFIX = { tile: 't.', bld: 'b.', char: 'c.', ship: 's.', icon: 'i.', prop: 'p.', bg: 'bg.', room: 'room.', furn: 'f.', land: 'l.' };
 function applyManifest(M) {
@@ -694,9 +748,12 @@ function bootTitle() {
   if ($('#seaFoodIco')) $('#seaFoodIco').src = ASSETS.icon.meat;
   if ($('#seaWaterIco')) $('#seaWaterIco').src = ASSETS.icon.water;
   ctx.fillStyle = '#05080e'; ctx.fillRect(0, 0, CW, CH);
+  window.__BOOTED = true;
+  if (typeof window.__consumeStartReq === 'function') { try { window.__consumeStartReq(); } catch (e) { } }
 }
-$('#btnStart').onclick = () => startGame();
-$('#btnCont').onclick = () => startGame();
+/* 2026-12-18 — 예전엔 여기서 btnStart/btnCont 에 startGame()(나중에 22_ui.js 에서 정의)을 바로 묶어
+   스크립트가 다 받아지기 전에 누르면 "startGame is not defined" 오류로 아무 반응이 없었다.
+   실제 핸들러는 50_m9_story.js 의 m9Bind(새 항해=m9NewGame · 이어하기=m9Continue)가 묶는다. */
 
 /* ---------------- 씬 전환 ---------------- */
 const FADE = { a: 0, dir: 0, cb: null };

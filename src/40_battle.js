@@ -1178,4 +1178,24 @@ loadAssets().then(() => {
   buildPatterns();
   bootTitle();
   requestAnimationFrame(frame);
+  /* 첫 진입 필수 에셋(플리머스·런던 구역 아트·배 그림)을 타이틀 그림이 뜬 뒤 조용히 선행 프리로드 */
+  try { setTimeout(() => { try { if (typeof prefetchFirstPortAssets === 'function') prefetchFirstPortAssets(); } catch (e) { } }, 140); } catch (e) { }
+  /* 타이틀이 다 뜨기 전에 눌러 둔 시작 요청(셸 선행 클릭 큐)을 지금 실행한다 */
+  try {
+    const _flush = () => {
+      if (!window.__START_REQ) return;
+      if (typeof window.__consumeStartReq === 'function') { try { window.__consumeStartReq(); } catch (e) { } }
+      else setTimeout(_flush, 30);
+    };
+    _flush();
+  } catch (e) { }
 });
+
+/* ---------------- 대양 육지 텍스처(04d·04e) 유휴 선행 로드 ----------------
+   타이틀을 벗어나 항구·도시에 들어간 뒤 놀고 있는 시간에 미리 받아 둔다(바다 진입 시 0대기). */
+(function _seaTexIdle() {
+  if (typeof S === 'undefined' || !S.mode || S.mode === 'title') { setTimeout(_seaTexIdle, 400); return; }
+  if (typeof ensureSeaTexLoaded !== 'function') return;
+  const go = () => { try { const p = ensureSeaTexLoaded(); if (p && p.catch) p.catch(() => { }); } catch (e) { } };
+  if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2200 }); else setTimeout(go, 900);
+})();

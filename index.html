@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <link rel="preload" as="image" href="assets/title.webp" fetchpriority="high">
-<script>window.ASSET_BASE='';window.__TITLE_SRC='assets/title.webp';</script>
+<script>window.ASSET_BASE='';window.__TITLE_SRC='assets/title.webp';window.__LAZY_SRC=['src/04d_land_tex.js','src/04e_mtn.js'];</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#05070d">
 <!-- 2026-12-17~18 — 안드로이드 Chrome 자동·강제 다크 테마(Auto/Force Dark) 차단.
@@ -608,6 +608,15 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
 #title.pick .tshade{background:linear-gradient(180deg,rgba(3,6,12,.34),rgba(3,6,12,.16) 45%,rgba(2,4,8,.52))}
 #title.darkscheme.pick .tshade{background:linear-gradient(180deg,rgba(3,6,12,.22),rgba(3,6,12,.10) 45%,rgba(2,4,8,.38))}
 #title.leave{opacity:0;transition:opacity .34s ease}
+/* 2026-12-18 — 타이틀 버튼 즉각 반응. 스크립트가 다 받아지기 전에 눌러도 바로 눌림·준비 중 표시가 보이고,
+   준비가 끝나면(부트 완료) 담아 둔 시작 요청을 그대로 실행한다. */
+#title .tbtns .btn{transition:transform .08s ease,filter .14s ease,opacity .18s ease}
+#title .tbtns .btn:active,#title .tbtns .btn.tap{transform:scale(.965);filter:brightness(1.24)}
+#title.await .tbtns{opacity:.82}
+#title.await .tbtns .btn.primary{animation:cacAwait .8s ease-in-out infinite}
+#title.await .tbtns .btn.primary::after{content:' …'}
+@keyframes cacAwait{0%,100%{filter:brightness(1.04)}50%{filter:brightness(1.5)}}
+#title.await .tbtns .btn{cursor:progress}
 
 /* 주사위 */
 #diceRow{display:flex;gap:calc(var(--u)*10);justify-content:center;margin:calc(var(--u)*14) 0}
@@ -1316,6 +1325,39 @@ body.desk #desk{display:block}
   var onResize = function () { try { if (im.complete && im.naturalWidth) draw(); } catch (e) { } };
   window.addEventListener('resize', onResize);
   window.__TITLE_EARLY = { img: im, src: src, onResize: onResize, draw: draw };
+})();
+
+/* 2026-12-18 — 타이틀 「새 항해 시작」·「이어하기」 선행 클릭 처리.
+   예전에는 defer 스크립트(04d 4MB·04e 750KB 포함)가 다 받아질 때까지 버튼 핸들러가 없거나
+   startGame 미정의 오류로 아무 반응이 없었다(제보: "게임시작 누르면 느린데 딜레이 되는 느낌").
+   · 누르는 즉시 눌림·펄스 표시(#title.await)
+   · 실제 핸들러·부트가 준비되기 전이면 클릭을 가로채 __START_REQ 에 담아 두고, 준비되면 그대로 실행
+   · 준비된 뒤에는 가로채지 않고 원래 핸들러(m9NewGame·m9Continue)가 처리한다. */
+(function () {
+  var tt = document.getElementById('title'); if (!tt) return;
+  window.__START_REQ = window.__START_REQ || null;
+  function ready() {
+    try { return !!(window.__START_HANDLER_READY && window.__BOOTED); } catch (e) { return false; }
+  }
+  function queue(kind, btn) {
+    try { btn.classList.add('tap'); setTimeout(function () { btn.classList.remove('tap'); }, 150); } catch (e) { }
+    if (window.__START_REQ) return;              /* 이미 한 번 눌렀다 — 두 번 누름 무시 */
+    window.__START_REQ = kind;
+    tt.classList.add('await');
+    try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { }
+  }
+  ['btnStart', 'btnCont'].forEach(function (id) {
+    var b = document.getElementById(id); if (!b) return;
+    var kind = (id === 'btnCont') ? 'cont' : 'new';
+    b.addEventListener('pointerdown', function () { try { b.classList.add('tap'); } catch (e) { } }, true);
+    b.addEventListener('pointerup', function () { try { b.classList.remove('tap'); } catch (e) { } }, true);
+    b.addEventListener('pointercancel', function () { try { b.classList.remove('tap'); } catch (e) { } }, true);
+    b.addEventListener('click', function (e) {
+      if (ready()) return;                        /* 정상 핸들러가 바로 처리 */
+      e.preventDefault(); e.stopImmediatePropagation();
+      queue(kind, b);
+    }, true);
+  });
 })();</script>
 
 <div id="desk">
@@ -1333,8 +1375,6 @@ body.desk #desk{display:block}
 <script defer src="src/03_audio.js"></script>
 <script defer src="src/04_ports_v3.js"></script>
 <script defer src="src/04b_sea_geo.js"></script>
-<script defer src="src/04d_land_tex.js"></script>
-<script defer src="src/04e_mtn.js"></script>
 <script defer src="src/10_port_proto.js"></script>
 <script defer src="src/15_london.js"></script>
 <script defer src="src/16_london_v2.js"></script>

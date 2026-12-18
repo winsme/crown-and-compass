@@ -26,6 +26,10 @@ function _geo() { return (typeof SEAGEO !== 'undefined' && SEAGEO) ? SEAGEO : nu
    2026-12-17 v3: 권역마다 변형 2~3종(window.LANDTEX[fam] = [...])을 각기 다른 오프셋으로 깔아
    일러스트 무늬가 되풀이되던 주기(옛 557px)를 없앤다. ---- */
 const TEX = { grass: null, forest: null, sand: null, n: 0, sz: {}, art: {}, artSz: {}, artN: 0 };
+/* 2026-12-18 — 04d_land_tex.js(4MB)·04e_mtn.js(750KB)는 이제 초기 defer 목록에서 빠지고
+   바다에 처음 들어가기 전에 동적으로 받는다(00_core.js ensureSeaTexLoaded → seaTexDecodeStart).
+   예전엔 두 파일이 맨 앞에서 파싱될 때까지 타이틀 버튼·첫 화면이 통째로 기다렸다. */
+const _SEATEX = { want: 0, done: 0, started: false };
 function _texDecode(def, cb) {
   const w = def.w || 256, h = def.h || 256;
   const im = new Image();
@@ -37,10 +41,12 @@ function _texDecode(def, cb) {
       g.drawImage(im, 0, 0, w, h);
       cb(new Uint32Array(g.getImageData(0, 0, w, h).data.buffer), w, h);
     } catch (e) { }
+    _SEATEX.done++;
   };
+  im.onerror = function () { _SEATEX.done++; };
   im.src = def.d || def;
 }
-(function landTexLoad() {
+function landTexLoad() {
   if (typeof LANDTEX === 'undefined' || !LANDTEX) return;
   const drop = () => { LAND.cache = {}; LAND.order = []; };   /* 굽던 타일 버린다 */
   for (const k in LANDTEX) {
@@ -48,18 +54,31 @@ function _texDecode(def, cb) {
     if (Object.prototype.toString.call(v) === '[object Array]') {
       TEX.art[k] = []; TEX.artSz[k] = [];
       v.forEach(function (def, i) {
+        _SEATEX.want++;
         _texDecode(def, function (arr, w, h) {
           TEX.art[k][i] = arr; TEX.artSz[k][i] = [w, h];
           TEX.artN++; TEX.n++; drop();
         });
       });
     } else {
+      _SEATEX.want++;
       _texDecode(v, function (arr, w, h) {
         TEX[k] = arr; TEX.sz[k] = [w, h]; TEX.n++; drop();
       });
     }
   }
-})();
+}
+/* 두 스크립트(04d·04e)가 준비된 뒤 한 번만 디코딩을 시작한다 */
+function seaTexDecodeStart() {
+  if (_SEATEX.started) return;
+  _SEATEX.started = true;
+  try { landTexLoad(); } catch (e) { }
+  try { mtnLoad(); } catch (e) { }
+}
+function seaTexDecoded() { return _SEATEX.started && _SEATEX.done >= _SEATEX.want; }
+window.__SEA_TEX_STATE = function () {
+  return { want: _SEATEX.want, done: _SEATEX.done, started: _SEATEX.started, ready: seaTexDecoded(), texN: TEX.n, artN: TEX.artN, mtnN: MTNS.n };
+};
 function _texPick(k, ax, ay) {
   const t = TEX[k];
   if (!t) return 0;
@@ -1194,11 +1213,13 @@ function _paint(R, G) {
    옛 코드 봉우리(일렬 이빨) 대신, 실제 산악 일러스트를 알파 컷아웃해 능선을 따라
    원경(헤이즈) → 중경 → 근경 순으로 크기·위치를 달리해 겹친다. */
 const MTNS = { spr: {}, n: 0, order: [] };
-(function mtnLoad() {
+function mtnLoad() {
   if (typeof MTNSPR === 'undefined' || !MTNSPR) return;
   for (const k in MTNSPR) {
     const def = MTNSPR[k];
+    _SEATEX.want++;
     const im = new Image();
+    im.onerror = function () { _SEATEX.done++; };
     im.onload = function () {
       try {
         const c = document.createElement('canvas'); c.width = def.w; c.height = def.h;
@@ -1216,10 +1237,14 @@ const MTNS = { spr: {}, n: 0, order: [] };
         MTNS.n++; MTNS.order.push(k);
         LAND.cache = {}; LAND.order = [];
       } catch (e) { }
+      _SEATEX.done++;
     };
     im.src = def.d;
   }
-})();
+}
+/* 모놀리식 빌드: 04d·04e 가 이미 앞에서 실행돼 전역이 있으면 바로 디코딩한다.
+   외부 웹/라이트 빌드는 전역이 없으므로 여기서는 아무 것도 하지 않고, ensureSeaTexLoaded() 가 부른다. */
+if (typeof LANDTEX !== 'undefined' && typeof MTNSPR !== 'undefined') seaTexDecodeStart();
 /* 표시 폭별로 미리 박스 평균 축소 — 굽는 동안 픽셀마다 재샘플하지 않는다 */
 function _mtnScaled(spr, w) {
   w = Math.max(24, Math.round(w / 8) * 8);
