@@ -182,9 +182,14 @@ function initTitleArt() {
   const c2 = document.getElementById('titleArt');
   const src = (window.ASSETS_TITLE && ASSETS_TITLE.title) || '';
   if (c2 && src) {
-    const im = new Image();
+    /* 2026-12-18 — #title 안의 선행 로더가 이미 같은 주소로 이미지를 받아 그리고 있으면 그 이미지를 재사용한다 */
+    const E = window.__TITLE_EARLY;
+    const reuse = !!(E && E.img && E.src === src);
+    if (E && E.onResize) { try { window.removeEventListener('resize', E.onResize); } catch (e) { } E.onResize = null; }
+    const im = reuse ? E.img : new Image();
     im.onload = () => { try { titleArtDraw(c2, im); } catch (e) { } };
-    im.src = src;
+    if (im.complete && im.naturalWidth) { try { titleArtDraw(c2, im); } catch (e) { } }
+    else if (!reuse) im.src = src;
     window.addEventListener('resize', () => { try { if (im.complete && im.naturalWidth) titleArtDraw(c2, im); } catch (e) { } });
   }
   if (window.ASSETS_TITLE && ASSETS_TITLE.title) {

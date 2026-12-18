@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<link rel="preload" as="image" href="assets/title.webp" fetchpriority="high">
+<script>window.ASSET_BASE='';window.__TITLE_SRC='assets/title.webp';</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#05070d">
 <!-- 2026-12-17~18 — 안드로이드 Chrome 자동·강제 다크 테마(Auto/Force Dark) 차단.
@@ -1266,6 +1268,56 @@ body.desk #desk{display:block}
   </div>
 </div>
 
+<script>/* 2026-12-18 — 타이틀 배 그림 선행 표시(즉시 프리로드).
+   무거운 모듈(defer)을 기다리지 않고 title.webp 를 받자마자 #titleArt 캔버스에 그린다.
+   · build.py 가 <head> 에 넣은 window.__TITLE_SRC(web: assets/title.webp, lite: ASSET_BASE+assets/title.webp) 를 쓴다.
+   · 40_battle.js 의 layout() 이 실행되기 전에도 타이틀이 화면 크기에 맞도록 #stage 크기·--u 를 먼저 잡는다.
+   · 다크모드 밝기 보정(1.24 / 1.34)은 03_audio.js titleArtDraw 와 같은 값. */
+(function () {
+  var src = window.__TITLE_SRC || '';
+  if (!src) return;
+  var c2 = document.getElementById('titleArt'), tt = document.getElementById('title'), st = document.getElementById('stage');
+  if (!c2 || !tt) return;
+  var DARK = false;
+  try { DARK = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) { }
+  try { document.documentElement.style.setProperty('--title-bg', 'url("' + src + '")'); } catch (e) { }
+  if (DARK) tt.classList.add('darkscheme');
+  if (st && !st.style.width) {
+    try {
+      var vw = window.innerWidth || 390, vh = window.innerHeight || 844;
+      var CH = Math.max(1160, Math.min(1900, Math.round(720 * vh / vw)));
+      var sc = Math.min(vw / 720, vh / CH);
+      var sw = Math.max(1, Math.floor(720 * sc)), sh = Math.max(1, Math.floor(CH * sc));
+      st.style.width = sw + 'px'; st.style.height = sh + 'px'; st.style.setProperty('--u', (sw / 720) + 'px');
+      document.body.classList.toggle('desk', (vw - sw) > 90);
+    } catch (e) { }
+  }
+  function draw() {
+    try {
+      var r = c2.getBoundingClientRect();
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      var W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
+      if (c2.width !== W || c2.height !== H) { c2.width = W; c2.height = H; }
+      var g = c2.getContext('2d');
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+      var s = Math.max(W / im.naturalWidth, H / im.naturalHeight);
+      var dw = im.naturalWidth * s, dh = im.naturalHeight * s;
+      g.save();
+      if ('filter' in g) g.filter = 'brightness(' + (DARK ? 1.34 : 1.24) + ') saturate(1.04)';
+      g.drawImage(im, Math.round((W - dw) / 2), Math.round((H - dh) / 2), Math.round(dw), Math.round(dh));
+      g.restore();
+      tt.classList.add('hasart'); tt.classList.toggle('darkscheme', DARK);
+    } catch (e) { }
+  }
+  var im = new Image();
+  try { im.fetchPriority = 'high'; } catch (e) { }
+  im.onload = draw;
+  im.src = src;
+  var onResize = function () { try { if (im.complete && im.naturalWidth) draw(); } catch (e) { } };
+  window.addEventListener('resize', onResize);
+  window.__TITLE_EARLY = { img: im, src: src, onResize: onResize, draw: draw };
+})();</script>
+
 <div id="desk">
   <div class="dt">바다를 건너는 시간</div>
   <div class="ds">TIME TO CROSS THE SEA</div>
@@ -1274,46 +1326,45 @@ body.desk #desk{display:block}
   <div class="dc">© 2026 흑풍동자(wins1983). All rights reserved.</div>
 </div>
 
-<script>window.ASSET_BASE='';</script>
-<script src="assets/manifest.js"></script>
-<script src="assets/m8_cities_data.js"></script>
-<script src="src/00_core.js"></script>
-<script src="src/02_i18n.js"></script>
-<script src="src/03_audio.js"></script>
-<script src="src/04_ports_v3.js"></script>
-<script src="src/04b_sea_geo.js"></script>
-<script src="src/04d_land_tex.js"></script>
-<script src="src/04e_mtn.js"></script>
-<script src="src/10_port_proto.js"></script>
-<script src="src/15_london.js"></script>
-<script src="src/16_london_v2.js"></script>
-<script src="src/17_london_map_v2.js"></script>
-<script src="src/18_london_hero.js"></script>
-<script src="src/20_rooms.js"></script>
-<script src="src/21_roomacts.js"></script>
-<script src="src/22_ui.js"></script>
-<script src="src/23_tavern.js"></script>
-<script src="src/24_blackjack.js"></script>
-<script src="src/25_plymouth.js"></script>
-<script src="src/26_rooms_v3.js"></script>
-<script src="src/27_london_shops.js"></script>
-<script src="src/28_ships.js"></script>
-<script src="src/29_trade.js"></script>
-<script src="src/29c_sea_land.js"></script>
-<script src="src/30_sea.js"></script>
-<script src="src/31_lisbon.js"></script>
-<script src="src/32_ship_m4.js"></script>
-<script src="src/33_fleet.js"></script>
-<script src="src/35_temple_throne.js"></script>
-<script src="src/36_m6_guild.js"></script>
-<script src="src/37_m7_ruin.js"></script>
-<script src="src/40_battle.js"></script>
-<script src="src/41_m5.js"></script>
-<script src="src/43_m8_port.js"></script>
-<script src="src/44_m8_city.js"></script>
-<script src="src/45_m8_region_rooms.js"></script>
-<script src="src/46_m8_walknpc.js"></script>
-<script src="src/50_m9_story.js"></script>
-<script src="src/51_m9_script.js"></script>
+<script defer src="assets/manifest.js"></script>
+<script defer src="assets/m8_cities_data.js"></script>
+<script defer src="src/00_core.js"></script>
+<script defer src="src/02_i18n.js"></script>
+<script defer src="src/03_audio.js"></script>
+<script defer src="src/04_ports_v3.js"></script>
+<script defer src="src/04b_sea_geo.js"></script>
+<script defer src="src/04d_land_tex.js"></script>
+<script defer src="src/04e_mtn.js"></script>
+<script defer src="src/10_port_proto.js"></script>
+<script defer src="src/15_london.js"></script>
+<script defer src="src/16_london_v2.js"></script>
+<script defer src="src/17_london_map_v2.js"></script>
+<script defer src="src/18_london_hero.js"></script>
+<script defer src="src/20_rooms.js"></script>
+<script defer src="src/21_roomacts.js"></script>
+<script defer src="src/22_ui.js"></script>
+<script defer src="src/23_tavern.js"></script>
+<script defer src="src/24_blackjack.js"></script>
+<script defer src="src/25_plymouth.js"></script>
+<script defer src="src/26_rooms_v3.js"></script>
+<script defer src="src/27_london_shops.js"></script>
+<script defer src="src/28_ships.js"></script>
+<script defer src="src/29_trade.js"></script>
+<script defer src="src/29c_sea_land.js"></script>
+<script defer src="src/30_sea.js"></script>
+<script defer src="src/31_lisbon.js"></script>
+<script defer src="src/32_ship_m4.js"></script>
+<script defer src="src/33_fleet.js"></script>
+<script defer src="src/35_temple_throne.js"></script>
+<script defer src="src/36_m6_guild.js"></script>
+<script defer src="src/37_m7_ruin.js"></script>
+<script defer src="src/40_battle.js"></script>
+<script defer src="src/41_m5.js"></script>
+<script defer src="src/43_m8_port.js"></script>
+<script defer src="src/44_m8_city.js"></script>
+<script defer src="src/45_m8_region_rooms.js"></script>
+<script defer src="src/46_m8_walknpc.js"></script>
+<script defer src="src/50_m9_story.js"></script>
+<script defer src="src/51_m9_script.js"></script>
 </body>
 </html>
