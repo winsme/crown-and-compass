@@ -1042,7 +1042,13 @@ function m8cTickWalk(dt) {
     /* 경로는 보행 그리드 위 — 중심점이 rect 합집합 안이면 전진 (좁은 연결 통로도 통과) */
     /* 한 걸음도 벽을 뚫지 않게 — 중간점까지 확인 */
     if (m8cCanWalk(nx, ny, 1) && m8cCanWalk((M8C.px + nx) / 2, (M8C.py + ny) / 2, 1)) { M8C.px = nx; M8C.py = ny; }
-    else { M8C._pi++; continue; }
+    else {
+      /* 2026-12-18 — 방향키로 걷는 것과 같은 '벽 타고 미끄러지기'(m8cClampMove 1~5px 비켜서기)를 자동이동에도 쓴다.
+         mask 1~3px 구멍 앞에서 자동이동만 딱 막히던 문제(함부르크 교역소) 해결. */
+      const r = m8cClampMove(nx, ny);
+      if (Math.abs(r[0] - M8C.px) + Math.abs(r[1] - M8C.py) > 0.01) { M8C.px = r[0]; M8C.py = r[1]; }
+      else { M8C._pi++; continue; }
+    }
     if (Math.abs(dx) > Math.abs(dy)) M8C.dir = dx > 0 ? 'right' : 'left';
     else M8C.dir = dy > 0 ? 'down' : 'up';
     M8C.mv = true; M8C.walkT += dt * 9;
