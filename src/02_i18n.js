@@ -267,6 +267,7 @@ function setLang(v) {
   try { if (typeof batUpdateCmd === 'function' && typeof S !== 'undefined' && S.mode === 'battle') batUpdateCmd(); } catch (e) { }
   try { if (typeof PMAP !== 'undefined' && PMAP.cv) { PMAP2.paper = null; drawPortMapBase(PMAP.base.getContext('2d')); pmapLegend(); } } catch (e) { }
   try { if (typeof refreshTitleLang === 'function') refreshTitleLang(); } catch (e) { }
+  try { if (typeof m9OnLangChange === 'function') m9OnLangChange(); } catch (e) { }
 }
 function syncLangButtons() {
   document.querySelectorAll('[data-lang]').forEach(b => {

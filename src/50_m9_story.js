@@ -229,6 +229,7 @@ function m9Stage(on) {
   else { for (const k in SCENES) SCENES[k].paused = false; }
   const el = $('#m9obj');
   if (el) el.classList.toggle('hidden', !!on || !M9.obj || !M9.started);
+  try { m9GoalBadge(); } catch (e) { }
 }
 /* 장 제목만 화면 위에 잠깐 — 게임 화면을 가리지 않는다 */
 function m9ShowChap(txt) {
@@ -751,13 +752,18 @@ function m9SaveInfo() {
 function m9Save(auto) {
   try {
     const d = {
-      v: 3, t: Date.now(), beat: M9.beat, hero: M9.hero, flags: M9.flags, seen: M9.seen, tut: M9.tut,
+      v: 4, t: Date.now(), beat: M9.beat, hero: M9.hero, flags: M9.flags, seen: M9.seen, tut: M9.tut,
       obj: M9.obj, where: m9Where(), mode: S.mode, port: m9PortId(),
+      p2: (typeof p2Save === 'function') ? p2Save() : null,
       s: {
         gold: S.gold, food: S.food, water: S.water, hull: S.hull, hullMax: S.hullMax, sailHp: S.sailHp,
-        planks: S.planks, crew: S.crew, shipClass: S.shipClass, fame: S.fame, royal: S.royal,
+        sailMax: S.sailMax, planks: S.planks, planksMax: S.planksMax, crew: S.crew, shipClass: S.shipClass, fame: S.fame, royal: S.royal,
         notoriety: S.notoriety, marque: S.marque, cargo: S.cargo, year: S.year, mon: S.mon, day: S.day, min: S.min,
-        flags: S.flags
+        flags: S.flags,
+        /* 2부 — 함대 5척 · 투자 · 시세 · 장교 · 유물 */
+        fleetM8: S.fleetM8, fleetShips: S.fleetShips, shipOwned: S.shipOwned, shipLook: S.shipLook, shipLookOwned: S.shipLookOwned,
+        shipMods: S.shipMods, invest: S.invest, mkt: S.mkt, titleIdx: S.titleIdx, relics: S.relics, crewList: S.crewList,
+        crewAboard: S.crewAboard, bless: S.bless, guild: S.guild
       }
     };
     localStorage.setItem('cac.m9save', JSON.stringify(d));
@@ -775,11 +781,14 @@ function m9Continue() {
   M9.flags = d.flags || {}; M9.seen = d.seen || {}; M9.tut = d.tut || {}; M9.obj = d.obj || null;
   M9.started = true;
   const s = d.s || {};
-  for (const k of ['gold', 'food', 'water', 'hull', 'hullMax', 'sailHp', 'planks', 'crew', 'shipClass', 'fame', 'royal', 'notoriety', 'marque', 'cargo', 'year', 'mon', 'day', 'min']) {
+  for (const k of ['gold', 'food', 'water', 'hull', 'hullMax', 'sailHp', 'sailMax', 'planks', 'planksMax', 'crew', 'shipClass', 'fame', 'royal', 'notoriety', 'marque', 'cargo', 'year', 'mon', 'day', 'min',
+    'fleetM8', 'fleetShips', 'shipOwned', 'shipLook', 'shipLookOwned', 'shipMods', 'invest', 'mkt', 'titleIdx', 'relics', 'crewList', 'crewAboard', 'bless', 'guild']) {
     if (s[k] !== undefined) S[k] = s[k];
   }
   if (s.flags) S.flags = s.flags;
+  if (d.p2 && typeof p2Load === 'function') { try { p2Load(d.p2); } catch (e) { } }
   if (!S.cargo) S.cargo = {};
+  try { if (typeof fleetSave === 'function') fleetSave(); } catch (e) { }
   $('#title').classList.add('hidden');
   M9.holdUntil = performance.now() + 1200;
   m9ObjSync(true);
@@ -798,6 +807,8 @@ function m9Continue() {
     } catch (e) { try { SCENES.port.enter(); } catch (e2) { } }
   });
   toast(T('항해를 이어갑니다', 'Continuing the voyage'), 1800);
+  /* 1부 완료 지점(beat 28)이면 2부 Ch4-1 을 자연스럽게 연다 (52_p2_system.js) */
+  setTimeout(() => { try { if (typeof p2OnContinue === 'function') p2OnContinue(); } catch (e) { } }, 900);
 }
 
 /* ---------------- 새 항해 ---------------- */
@@ -810,6 +821,11 @@ function m9ResetRun() {
   S.cargo = {}; S.flags = { pirate: true };
   S.fame = 0; S.royal = 0; S.notoriety = 0; S.marque = null; S.relics = [];
   S.ruin = null; S.inv = {};
+  /* 2부 상태 초기화 — 5척 함대·투자·시세·장교·함대 편성 */
+  S.fleetM8 = 0; S.fleetShips = []; S.shipOwned = { caravel: true }; S.shipLook = { paint: 'orig', sail: 'none', figure: 'none', flag: 'hawk' }; S.shipLookOwned = {}; S.shipMods = {};
+  S.invest = { london: 1, plymouth: 1, lisbon: 1 }; S.mkt = null; S.titleIdx = 0; S.crewList = []; S.crewAboard = {}; S.bless = null; S.guild = null;
+  try { localStorage.removeItem('cac.fleet'); } catch (e) { }
+  try { if (typeof p2Reset === 'function') p2Reset(); } catch (e) { }
   try { if (typeof TAVX !== 'undefined') TAVX.where = 'london'; } catch (e) { }
   M9.flags = {}; M9.seen = {}; M9.tut = {}; M9.obj = null; M9.beat = 0; M9.si = 0;
   M9.started = true; M9.awaitBattle = null; M9.battleDone = 0;
