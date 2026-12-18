@@ -407,7 +407,7 @@ function m8cArtMask(d) {
   try { g.drawImage(im, 0, 0, W, H); } catch (e) { return null; }
   let px;
   try { px = g.getImageData(0, 0, W, H).data; } catch (e) { return null; }
-  const N = W * H, CFG = M8C_CFG;
+  const N = W * H, CFG = (d.maskCfg ? Object.assign({}, M8C_CFG, d.maskCfg) : M8C_CFG);
   const street = new Uint8Array(N), solid = new Uint8Array(N), roof = new Uint8Array(N), water = new Uint8Array(N);
   for (let k = 0; k < N; k++) {
     const r = px[k * 4], gg = px[k * 4 + 1], b = px[k * 4 + 2];
@@ -770,11 +770,18 @@ function m8cNear() {
     const dist = Math.hypot(M8C.px - x, M8C.py - ap);
     if (dist < bd) { bd = dist; best = { type: 'door', d: dd, x: x, y: ap }; }
   }
+  /* 2026-12-18 — 배 정박한 나무 잔교 위 승선 지점(⚓ 출항) */
+  if (d.dock) {
+    const dx = d.dock[0] * d.w, dy = d.dock[1] * d.h;
+    const dist = Math.hypot(M8C.px - dx, M8C.py - dy);
+    if (dist < 80 && dist < bd) { bd = dist; best = { type: 'dock', x: dx, y: dy }; }
+  }
   if (!(best && bd < 74)) for (const n of M8C.npcs) {
     const dist = Math.hypot(M8C.px - n.x, M8C.py - n.y);
     if (dist < 70 && dist < bd) { bd = dist; best = { type: 'npc', n: n, x: n.x, y: n.y }; }
   }
   for (const sp of (d.spots || [])) {
+    if (best && (best.type === 'door' || best.type === 'dock')) continue;   /* 문·승선 지점이 우선 — 명소가 문 앞 입장을 가로채지 않게 */
     const x = sp.x * d.w, y = sp.y * d.h;
     const dist = Math.hypot(M8C.px - x, M8C.py - y);
     if (dist < 86 && dist < bd) { bd = dist; best = { type: 'spot', s: sp, x: x, y: y }; }
@@ -790,10 +797,12 @@ const M8C_LINES = [
 
 function m8cInteract() {
   /* 테스트·지도 핀 경로에서 tick 이 M8C.near 를 채우기 전에 부를 수 있다 — 그 자리에서 다시 잡는다 */
-  const n = M8C.near || (function () { try { return m8cNear(); } catch (e) { return null; } })();
+  /* 항상 지금 위치에서 다시 잡는다 — 틱 사이에 남은 이전 near(명소 등)가 문 입장을 가로채지 않게 */
+  const n = (function () { try { return m8cNear(); } catch (e) { return M8C.near; } })();
   M8C.near = n;
   if (!n) { toast(T('가까이에서 다시 눌러 주세요', 'Get closer first'), 1200); return; }
   if (n.type === 'door') { m8cEnterDoor(n.d); return; }
+  if (n.type === 'dock') { openDepart(); return; }
   if (n.type === 'npc') {
     M8C.talk = M8C.talk || {};
     const key = M8C.id + '|' + Math.round(n.x) + '|' + Math.round(n.y);
@@ -1149,11 +1158,11 @@ SCENES.m8city = {
     const n = m8cNear();
     M8C.near = n;
     /* 문 정면 앞에서 ▲ → 바로 입장 (2026-12-18 통일) */
-    if (n && n.type === 'door') {
+    if (n && (n.type === 'door' || n.type === 'dock')) {
       if (!IN.up) M8C._upGhost = false;
-      else if (!M8C._upGhost) { M8C._upGhost = true; try { m8cEnterDoor(n.d); } catch (e) { } return; }
+      else if (!M8C._upGhost) { M8C._upGhost = true; try { if (n.type === 'door') m8cEnterDoor(n.d); else openDepart(); } catch (e) { } return; }
     } else { M8C._upGhost = !!IN.up; }
-    const lbl = n ? (n.type === 'door' ? T('입장', 'Enter') : '대화하기') : '대화하기';
+    const lbl = n ? (n.type === 'door' ? T('입장', 'Enter') : (n.type === 'dock' ? T('출항', 'Set sail') : '대화하기')) : '대화하기';
     if (M8C._lbl !== lbl) { M8C._lbl = lbl; if (typeof setActLabel === 'function') setActLabel('act', lbl); }
     if (typeof setActDisabled === 'function') setActDisabled('act', !n);
     /* 구역 배너 */
@@ -1255,6 +1264,39 @@ function m8cDraw() {
     ctx.lineTo(mx + 2.5, ty2 + 2); ctx.lineTo(mx - 2.5, ty2 + 2); ctx.lineTo(mx - 2.5, ty2 + 9);
     ctx.lineTo(mx - 5, ty2 + 9); ctx.closePath(); ctx.fill();
     ctx.restore();
+  }
+  /* 승선 지점 — 배가 정박한 나무 잔교 위 ⚓ 출항 표지 */
+  if (d.dock) {
+    const wx3 = d.dock[0] * d.w, wy3 = d.dock[1] * d.h;
+    const mx = wx3 - M8C.camx, my = wy3 - M8C.camy + band.top;
+    if (mx > -80 && mx < CW + 80 && my > band.top - 20 && my < CH - 200) {
+      const nearD = Math.hypot(M8C.px - wx3, M8C.py - wy3);
+      const fade = nearD < 220 ? 1 : Math.max(.55, 1 - (nearD - 220) / 700);
+      const pulse = .60 + .40 * Math.sin(M8C.t * 2.6 + 4.2);
+      const hot = !!(M8C.near && M8C.near.type === 'dock');
+      ctx.save();
+      ctx.globalAlpha = fade;
+      ctx.fillStyle = 'rgba(120,220,255,' + (hot ? .34 : .20 + .14 * pulse).toFixed(3) + ')';
+      ctx.beginPath(); ctx.ellipse(mx, my + 4, 30, 11, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(160,235,255,' + (hot ? .95 : .55 + .35 * pulse).toFixed(3) + ')';
+      ctx.lineWidth = hot ? 2.6 : 1.8;
+      ctx.beginPath(); ctx.ellipse(mx, my + 4, 30, 11, 0, 0, TAU); ctx.stroke();
+      const ty2 = my - 46;
+      const lab = '⚓ ' + T('출항', 'Set sail');
+      ctx.font = '700 16px "Hahmlet",serif';
+      const lw = ctx.measureText(lab).width + 26;
+      const lx = Math.max(6, Math.min(CW - lw - 6, mx - lw / 2));
+      ctx.fillStyle = 'rgba(8,24,40,.86)';
+      ctx.fillRect(lx, ty2 - 20, lw, 28);
+      ctx.strokeStyle = 'rgba(120,224,255,' + (.6 + .35 * pulse).toFixed(3) + ')';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(lx, ty2 - 20, lw, 28);
+      ctx.fillStyle = '#c9f1ff';
+      ctx.textAlign = 'center';
+      ctx.fillText(lab, lx + lw / 2, ty2);
+      ctx.textAlign = 'left';
+      ctx.restore();
+    }
   }
   /* 구역 배너 */
   if (M8C.banner) {
