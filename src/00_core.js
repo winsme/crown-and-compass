@@ -768,7 +768,7 @@ const FRAME = {};
    · rAF 는 그대로 받되 그리기·틱은 최대 60fps 로 상한(120Hz 기기에서도 과도한 재그리기 방지)
    · 모달 시트(#modal)나 스토리 대화창(#dlg)이 열려 있거나 입력 없이 가만히 서 있으면 15~20fps 로 스로틀
    · 방향키·터치·포인터 입력이 들어오면 즉시 60fps 로 복귀 */
-const PERF = { lastInput: 0, lastRun: 0, count: 0, tier: 'full', step: 1000 / 60, frames: 0, t0: 0, cap: 60 };
+const PERF = { lastInput: 0, lastRun: 0, prevT: 0, acc: 0, count: 0, tier: 'full', step: 1000 / 60, frames: 0, t0: 0, cap: 60 };
 window.__PERF = PERF;
 function perfKick() { PERF.lastInput = performance.now(); }
 addEventListener('pointerdown', perfKick, { passive: true, capture: true });
@@ -804,8 +804,14 @@ function perfTier(t) {
 function frame(t) {
   t = (t == null) ? performance.now() : t;
   const pi = perfTier(t);
-  PERF.tier = pi.tier; PERF.step = pi.step;
-  if (PERF.lastRun && (t - PERF.lastRun) < pi.step - 2) { requestAnimationFrame(frame); return; }
+  if (PERF.tier !== pi.tier) { PERF.tier = pi.tier; PERF.acc = Math.min(PERF.acc, pi.step); }
+  PERF.step = pi.step;
+  /* 누적기 방식 — 90Hz(11.1ms)·120Hz(8.33ms) 처럼 주기가 다른 화면에서도 평균 목표 fps 로 고르게 상한한다 */
+  if (!PERF.prevT) { PERF.prevT = t; PERF.acc = pi.step; }
+  PERF.acc += t - PERF.prevT;
+  PERF.prevT = t;
+  if (PERF.acc < pi.step - 0.5) { requestAnimationFrame(frame); return; }
+  PERF.acc = Math.min(PERF.acc - pi.step, pi.step);
   PERF.lastRun = t; PERF.count++;
   const dt = Math.min(0.05, (t - last) / 1000) || 0;
   last = t;
