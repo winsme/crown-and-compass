@@ -85,10 +85,13 @@ function m8cBuildWalkers(d) {
     const n = make(base, x, y, hasWalkers);
     n.uid = 'f' + k;
     if (!hasWalkers) {
-      /* 옛 데이터(바르셀로나·소항구) — 지금까지처럼 자리에서 좌우 왕복 */
+      /* 옛 데이터(바르셀로나·소항구) — 지금까지처럼 자리에서 좌우 왕복
+         2026-12-19 — 데이터에 span(폭 대비 반경)이 있으면 그 폭으로만 왕복한다.
+         (우물·표지판·배 등 소품을 넘어가지 않게 항구별로 왕복 폭을 잡아 둔다) */
+      const lim = (base.span ? Math.max(0, Math.floor(base.span * d.w / 12) * 12) : 150);
       let l = 0, r = 0;
-      while (l < 150 && m8cCanWalk(x - (l + 12), y, 9) && !wet(x - (l + 12), y)) l += 12;
-      while (r < 150 && m8cCanWalk(x + (r + 12), y, 9) && !wet(x + (r + 12), y)) r += 12;
+      while (l < lim && m8cCanWalk(x - (l + 12), y, 9) && !wet(x - (l + 12), y)) l += 12;
+      while (r < lim && m8cCanWalk(x + (r + 12), y, 9) && !wet(x + (r + 12), y)) r += 12;
       if (l + r < 36) { l = 8; r = 8; }
       n.fixed = false; n.legacy = true;
       n.x0 = x - l; n.x1 = x + r;
@@ -129,8 +132,9 @@ function m8cTickWalkers(dt) {
     if (n.wait > 0) { n.wait -= dt; n.moving = false; n.walkFr = 0; continue; }
     if (n.legacy) {
       const nx = n.x + n.dir * 20 * dt;
-      /* 물 위로는 한 걸음도 내딛지 않는다 */
-      if (typeof m8cOnWater === 'function' && m8cOnWater(nx, n.y)) { n.dir = -n.dir; n.face = n.dir > 0 ? 'right' : 'left'; n.wait = .4; continue; }
+      /* 물 위·벽 위로는 한 걸음도 내딛지 않는다 */
+      if ((typeof m8cOnWater === 'function' && m8cOnWater(nx, n.y)) ||
+          (typeof m8cCanWalk === 'function' && !m8cCanWalk(nx, n.y, 9))) { n.dir = -n.dir; n.face = n.dir > 0 ? 'right' : 'left'; n.wait = .4; continue; }
       n.x = nx;
       if (n.x <= n.x0) { n.x = n.x0; n.dir = 1; n.face = 'right'; n.wait = .8 + Math.random() * 1.4; }
       else if (n.x >= n.x1) { n.x = n.x1; n.dir = -1; n.face = 'left'; n.wait = .8 + Math.random() * 1.4; }
