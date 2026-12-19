@@ -432,7 +432,32 @@ function m8cArtMask(d) {
     /* 물 판정을 넓힌다 — 청록·남색 물이 '돌길'로 잡혀 수로를 걸어 건너던 문제(리스본 스샷 1000025652).
        파랑이 조금이라도 우세하고 어둡거나 채도가 있으면 물로 본다. */
     water[k] = ((b > r + 6 && b > 55 && L < 170) || (b > r + 16 && b > 60)) ? 1 : 0;
-    roof[k] = (S > 0.52 && r > b + 22 && L > 40 && L < 158) ? 1 : 0;
+    /* 2026-12-20 — 기와·테라코타 지붕은 적갈색(r>g)이다. 올리브색 모래·이끼(소팔라 시장 바닥 r≈g)를 지붕으로
+       잘못 잡아 보행을 막던 것을 고친다(빨강이 초록보다 확실히 높을 때만 지붕). */
+    roof[k] = (S > 0.52 && r > b + 22 && r > gg + 15 && L > 40 && L < 158) ? 1 : 0;
+  }
+  /* 2026-12-20 — 지붕색(적갈색)으로 잘못 잡힌 바닥 자갈·흙·화분·나무 상자 같은 작은 점은 지붕에서 뺀다.
+     실제 지붕은 이어진 큰 덩어리(30칸 ≈ 270px² 이상)다. 작은 점이 마스크에 구멍을 내
+     방향키 보행이 제자리에서 막히던 문제(2부 소팔라·잔지바르 등)를 막는다. */
+  {
+    const rc = new Int32Array(N).fill(-1), rcomp = [], rsizes = [];
+    for (let s0 = 0; s0 < N; s0++) {
+      if (!roof[s0] || rc[s0] >= 0) continue;
+      const q2 = [s0]; rc[s0] = rsizes.length; const list = [];
+      for (let h3 = 0; h3 < q2.length; h3++) {
+        const k = q2[h3]; list.push(k); const ki = k % W, kj = (k - ki) / W;
+        for (const dv of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const ii = ki + dv[0], jj = kj + dv[1];
+          if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue;
+          const kk = jj * W + ii;
+          if (!roof[kk] || rc[kk] >= 0) continue;
+          rc[kk] = rsizes.length; q2.push(kk);
+        }
+      }
+      rsizes.push(list.length); rcomp.push(list);
+    }
+    const RMIN = (CFG.ROOF_MIN != null) ? CFG.ROOF_MIN : 30;
+    for (let c3 = 0; c3 < rcomp.length; c3++) if (rsizes[c3] < RMIN) for (const k of rcomp[c3]) roof[k] = 0;
   }
   /* ② 돌길 점수 → 박스 블러 ×3 */
   let score = new Float32Array(N);
