@@ -118,7 +118,7 @@ window.M9_SCENES.push(
     ]
   },
   {
-    id: 'c5-6', num: '5-6', part: 2, ch: 5, at: 'sea',
+    id: 'c5-6', num: '5-6', part: 2, ch: 5, at: 'sea', cut: 1,
     title: { ko: '인양꾼의 배', en: 'The Salvagers’ Ship' },
     obj: { ko: '세인트헬레나로 항해하자 — 절벽 선술집의 항해사', en: 'Sail for St Helena — the navigator at the cliff tavern' },
     steps: [

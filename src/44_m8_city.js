@@ -22,8 +22,6 @@ if (typeof m8RoomTalk === 'function') {
   m8RoomTalk = function (key, kind) {
     const st = ROOMST[key], R = (typeof ROOMS !== 'undefined') ? ROOMS[key] : null;
     if (!st.nearTalk) { toast(T('안내인에게 가까이 가세요', 'Walk closer to the keeper')); return; }
-    if (kind === 'trade') { openTradeSheet(M8C.id, 'buy'); return; }
-    if (kind === 'inn') { m8RestSheet(); return; }
     const kp = (R && R.keeper) ? R.keeper : {
       ko: T('안내인', 'Keeper'), en: 'Keeper', role: T('안내인', 'Keeper'), roleEn: 'Keeper',
       lines: [['환영합니다.', 'Welcome.']]
@@ -32,7 +30,24 @@ if (typeof m8RoomTalk === 'function') {
     const i = (st._t || 0) % L.length;
     st._t = (st._t || 0) + 1;
     const ln = L[i];
-    say(T(kp.ko, kp.en), T(ln[0], ln[1]), [{ label: T('닫기', 'Close'), fn: closeDialog }], T(kp.role, kp.roleEn));
+    const nm = T(kp.ko, kp.en), rl = T(kp.role, kp.roleEn), body = T(ln[0], ln[1]);
+    /* 2026-12-19 — 교역소·여관 안내인도 말을 걸면 금장 초상화 대화창이 먼저 뜬다(상점·숙박 시트는 선택지에서). */
+    if (kind === 'trade') {
+      say(nm, body, [
+        { label: T('교역하기 — 매입 · 매도', 'Trade — buy & sell'), icon: 'coin', fn: () => { closeDialog(); openTradeSheet(M8C.id, 'buy'); } },
+        { label: T('시세표 보기', 'Price board'), icon: 'chart', fn: () => { closeDialog(); openTradeSheet(M8C.id, 'prices'); } },
+        { label: T('나가기', 'Leave'), fn: closeDialog }
+      ], rl);
+      return;
+    }
+    if (kind === 'inn') {
+      say(nm, body, [
+        { label: T('객실 잡기 · 하룻밤 (24 G)', 'Room for the night (24 G)'), icon: 'chest', fn: () => { closeDialog(); m8RestSheet(); } },
+        { label: T('나가기', 'Leave'), fn: closeDialog }
+      ], rl);
+      return;
+    }
+    say(nm, body, [{ label: T('닫기', 'Close'), fn: closeDialog }], rl);
   };
 }
 

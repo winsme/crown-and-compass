@@ -119,7 +119,7 @@ window.M9_SCENES.push(
     ]
   },
   {
-    id: 'c4-5', num: '4-5', part: 2, ch: 4, at: 'sea',
+    id: 'c4-5', num: '4-5', part: 2, ch: 4, at: 'sea', cut: 1,
     title: { ko: '봉쇄선의 기함', en: 'The Blockade Flagship' },
     obj: { ko: '세비야로 항해하자 — 곡물 중계의 실상을 찾아서', en: 'Sail for Seville — trace the grain brokerage' },
     steps: [

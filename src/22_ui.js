@@ -7,6 +7,8 @@ function say(name, text, opts, role) {
   $('#dlgRole').textContent = tr(role || '');
   $('#dlgRole').style.display = role ? 'block' : 'none';
   $('#dlgOpts').innerHTML = '';
+  /* 2026-12-19 — 화자에게 개별 초상화가 있으면 왼쪽 금장 액자(06_portraits.js), 없으면 전체 폭 글자 */
+  if (typeof ptSayApply === 'function') { try { ptSayApply(name, role); } catch (e) { } }
   typeText(tr(text), () => {
     renderOpts(opts || [{ label: '닫기', fn: closeDialog }]);
   });

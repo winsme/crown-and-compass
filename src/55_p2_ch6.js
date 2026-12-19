@@ -167,7 +167,7 @@ window.M9_SCENES.push(
     ]
   },
   {
-    id: 'c6-8', num: '6-8', part: 2, ch: 6, at: 'city:kaffa',
+    id: 'c6-8', num: '6-8', part: 2, ch: 6, at: 'city:kaffa', cut: 1,
     title: { ko: '밀수 부두의 대면', en: 'The Meeting at the Smuggling Quay' },
     obj: { ko: '바다로 나가 닻의 이름을 부르자', en: 'Put out to sea and speak the anchor’s name' },
     steps: [

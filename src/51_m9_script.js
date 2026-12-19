@@ -363,7 +363,7 @@ window.M9_SCENES = [
 
   /* ===================== Ch3 「반쪽 약관」 ===================== */
   {
-    id: '3-1', ch: 3, at: 'plymouth',
+    id: '3-1', ch: 3, at: 'plymouth', cut: 1,
     title: { ko: '만기', en: 'The Due Date' },
     obj: { ko: '플리머스 앞바다에서 아버지 배를 찾자', en: 'Search the water off Plymouth for your father’s ship' },
     steps: [
@@ -551,7 +551,7 @@ window.M9_SCENES = [
     ]
   },
   {
-    id: '4-4', ch: 4, at: 'ruin3',
+    id: '4-4', ch: 4, at: 'ruin3', cut: 1,
     title: { ko: '심부 제단', en: 'The Altar at the Heart' },
     obj: { ko: '1부 완료', en: 'Part One complete' },
     steps: [

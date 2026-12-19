@@ -267,6 +267,8 @@ function m9Open() {
   $('#m9cCard').classList.add('hidden');
   const sc = m9Scene(M9.beat);
   M9.cur = sc;
+  /* 2026-12-19 — 초상화·컷씬 반신 준비(06_portraits.js) */
+  if (typeof ptStoryOpen === 'function') { try { ptStoryOpen(sc); } catch (e) { } }
 }
 function m9Close() {
   const el = $('#m9c');
@@ -276,6 +278,7 @@ function m9Close() {
   M9.tyDone = null;
   M9.on = false;
   m9Stage(false);
+  if (typeof ptStoryClose === 'function') { try { ptStoryClose(); } catch (e) { } }
 }
 function m9Type(text, done) {
   const t = $('#m9cTx');
@@ -324,6 +327,7 @@ function m9Step() {
     case 'ti':
       M9.lockTap = false;
       m9ShowCard(st.t, st, null);
+      if (typeof ptStoryStep === 'function') { try { ptStoryStep('card', st); } catch (e) { } }
       M9.si++;
       break;
     case 'cht':                       /* 장 제목만 2초 — 검은 대기 화면 없이 게임 화면 위에서 */
@@ -344,6 +348,7 @@ function m9Step() {
       $('#m9cBox').classList.add('narr');
       $('#m9cOpts').innerHTML = '';
       M9.choices = null; M9.lockTap = false;
+      if (typeof ptStoryStep === 'function') { try { ptStoryStep('n', st); } catch (e) { } }
       m9Type(m9Tokens(m9L(st)), () => m9Mark());
       break;
     case 's':
@@ -353,6 +358,7 @@ function m9Step() {
       $('#m9cRole').textContent = st.r ? m9Tokens(m9L({ ko: st.r, en: st.re || st.r })) : '';
       $('#m9cOpts').innerHTML = '';
       M9.choices = null; M9.lockTap = false;
+      if (typeof ptStoryStep === 'function') { try { ptStoryStep('s', st); } catch (e) { } }
       m9Type(m9Tokens(m9L(st)), () => m9Mark());
       break;
     case 'fx':
@@ -364,6 +370,7 @@ function m9Step() {
       $('#m9cBox').classList.add('ch');
       $('#m9cWho').textContent = '';
       $('#m9cRole').textContent = '';
+      if (typeof ptStoryStep === 'function') { try { ptStoryStep('c', st); } catch (e) { } }
       M9.lockTap = false;
       m9Type(m9Tokens(m9L(st)), () => {
         const box = $('#m9cOpts');

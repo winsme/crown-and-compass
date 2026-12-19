@@ -1009,6 +1009,55 @@ body.desk #desk{display:block}
 #m9cCard .ln{width:calc(var(--u)*120);height:calc(var(--u)*2);margin:calc(var(--u)*14) auto 0;
   background:linear-gradient(90deg,transparent,#d8b877,transparent)}
 #m9c.on .lb{backdrop-filter:none}
+/* =====================================================================
+   16비트 개별 초상화 94인 — 금장 액자(#dlg·#m9cBox) · 컷씬 대형 반신(#m9cBust)  (2026-12-19)
+   · 네이티브 120×160 도트를 기기 픽셀 정수배(--pk = k / devicePixelRatio)로만 그린다.
+   · 액자(금장·흑갈색 나무)·간격·반신 모두 var(--pk) 정수배 — 도트 결이 뭉개지지 않는다.
+   ===================================================================== */
+.ptfr{position:relative;flex:0 0 auto;box-sizing:border-box;
+  width:calc(var(--pk)*134px);height:calc(var(--pk)*174px);padding:calc(var(--pk)*7px);background:#0c0e14;
+  box-shadow:
+    0 0 0 calc(var(--pk)*1px) #1e1309,
+    inset 0 0 0 calc(var(--pk)*1px) #603e1a,
+    inset 0 0 0 calc(var(--pk)*2px) #a67834,
+    inset 0 0 0 calc(var(--pk)*4px) #34200c,
+    inset 0 0 0 calc(var(--pk)*5px) #e8c87a,
+    inset 0 0 0 calc(var(--pk)*7px) #0c0e14,
+    calc(var(--pk)*5px) calc(var(--pk)*6px) calc(var(--pk)*12px) rgba(0,0,0,.58);
+}
+.ptfr::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.92;
+  background:
+    radial-gradient(circle, #fce49c 0 calc(var(--pk)*1.1px), #4b2f0e calc(var(--pk)*1.1px) calc(var(--pk)*1.7px), rgba(0,0,0,0) calc(var(--pk)*1.9px)) left calc(var(--pk)*2px) top calc(var(--pk)*2px) / calc(var(--pk)*5px) calc(var(--pk)*5px) no-repeat,
+    radial-gradient(circle, #fce49c 0 calc(var(--pk)*1.1px), #4b2f0e calc(var(--pk)*1.1px) calc(var(--pk)*1.7px), rgba(0,0,0,0) calc(var(--pk)*1.9px)) right calc(var(--pk)*2px) top calc(var(--pk)*2px) / calc(var(--pk)*5px) calc(var(--pk)*5px) no-repeat,
+    radial-gradient(circle, #fce49c 0 calc(var(--pk)*1.1px), #4b2f0e calc(var(--pk)*1.1px) calc(var(--pk)*1.7px), rgba(0,0,0,0) calc(var(--pk)*1.9px)) left calc(var(--pk)*2px) bottom calc(var(--pk)*2px) / calc(var(--pk)*5px) calc(var(--pk)*5px) no-repeat,
+    radial-gradient(circle, #fce49c 0 calc(var(--pk)*1.1px), #4b2f0e calc(var(--pk)*1.1px) calc(var(--pk)*1.7px), rgba(0,0,0,0) calc(var(--pk)*1.9px)) right calc(var(--pk)*2px) bottom calc(var(--pk)*2px) / calc(var(--pk)*5px) calc(var(--pk)*5px) no-repeat;
+}
+.ptfr canvas{display:block;width:calc(var(--pk)*120px);height:calc(var(--pk)*160px);-ms-interpolation-mode:nearest-neighbor;image-rendering:crisp-edges;image-rendering:pixelated}
+/* 평소 대화창(#dlg) — 액자 왼쪽, 이름·역할·대사는 오른쪽, 선택지는 아래 전체 폭 */
+#dlgRow{display:block}
+#dlg.haspt #dlgRow{display:flex;align-items:flex-start;gap:calc(var(--u)*15)}
+#dlgMain{flex:1 1 auto;min-width:0}
+#dlg.haspt #dlgFrame{margin-top:calc(var(--u)*1)}
+/* 스토리 대화창(#m9cBox) — 평소엔 액자 왼쪽, 내레이션·선택지·컷씬에서는 액자 숨김 */
+#m9cRow{display:block}
+#m9cBox.haspt #m9cRow{display:flex;align-items:flex-start;gap:calc(var(--u)*16)}
+#m9cMain{flex:1 1 auto;min-width:0}
+#m9cBox.narr #m9cFrame,#m9cBox.ch #m9cFrame,#m9cBox.cut #m9cFrame,#m9cBox.noimg #m9cFrame{display:none!important}
+/* 컷씬 대형 반신 — 레터박스(86u) 위 장 제목 · 어두운 그라데이션 · 대화창 뒤 반신 */
+#m9cCutShade{position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(4,8,14,0) 18%,rgba(4,8,14,.42) 56%,rgba(4,8,14,.70) 100%)}
+#m9c.cut.on .lb{height:calc(var(--u)*86)}
+#m9cCutTitle{position:absolute;left:0;right:0;top:0;height:calc(var(--u)*86);z-index:5;
+  display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*14);pointer-events:none}
+#m9cCutTitle .a{font-size:calc(var(--u)*20);font-weight:600;color:#b79a62;letter-spacing:calc(var(--u)*.6);white-space:nowrap}
+#m9cCutTitle .b{font-family:'Hahmlet',serif;font-weight:800;font-size:calc(var(--u)*30);color:#f1dcae;letter-spacing:calc(var(--u)*.4);white-space:nowrap}
+#m9cBustWrap{position:absolute;z-index:2;right:calc(var(--pk)*-12px);bottom:calc(var(--u)*170);pointer-events:none}
+#m9cBustWrap .glow{position:absolute;left:-12%;right:-12%;top:-6%;bottom:-4%;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse at 52% 52%,rgba(92,110,140,.55) 0%,rgba(60,80,110,.26) 44%,rgba(0,0,0,0) 72%)}
+#m9cBust{position:relative;z-index:1;display:block;image-rendering:crisp-edges;image-rendering:pixelated;
+  filter:drop-shadow(0 calc(var(--u)*10) calc(var(--u)*14) rgba(0,0,0,.62))}
+#m9cBox{z-index:3}
+#m9c.cut #m9cBox{bottom:calc(var(--u)*102)}
 /* 목표 배너 */
 #m9obj{position:absolute;left:calc(var(--u)*12);bottom:calc(var(--u)*316);z-index:29;max-width:calc(var(--u)*560);
   display:flex;align-items:center;gap:calc(var(--u)*6);cursor:pointer;
@@ -1222,10 +1271,15 @@ body.desk #desk{display:block}
   <div id="extras" class="hidden"></div>
 
   <div id="dlg" class="panel hidden">
-    <div id="dlgNameWrap">
-      <div><div id="dlgName">몰리 페어윈</div><div id="dlgRole">선술집 간판 아가씨</div></div>
+    <div id="dlgRow">
+      <div id="dlgFrame" class="ptfr hidden"><canvas id="dlgPortrait" width="120" height="160"></canvas></div>
+      <div id="dlgMain">
+        <div id="dlgNameWrap">
+          <div><div id="dlgName">몰리 페어윈</div><div id="dlgRole">선술집 간판 아가씨</div></div>
+        </div>
+        <div id="dlgText"></div>
+      </div>
     </div>
-    <div id="dlgText"></div>
     <div id="dlgOpts"></div>
   </div>
 
@@ -1259,13 +1313,21 @@ body.desk #desk{display:block}
 
   <!-- ===== M9 — 1부 스토리 컷신 · 시작 안내 · 배 조종법 · 엔딩 ===== -->
   <div id="m9c" class="hidden">
+    <div id="m9cCutShade" class="hidden"></div>
     <div class="lb t"></div>
     <div class="lb b"></div>
+    <div id="m9cCutTitle" class="hidden"><span class="a"></span><span class="b"></span></div>
     <div id="m9cCard" class="ti hidden"></div>
+    <div id="m9cBustWrap" class="hidden"><div class="glow"></div><img id="m9cBust" alt="" draggable="false"></div>
     <div id="m9cBox" class="hidden">
-      <div class="nm"><span id="m9cWho"></span><i id="m9cRole"></i></div>
-      <div id="m9cTx"></div>
-      <div id="m9cOpts"></div>
+      <div id="m9cRow">
+        <div id="m9cFrame" class="ptfr hidden"><canvas id="m9cPt" width="120" height="160"></canvas></div>
+        <div id="m9cMain">
+          <div class="nm"><span id="m9cWho"></span><i id="m9cRole"></i></div>
+          <div id="m9cTx"></div>
+          <div id="m9cOpts"></div>
+        </div>
+      </div>
       <div id="m9cNx">▼</div>
     </div>
   </div>
@@ -1426,6 +1488,8 @@ body.desk #desk{display:block}
 <script defer src="src/03_audio.js"></script>
 <script defer src="src/04_ports_v3.js"></script>
 <script defer src="src/04b_sea_geo.js"></script>
+<script defer src="src/05_portraits.js"></script>
+<script defer src="src/06_portraits.js"></script>
 <script defer src="src/10_port_proto.js"></script>
 <script defer src="src/15_london.js"></script>
 <script defer src="src/16_london_v2.js"></script>

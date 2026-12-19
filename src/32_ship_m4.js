@@ -517,53 +517,197 @@ function shipPrevHTML(caption) {
     '<div class="shprev-cap">' + (caption || '') + '</div>' +
     '</div>';
 }
+/* ---- 2026-12-19 — 조선소 미리보기: 도크에 띄운 배 (황동 나침 로즈 · 깊이 있는 바다 · 물거품 링) ---- */
+const _SHIP_PREV = { rose: null, hull: {} };
+/* 선체 물선 타원 — 스프라이트 알파에서 선체 절반폭을 재고(오염된 외부 웹 캔버스면 기본값),
+   세로는 돛대·깃대를 뺀 선체 구간(0.32h~1.00h)으로 잡는다 */
+function _shipPrevHull(key, cv) {
+  const hit = _SHIP_PREV.hull[key];
+  if (hit && hit.src === cv) return hit;
+  let out = { src: cv, cx: 0.498, cy: 0.665, rx: 0.49, ry: 0.345 };
+  try {
+    const W = cv.width, H = cv.height;
+    const d = cv.getContext('2d').getImageData(0, 0, W, H).data;
+    let mh = 0, sx = 0, n = 0;
+    for (let y = Math.floor(H * 0.35); y < Math.floor(H * 0.98); y++) {
+      let x0 = -1, x1 = -1;
+      for (let x = 0; x < W; x++) { if (d[(y * W + x) * 4 + 3] > 70) { if (x0 < 0) x0 = x; x1 = x; } }
+      if (x0 < 0) continue;
+      const hw = (x1 - x0) / 2;
+      if (hw > mh) mh = hw;
+      sx += (x0 + x1) / 2; n++;
+    }
+    if (n > 8 && mh > W * 0.15) out = { src: cv, cx: (sx / n) / W, cy: 0.665, rx: Math.min(0.52, (mh + 1.5) / W), ry: 0.345 };
+  } catch (e) { }
+  _SHIP_PREV.hull[key] = out;
+  return out;
+}
+/* 1168×600 황동 나침 로즈(16방위 장미 + 5° 눈금 링) — 한 번만 그려 캐시 */
+function _shipPrevRose(W, H) {
+  if (_SHIP_PREV.rose && _SHIP_PREV.rose.width === W && _SHIP_PREV.rose.height === H) return _SHIP_PREV.rose;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  const R = H * 0.455, cx = W * 0.5, cy = H * 0.50;
+  const gold = '240,215,154';
+  g.save(); g.translate(cx, cy);
+  /* 바깥 테두리 링 3겹 */
+  g.strokeStyle = 'rgba(' + gold + ',.30)'; g.lineWidth = 3;
+  g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = 'rgba(' + gold + ',.17)'; g.lineWidth = 2;
+  g.beginPath(); g.arc(0, 0, R * 0.90, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.arc(0, 0, R * 0.40, 0, Math.PI * 2); g.stroke();
+  /* 방위 눈금 72칸(5°마다) — 15°·45°는 길고 밝게 */
+  for (let i = 0; i < 72; i++) {
+    const a = i / 72 * Math.PI * 2 - Math.PI / 2;
+    const major = i % 9 === 0, mid = i % 3 === 0;
+    const r0 = major ? R * 0.835 : (mid ? R * 0.870 : R * 0.905);
+    g.strokeStyle = 'rgba(' + gold + ',' + (major ? '.46' : mid ? '.30' : '.17') + ')';
+    g.lineWidth = major ? 4 : (mid ? 3 : 2);
+    g.beginPath(); g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); g.lineTo(Math.cos(a) * R, Math.sin(a) * R); g.stroke();
+  }
+  /* 16방위 장미 — 주룡 4 · 부룡 4 · 세부 8 (두 쪽 명암을 다르게) */
+  const ray = (ang, len, hw, a1, a2) => {
+    const dx = Math.cos(ang), dy = Math.sin(ang), px = -dy, py = dx;
+    const tipx = dx * len, tipy = dy * len, bx = dx * len * 0.16, by = dy * len * 0.16;
+    g.beginPath(); g.moveTo(bx + px * hw, by + py * hw); g.lineTo(tipx, tipy); g.lineTo(bx, by); g.closePath();
+    g.fillStyle = 'rgba(' + gold + ',' + a1 + ')'; g.fill();
+    g.beginPath(); g.moveTo(bx - px * hw, by - py * hw); g.lineTo(tipx, tipy); g.lineTo(bx, by); g.closePath();
+    g.fillStyle = 'rgba(' + gold + ',' + a2 + ')'; g.fill();
+  };
+  for (let i = 0; i < 8; i++) ray(-Math.PI / 2 + i * Math.PI / 4 + Math.PI / 8, R * 0.36, R * 0.042, .11, .04);
+  for (let i = 0; i < 4; i++) ray(-Math.PI / 2 + i * Math.PI / 2 + Math.PI / 4, R * 0.60, R * 0.072, .17, .06);
+  for (let i = 0; i < 4; i++) ray(-Math.PI / 2 + i * Math.PI / 2, R * 0.82, R * 0.100, .27, .10);
+  /* 중심 허브 */
+  g.fillStyle = 'rgba(' + gold + ',.22)'; g.beginPath(); g.arc(0, 0, R * 0.055, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = 'rgba(' + gold + ',.42)'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, R * 0.055, 0, Math.PI * 2); g.stroke();
+  /* 방위 글자 N E S W + 북쪽 화살촉 */
+  g.font = '700 ' + Math.round(R * 0.115) + 'px Hahmlet, Georgia, serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const lbl = [['N', 0, -1, .52], ['E', 1, 0, .32], ['S', 0, 1, .32], ['W', -1, 0, .32]];
+  for (const [ch, ux, uy, al] of lbl) {
+    g.fillStyle = 'rgba(' + gold + ',' + al + ')';
+    g.fillText(ch, ux * R * 0.955, uy * R * 0.955 + (uy < 0 ? R * 0.02 : 0));
+  }
+  g.fillStyle = 'rgba(' + gold + ',.62)';
+  g.beginPath(); g.moveTo(0, -R * 1.09); g.lineTo(-R * 0.036, -R * 1.005); g.lineTo(R * 0.036, -R * 1.005); g.closePath(); g.fill();
+  g.restore();
+  _SHIP_PREV.rose = cv;
+  return cv;
+}
 function drawShipPreview() {
   const cvp = document.getElementById('shipPrevCv'); if (!cvp) return;
   const g = cvp.getContext('2d'); const W = cvp.width, H = cvp.height;
-  g.save();
-  const grd = g.createLinearGradient(0, 0, 0, H);
-  grd.addColorStop(0, '#17466f'); grd.addColorStop(0.55, '#0d3054'); grd.addColorStop(1, '#071d38');
-  g.fillStyle = grd; g.fillRect(0, 0, W, H);
-  /* 잔물결 */
-  g.globalAlpha = 0.17; g.strokeStyle = '#bfe6ff'; g.lineWidth = 3;
-  for (let i = 0; i < 7; i++) {
-    const yy = H * (0.14 + i * 0.125);
-    g.beginPath();
-    for (let x = 0; x <= W; x += 18) {
-      const y2 = yy + Math.sin(x * 0.017 + i * 1.7) * 7;
-      if (x === 0) g.moveTo(x, y2); else g.lineTo(x, y2);
-    }
-    g.stroke();
-  }
-  g.globalAlpha = 1;
-  /* 황동 나침 방위 눈금 */
-  g.save(); g.globalAlpha = 0.20; g.strokeStyle = '#f0d79a'; g.lineWidth = 3;
-  g.beginPath(); g.arc(W * 0.5, H * 0.52, H * 0.36, 0, Math.PI * 2); g.stroke();
-  g.beginPath(); g.moveTo(W * 0.5, H * 0.10); g.lineTo(W * 0.5, H * 0.94); g.stroke();
-  g.beginPath(); g.moveTo(W * 0.5 - H * 0.38, H * 0.52); g.lineTo(W * 0.5 + H * 0.38, H * 0.52); g.stroke();
-  g.restore();
-  /* 내 배 — 크게, 뱃머리 위 */
   const key = shipClassNow();
   const c = SHIP_BY_KEY[key] || SHIP_BY_KEY.caravel;
-  const len = H * 0.90;
-  const src = (typeof shipLookCanvas === 'function') ? (shipLookCanvas(key, shipLookNow()) || IMG['s.' + c.key]) : IMG['s.' + c.key];
+  g.save();
+  /* 1) 깊이 있는 바다 — 위는 먼 물빛, 아래로 갈수록 깊은 남색 */
+  const grd = g.createLinearGradient(0, 0, 0, H);
+  grd.addColorStop(0, '#234f6d'); grd.addColorStop(0.34, '#173e5c'); grd.addColorStop(0.68, '#0e2c48'); grd.addColorStop(1, '#071a30');
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  /* 배 주변 은은한 물빛 + 모서리 어둠 */
+  const rg = g.createRadialGradient(W * 0.5, H * 0.46, 40, W * 0.5, H * 0.50, W * 0.62);
+  rg.addColorStop(0, 'rgba(120,176,208,.26)'); rg.addColorStop(0.42, 'rgba(72,128,168,.12)'); rg.addColorStop(1, 'rgba(4,14,28,.46)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, H);
+  /* 캡션 가독성용 위쪽 어두운 띠 */
+  const tg = g.createLinearGradient(0, 0, 0, 76);
+  tg.addColorStop(0, 'rgba(4,10,20,.55)'); tg.addColorStop(1, 'rgba(4,10,20,0)');
+  g.fillStyle = tg; g.fillRect(0, 0, W, 76);
+  /* 2) 은은한 황동 나침 로즈(방위 눈금) */
+  g.save(); g.globalAlpha = 0.80; g.drawImage(_shipPrevRose(W, H), 0, 0); g.restore();
+  /* 3) 잔잔한 물결 하이라이트 — 흩어진 짧은 호들 */
+  g.lineCap = 'round';
+  for (let i = 0; i < 9; i++) {
+    const yy = H * (0.60 + i * 0.045);
+    const nseg = 5 + (i % 2) * 2;
+    for (let k = 0; k < nseg; k++) {
+      const sd = ((i * 37 + k * 91) % 100) / 100;
+      const x0 = W * (0.04 + 0.90 * ((k + sd * 0.7) / nseg));
+      const wlen = W * (0.045 + 0.045 * (((i * 7 + k * 3) % 5) / 5));
+      const amp = 5 + (i % 3) * 2;
+      g.strokeStyle = 'rgba(196,232,252,' + (0.10 + 0.05 * (i % 3)).toFixed(3) + ')';
+      g.lineWidth = 3 + (i % 2);
+      g.beginPath();
+      for (let x = 0; x <= wlen; x += 14) {
+        const y2 = yy + Math.sin(x * 0.045 + i * 1.9 + k) * amp;
+        if (x === 0) g.moveTo(x0 + x, y2); else g.lineTo(x0 + x, y2);
+      }
+      g.stroke();
+    }
+  }
+  /* 4) 내 배 — 크게, 물선에 맞춘 물거품 링 위에 */
+  const img = IMG['s.' + c.key];
+  let src = (typeof shipLookCanvas === 'function') ? (shipLookCanvas(key, shipLookNow()) || img) : img;
+  let ready = false;
   if (src) {
-    const sc = len / c.px[1];
-    const w = c.px[0] * sc, h = c.px[1] * sc;
+    if (typeof src.getContext === 'function') ready = !!(src.width && src.height);
+    else ready = !!(src.complete && src.naturalWidth);
+  }
+  const len = H * 0.90, sc = len / c.px[1];
+  const w = c.px[0] * sc, h = c.px[1] * sc;
+  const cx = W * 0.5, cy = H * 0.535;
+  const x0 = cx - w * c.pivot[0], y0 = cy - h * c.pivot[1];
+  const hs = _shipPrevHull(key, (ready && src && typeof src.getContext === 'function') ? src : { width: 183, height: 587 });
+  const fx = x0 + w * hs.cx, fy = y0 + h * hs.cy, rx = w * hs.rx, ry = h * hs.ry;
+  /* 5) 선체 주위 흰 물거품(정박 항적) 링 — 밀키한 띠 + 끊어진 거품 호 + 잔 방울 */
+  const foam = (a0, a1, scaleX, scaleY, lw, alpha, dash, yoff) => {
+    g.save(); g.strokeStyle = 'rgba(228,246,255,' + alpha + ')'; g.lineWidth = lw; g.lineCap = 'round';
+    if (dash) g.setLineDash(dash);
+    g.beginPath(); g.ellipse(fx, fy + (yoff || 2), rx * scaleX, ry * scaleY, 0, a0, a1); g.stroke(); g.restore();
+  };
+  /* 물속 그림자 */
+  const sg = g.createRadialGradient(fx, fy + ry * 0.10, rx * 0.20, fx, fy + ry * 0.10, Math.max(rx, ry) * 1.10);
+  sg.addColorStop(0, 'rgba(3,10,20,.52)'); sg.addColorStop(0.62, 'rgba(3,10,20,.26)'); sg.addColorStop(1, 'rgba(3,10,20,0)');
+  g.fillStyle = sg;
+  g.beginPath(); g.ellipse(fx, fy + ry * 0.10, Math.max(rx, ry) * 1.10, ry * 1.14, 0, 0, Math.PI * 2); g.fill();
+  /* 은은한 바깥 항적 고리(물결 번짐) */
+  foam(0, Math.PI * 2, 1.26, 1.16, 5, 0.10, [30, 26]);
+  foam(0, Math.PI * 2, 1.19, 1.10, 6, 0.13, [18, 30]);
+  /* 거품 띠 — 밀키한 넓은 호 위에 밝은 호를 겹쳐 */
+  foam(0, Math.PI * 2, 1.125, 1.075, 22, 0.12);
+  foam(0.08, Math.PI - 0.08, 1.135, 1.08, 14, 0.30, [54, 26]);
+  foam(0, Math.PI * 2, 1.125, 1.075, 9, 0.38, [22, 30]);
+  foam(0.20, Math.PI - 0.20, 1.145, 1.085, 7, 0.42, [12, 46]);
+  /* 잔 물거품 방울 — 링 안팎으로 자연스럽게 흩어진다 */
+  for (let i = 0; i < 70; i++) {
+    const a = i / 70 * Math.PI * 2 + ((i * 13) % 7) * 0.05;
+    const rr = 1.08 + (((i * 29) % 17) / 100);
+    const px = fx + Math.cos(a) * rx * rr, py = fy + 2 + Math.sin(a) * ry * rr * 0.96;
+    const rad = 2.6 + ((i * 7) % 5) * 1.1;
+    g.fillStyle = 'rgba(232,248,255,' + (0.26 + ((i * 11) % 5) * 0.08).toFixed(2) + ')';
+    g.beginPath(); g.arc(px, py, rad, 0, Math.PI * 2); g.fill();
+  }
+  /* 6) 배 — 픽셀 흐림 없이(nearest) */
+  if (ready) {
     g.save();
-    g.globalAlpha = 0.30; g.fillStyle = '#04101c';
-    g.beginPath(); g.ellipse(W * 0.5, H * 0.52 + h * 0.30, w * 0.56 + 16, 22, 0, 0, Math.PI * 2); g.fill();
-    g.restore();
-    g.save();
-    g.translate(W * 0.5, H * 0.52);
+    g.translate(cx, cy);
     g.imageSmoothingEnabled = false;
     g.drawImage(src, -w * c.pivot[0], -h * c.pivot[1], w, h);
     g.restore();
+    /* 선체 앞(아래쪽)을 스치는 물거품 호 — 배가 물 위에 떠 있는 느낌 */
+    foam(0.12, Math.PI - 0.12, 1.105, 1.065, 12, 0.34, [40, 22]);
+    foam(0.16, Math.PI - 0.16, 1.115, 1.07, 7, 0.46, [20, 34]);
+    foam(0.12, 0.52, 1.15, 1.085, 6, 0.30, [10, 28]);
+    foam(Math.PI - 0.52, Math.PI - 0.12, 1.15, 1.085, 6, 0.30, [10, 28]);
+    for (let i = 0; i < 22; i++) {
+      const a = 0.12 + (Math.PI - 0.24) * (i / 21);
+      const rr = 1.115 + ((i * 17) % 11) / 110;
+      const px = fx + Math.cos(a) * rx * rr, py = fy + 2 + Math.sin(a) * ry * rr;
+      g.fillStyle = 'rgba(236,250,255,' + (0.30 + (i % 4) * 0.09).toFixed(2) + ')';
+      g.beginPath(); g.arc(px, py, 3 + (i % 4) * 0.9, 0, Math.PI * 2); g.fill();
+    }
+  } else {
+    /* 스프라이트 디코딩 전 — 빈 칸 대신 물결 자리표시, 로드가 끝나면 한 번 더 그린다 */
+    if (img && !img.__spWait) {
+      img.__spWait = 1;
+      img.addEventListener('load', () => { try { if (document.getElementById('shipPrevCv')) drawShipPreview(); } catch (e) { } }, { once: true });
+    }
+    g.save(); g.strokeStyle = 'rgba(230,246,255,.22)'; g.lineWidth = 4; g.setLineDash([18, 16]);
+    g.beginPath(); g.ellipse(fx, fy, rx, ry, 0, 0, Math.PI * 2); g.stroke(); g.restore();
   }
-  /* 아래쪽 비네트 */
-  const vg = g.createLinearGradient(0, H * 0.72, 0, H);
-  vg.addColorStop(0, 'rgba(2,6,12,0)'); vg.addColorStop(1, 'rgba(2,6,12,.55)');
-  g.fillStyle = vg; g.fillRect(0, H * 0.72, W, H * 0.28);
+  /* 7) 아래쪽 비네트 */
+  const vg = g.createLinearGradient(0, H * 0.70, 0, H);
+  vg.addColorStop(0, 'rgba(2,8,16,0)'); vg.addColorStop(1, 'rgba(2,8,16,.62)');
+  g.fillStyle = vg; g.fillRect(0, H * 0.70, W, H * 0.30);
   g.restore();
 }
 
