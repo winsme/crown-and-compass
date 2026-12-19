@@ -764,7 +764,49 @@ function fadeTo(cb) { FADE.a = 0; FADE.dir = 1; FADE.cb = cb; }
 
 let last = 0;
 const FRAME = {};
+/* ---------------- 스마트 절전 (2026-12-19) ----------------
+   · rAF 는 그대로 받되 그리기·틱은 최대 60fps 로 상한(120Hz 기기에서도 과도한 재그리기 방지)
+   · 모달 시트(#modal)나 스토리 대화창(#dlg)이 열려 있거나 입력 없이 가만히 서 있으면 15~20fps 로 스로틀
+   · 방향키·터치·포인터 입력이 들어오면 즉시 60fps 로 복귀 */
+const PERF = { lastInput: 0, lastRun: 0, count: 0, tier: 'full', step: 1000 / 60, frames: 0, t0: 0, cap: 60 };
+window.__PERF = PERF;
+function perfKick() { PERF.lastInput = performance.now(); }
+addEventListener('pointerdown', perfKick, { passive: true, capture: true });
+addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') perfKick(); }, { passive: true, capture: true });
+addEventListener('touchstart', perfKick, { passive: true, capture: true });
+addEventListener('touchmove', perfKick, { passive: true, capture: true });
+addEventListener('keydown', perfKick, { capture: true });
+addEventListener('wheel', perfKick, { passive: true, capture: true });
+function perfBusy() {
+  if (IN.up || IN.down || IN.left || IN.right || IN.act || TOUCH.on) return true;
+  if (typeof PAD_HELD !== 'undefined' && PAD_HELD.size) return true;
+  if (typeof FADE !== 'undefined' && FADE.dir) return true;
+  if (typeof cutActive === 'function') { try { if (cutActive()) return true; } catch (e) { } }
+  const m = S.mode || '';
+  if (m === 'battle') return true;
+  if (m === 'sea') { try { return !!(SEA.auto) || (SEA.ship && SEA.ship.v > 4); } catch (e) { return true; } }
+  if (m === 'port') return !!(LON.player && LON.player.mv) || !!LON.path || !!LON.autoDir;
+  if (m === 'plymouth') return !!(PLY.player && PLY.player.mv) || !!PLY.path || !!PLY.autoDir;
+  if (m === 'm8city') return !!M8C.mv || !!M8C._path || !!M8C._goto;
+  if (m === 'm8port') return !!M8.mv;
+  if (typeof ROOMST !== 'undefined' && ROOMST[m]) return !!ROOMST[m].mv;
+  return false;
+}
+function perfTier(t) {
+  const md = document.getElementById('modal');
+  if (md && !md.classList.contains('hidden')) return { tier: 'modal', step: 1000 / 15 };
+  const dg = document.getElementById('dlg');
+  if (dg && !dg.classList.contains('hidden')) return { tier: 'dialog', step: 1000 / 20 };
+  if (perfBusy()) return { tier: 'full', step: 1000 / 60 };
+  if (t - (PERF.lastInput || 0) > 2200) return { tier: 'idle', step: 1000 / 20 };
+  return { tier: 'full', step: 1000 / 60 };
+}
 function frame(t) {
+  t = (t == null) ? performance.now() : t;
+  const pi = perfTier(t);
+  PERF.tier = pi.tier; PERF.step = pi.step;
+  if (PERF.lastRun && (t - PERF.lastRun) < pi.step - 2) { requestAnimationFrame(frame); return; }
+  PERF.lastRun = t; PERF.count++;
   const dt = Math.min(0.05, (t - last) / 1000) || 0;
   last = t;
   if (FADE.dir === 1) {

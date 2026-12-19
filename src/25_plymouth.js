@@ -1334,7 +1334,7 @@ function plyRoomTalk(k) {
   } else if (k === 'ply_shipyard') {
     say('조선공', '호크 조선소 작업장에 온 걸 환영하네, 선장. 새로 늑재를 올리고 있지. 배를 바꿔 타 보겠는가?', [
       { label: T('배 고르기 · 교체', 'Choose / change ship'), icon: 'compass', fn: () => { closeDialog(); openShipDock(); } },
-      { label: T('함대 편성 — 호위선 붙이기', 'Fleet formation — add escorts'), icon: 'compass', fn: () => { closeDialog(); openFleetSheet(); } },
+      { label: T('함대 편성 · 매도 — 호위선 붙이기', 'Fleet formation & sell ships'), icon: 'compass', fn: () => { closeDialog(); openFleetSheet(); } },
       { label: T('선박 개조 · 외형 커스텀', 'Ship refit & exterior look'), icon: 'hammer', fn: () => { closeDialog(); openShipyardMod('mod'); } },
       { label: '선체 수리 (300 G)', icon: 'hammer', fn: () => { closeDialog(); plyRepairSheet(); } },
       { label: '닫기', fn: closeDialog }

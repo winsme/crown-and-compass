@@ -55,6 +55,7 @@ function closeDialog() {
 /* ---------------- 모달 공통 ---------------- */
 function openSheet(title, html, buttons) {
   const m = $('#modal'), b = $('#modalBody');
+  b.classList.remove('shmod');
   b.innerHTML = '<h3>' + tr(title) + '</h3><div class="sep"></div>' + html + '<div id="mbtns" style="margin-top:calc(var(--u)*14)"></div>';
   const bb = b.querySelector('#mbtns');
   for (const [label, fn, cls] of buttons) {
@@ -66,7 +67,7 @@ function openSheet(title, html, buttons) {
   }
   m.classList.remove('hidden');
 }
-function closeSheet() { $('#modal').classList.add('hidden'); const b = $('#modalBody'); if (b) b.classList.remove('m7parch'); }
+function closeSheet() { $('#modal').classList.add('hidden'); const b = $('#modalBody'); if (b) { b.classList.remove('m7parch'); b.classList.remove('shmod'); } }
 
 function openMap() {
   const rows = [
@@ -110,7 +111,7 @@ function openMenu() {
     '<div class="sep"></div><p>풍향 <b class="gold">' + windName() + '</b>' + (typeof seaWeatherName === 'function' ? ' · 날씨 <b class="gold">' + seaWeatherName() + '</b>' : '') + '</p>' +
     '<div class="sep"></div><p style="font-size:calc(var(--u)*15);color:#8d7f5e">© 2026 흑풍동자(wins1983). All rights reserved.</p>',
     [[T('⛵ 선박 5클래스 · 구매·교체', '⛵ Ship classes · buy & board'), () => { openShipDock(); }, 'primary'],
-     [T('⚓ 함대 편성 — 최대 ' + fleetMax() + '척', '⚓ Fleet formation — up to ' + fleetMax()), () => { openFleetSheet(); }, 'ghost'],
+     [T('⚓ 함대 편성 · 매도 — 최대 ' + fleetMax() + '척', '⚓ Fleet formation & sell — up to ' + fleetMax()), () => { openFleetSheet(); }, 'ghost'],
      [T('📜 현상수배 수배서', '📜 Wanted posters'), () => { openBountyBoard(); }, 'ghost'],
      [T('🛠 선박 개조 · 5슬롯', '🛠 Ship refit · 5 slots'), () => { openShipyardMod('mod'); }, 'ghost'],
      [T('🎨 외형 커스텀', '🎨 Exterior look'), () => { openShipyardMod('look'); }, 'ghost'],

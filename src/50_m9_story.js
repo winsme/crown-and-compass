@@ -168,9 +168,9 @@ function m9Fx(str) {
    · 상단 HUD 아래(바다는 나침반 아래)에 「📜 1-3 소금과 그물 ›」 1줄 배지를 늘 띄운다. 누르면 항해 일지.
    · 목표가 새로 바뀔 때만 그 아래 중앙에 2.7초 한 줄 알림을 띄운다. */
 let M9_GOAL_LAST = '', M9_GOAL_T = 0;
-function m9GoalLine() {   /* 상단 배지·메뉴 공통 한 줄 목표 — 지금 씬 제목, 없으면 목표 문장 */
+function m9GoalLine() {   /* 상단 배지·메뉴 공통 한 줄 목표 — 지금 씬 제목(+들어갈 건물 힌트), 없으면 목표 문장 */
   const sc = m9Scene(M9.beat);
-  if (sc && sc.title) return sc.id + ' ' + m9Tokens(m9L(sc.title));
+  if (sc && sc.title) return sc.id + ' ' + m9Tokens(m9L(sc.title)) + (sc.hint ? ' · ' + m9Tokens(m9L(sc.hint)) : '');
   return M9.obj ? m9Tokens(m9L(M9.obj)) : '';
 }
 function m9GoalBadge() {

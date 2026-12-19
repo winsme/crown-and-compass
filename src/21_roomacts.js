@@ -33,6 +33,7 @@ function hakinTalk() {
     { label: '예비 목재 보충 (150 G)', icon: 'chest', fn: hakinWood },
     { label: '함선 상태 보기', icon: 'chart', fn: () => openSheet('호크의 캐러벨 · 상태', shipStatusHTML(), [['고맙습니다', () => { closeSheet(); hakinTalk(); }, 'primary']]) },
     { label: T('새 배 고르기 (5클래스)', 'Choose a ship (5 classes)'), icon: 'compass', fn: () => { openShipDock(); } },
+    { label: T('함대 편성 · 매도', 'Fleet formation & sell ships'), icon: 'compass', fn: () => { closeDialog(); openFleetSheet(); } },
     { label: T('선박 개조 · 외형 커스텀', 'Ship refit & exterior look'), icon: 'hammer', fn: () => { closeDialog(); openShipyardMod('mod'); } },
     { label: '나가기', fn: closeDialog },
   ], '조선공 · 하킨');

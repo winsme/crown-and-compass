@@ -830,10 +830,10 @@ function m9ShowCard(kind, title, sub) {
   $('#m9cBox').classList.add('hidden');
   M9.cardT = performance.now();
 }
-/* 목표 배지 한 줄 — 2부는 num(4-1 …)을 쓴다 */
+/* 목표 배지 한 줄 — 2부는 num(4-1 …)을 쓴다 · 2026-12-19 실내 발동 씬은 들어갈 건물 힌트를 붙인다 */
 function m9GoalLine() {
   const sc = m9Scene(M9.beat);
-  if (sc && sc.title) return (sc.num || sc.id) + ' ' + m9Tokens(m9L(sc.title));
+  if (sc && sc.title) return (sc.num || sc.id) + ' ' + m9Tokens(m9L(sc.title)) + (sc.hint ? ' · ' + m9Tokens(m9L(sc.hint)) : '');
   return M9.obj ? m9Tokens(m9L(M9.obj)) : '';
 }
 /* 언어를 바꿀 때 그려져 있는 챕터 배너·표지 카드를 새 언어로 다시 그린다 (02_i18n setLang 에서 호출) */

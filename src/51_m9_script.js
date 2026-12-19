@@ -259,8 +259,10 @@ window.M9_SCENES = [
     ]
   },
   {
-    id: '2-5', ch: 2, at: 'london',
+    /* 2026-12-19 — 런던항 부두에 내리자마자 터지지 않고, 상업가의 보험 거래소·환전·상회·길드 안으로 들어가야 발동 */
+    id: '2-5', ch: 2, at: ['insurance', 'exchange', 'guild'],
     title: { ko: '거래소의 서류', en: 'Papers at the Exchange' },
+    hint: { ko: '보험 거래소로', en: 'Insurance Exchange' },
     obj: { ko: '왕실 사략 심사소에서 신청하자 (Z4)', en: 'Apply at the royal privateer office (Z4)' },
     steps: [
       { t: 'ti', ko: '2-5 · 거래소의 서류', en: '2-5 · Papers at the Exchange' },
@@ -277,8 +279,10 @@ window.M9_SCENES = [
     ]
   },
   {
-    id: '2-6', ch: 2, at: 'london',
+    /* 2026-12-19 — 부두가 아니라 Z4 왕실 사략 심사소 안(letter)으로 들어가야 발동 */
+    id: '2-6', ch: 2, at: 'letter',
     title: { ko: '사략 심사소', en: 'The Privateer Office' },
+    hint: { ko: '사략 심사소로 (Z4)', en: 'Privateer Office (Z4)' },
     obj: { ko: '화이트홀 궁전 알현실로 가자 — 낮에만 열린다', en: 'Go to the Whitehall presence chamber — open by day' },
     steps: [
       { t: 'ti', ko: '2-6 · 사략 심사소', en: '2-6 · The Privateer Office' },

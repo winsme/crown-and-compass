@@ -609,7 +609,7 @@ function shipModsTabHTML() {
       '<div class="shbtns">' + btn + '</div></div>';
   }
   return card + '<div class="trsec">' + T('개조 5슬롯', 'Refit · 5 slots') + '</div>' + rows +
-    '<p style="font-size:calc(var(--u)*12.5);line-height:1.5;color:#8d7f5e;margin-top:calc(var(--u)*8)">' +
+    '<p style="font-size:calc(var(--u)*18);line-height:1.55;color:#b7a882;margin-top:calc(var(--u)*10)">' +
     T('개조는 배(클래스)마다 따로 적용되며, 구매 즉시 화물칸·선체·항해 속도·항차 보급 소모에 반영됩니다. 포문 보너스는 다가오는 해전에 쓰일 전투 수치로 저장됩니다.',
       'Refits are kept per ship class and apply at once to hold, hull, sailing speed and voyage provisions. Gun bonuses are stored as combat stats for the coming sea battles.') + '</p>';
 }
@@ -636,7 +636,7 @@ function shipLooksTabHTML() {
     }
     h += '</div>';
   }
-  h += '<p style="font-size:calc(var(--u)*12.5);line-height:1.5;color:#8d7f5e;margin-top:calc(var(--u)*8)">' +
+  h += '<p style="font-size:calc(var(--u)*18);line-height:1.55;color:#b7a882;margin-top:calc(var(--u)*10)">' +
     T('장식은 능력치에 영향을 주지 않습니다. 구매한 장식은 언제든 눌러 장착할 수 있고, 위 미리보기·대양 항해·부두 정박 배에 곧바로 반영됩니다.',
       'Decoration never changes your stats. Anything bought can be equipped again with a tap, and shows at once on the preview above, at sea and on the docked ship.') + '</p>';
   return h;
@@ -655,6 +655,9 @@ function openShipyardMod(tab, keepScroll) {
   const sc = keepScroll && mb0 ? (mb0.scrollTop || 0) : 0;
   const title = tab === 'look' ? T('조선소 · 외형 커스텀', 'Shipyard · Exterior look') : T('조선소 · 선박 개조', 'Shipyard · Ship refit');
   openSheet(title, body, [[T('닫기', 'Close'), closeSheet, 'ghost']]);
+  /* 2026-12-19 — 개조·외형 시트: 하단 닫기 버튼 고정 + 여유 스크롤 */
+  const mbSh = document.getElementById('modalBody');
+  if (mbSh) mbSh.classList.add('shmod');
   drawShipPreview();
   document.querySelectorAll('#modalBody [data-mtab]').forEach(b => {
     b.onclick = () => openShipyardMod(b.getAttribute('data-mtab'), false);
