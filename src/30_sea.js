@@ -1130,8 +1130,9 @@ SCENES.sea = {
   },
   tick(dt) {
     const sh = SEA.ship;
-    // 어떤 입력이든 → 자동항해 즉시 해제 (손가락이 닿는 순간)
-    if (SEA.auto && (IN.left || IN.right || IN.up || IN.down || TOUCH.on)) seaAutoOff('수동 조타로 복귀');
+    /* 2026-12-19 — 화면을 살짝 눌러도(TOUCH.on) 자동항해가 풀려 목적지 시트를 닫거나 배속을 누를 때마다
+       수동 조타로 떨어지던 문제. 조타륜·D패드·키보드 조타 입력(IN.*)에서만 수동으로 돌아간다. */
+    if (SEA.auto && (IN.left || IN.right || IN.up || IN.down)) seaAutoOff('수동 조타로 복귀');
     const mul = SEA.auto ? SEA.mul : 1;
     const step = dt * mul;
     advanceTime(step * 4);
@@ -1146,7 +1147,8 @@ SCENES.sea = {
     const iy = (IN.down ? 1 : 0) - (IN.up ? 1 : 0);
     let wantA = null;
     if (ix || iy) wantA = Math.atan2(iy, ix);
-    else if (TOUCH.on) {
+    else if (TOUCH.on && !SEA.auto) {
+      /* 자동항해 중에는 화면 탭을 조타로 읽지 않는다(목적지 시트·배속 버튼 탭 포함) */
       if (dist(sh.x, sh.y, TOUCH.wx, TOUCH.wy) < 74) TOUCH.on = false;
       else wantA = Math.atan2(TOUCH.wy - sh.y, TOUCH.wx - sh.x);
     }
@@ -2372,6 +2374,7 @@ function setAutoSail(port) {
   NAV.path = null;
   if (port) {
     SEA.auto = true;
+    TOUCH.on = false;   /* 목적지를 고른 그 탭이 곧바로 수동 조타로 읽히지 않게 */
     if (S.mode === 'sea') toast('🧭 자동항해 — ' + port.name + ' 방향으로 키를 잡습니다');
   } else {
     SEA.auto = false;
@@ -2382,7 +2385,7 @@ function updateAutoBanner() {
   const el = document.getElementById('autobanner'); if (!el) return;
   if (S.mode === 'sea' && SEA.auto) {
     const tg = SEA.target;
-    el.innerHTML = '<span class="k">🧭 자동항해 중</span> → ' + (tg ? (tg.name || tg.ko || '미지항') : '미지항') + ' <span style="opacity:.7;font-size:.85em">(터치·D패드 입력 시 수동 복귀)</span>';
+    el.innerHTML = '<span class="k">🧭 자동항해 중</span> → ' + (tg ? (tg.name || tg.ko || '미지항') : '미지항') + ' <span style="opacity:.7;font-size:.85em">(D패드·조타 입력 시 수동 복귀)</span>';
     el.classList.add('show');
   } else el.classList.remove('show');
 }

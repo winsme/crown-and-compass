@@ -1,7 +1,10 @@
 /* =========================================================================
    46 — M8 권역별 NPC: 고정 NPC(npcFixed) + 걷는 NPC(walkers)
-   · 시트: np_<region>.png 4열×3행 = [아래][위][왼쪽] · 오른쪽은 왼쪽 행 좌우 반전
-     (side 행이 '왼쪽'을 보므로 face==='right' 일 때만 뒤집는다 — 빽스텝 금지)
+   · 시트: np_<region>.png 4열×3행 = [아래][위][옆모습] · 반대쪽은 옆 행 좌우 반전
+     (빽스텝 금지) — 시트마다 옆 행이 보는 쪽이 다르므로 표의 dir 로 실제 시선을 적는다.
+     2026-12-19 실측(3행 4프레임 얼굴 피부 무게중심): np_med·np_iberia·np_north·np_ottoman·np_africa·
+     ws_woman·ws_africa_woman·ws_gentleman·ws_guard = 왼쪽 / ws_merchant·ws_swahili_merchant·ws_sailor·
+     wp_sailor·wp_africa_sailor·wp_docker·wp_navy = 오른쪽.
    · 크기: 주인공 1:1 — 주인공 프레임 72px×PSCALE(1.27)=91px, 이 시트의 인물 높이는
      프레임 80px 중 74px 이므로 74×1.22≈90px 로 그린다 (M8NPC_SCALE).
    · npcFixed: 3명 — 그 자리에 서서(아래쪽) 권역별 역할·대사로 말을 건다.
@@ -26,19 +29,19 @@ const M8NPCSHEET = {
   np_north:   { key: 'np_north', fw: 52, fh: 80 },
   /* 2026-12-18 — 도시 거리 NPC 다양화: 기존 4×3 걷기 시트(48×72 프레임)를 그대로 쓴다 */
   ws_woman:     { key: 'ws_woman', fw: 48, fh: 72, sc: 1.30 },
-  ws_merchant:  { key: 'ws_merchant', fw: 48, fh: 72, sc: 1.30 },
-  ws_sailor:    { key: 'ws_sailor', fw: 48, fh: 72, sc: 1.30 },
+  ws_merchant:  { key: 'ws_merchant', fw: 48, fh: 72, sc: 1.30, dir: 'right' },
+  ws_sailor:    { key: 'ws_sailor', fw: 48, fh: 72, sc: 1.30, dir: 'right' },
   ws_gentleman: { key: 'ws_gentleman', fw: 48, fh: 72, sc: 1.30 },
   ws_guard:     { key: 'ws_guard', fw: 48, fh: 72, sc: 1.30 },
-  wp_navy:      { key: 'wp_navy', fw: 48, fh: 72, sc: 1.30 },
-  wp_sailor:    { key: 'wp_sailor', fw: 48, fh: 72, sc: 1.30 },
-  wp_docker:    { key: 'wp_docker', fw: 48, fh: 72, sc: 1.30 },
+  wp_navy:      { key: 'wp_navy', fw: 48, fh: 72, sc: 1.30, dir: 'right' },
+  wp_sailor:    { key: 'wp_sailor', fw: 48, fh: 72, sc: 1.30, dir: 'right' },
+  wp_docker:    { key: 'wp_docker', fw: 48, fh: 72, sc: 1.30, dir: 'right' },
   /* 2026-12-19 — 2부 아프리카·스와힐리 권역 시트 (피부 갈색·스와힐리 복식 팔레트) */
   africa:             { key: 'np_africa', fw: 49, fh: 80 },
   np_africa:          { key: 'np_africa', fw: 49, fh: 80 },
   ws_africa_woman:    { key: 'ws_africa_woman', fw: 48, fh: 72, sc: 1.30 },
-  ws_swahili_merchant:{ key: 'ws_swahili_merchant', fw: 48, fh: 72, sc: 1.30 },
-  wp_africa_sailor:   { key: 'wp_africa_sailor', fw: 48, fh: 72, sc: 1.30 }
+  ws_swahili_merchant:{ key: 'ws_swahili_merchant', fw: 48, fh: 72, sc: 1.30, dir: 'right' },
+  wp_africa_sailor:   { key: 'wp_africa_sailor', fw: 48, fh: 72, sc: 1.30, dir: 'right' }
 };
 /* 주인공과 같은 1:1 키 — 74px 인물 × 1.22 = 90px (주인공 71×1.27=90px) */
 const M8NPC_SCALE = 1.22;
@@ -161,14 +164,15 @@ function m8cTickWalkers(dt) {
   }
 }
 
-/* 시트 그리기 — 발끝(nx, ny) 기준, 4방향 행(0=아래 1=위 2=옆) · 오른쪽은 옆 행 반전 */
+/* 시트 그리기 — 발끝(nx, ny) 기준, 4방향 행(0=아래 1=위 2=옆)
+   옆모습 시트가 보는 쪽(S.dir)과 실제로 걷는 쪽이 다를 때만 좌우 반전한다 */
 function m8cDrawWalker(n, nx, ny) {
   const S = M8NPCSHEET[n.sheet] || M8NPCSHEET[n.reg] || M8NPCSHEET.med;
   const im = IMG['c.' + S.key];
   const fr = n.moving ? Math.floor(n.walkFr) : 0;
   const face = n.face || 'down';
   const row = face === 'down' ? 0 : (face === 'up' ? 1 : 2);
-  const flip = (face === 'right');
+  const flip = (S.dir === 'right') ? (face === 'left') : (face === 'right');
   const sc = S.sc || M8NPC_SCALE;
   const w = Math.round(S.fw * sc), h = Math.round(S.fh * sc);
   ctx.save();

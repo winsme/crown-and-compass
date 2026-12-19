@@ -337,8 +337,11 @@ function cvToLogical(e) {
 }
 function touchSteerAt(lx, ly) {
   if (S.mode === 'sea') {
+    /* 2026-12-19 — 자동항해 중에는 화면 탭을 조타로 받지 않는다.
+       목적지 시트를 닫거나 배속 버튼을 누르려고 화면을 스칠 때마다 수동으로 풀리던 문제.
+       수동 복귀는 조타륜·D패드·키보드(IN.*) 입력으로만 한다. */
+    if (SEA.auto) return;
     TOUCH.wx = SEA.cam.x + lx; TOUCH.wy = SEA.cam.y + ly; TOUCH.on = true;
-    if (SEA.auto) seaAutoOff('직접 조타');
   } else if (S.mode === 'battle' && BAT.P) {
     const m = batCamMid();
     TOUCH.wx = BAT.cam.cx + (lx - m.x) / BAT.cam.s;
