@@ -265,7 +265,7 @@ function setLang(v) {
   try { syncHUD(); } catch (e) { }
   try { if (typeof m9ObjSync === 'function') m9ObjSync(); } catch (e) { }
   try { if (typeof batUpdateCmd === 'function' && typeof S !== 'undefined' && S.mode === 'battle') batUpdateCmd(); } catch (e) { }
-  try { if (typeof PMAP !== 'undefined' && PMAP.cv) { PMAP2.paper = null; drawPortMapBase(PMAP.base.getContext('2d')); pmapLegend(); } } catch (e) { }
+  try { if (typeof PMAP !== 'undefined' && PMAP.cv) { PMAP2.paper = null; drawPortMapBase(PMAP.base.getContext('2d')); pmapLegend(); pmapInfo(); } } catch (e) { }
   try { if (typeof refreshTitleLang === 'function') refreshTitleLang(); } catch (e) { }
   try { if (typeof m9OnLangChange === 'function') m9OnLangChange(); } catch (e) { }
 }

@@ -348,6 +348,107 @@ function portDoor(at) {
   return { x: 33.2 * LT, y: 12.6 * LT };
 }
 
+/* ---------------- 지도 핀 자동 도보 (격자 BFS) ----------------
+   2026-12-19 — 44_m8_city.js 도시 지도핀과 같이, 런던 1:1 지도에서 번호 핀(문)·출항 핀을 누르면
+   보행 충돌(lonCanWalk)로 격자 길을 찾아 실제로 걸어간다. */
+const LON_GRID = 24;
+function lonLineFree(a, b) {
+  const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 12));
+  for (let i = 1; i <= n; i++) {
+    const x = a[0] + (b[0] - a[0]) * i / n, y = a[1] + (b[1] - a[1]) * i / n;
+    if (!lonCanWalk(x, y, 17)) return false;
+  }
+  return true;
+}
+function lonPathFind(tx, ty) {
+  const G = LON_GRID, x0 = LON_X0 + 2, y0 = 10;
+  const nx = Math.ceil((LON_X1 - x0) / G) + 1, ny = Math.ceil((LON_H - y0) / G) + 1;
+  const idx = (i, j) => j * nx + i;
+  const free = (i, j) => i >= 0 && j >= 0 && i < nx && j < ny && lonCanWalk(x0 + i * G, y0 + j * G, 17);
+  const nearest = (i0, j0, maxR) => {
+    if (free(i0, j0)) return [i0, j0];
+    for (let rad = 1; rad <= maxR; rad++) {
+      let best = null, bd = 1e9;
+      for (let dj = -rad; dj <= rad; dj++) for (let di = -rad; di <= rad; di++) {
+        if (Math.max(Math.abs(di), Math.abs(dj)) !== rad) continue;
+        if (!free(i0 + di, j0 + dj)) continue;
+        const dd = di * di + dj * dj;
+        if (dd < bd) { bd = dd; best = [i0 + di, j0 + dj]; }
+      }
+      if (best) return best;
+    }
+    return null;
+  };
+  const st = nearest(Math.round((LON.player.x - x0) / G), Math.round((LON.player.y - y0) / G), 8);
+  const gl = nearest(Math.round((tx - x0) / G), Math.round((ty - y0) / G), 4);
+  if (!st || !gl) return null;
+  const seen = new Uint8Array(nx * ny), prev = new Int32Array(nx * ny).fill(-1);
+  const s0 = idx(st[0], st[1]), g0 = idx(gl[0], gl[1]);
+  const q = [s0]; seen[s0] = 1; prev[s0] = s0;
+  let found = false;
+  for (let qi = 0; qi < q.length && qi < 60000; qi++) {
+    const cur = q[qi];
+    if (cur === g0) { found = true; break; }
+    const ci = cur % nx, cj = (cur - ci) / nx;
+    for (const d2 of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const ni = ci + d2[0], nj = cj + d2[1];
+      if (!free(ni, nj)) continue;
+      const k = idx(ni, nj);
+      if (seen[k]) continue;
+      seen[k] = 1; prev[k] = cur; q.push(k);
+    }
+  }
+  if (!found) return null;
+  const pts = [];
+  for (let k = g0; ; k = prev[k]) {
+    const i = k % nx, j = (k - i) / nx;
+    pts.push([x0 + i * G, y0 + j * G]);
+    if (k === s0) break;
+  }
+  pts.reverse();
+  /* 시야가 트인 지점까지 건너뛰어 경로를 부드럽게 */
+  const out = [];
+  let i = 0;
+  while (i < pts.length) {
+    out.push(pts[i]);
+    if (i >= pts.length - 1) break;
+    let j = Math.min(pts.length - 1, i + 12);
+    for (; j > i + 1; j--) if (lonLineFree(pts[i], pts[j])) break;
+    i = j;
+  }
+  /* 목표점이 실제로 걸을 수 있는 자리면 정확히 그 자리까지 */
+  if (lonCanWalk(tx, ty, 17)) out.push([tx, ty]);
+  return out;
+}
+function lonGoTo(tx, ty, label, done) {
+  const path = lonPathFind(tx, ty);
+  if (!path || !path.length) { toast(T('그 자리로 가는 길을 찾지 못했습니다', 'No path there'), 1600); return false; }
+  LON.path = path; LON.autoDir = null; LON.stallT = 0; LON.stallX = LON.player.x; LON.stallY = LON.player.y;
+  LON._goto = done ? { done: done } : null;
+  if (label) toast(label, 1600);
+  return true;
+}
+/* 문 앞에 설 자리 — portDoor(실내 복귀 자리)가 걸어갈 수 있으면 그대로, 성당(enterAtTop)은 계단 위 문 앞으로 */
+function lonDoorStand(b) {
+  if (b.enterAtTop) {
+    for (let dy = -4; dy >= -40; dy -= 2) {
+      const x = b._door.x, y = b._door.y + dy;
+      if (lonCanWalk(x, y, 17)) return { x: x, y: y };
+    }
+  }
+  const p0 = portDoor(b.id);
+  if (lonCanWalk(p0.x, p0.y, 17)) return p0;
+  for (let rr = 30; rr <= 300; rr += 10) {
+    for (let i = 0; i < 32; i++) {
+      const ang = Math.PI / 2 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (TAU / 32);
+      const x = b._door.x + Math.cos(ang) * rr, y = b._door.y + Math.sin(ang) * rr;
+      if (y < b._door.y + 8) continue;
+      if (lonCanWalk(x, y, 17)) return { x: x, y: y };
+    }
+  }
+  return p0;
+}
+
 /* ---------------- 광장 · 거리 장식 ---------------- */
 function lonTree(g, x, y) {
   const m = MET['p.tree'] || { w: 78, h: 96 };
@@ -1295,12 +1396,39 @@ SCENES.port = {
       }
       if (best) { p.x = best[0]; p.y = best[1]; lonCamUpdate(); }
     }
+    /* 지도 핀 자동 도보 — 경로가 있으면 그쪽으로. D패드·키보드 입력이 오면 즉시 수동 복귀 */
+    if (LON.path && (IN.left || IN.right || IN.up || IN.down)) {
+      LON.path = null; LON.autoDir = null; LON._goto = null; LON.stallT = 0;
+    }
+    let _arrived = null;
+    if (LON.path && LON.path.length) {
+      const wp = LON.path[0];
+      const vx = wp[0] - p.x, vy = wp[1] - p.y, dl = Math.hypot(vx, vy);
+      if (dl < 10) {
+        LON.path.shift(); LON.autoDir = null;
+        if (!LON.path.length) {
+          LON.path = null;
+          if (LON._goto) { _arrived = LON._goto.done; LON._goto = null; }
+        }
+      } else { LON.autoDir = [vx / dl, vy / dl]; LON._dl = dl; }
+    }
+    if (_arrived) { try { _arrived(); } catch (e) { } return; }
+    const _manual = (IN.right - IN.left) || (IN.down - IN.up);
     let dx = (IN.right - IN.left), dy = (IN.down - IN.up);
-    if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
+    if (LON.autoDir && !_manual) { dx = LON.autoDir[0]; dy = LON.autoDir[1]; }
+    else if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
     const prevY = p.y, prevX = p.x;
-    const nx = p.x + dx * sp * dt, ny = p.y + dy * sp * dt;
-    if (lonWalkP(nx, p.y)) p.x = nx;
-    if (lonWalkP(p.x, ny)) p.y = ny;
+    /* 자동 도보는 다음 경유점을 지나치지 않게 한 걸음 폭을 남은 거리로 제한 (m8cTickWalk 와 같음) */
+    const _dt = (LON.autoDir && !_manual && LON._dl != null) ? Math.min(dt, LON._dl / Math.max(1, sp)) : dt;
+    const nx = p.x + dx * sp * _dt, ny = p.y + dy * sp * _dt;
+    if (LON.autoDir && !_manual) {
+      /* 2026-12-19 — 자동 도보는 44_m8_city.js 처럼 NPC 몸통에 막히지 않는다(길 위 행인에 끼어 멈추던 문제) */
+      if (lonCanWalk(nx, p.y, 17)) p.x = nx;
+      if (lonCanWalk(p.x, ny, 17)) p.y = ny;
+    } else {
+      if (lonWalkP(nx, p.y)) p.x = nx;
+      if (lonWalkP(p.x, ny)) p.y = ny;
+    }
     /* Z4는 낮에만 개방 — 밤에는 근위병이 막는다 */
     const inZ4 = p.y > LON_Z4Y0 * LT && p.y < LON_Z4Y1 * LT;
     const wasZ4 = prevY > LON_Z4Y0 * LT && prevY < LON_Z4Y1 * LT;
@@ -1321,6 +1449,18 @@ SCENES.port = {
       if (typeof stepSfx === 'function') stepSfx();
       if (Math.random() < dt * 5) LON.parts.push({ x: p.x + rnd(-8, 8), y: p.y, t: 0, life: .55 });
     } else { p.bob *= 0.9; p.walkT = 0; }
+    if (LON.path) {
+      if (Math.abs(p.x - (LON.stallX || 0)) + Math.abs(p.y - (LON.stallY || 0)) > 4) {
+        LON.stallX = p.x; LON.stallY = p.y; LON.stallT = 0;
+      } else {
+        LON.stallT = (LON.stallT || 0) + dt;
+        if (LON.stallT > 1.2) {
+          /* 막혀서 멈추면 자동 도보 취소 (다음 입력을 기다린다) */
+          LON.path = null; LON.autoDir = null; LON._goto = null; LON.stallT = 0;
+          toast(T('길이 막혀 걸어가다 멈췄습니다', 'Path blocked — stopped walking'), 1400);
+        }
+      }
+    }
     for (const q of LON.parts) q.t += dt;
     LON.parts = LON.parts.filter(q => q.t < q.life);
     /* 자유 시점 — 이동 입력이 들어오면 에드워드 시점으로 부드럽게 복귀 */

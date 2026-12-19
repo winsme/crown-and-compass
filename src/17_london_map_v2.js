@@ -2,6 +2,8 @@
    17 — 항구 지도(미니맵) · 르네상스 양피지 고지도
    · 5구역 일체형 아트(1281 × 4223px) 비율 그대로 — 세로로 긴 도시 지도
    · Z1~Z5 띠 · 건물 핀 · 현재 위치 반짝임 마커 · 나침반 · 축척
+   · 2026-12-19 — 44_m8_city.js(도시 지도)와 같은 색 번호 핀(DOM)·범례 칩으로 정비.
+     번호 핀·출항 핀을 누르면 시트를 닫고 그 문 앞/출항 잔교까지 실제로 걸어간다.
    © 2026 흑풍동자(wins1983). All rights reserved.
    ========================================================================= */
 'use strict';
@@ -10,6 +12,7 @@ const PMAP2 = { paper: null };
 
 /* 캔버스 좌표계 — 실제 런던 5구역 아트(Z1~Z5)를 세로로 그대로 이어 붙인 1:1 축소 미니맵 */
 const MAP_ART_H = 4223;                       /* Z1~Z5 아트 전체 세로(px) */
+const PMAP_W = 520;                           /* 지도 표시 폭(u) — 핀 30u 와의 비율 고정 */
 function pmapLayout() {
   const c = PMAP.cv, W = c.width, H = c.height;
   const s = Math.min(W / ARTW, H / MAP_ART_H);
@@ -32,11 +35,12 @@ function pmapPaper(W, H) {
     g.drawImage(im, 0, 0, im.naturalWidth, z.sh, 0, sy, Math.round(im.naturalWidth * s), dh);
   }
   /* 구역 경계 — 황동 실선 + 그림자 */
+  const K = W / 440;
   for (let i = 1; i < ARTZ.length; i++) {
     const y = Math.round(ARTZ[i].y * s);
-    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, y - 2, W, 4);
-    g.fillStyle = 'rgba(226,186,104,.92)'; g.fillRect(0, y - 1, W, 2);
-    g.fillStyle = 'rgba(255,236,180,.35)'; g.fillRect(0, y - 1, W, 1);
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, y - 2 * K, W, 4 * K);
+    g.fillStyle = 'rgba(226,186,104,.92)'; g.fillRect(0, y - K, W, 2 * K);
+    g.fillStyle = 'rgba(255,236,180,.35)'; g.fillRect(0, y - K, W, 1 * K);
   }
   /* 테두리 비네팅 (암갈 + 황동) */
   const vg = g.createLinearGradient(0, 0, W, 0);
@@ -47,26 +51,27 @@ function pmapPaper(W, H) {
   vg2.addColorStop(0, 'rgba(18,10,4,.50)'); vg2.addColorStop(.06, 'rgba(18,10,4,0)');
   vg2.addColorStop(.94, 'rgba(18,10,4,0)'); vg2.addColorStop(1, 'rgba(18,10,4,.50)');
   g.fillStyle = vg2; g.fillRect(0, 0, W, H);
-  g.strokeStyle = 'rgba(150,112,52,.85)'; g.lineWidth = 2;
-  g.strokeRect(1, 1, W - 2, H - 2);
+  g.strokeStyle = 'rgba(150,112,52,.85)'; g.lineWidth = 2 * K;
+  g.strokeRect(1 * K, 1 * K, W - 2 * K, H - 2 * K);
   PMAP2.paper = c;
   return c;
 }
 
 /* Z1~Z5 뱃지 자리 — 같은 구역 핀과 겹치지 않는 y를 고른다 */
 function pmapBadgeSpots(L) {
+  const K = L.W / 440;
   const out = [];
   for (const z of ARTZ) {
     const y0 = L.Y(z.y), y1 = L.Y(z.y + z.sh);
     const pins = LON_BLDS.filter(b => b._door && b._door.y >= z.y && b._door.y < z.y + z.sh)
       .map(b => ({ x: L.X(b._door.x), y: L.Y(b._door.y) }));
-    const cands = [0, -34, 34, -68, 68, -102, 102, -136, 136];
+    const cands = [0, -34, 34, -68, 68, -102, 102, -136, 136].map(v => v * K);
     let pick = null;
     for (const dy of cands) {
       const y = (y0 + y1) / 2 + dy;
-      if (y < y0 + 20 || y > y1 - 20) continue;
+      if (y < y0 + 20 * K || y > y1 - 20 * K) continue;
       let clash = false;
-      for (const p of pins) if (Math.abs(p.y - y) < 30 && p.x < 76) { clash = true; break; }
+      for (const p of pins) if (Math.abs(p.y - y) < 30 * K && p.x < 76 * K) { clash = true; break; }
       if (!clash) { pick = y; break; }
     }
     out.push({ id: z.id, y: pick == null ? (y0 + y1) / 2 : pick });
@@ -75,7 +80,7 @@ function pmapBadgeSpots(L) {
 }
 
 function drawPortMapBase(g) {
-  const L = pmapLayout(), W = L.W, H = L.H;
+  const L = pmapLayout(), W = L.W, H = L.H, K = W / 440;
   PMAP.view = L;
   g.clearRect(0, 0, W, H);
   g.drawImage(pmapPaper(W, H), 0, 0);
@@ -83,16 +88,32 @@ function drawPortMapBase(g) {
   for (const b of pmapBadgeSpots(L)) {
     g.save();
     g.fillStyle = 'rgba(250,242,216,.97)';
-    g.beginPath(); g.roundRect(6, b.y - 15, 52, 30, 5); g.fill();
-    g.strokeStyle = 'rgba(120,86,34,.95)'; g.lineWidth = 2; g.stroke();
-    g.font = '500 20px "Hahmlet","Noto Serif KR",serif';
+    g.beginPath(); g.roundRect(6 * K, b.y - 15 * K, 52 * K, 30 * K, 5 * K); g.fill();
+    g.strokeStyle = 'rgba(120,86,34,.95)'; g.lineWidth = 2 * K; g.stroke();
+    g.font = '500 ' + (20 * K) + 'px "Hahmlet","Noto Serif KR",serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = '#160c02'; g.fillText(b.id, 32, b.y + .5);
+    g.fillStyle = '#160c02'; g.fillText(b.id, 32 * K, b.y + .5 * K);
     g.restore();
   }
 }
 
-/* 매 프레임 — 핀 · 현재 위치 */
+/* 핀 색 — 44_m8_city.js 도시 지도(.m8cp)와 같은 계열:
+   교역=금 #e8ac3a · 주점/여관=초록 #6cb070 · 조선소=파랑 #5c9cd8 · 길드/관청=보라 #b680e2 · 성당=청록 #3fc7c2 · 궁전=빨강 #d64545 · 세관/특수=산호 #e8685c */
+function pmapPinColor(b) {
+  const room = (b && b.room) || '', id = (b && b.id) || '', tag = ((b && b.tag) || '').toUpperCase();
+  if (room === 'shipyard' || tag === 'YARD') return '#5c9cd8';
+  if (room === 'tavern' || room === 'inn' || tag === 'TAVERN' || tag === 'INN') return '#6cb070';
+  if (room === 'temple' || tag === "ST PAUL'S") return '#3fc7c2';
+  if (room === 'throne' || tag === 'WHITEHALL') return '#d64545';
+  if (room === 'guild' || room === 'bank' || room === 'insurance' || room === 'letter' ||
+      tag === 'GUILD' || tag === 'BANK' || tag === 'EXCHANGE' || tag === 'ADMIRALTY') return '#b680e2';
+  if (room === 'customs' || room === 'blackmarket' || tag === 'CUSTOMS' || tag === 'NIGHT MARKET' || tag === 'CREW') return '#e8685c';
+  return '#e8ac3a';
+}
+function pmapSailPos() { return { x: LON_PIERHEAD.x, y: LON_PIERHEAD.y }; }
+function pmapPct(x, y) { return { left: (x + ARTOFF) / ARTW * 100, top: y / MAP_ART_H * 100 }; }
+
+/* 매 프레임 — 현재 위치 · 보이는 화면 범위 (건물 핀은 DOM) */
 function pmapLoop() {
   const c = PMAP.cv;
   if (!c || !document.body.contains(c)) { PMAP.raf = 0; return; }
@@ -100,42 +121,26 @@ function pmapLoop() {
   g.clearRect(0, 0, c.width, c.height);
   if (PMAP.base) g.drawImage(PMAP.base, 0, 0);
   const L = PMAP.view || pmapLayout();
+  const K = L.W / 440;
   const t = (performance.now() - PMAP.t0) / 1000;
 
   /* 지금 보이는 화면 범위 (월드 px) */
   g.save();
-  g.strokeStyle = 'rgba(255,226,150,.55)'; g.lineWidth = 1.6;
-  g.setLineDash([5, 4]);
+  g.strokeStyle = 'rgba(255,226,150,.55)'; g.lineWidth = 1.6 * K;
+  g.setLineDash([5 * K, 4 * K]);
   g.strokeRect(L.X(LON.cam.x), L.Y(LON.cam.y), L.s * (VM.w || CW), L.s * (VM.h || CH));
   g.restore();
-
-  /* 건물 핀 (doors.at 실측 좌표) */
-  LON_BLDS.forEach((b, i) => {
-    if (!b._door) return;
-    const px = L.X(b._door.x), py = L.Y(b._door.y);
-    const on = PMAP.sel === b.id;
-    g.save();
-    g.fillStyle = on ? '#8c2f2a' : 'rgba(250,242,218,.98)';
-    g.beginPath(); g.arc(px, py, on ? 15 : 12, 0, TAU); g.fill();
-    g.strokeStyle = on ? '#3a1408' : 'rgba(74,52,24,.95)'; g.lineWidth = 2;
-    g.beginPath(); g.arc(px, py, on ? 15 : 12, 0, TAU); g.stroke();
-    g.font = '500 ' + (on ? 18 : 16) + 'px "Hahmlet","Noto Serif KR",serif';
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = on ? '#fff2d2' : '#160c02';
-    g.fillText(String(i + 1), px, py + .5);
-    g.restore();
-  });
 
   /* 현재 위치 — 금빛 마커 */
   const px = L.X(LON.player.x), py = L.Y(LON.player.y);
   const puls = (Math.sin(t * 3.4) + 1) / 2;
   g.save();
-  g.strokeStyle = 'rgba(255,214,120,' + (.28 + puls * .45) + ')'; g.lineWidth = 2.4;
-  g.beginPath(); g.arc(px, py, 9 + puls * 9, 0, TAU); g.stroke();
+  g.strokeStyle = 'rgba(255,214,120,' + (.28 + puls * .45) + ')'; g.lineWidth = 2.4 * K;
+  g.beginPath(); g.arc(px, py, (9 + puls * 9) * K, 0, TAU); g.stroke();
   g.fillStyle = '#ffd670';
-  g.beginPath(); g.arc(px, py, 6.4, 0, TAU); g.fill();
-  g.strokeStyle = '#54330a'; g.lineWidth = 1.8;
-  g.beginPath(); g.arc(px, py, 6.4, 0, TAU); g.stroke();
+  g.beginPath(); g.arc(px, py, 6.4 * K, 0, TAU); g.fill();
+  g.strokeStyle = '#54330a'; g.lineWidth = 1.8 * K;
+  g.beginPath(); g.arc(px, py, 6.4 * K, 0, TAU); g.stroke();
   g.restore();
   PMAP.raf = requestAnimationFrame(pmapLoop);
 }
@@ -147,48 +152,142 @@ function pmapBody() {
   if (PMAP.tab === 'sea') { mountWorldChart(host); return; }
   host.innerHTML =
     '<div style="display:flex;justify-content:center">' +
-    '<div style="max-height:calc(var(--u)*560);overflow:auto;-webkit-overflow-scrolling:touch;border-radius:calc(var(--u)*4);background:rgba(0,0,0,.28)">' +
-    '<canvas id="pmapcv" width="440" height="1040" style="width:calc(var(--u)*520);height:auto;display:block"></canvas></div></div>' +
-    '<div style="text-align:center;font-size:calc(var(--u)*17);color:#c3ab7c;margin-top:calc(var(--u)*4)">' +
-    T('지도를 위아래로 밀면 도시 전체를 볼 수 있습니다', 'Scroll the map to see all of London') + '</div>' +
-    '<div id="pmapInfo" style="margin-top:calc(var(--u)*6);font-size:calc(var(--u)*22);color:#e6d6b0;line-height:1.4;min-height:calc(var(--u)*40)">' +
-    T('금빛 표식이 지금 서 있는 자리입니다. 번호 핀을 눌러 보세요.', 'The gold mark is where you stand. Tap a numbered pin.') + '</div>' +
-    '<div id="pmapZones" style="margin-top:calc(var(--u)*2);font-size:calc(var(--u)*20);color:#c3ab7c;line-height:1.4"></div>' +
-    '<div id="pmapLegend" style="display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*2) calc(var(--u)*8);margin-top:calc(var(--u)*5);' +
-    'max-height:calc(var(--u)*200);overflow:auto"></div>';
+    '<div id="pmapScroll" style="max-height:calc(var(--u)*600);overflow:auto;-webkit-overflow-scrolling:touch;border-radius:calc(var(--u)*6);width:calc(var(--u)*' + PMAP_W + ');max-width:100%">' +
+    '<div class="mpwrap" id="pmapWrap" style="width:100%;border:0;border-radius:0">' +
+    '<canvas id="pmapcv" width="880" height="2073"></canvas></div></div></div>' +
+    '<div class="trnote" style="text-align:center">' +
+    T('런던 1:1 항구 지도 — 번호 핀 = 건물 문 · ⚓ = 출항 · 금빛 = 나의 위치. 핀을 누르면 걸어 갑니다. 위아래로 밀면 도시 전체가 보입니다.',
+      'London 1:1 chart — numbered pins are doors, ⚓ sets sail, gold is you. Tap a pin to walk there. Scroll to see all of London.') + '</div>' +
+    '<div id="pmapInfo" style="margin-top:calc(var(--u)*2);font-size:calc(var(--u)*20);color:#e6d6b0;line-height:1.4;min-height:calc(var(--u)*44)"></div>' +
+    '<div id="pmapZones" style="margin-top:calc(var(--u)*2);font-size:calc(var(--u)*18);color:#c3ab7c;line-height:1.45"></div>' +
+    '<div id="pmapLegend" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*5) calc(var(--u)*6);margin-top:calc(var(--u)*6)"></div>';
   const zbox = document.getElementById('pmapZones');
   if (zbox) zbox.innerHTML = LON_ZONES.map(z => '<b style="color:#ffd98a">' + z.id + '</b> ' + (LANG === 'en' ? z.en : z.name)).join(' &nbsp;·&nbsp; ');
-  pmapLegend();
   PMAP.cv = document.getElementById('pmapcv');
   PMAP.base = document.createElement('canvas');
   PMAP.base.width = PMAP.cv.width; PMAP.base.height = PMAP.cv.height;
   drawPortMapBase(PMAP.base.getContext('2d'));
   PMAP.t0 = performance.now();
-  PMAP.cv.addEventListener('click', pmapClick);
+  pmapBuildPins();
+  pmapLegend();
+  pmapInfo();
   pmapLoop();
   /* 내가 있는 곳이 처음부터 보이게 스크롤 */
   requestAnimationFrame(() => {
-    const cv = PMAP.cv, box = cv && cv.parentElement;
-    const L = PMAP.view || pmapLayout();
-    if (!cv || !box) return;
-    const r = cv.getBoundingClientRect();
-    const sc = r.height / cv.height;
-    const py = L.Y(LON.player.y) * sc;
-    box.scrollTop = Math.max(0, py - box.clientHeight * 0.42);
+    const box = document.getElementById('pmapScroll'), wrap = document.getElementById('pmapWrap');
+    if (!box || !wrap) return;
+    const rel = LON.player.y / MAP_ART_H;
+    box.scrollTop = Math.max(0, rel * wrap.offsetHeight - box.clientHeight * 0.42);
   });
 }
 
-/* 범례 */
+/* 색 번호 핀 — 44_m8_city.js .m8cp 와 같은 원형 배지(30u·흰 테두리)를 DOM 으로 얹는다 */
+function pmapBuildPins() {
+  const wrap = document.getElementById('pmapWrap'); if (!wrap) return;
+  wrap.querySelectorAll('.mppin').forEach(e => e.remove());
+  const put = (cls, pos, html, key, onClick, col) => {
+    const el = document.createElement('button');
+    el.type = 'button'; el.className = 'mppin ' + cls; el.dataset.key = key;
+    el.style.left = pos.left.toFixed(3) + '%'; el.style.top = pos.top.toFixed(3) + '%';
+    if (col) el.style.background = col;
+    el.innerHTML = html;
+    el.addEventListener('click', ev => { if (ev) { ev.preventDefault(); ev.stopPropagation(); } onClick(); });
+    const on = () => { PMAP.sel = key; pmapHighlight(); pmapInfo(key); };
+    el.addEventListener('pointerenter', on);
+    el.addEventListener('focus', on);
+    wrap.appendChild(el);
+    return el;
+  };
+  /* 출항 핀 — T자 잔교의 출항 표지 위(⚓), 이름표는 핀 아래(지도 위쪽 여백이 좁아서) */
+  {
+    const s = pmapSailPos(), p = pmapPct(s.x, s.y);
+    put('sail low', p, '⚓<span class="plbl">' + T('출항', 'Sail') + '</span>', 'ship', () => pmapGo('ship', null));
+  }
+  LON_BLDS.forEach((b, i) => {
+    if (!b._door) return;
+    put('', pmapPct(b._door.x, b._door.y), String(i + 1), b.id, () => pmapGo('door', b.id), pmapPinColor(b));
+  });
+}
+function pmapHighlight() {
+  document.querySelectorAll('#pmapWrap .mppin').forEach(el => el.classList.toggle('on', el.dataset.key === PMAP.sel));
+  document.querySelectorAll('#pmapLegend .mpleg').forEach(el => el.classList.toggle('on', el.dataset.key === PMAP.sel));
+}
+
+/* 범례 — 색 번호 배지 + 구역 + 이름 + 영문 태그, 한 줄 46u(터치 영역 확보) */
 function pmapLegend() {
   const box = document.getElementById('pmapLegend'); if (!box) return;
   box.innerHTML = '';
+  const row = (key, col, num, zone, name, tag, onClick) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'mpleg' + (PMAP.sel === key ? ' on' : ''); b.dataset.key = key;
+    b.innerHTML = '<span class="mplegnum" style="background:' + col + '">' + num + '</span>' +
+      '<span class="mplegz">' + zone + '</span><span class="mplegnm">' + name + '</span>' +
+      (tag ? '<span class="mplegtg">' + tag + '</span>' : '');
+    b.onclick = onClick;
+    b.addEventListener('pointerenter', () => { PMAP.sel = key; pmapHighlight(); pmapInfo(key); });
+    box.appendChild(b);
+    /* 칸이 좁아 영문 태그가 잘리면 태그만 뺀다 — 이름은 절대 잘리지 않게 */
+    const tg = b.querySelector('.mplegtg'), nm = b.querySelector('.mplegnm');
+    if (nm) {
+      /* 한 줄에 안 들어가면 영문 태그를 먼저 떼고, 그래도 길면 두 줄로 (이름 잘림 방지) */
+      if (tg && nm.scrollWidth > nm.clientWidth) tg.remove();
+      if (nm.scrollWidth > nm.clientWidth) nm.classList.add('long');
+    }
+  };
+  row('ship', '#ffd670', '⚓', 'Z1', T('출항 (배 타기)', 'Sail (board ship)'), '', () => pmapGo('ship', null));
   LON_BLDS.forEach((b, i) => {
-    const d = document.createElement('div');
-    const on = PMAP.sel === b.id;
-    d.style.cssText = 'display:flex;align-items:center;gap:calc(var(--u)*5);font-size:calc(var(--u)*20);line-height:1.3;' +
-      'color:' + (on ? '#ffe08a' : '#e0cfa6') + ';font-weight:' + (on ? '800' : '700') + ';cursor:pointer';
-    d.textContent = (i + 1) + '. ' + bName(b);
-    d.onclick = () => { PMAP.sel = on ? null : b.id; pmapLegend(); pmapInfo(); };
-    box.appendChild(d);
+    const z = zoneOfY(b._door.y);
+    row(b.id, pmapPinColor(b), String(i + 1), z.id, bName(b), b.tag || '', () => pmapGo('door', b.id));
   });
+}
+function pmapInfo(sel) {
+  const el = document.getElementById('pmapInfo'); if (!el) return;
+  if (sel === undefined) sel = PMAP.sel;
+  if (sel === 'ship') {
+    const d = Math.hypot(LON.player.x - LON_PIERHEAD.x, LON.player.y - (LON_PIERHEAD.y + 54));
+    el.innerHTML = '<b style="color:#ffdf9d">' + T('출항 (배 타기)', 'Sail (board ship)') + '</b>' +
+      '<br>' + T('지금 자리에서 ' + Math.round(d / LT * 4) + ' 걸음 · 누르면 출항 잔교까지 걸어가 출항 준비를 엽니다', Math.round(d / LT * 4) + ' steps · tap to walk to the departure pier');
+    return;
+  }
+  const b = LON_BLDS.find(x => x.id === sel);
+  if (!b) {
+    el.innerHTML = T('금빛 표식이 지금 서 있는 자리입니다. 번호 핀을 누르면 그 건물 문 앞까지 걸어갑니다.',
+      'The gold mark is where you stand. Tap a numbered pin to walk to its door.');
+    return;
+  }
+  const z = zoneOfY(b._door.y);
+  const d = Math.hypot(LON.player.x - b._door.x, LON.player.y - b._door.y);
+  el.innerHTML = '<b style="color:#ffdf9d">' + bName(b) + '</b>' +
+    (b.tag ? ' <span style="color:#8d7f5e">· ' + b.tag + '</span>' : '') +
+    '<br>' + z.id + ' ' + (LANG === 'en' ? z.en : z.name) + ' · ' +
+    T('지금 자리에서 ' + Math.round(d / LT * 4) + ' 걸음', Math.round(d / LT * 4) + ' steps away') +
+    (b.noDoor ? T(' · 들어갈 수 없는 건물', ' · no entrance') : T(' · 누르면 문 앞까지 걸어가 입장합니다', ' · tap to walk there and enter'));
+}
+
+/* 핀·범례 클릭 → 시트를 닫고 문 앞/출항 잔교까지 자동 도보, 도착하면 입장·출항 시트 */
+function pmapGo(kind, id) {
+  const b = (kind === 'door') ? LON_BLDS.find(x => x.id === id) : null;
+  PMAP.sel = (kind === 'ship') ? 'ship' : (b ? b.id : null);
+  pmapHighlight();
+  closeSheet();
+  if (S.mode !== 'port') return;
+  setTimeout(() => {
+    if (S.mode !== 'port') return;
+    if (kind === 'ship') {
+      lonGoTo(LON_PIERHEAD.x, LON_PIERHEAD.y + 54, T('출항 잔교로 걸어갑니다', 'Walking to the departure pier'), () => {
+        if (S.mode === 'port' && typeof openDepart === 'function') openDepart();
+      });
+      return;
+    }
+    if (!b) return;
+    const t = lonDoorStand(b);
+    /* 밤에는 화이트홀(Z4) 성문이 닫혀 Z4·Z5 안으로 걸어 들어갈 수 없다 — 근위병 안내를 먼저 띄운다 */
+    if (t.y > LON_Z4Y0 * LT && LON.player.y < LON_Z4Y0 * LT && typeof lonZ4Open === 'function' && !lonZ4Open()) {
+      toast('근위병이 길을 막습니다 — 「오늘 알현은 끝났다. 해가 뜨면 다시 오라.」', 3000);
+      return;
+    }
+    lonGoTo(t.x, t.y, T('「' + b.name + '」 앞으로 걸어갑니다', 'Walking to ' + bName(b)), () => {
+      if (S.mode === 'port') lonEnterDoor(b);
+    });
+  }, 180);
 }

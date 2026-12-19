@@ -368,7 +368,7 @@ function plyLineFree(a, b) {
   const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 12));
   for (let i = 1; i <= n; i++) {
     const x = a[0] + (b[0] - a[0]) * i / n, y = a[1] + (b[1] - a[1]) * i / n;
-    if (!plyCanWalk(x, y, 14)) return false;
+    if (!plyCanWalk(x, y, 17)) return false;
   }
   return true;
 }
@@ -378,7 +378,7 @@ function plyPathFind(tx, ty) {
   const idx = (i, j) => j * nx + i;
   const sI = Math.round((PLY.player.x - x0) / G), sJ = Math.round((PLY.player.y - y0) / G);
   const gI = Math.round((tx - x0) / G), gJ = Math.round((ty - y0) / G);
-  const free = (i, j) => i >= 0 && j >= 0 && i < nx && j < ny && plyCanWalk(x0 + i * G, y0 + j * G, 14);
+  const free = (i, j) => i >= 0 && j >= 0 && i < nx && j < ny && plyCanWalk(x0 + i * G, y0 + j * G, 17);
   if (!free(sI, sJ) || !free(gI, gJ)) {
     /* 목표 칸이 좁은 통로면 주변에서 가장 가까운 자유 칸으로 */
     let best = null, bd = 1e9;
@@ -423,6 +423,7 @@ function plyPathFindPt(x0, y0, G, nx, ny, free, st, gl, target) {
   let i = 0;
   while (i < pts.length) {
     out.push(pts[i]);
+    if (i >= pts.length - 1) break;          /* 2026-12-19 — 마지막 점에서 j===i 로 제자리 무한 push 하던 버그 */
     let j = Math.min(pts.length - 1, i + 8);
     for (; j > i + 1; j--) if (plyLineFree(pts[i], pts[j])) break;
     i = j;
@@ -430,10 +431,12 @@ function plyPathFindPt(x0, y0, G, nx, ny, free, st, gl, target) {
   out.push(target);
   return out;
 }
-function plyGoTo(tx, ty, label) {
+function plyGoTo(tx, ty, label, done) {
   const path = plyPathFind(tx, ty);
   if (!path || !path.length) { toast(T('그 자리로 가는 길을 찾지 못했습니다', 'No path there'), 1600); return false; }
   PLY.path = path; PLY.autoDir = null; PLY.stallT = 0; PLY.stallX = PLY.player.x; PLY.stallY = PLY.player.y;
+  /* 2026-12-19 — 도착하면 부를 콜백(문 앞 도착 → 입장 · 배 앞 도착 → 출항 시트) */
+  PLY._goto = done ? { done: done } : null;
   if (label) toast(label, 1600);
   return true;
 }
@@ -1042,7 +1045,7 @@ SCENES.plymouth = {
     advanceTime(dt * 1.6);
     plyZoomTick(dt);
     plyTickWalkers(dt);
-    const p = PLY.player, sp = 168;
+    const p = PLY.player, sp = 168 * (window.__QA_SP || 1);   /* __QA_SP: 자동 QA 보행 배속 (실플레이 1) */
     /* 끼임 안전 복구 */
     if (!plyCanWalk(p.x, p.y, 17)) {
       let best = null, bd = 1e9;
@@ -1058,21 +1061,39 @@ SCENES.plymouth = {
       }
       if (best) { p.x = best[0]; p.y = best[1]; plyCamUpdate(); }
     }
-    /* 지도 핀 자동 도보 — 경로가 있으면 그쪽으로 */
+    /* 지도 핀 자동 도보 — 경로가 있으면 그쪽으로. D패드·키보드 입력이 오면 즉시 수동 복귀 */
+    if (PLY.path && (IN.left || IN.right || IN.up || IN.down)) {
+      PLY.path = null; PLY.autoDir = null; PLY._goto = null; PLY.stallT = 0;
+    }
+    let _arrived = null;
     if (PLY.path && PLY.path.length) {
       const wp = PLY.path[0];
       const vx = wp[0] - p.x, vy = wp[1] - p.y, dl = Math.hypot(vx, vy);
-      if (dl < 10) { PLY.path.shift(); PLY.autoDir = null; }
-      else PLY.autoDir = [vx / dl, vy / dl];
-      if (PLY.path && !PLY.path.length) PLY.path = null;
+      if (dl < 10) {
+        PLY.path.shift(); PLY.autoDir = null;
+        if (!PLY.path.length) {
+          PLY.path = null;
+          if (PLY._goto) { _arrived = PLY._goto.done; PLY._goto = null; }
+        }
+      } else { PLY.autoDir = [vx / dl, vy / dl]; PLY._dl = dl; }
     }
+    if (_arrived) { try { _arrived(); } catch (e) { } return; }
+    const _manual = (IN.right - IN.left) || (IN.down - IN.up);
     let dx = (IN.right - IN.left), dy = (IN.down - IN.up);
-    if (PLY.autoDir && !dx && !dy) { dx = PLY.autoDir[0]; dy = PLY.autoDir[1]; }
-    if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
+    if (PLY.autoDir && !_manual) { dx = PLY.autoDir[0]; dy = PLY.autoDir[1]; }
+    else if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
     const prevX = p.x, prevY = p.y;
-    const nx = p.x + dx * sp * dt, ny = p.y + dy * sp * dt;
-    if (plyWalkP(nx, p.y)) p.x = nx;
-    if (plyWalkP(p.x, ny)) p.y = ny;
+    /* 자동 도보는 다음 경유점을 지나치지 않게 한 걸음 폭을 남은 거리로 제한 (m8cTickWalk 와 같음) */
+    const _dt = (PLY.autoDir && !_manual && PLY._dl != null) ? Math.min(dt, PLY._dl / Math.max(1, sp)) : dt;
+    const nx = p.x + dx * sp * _dt, ny = p.y + dy * sp * _dt;
+    if (PLY.autoDir && !_manual) {
+      /* 2026-12-19 — 자동 도보는 44_m8_city.js 처럼 NPC 몸통에 막히지 않는다(길 위 행인에 끼어 멈추던 문제) */
+      if (plyCanWalk(nx, p.y, 17)) p.x = nx;
+      if (plyCanWalk(p.x, ny, 17)) p.y = ny;
+    } else {
+      if (plyWalkP(nx, p.y)) p.x = nx;
+      if (plyWalkP(p.x, ny)) p.y = ny;
+    }
     p.mv = false;
     if (Math.abs(p.x - prevX) + Math.abs(p.y - prevY) > 0.2 && (dx || dy)) {
       p.walkT += dt * 9;
@@ -1088,7 +1109,11 @@ SCENES.plymouth = {
         PLY.stallX = p.x; PLY.stallY = p.y; PLY.stallT = 0;
       } else {
         PLY.stallT = (PLY.stallT || 0) + dt;
-        if (PLY.stallT > 0.9) { PLY.path = null; PLY.autoDir = null; PLY.stallT = 0; }
+        if (PLY.stallT > 0.9) {
+          /* 막혀서 멈추면 자동 도보 취소 (다음 입력을 기다린다) */
+          PLY.path = null; PLY.autoDir = null; PLY._goto = null; PLY.stallT = 0;
+          toast(T('길이 막혀 걸어가다 멈췄습니다', 'Path blocked — stopped walking'), 1400);
+        }
       }
     }
     for (const q of PLY.parts) q.t += dt;
@@ -1411,11 +1436,40 @@ function plyKeeperRumor() {
   if (!r) r = PLY_RUMORS[rndi(0, PLY_RUMORS.length - 1)];
   say('주모', r, [{ label: '고맙습니다', icon: 'coin', fn: () => { closeDialog(); toast('소문을 들었습니다'); } }], '주점 「소금과 그물」 · 주모');
 }
-
 /* =========================================================================
    플리머스 1:1 항구 지도 (Z1~Z3 아트를 그대로 세로로 이은 핀 지도)
+   2026-12-19 — 44_m8_city.js(도시 지도)와 같은 색 번호 핀(DOM)·범례 칩으로 정비.
+   번호 핀·출항 핀을 누르면 시트를 닫고 그 문 앞/배 앞까지 실제로 걸어간다.
    ========================================================================= */
 const PLY_MAP = { tab: 'port', cv: null, base: null, raf: 0, sel: null, view: null, t0: 0 };
+/* 지도 표시 폭(u). 핀 30u 와의 비율을 고정해 화면 폭이 달라도 핀 겹침 계산이 같다 */
+const PLY_MAP_W = 520;
+/* 이웃 핀과 겹치는 교역 건물 줄(2·4·6번)은 한 줄 아래로 내려 번호를 깔끔히 — 문 자리에서 핀까지 연결선을 긋는다 */
+const PLY_PIN_DY = { ply_trade1: 5.4, ply_trade3: 5.4, ply_trade4: 5.4 };
+/* 핀 색 — 44_m8_city.js 도시 지도(.m8cp)와 같은 계열: 교역=금 · 주점=초록 · 조선소=파랑 · 길드/관청=보라 · 세관/특수=산호 */
+function plyPinColor(b) {
+  const room = (b && (b.room || b.id)) || '';
+  if (room === 'ply_shipyard' || room === 'shipyard') return '#5c9cd8';
+  if (room === 'ply_tavern' || room === 'tavern' || room === 'inn') return '#6cb070';
+  if (room === 'ply_admiralty' || room === 'guild' || room === 'bank') return '#b680e2';
+  if (room === 'ply_customs' || room === 'customs') return '#e8685c';
+  return '#e8ac3a';
+}
+function plyMapSailPos() { return { x: PLY_SHIP.near * 48 + PLYZ[0].ox, y: PLY_SHIP.nearY * 48 }; }
+/* 문 앞에 설 자리 — plyDoor(실내 복귀 자리)가 걸어갈 수 있는 자리면 그대로, 아니면 아래로 넓혀 찾는다 */
+function plyDoorStand(b) {
+  const p0 = plyDoor(b.id);
+  if (plyCanWalk(p0.x, p0.y, 17)) return p0;
+  for (let rr = 30; rr <= 300; rr += 10) {
+    for (let i = 0; i < 32; i++) {
+      const ang = Math.PI / 2 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (TAU / 32);
+      const x = b._door.x + Math.cos(ang) * rr, y = b._door.y + Math.sin(ang) * rr;
+      if (y < b._door.y + 8) continue;
+      if (plyCanWalk(x, y, 17)) return { x: x, y: y };
+    }
+  }
+  return p0;
+}
 function openPlyMap(tab) {
   PLY_MAP.tab = tab || 'port';
   PLY_MAP.sel = null;
@@ -1452,25 +1506,26 @@ function plyMapBody() {
   if (PLY_MAP.tab === 'sea') { mountWorldChart(host); return; }
   host.innerHTML =
     '<div style="display:flex;justify-content:center">' +
-    '<div style="max-height:calc(var(--u)*560);overflow:auto;-webkit-overflow-scrolling:touch;border-radius:calc(var(--u)*4);background:rgba(0,0,0,.28)">' +
-    '<canvas id="plymapcv" width="440" height="585" style="width:calc(var(--u)*432);height:auto;display:block"></canvas></div></div>' +
-    '<div style="text-align:center;font-size:calc(var(--u)*16);color:#c3ab7c;margin-top:calc(var(--u)*4)">' +
-    T('플리머스 1:1 항구 지도 — 번호 핀을 누르면 건물 정보가 나옵니다', 'Plymouth 1:1 chart — tap a numbered pin') + '</div>' +
-    '<div id="plymapInfo" style="margin-top:calc(var(--u)*6);font-size:calc(var(--u)*19);color:#e6d6b0;line-height:1.4;min-height:calc(var(--u)*40)">' +
-    T('금빛 표식이 지금 서 있는 자리입니다.', 'The gold mark is where you stand.') + '</div>' +
-    '<div id="plymapLegend" style="display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*2) calc(var(--u)*8);margin-top:calc(var(--u)*5);max-height:calc(var(--u)*250);overflow:auto"></div>';
+    '<div class="mpwrap" id="plyMapWrap" style="width:calc(var(--u)*' + PLY_MAP_W + ');max-width:100%">' +
+    '<canvas id="plymapcv" width="880" height="1170"></canvas></div></div>' +
+    '<div class="trnote" style="text-align:center">' +
+    T('플리머스 1:1 항구 지도 — 번호 핀 = 건물 문 · ⚓ = 출항 · 금빛 = 나의 위치. 핀을 누르면 걸어 갑니다.',
+      'Plymouth 1:1 chart — numbered pins are doors, ⚓ sets sail, gold is you. Tap a pin to walk there.') + '</div>' +
+    '<div id="plymapInfo" style="margin-top:calc(var(--u)*2);font-size:calc(var(--u)*19);color:#e6d6b0;line-height:1.4;min-height:calc(var(--u)*44)"></div>' +
+    '<div id="plymapLegend" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*5) calc(var(--u)*6);margin-top:calc(var(--u)*6)"></div>';
   PLY_MAP.cv = document.getElementById('plymapcv');
   PLY_MAP.base = document.createElement('canvas');
   PLY_MAP.base.width = PLY_MAP.cv.width; PLY_MAP.base.height = PLY_MAP.cv.height;
   drawPlyMapBase(PLY_MAP.base.getContext('2d'));
   PLY_MAP.t0 = performance.now();
-  PLY_MAP.cv.addEventListener('click', plyMapClick);
+  plyMapBuildPins();
   plyMapLegend();
+  plyMapInfo();
   plyMapLoop();
 }
 function drawPlyMapBase(g) {
   const L = plyMapLayout(); PLY_MAP.view = L;
-  const W = L.W, H = L.H;
+  const W = L.W, H = L.H, K = W / 440;
   g.clearRect(0, 0, W, H);
   g.fillStyle = '#0a1418'; g.fillRect(0, 0, W, H);
   g.imageSmoothingEnabled = true;
@@ -1482,19 +1537,19 @@ function drawPlyMapBase(g) {
   /* 구역 경계 — 황동 실선 */
   for (let i = 1; i < PLYZ.length; i++) {
     const y = Math.round(L.Y(PLYZ[i].y));
-    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, y - 2, W, 4);
-    g.fillStyle = 'rgba(226,186,104,.92)'; g.fillRect(0, y - 1, W, 2);
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, y - 2 * K, W, 4 * K);
+    g.fillStyle = 'rgba(226,186,104,.92)'; g.fillRect(0, y - K, W, 2 * K);
   }
-  /* 구역 배지 */
+  /* 구역 배지 — 핀과 겹치지 않는 왼쪽 가장자리 */
   for (const z of PLYZ) {
     const y0 = L.Y(z.y), y1 = L.Y(z.y + z.sh);
     const y = (y0 + y1) / 2;
     g.save();
     g.fillStyle = 'rgba(250,242,216,.97)';
-    g.beginPath(); g.roundRect(6, y - 12, 44, 24, 5); g.fill();
-    g.strokeStyle = 'rgba(120,86,34,.95)'; g.lineWidth = 1.5; g.stroke();
-    g.font = '500 15px "Hahmlet","Noto Serif KR",serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = '#160c02'; g.fillText(z.id.toUpperCase(), 28, y + .5);
+    g.beginPath(); g.roundRect(6 * K, y - 12 * K, 44 * K, 24 * K, 5 * K); g.fill();
+    g.strokeStyle = 'rgba(120,86,34,.95)'; g.lineWidth = 1.5 * K; g.stroke();
+    g.font = '500 ' + (15 * K) + 'px "Hahmlet","Noto Serif KR",serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#160c02'; g.fillText(z.id.toUpperCase(), 28 * K, y + .5 * K);
     g.restore();
   }
   /* 테두리·비네팅 */
@@ -1502,7 +1557,47 @@ function drawPlyMapBase(g) {
   vg.addColorStop(0, 'rgba(18,10,4,.45)'); vg.addColorStop(.08, 'rgba(18,10,4,0)');
   vg.addColorStop(.92, 'rgba(18,10,4,0)'); vg.addColorStop(1, 'rgba(18,10,4,.45)');
   g.fillStyle = vg; g.fillRect(0, 0, W, H);
-  g.strokeStyle = 'rgba(150,112,52,.85)'; g.lineWidth = 2; g.strokeRect(1, 1, W - 2, H - 2);
+  g.strokeStyle = 'rgba(150,112,52,.85)'; g.lineWidth = 2 * K; g.strokeRect(1 * K, 1 * K, W - 2 * K, H - 2 * K);
+}
+/* 색 번호 핀 — 44_m8_city.js .m8cp 와 같은 원형 배지(30u·흰 테두리)를 DOM 으로 얹는다 */
+function plyMapBuildPins() {
+  const wrap = document.getElementById('plyMapWrap'); if (!wrap) return;
+  wrap.querySelectorAll('.mppin,.mpstem').forEach(e => e.remove());
+  const pct = (x, y) => ({ left: (x + PLY_OFF) / PLYW * 100, top: y / PLY_H * 100 });
+  const put = (cls, left, top, html, key, onClick, col) => {
+    const el = document.createElement('button');
+    el.type = 'button'; el.className = 'mppin ' + cls; el.dataset.key = key;
+    el.style.left = left.toFixed(3) + '%'; el.style.top = top.toFixed(3) + '%';
+    if (col) el.style.background = col;
+    el.innerHTML = html;
+    el.addEventListener('click', ev => { if (ev) { ev.preventDefault(); ev.stopPropagation(); } onClick(); });
+    const on = () => { PLY_MAP.sel = key; plyMapHighlight(); plyMapInfo(key); };
+    el.addEventListener('pointerenter', on);
+    el.addEventListener('focus', on);
+    wrap.appendChild(el);
+    return el;
+  };
+  /* 출항 핀 — 배 앞(⚓) */
+  {
+    const s = plyMapSailPos(), p = pct(s.x, s.y);
+    put('sail', p.left, p.top, '⚓<span class="plbl">' + T('출항', 'Sail') + '</span>', 'ship', () => plyMapGo('ship', -1));
+  }
+  PLY_DOORS.forEach((b, i) => {
+    const d = pct(b._door.x, b._door.y);
+    const dy = PLY_PIN_DY[b.id] || 0;
+    if (dy) {
+      const st = document.createElement('div');
+      st.className = 'mpstem';
+      st.style.left = d.left.toFixed(3) + '%'; st.style.top = d.top.toFixed(3) + '%';
+      st.style.height = dy.toFixed(3) + '%';
+      wrap.appendChild(st);
+    }
+    put('', d.left, d.top + dy, String(i + 1), b.id, () => plyMapGo('door', i), plyPinColor(b));
+  });
+}
+function plyMapHighlight() {
+  document.querySelectorAll('#plyMapWrap .mppin').forEach(el => el.classList.toggle('on', el.dataset.key === PLY_MAP.sel));
+  document.querySelectorAll('#plymapLegend .mpleg').forEach(el => el.classList.toggle('on', el.dataset.key === PLY_MAP.sel));
 }
 function plyMapLoop() {
   const c = PLY_MAP.cv;
@@ -1511,56 +1606,22 @@ function plyMapLoop() {
   g.clearRect(0, 0, c.width, c.height);
   if (PLY_MAP.base) g.drawImage(PLY_MAP.base, 0, 0);
   const L = PLY_MAP.view || plyMapLayout();
+  const K = L.W / 440;
   const t = (performance.now() - PLY_MAP.t0) / 1000;
-  /* 보이는 화면 범위 */
   if (S.mode === 'plymouth') {
+    /* 지금 보이는 화면 범위 */
     g.save();
-    g.strokeStyle = 'rgba(255,226,150,.55)'; g.lineWidth = 1.2; g.setLineDash([4, 3]);
+    g.strokeStyle = 'rgba(255,226,150,.55)'; g.lineWidth = 1.2 * K; g.setLineDash([4 * K, 3 * K]);
     g.strokeRect(L.X(PLY.cam.x), L.Y(PLY.cam.y), L.s * (PLY_VM.w || CW), L.s * (PLY_VM.h || CH));
     g.restore();
-  }
-  /* 건물 핀 */
-  PLY_DOORS.forEach((b, i) => {
-    const px = L.X(b._door.x), py = L.Y(b._door.y);
-    const on = PLY_MAP.sel === b.id;
-    g.save();
-    g.fillStyle = on ? '#8c2f2a' : 'rgba(250,242,218,.98)';
-    g.beginPath(); g.arc(px, py, on ? 11 : 9, 0, TAU); g.fill();
-    g.strokeStyle = on ? '#3a1408' : 'rgba(74,52,24,.95)'; g.lineWidth = 1.6;
-    g.beginPath(); g.arc(px, py, on ? 11 : 9, 0, TAU); g.stroke();
-    g.font = '500 ' + (on ? 13 : 11) + 'px "Hahmlet","Noto Serif KR",serif';
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = on ? '#fff2d2' : '#160c02';
-    g.fillText(String(i + 1), px, py + .5);
-    g.restore();
-  });
-  /* 출항(배 타기) 핀 — 배 앞 */
-  {
-    const sx = L.X(PLY_SHIP.near * 48 + PLYZ[0].ox), sy = L.Y(PLY_SHIP.nearY * 48);
-    const on = PLY_MAP.sel === 'ship';
-    g.save();
-    g.fillStyle = on ? '#8c2f2a' : '#ffd670';
-    g.beginPath(); g.arc(sx, sy, on ? 12 : 10, 0, TAU); g.fill();
-    g.strokeStyle = on ? '#3a1408' : 'rgba(74,52,24,.95)'; g.lineWidth = 1.6;
-    g.beginPath(); g.arc(sx, sy, on ? 12 : 10, 0, TAU); g.stroke();
-    g.font = '700 ' + (on ? 14 : 12) + 'px "Hahmlet","Noto Serif KR",serif';
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = '#160c02';
-    g.fillText('⚓', sx, sy + 1);
-    g.fillStyle = on ? '#fff2d2' : '#2a1a04';
-    g.font = '800 12px "Hahmlet","Noto Serif KR",serif';
-    g.fillText(T('출항', 'Sail'), sx, sy - 18);
-    g.restore();
-  }
-  /* 현재 위치 — 금빛 마커 */
-  if (S.mode === 'plymouth') {
+    /* 현재 위치 — 금빛 마커 */
     const px = L.X(PLY.player.x), py = L.Y(PLY.player.y);
     const puls = (Math.sin(t * 3.4) + 1) / 2;
     g.save();
-    g.strokeStyle = 'rgba(255,214,120,' + (.28 + puls * .45) + ')'; g.lineWidth = 2;
-    g.beginPath(); g.arc(px, py, 6 + puls * 7, 0, TAU); g.stroke();
-    g.fillStyle = '#ffd670'; g.beginPath(); g.arc(px, py, 4.6, 0, TAU); g.fill();
-    g.strokeStyle = '#54330a'; g.lineWidth = 1.4; g.beginPath(); g.arc(px, py, 4.6, 0, TAU); g.stroke();
+    g.strokeStyle = 'rgba(255,214,120,' + (.28 + puls * .45) + ')'; g.lineWidth = 2 * K;
+    g.beginPath(); g.arc(px, py, (6 + puls * 7) * K, 0, TAU); g.stroke();
+    g.fillStyle = '#ffd670'; g.beginPath(); g.arc(px, py, 4.6 * K, 0, TAU); g.fill();
+    g.strokeStyle = '#54330a'; g.lineWidth = 1.4 * K; g.beginPath(); g.arc(px, py, 4.6 * K, 0, TAU); g.stroke();
     g.restore();
   }
   PLY_MAP.raf = requestAnimationFrame(plyMapLoop);
@@ -1568,70 +1629,69 @@ function plyMapLoop() {
 function plyMapLegend() {
   const box = document.getElementById('plymapLegend'); if (!box) return;
   box.innerHTML = '';
-  {
-    const d = document.createElement('div');
-    const on = PLY_MAP.sel === 'ship';
-    d.style.cssText = 'display:flex;align-items:center;gap:calc(var(--u)*5);font-size:calc(var(--u)*17);line-height:1.3;' +
-      'color:' + (on ? '#ffe08a' : '#ffd670') + ';font-weight:' + (on ? '800' : '700') + ';cursor:pointer';
-    d.textContent = '⚓ ' + T('출항 (배 타기)', 'Sail (board ship)');
-    d.onclick = () => {
-      PLY_MAP.sel = 'ship'; plyMapLegend(); plyMapInfo();
-      if (S.mode === 'plymouth') {
-        closeSheet();
-        setTimeout(() => plyGoTo(PLY_SHIP.near * 48 + PLYZ[0].ox, PLY_SHIP.nearY * 48 + 24, T('배 앞으로 걸어갑니다', 'Walking to the ship')), 220);
-      }
-    };
-    box.appendChild(d);
-  }
-  PLY_DOORS.forEach((b, i) => {
-    const d = document.createElement('div');
-    const on = PLY_MAP.sel === b.id;
-    d.style.cssText = 'display:flex;align-items:center;gap:calc(var(--u)*5);font-size:calc(var(--u)*17);line-height:1.3;' +
-      'color:' + (on ? '#ffe08a' : '#e0cfa6') + ';font-weight:' + (on ? '800' : '700') + ';cursor:pointer';
-    d.textContent = (i + 1) + '. ' + bName(b);
-    d.onclick = () => { PLY_MAP.sel = on ? null : b.id; plyMapLegend(); plyMapInfo(); };
-    box.appendChild(d);
-  });
+  const row = (key, col, num, zone, name, tag, onClick) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'mpleg' + (PLY_MAP.sel === key ? ' on' : ''); b.dataset.key = key;
+    b.innerHTML = '<span class="mplegnum" style="background:' + col + '">' + num + '</span>' +
+      '<span class="mplegz">' + zone + '</span><span class="mplegnm">' + name + '</span>' +
+      (tag ? '<span class="mplegtg">' + tag + '</span>' : '');
+    b.onclick = onClick;
+    b.addEventListener('pointerenter', () => { PLY_MAP.sel = key; plyMapHighlight(); plyMapInfo(key); });
+    box.appendChild(b);
+    /* 칸이 좁아 영문 태그가 잘리면 태그만 뺀다 — 이름은 절대 잘리지 않게 */
+    const tg = b.querySelector('.mplegtg'), nm = b.querySelector('.mplegnm');
+    if (nm) {
+      /* 한 줄에 안 들어가면 영문 태그를 먼저 떼고, 그래도 길면 두 줄로 (이름 잘림 방지) */
+      if (tg && nm.scrollWidth > nm.clientWidth) tg.remove();
+      if (nm.scrollWidth > nm.clientWidth) nm.classList.add('long');
+    }
+  };
+  row('ship', '#ffd670', '⚓', 'Z1', T('출항 (배 타기)', 'Sail (board ship)'), '', () => plyMapGo('ship', -1));
+  PLY_DOORS.forEach((b, i) => row(b.id, plyPinColor(b), String(i + 1), b._z.id.toUpperCase(), bName(b), b.tag || '', () => plyMapGo('door', i)));
 }
-function plyMapInfo() {
+function plyMapInfo(sel) {
   const el = document.getElementById('plymapInfo'); if (!el) return;
-  const b = PLY_DOORS.find(x => x.id === PLY_MAP.sel);
-  if (PLY_MAP.sel === 'ship') {
-    const d = Math.hypot(PLY.player.x - (PLY_SHIP.near * 48 + PLYZ[0].ox), PLY.player.y - PLY_SHIP.nearY * 48);
+  if (sel === undefined) sel = PLY_MAP.sel;
+  if (sel === 'ship') {
+    const s = plyMapSailPos();
+    const d = Math.hypot(PLY.player.x - s.x, PLY.player.y - s.y);
     el.innerHTML = '<b style="color:#ffdf9d">' + T('출항 (배 타기)', 'Sail (board ship)') + '</b>' +
-      '<br>' + T('지금 자리에서 ' + Math.round(d / 48 * 4) + ' 걸음 · 누르면 배 앞까지 걸어갑니다', Math.round(d / 48 * 4) + ' steps · tap to walk there');
+      '<br>' + T('지금 자리에서 ' + Math.round(d / 48 * 4) + ' 걸음 · 누르면 배 앞까지 걸어가 출항 준비를 엽니다', Math.round(d / 48 * 4) + ' steps · tap to walk to the ship');
     return;
   }
-  if (!b) { el.innerHTML = T('금빛 표식이 지금 서 있는 자리입니다. 번호 핀을 눌러 보세요.', 'The gold mark is where you stand. Tap a numbered pin.'); return; }
+  const b = PLY_DOORS.find(x => x.id === sel);
+  if (!b) {
+    el.innerHTML = T('금빛 표식이 지금 서 있는 자리입니다. 번호 핀을 누르면 그 건물 문 앞까지 걸어갑니다.',
+      'The gold mark is where you stand. Tap a numbered pin to walk to its door.');
+    return;
+  }
   const z = b._z;
   const d = Math.hypot(PLY.player.x - b._door.x, PLY.player.y - b._door.y);
   el.innerHTML = '<b style="color:#ffdf9d">' + bName(b) + '</b>' +
     (b.tag ? ' <span style="color:#8d7f5e">· ' + b.tag + '</span>' : '') +
-    '<br>' + z.id.toUpperCase() + ' ' + (LANG === 'en' ? z.en : z.name) + ' · ' + T('지금 자리에서 ' + Math.round(d / 48 * 4) + ' 걸음', Math.round(d / 48 * 4) + ' steps away') +
-    (S.mode === 'plymouth' ? T(' · 문 앞에서 ▲ 입장', ' · tap ▲ at the door') : '');
+    '<br>' + z.id.toUpperCase() + ' ' + (LANG === 'en' ? z.en : z.name) + ' · ' +
+    T('지금 자리에서 ' + Math.round(d / 48 * 4) + ' 걸음', Math.round(d / 48 * 4) + ' steps away') +
+    (S.mode === 'plymouth' ? T(' · 누르면 문 앞까지 걸어가 입장합니다', ' · tap to walk there and enter') : '');
 }
-function plyMapClick(e) {
-  const cv2 = PLY_MAP.cv, r = cv2.getBoundingClientRect();
-  const x = (e.clientX - r.left) / r.width * cv2.width;
-  const y = (e.clientY - r.top) / r.height * cv2.height;
-  const L = PLY_MAP.view || plyMapLayout();
-  /* 출항 핀 — 누르면 배 앞까지 걸어간다 */
-  {
-    const sx = L.X(PLY_SHIP.near * 48 + PLYZ[0].ox), sy = L.Y(PLY_SHIP.nearY * 48);
-    if (Math.hypot(sx - x, sy - y) < 24) {
-      PLY_MAP.sel = 'ship'; plyMapLegend(); plyMapInfo();
-      if (S.mode === 'plymouth') {
-        closeSheet();
-        setTimeout(() => plyGoTo(PLY_SHIP.near * 48 + PLYZ[0].ox, PLY_SHIP.nearY * 48 + 24, T('배 앞으로 걸어갑니다', 'Walking to the ship')), 220);
-      }
-      return;
+/* 핀·범례 클릭 → 시트를 닫고 문 앞/배 앞까지 자동 도보, 도착하면 입장·출항 시트 */
+function plyMapGo(kind, i) {
+  const b = (kind === 'door') ? PLY_DOORS[i] : null;
+  PLY_MAP.sel = (kind === 'ship') ? 'ship' : (b ? b.id : null);
+  plyMapHighlight();
+  closeSheet();
+  if (S.mode !== 'plymouth') return;
+  setTimeout(() => {
+    if (S.mode !== 'plymouth') return;
+    if (kind === 'ship') {
+      const s = plyMapSailPos();
+      plyGoTo(s.x, s.y + 24, T('배 앞으로 걸어갑니다', 'Walking to the ship'), () => {
+        if (S.mode === 'plymouth' && typeof openDepart === 'function') openDepart();
+      });
+    } else if (b) {
+      const t = plyDoorStand(b);
+      plyGoTo(t.x, t.y, T('「' + b.name + '」 앞으로 걸어갑니다', 'Walking to ' + bName(b)), () => {
+        if (S.mode === 'plymouth') plyEnterDoor(b);
+      });
     }
-  }
-  let best = null, bd = 22;
-  for (const b of PLY_DOORS) {
-    const dd = Math.hypot(L.X(b._door.x) - x, L.Y(b._door.y) - y);
-    if (dd < bd) { bd = dd; best = b; }
-  }
-  PLY_MAP.sel = best ? (PLY_MAP.sel === best.id ? null : best.id) : null;
-  plyMapLegend(); plyMapInfo();
+  }, 180);
 }

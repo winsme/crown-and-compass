@@ -888,6 +888,29 @@ body.desk #desk{display:block}
 .m8cz{position:absolute;border:calc(var(--u)*1.4) dashed rgba(240,220,160,.55);border-radius:calc(var(--u)*4);z-index:2;pointer-events:none}
 .m8cz span{position:absolute;left:calc(var(--u)*4);top:calc(var(--u)*2);font-family:'Hahmlet',serif;font-weight:700;font-size:calc(var(--u)*14);color:#ffe6ab;text-shadow:0 1px 2px #000}
 
+/* ===== 2026-12-19 — 플리머스·런던 1:1 지도: 44_m8_city(.m8cp)와 같은 색 번호 핀 + 범례 칩 ===== */
+.mpwrap{position:relative;width:100%;border-radius:calc(var(--u)*6);overflow:hidden;background:#0a1418;border:calc(var(--u)*1.4) solid rgba(201,163,83,.7)}
+.mpwrap canvas{display:block;width:100%;height:auto}
+.mppin{position:absolute;transform:translate(-50%,-50%);width:calc(var(--u)*30);height:calc(var(--u)*30);border-radius:50%;padding:0;
+  border:calc(var(--u)*2) solid #fff8e6;color:#241606;font-family:'Hahmlet',serif;font-weight:800;font-size:calc(var(--u)*17);line-height:1;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 calc(var(--u)*2) calc(var(--u)*6) rgba(0,0,0,.55);z-index:3;cursor:pointer;background:#e8ac3a}
+.mppin::before{content:"";position:absolute;inset:calc(var(--u)*-8);border-radius:50%}
+.mppin.sail{width:calc(var(--u)*34);height:calc(var(--u)*34);font-size:calc(var(--u)*19);background:#ffd670;border-color:#fff3cf;z-index:4}
+.mppin.on{box-shadow:0 0 0 calc(var(--u)*3) rgba(255,224,138,.95),0 calc(var(--u)*2) calc(var(--u)*6) rgba(0,0,0,.55);z-index:5}
+.mppin .plbl{position:absolute;left:50%;bottom:calc(100% + calc(var(--u)*4));transform:translateX(-50%);padding:calc(var(--u)*1) calc(var(--u)*6);border-radius:calc(var(--u)*4);
+  background:rgba(40,24,8,.88);color:#ffe6ab;font-size:calc(var(--u)*13);font-weight:700;white-space:nowrap;pointer-events:none}
+.mppin.sail.low .plbl{bottom:auto;top:calc(100% + calc(var(--u)*4))}
+.mpstem{position:absolute;width:calc(var(--u)*2.4);transform:translateX(-50%);background:rgba(255,248,230,.72);border-radius:calc(var(--u)*2);pointer-events:none;z-index:2;box-shadow:0 0 calc(var(--u)*3) rgba(0,0,0,.6)}
+.mpleg{display:flex;align-items:center;gap:calc(var(--u)*6);width:100%;min-width:0;overflow:hidden;min-height:calc(var(--u)*46);padding:calc(var(--u)*4) calc(var(--u)*7);border-radius:calc(var(--u)*6);
+  border:calc(var(--u)*1) solid rgba(201,163,83,.22);background:rgba(0,0,0,.20);color:#e0cfa6;font-family:inherit;font-weight:600;font-size:calc(var(--u)*18);line-height:1.25;text-align:left;cursor:pointer}
+.mpleg.on,.mpleg:active{background:rgba(201,163,83,.22);border-color:rgba(255,224,138,.75);color:#ffe08a}
+.mplegnum{flex:0 0 auto;width:calc(var(--u)*26);height:calc(var(--u)*26);border-radius:50%;border:calc(var(--u)*1.6) solid #fff8e6;color:#241606;
+  font-family:'Hahmlet',serif;font-weight:800;font-size:calc(var(--u)*15);display:flex;align-items:center;justify-content:center;line-height:1}
+.mplegz{flex:0 0 auto;font-size:calc(var(--u)*13);font-weight:700;color:#a8946a}
+.mplegnm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mplegnm.long{white-space:normal;line-height:1.15;font-size:calc(var(--u)*15)}
+.mplegtg{flex:0 0 auto;font-size:calc(var(--u)*12);font-weight:600;color:#8d7f5e;letter-spacing:calc(var(--u)*.3)}
+
 /* ===== M9 — 1부 스토리 컷신 · 시작 안내 · 배 조종법 (2026-12-17) ===== */
 #stage.m9cut #hud,#stage.m9cut #seahud,#stage.m9cut #bottom,#stage.m9cut #extras,
 #stage.m9cut #dlg,#stage.m9cut #autobanner,#stage.m9cut #m9obj,#stage.m9cut #m9goal,#stage.m9cut #m9toast,#stage.m9cut #ruinbar,
