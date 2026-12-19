@@ -66,6 +66,10 @@ function lazyRequest(key, quiet) {
   const im = new Image();
   /* 8방향 선박(s8.*)은 도색·돛 문양 합성에 픽셀 읽기가 필요해 CORS 허용(GitHub Pages ACAO:*)으로 받는다 */
   if (typeof key === 'string' && key.indexOf('s8.') === 0) im.crossOrigin = 'anonymous';
+  /* 2026-12-20 — 도시 지도(bg.city_*)도 보행 마스크(m8cArtMask)가 캔버스 픽셀을 읽으므로 CORS 로 받는다.
+     피클 미니앱(lite, GitHub Pages 자산)에서 crossOrigin 이 없으면 캔버스가 오염되어
+     getImageData 가 SecurityError → 마스크 미생성 → 옛 walk 사각형으로만 걷히던 문제. */
+  if (typeof key === 'string' && key.indexOf('bg.city_') === 0) im.crossOrigin = 'anonymous';
   im.decoding = 'async';
   const go = (tryNo) => {
     e.a = tryNo;
