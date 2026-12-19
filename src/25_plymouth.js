@@ -899,6 +899,17 @@ function plyDraw() {
   items.push({
     y: PLY_SHIP.y + 90, f: () => {
       const sx = PLY_SHIP.x - cam.x, sy = PLY_SHIP.y - cam.y;
+      const pc = shipClassNow();
+      /* 2026-12-19 — 정박한 내 배도 8방향 3/4 16비트 스프라이트(SE 대표 각도)로 */
+      if (typeof ship8Draw === 'function' && typeof ship8IsReady === 'function' && ship8IsReady(pc, 'SE')) {
+        const look = (typeof shipLookNow === 'function') ? shipLookNow() : null;
+        ctx.save(); ctx.globalAlpha = .16;
+        ctx.translate(sx, sy + 12); ctx.scale(1, -0.32);
+        ship8Body(ctx, pc, 'SE', 0, 0, { scale: 1, look: look });
+        ctx.restore();
+        ship8Draw(ctx, pc, sx, sy, Math.PI / 4, { dir: 'SE', scale: 1, look: look, wake: false, spray: false, shadowA: 0.42, bob: 0 });
+        return;
+      }
       const sz = shipClassSize(shipClassNow(), 104);
       ctx.save(); ctx.globalAlpha = .24; ctx.fillStyle = '#04101c';
       ctx.beginPath(); ctx.ellipse(sx, sy + sz.h * .28, sz.w * .55, 12, 0, 0, TAU); ctx.fill(); ctx.restore();

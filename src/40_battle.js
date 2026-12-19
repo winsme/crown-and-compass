@@ -968,17 +968,32 @@ SCENES.battle = {
     let shx = 0, shy = 0;
     if (BAT.shake > 0) { shx = Math.sin(t * 90) * 6 * BAT.shake; shy = Math.cos(t * 77) * 5 * BAT.shake; }
     ctx.translate(m.x + shx, m.y + shy); ctx.scale(s, s); ctx.translate(-cam.cx, -cam.cy);
-    wakeTrail(P.x, P.y, P.a, 52, .55);
-    wakeTrail(E.x, E.y, E.a, 48, .5);
+    /* 2026-12-19 — 8방향 3/4 스프라이트가 그려지면 옛 blob wakeTrail 대신 스프라이트 자체 항적·물보라 + 거품 점선 항적 */
+    const pc8 = P.cls || (typeof shipClassNow === 'function' ? shipClassNow() : 'caravel');
+    const ec8 = (E.def && E.def.capClass) || 'bark';
+    const use8b = typeof ship8IsReady === 'function' && ship8IsReady(pc8, ship8DirFromAngle(P.a)) && ship8IsReady(ec8, ship8DirFromAngle(E.a));
+    if (!use8b) {
+      wakeTrail(P.x, P.y, P.a, 52, .55);
+      wakeTrail(E.x, E.y, E.a, 48, .5);
+    }
     /* M6 — 지나온 항적이 천천히 사라진다 */
     if (BAT.trail && BAT.trail.length) {
       for (const q of BAT.trail) {
         const a = 1 - q.t / 1.35;
-        wakeTrail(q.x, q.y, q.a, 34, Math.pow(a, 1.5) * .46);
+        if (use8b) {
+          ctx.save(); ctx.globalAlpha = Math.min(1, Math.pow(a, 1.5) * .62);
+          ctx.fillStyle = 'rgba(232,247,253,1)';
+          const ppx = -Math.sin(q.a), ppy = Math.cos(q.a);
+          for (let i = 0; i < 4; i++) {
+            const off = (i - 1.5) * 5;
+            ctx.fillRect(Math.round(q.x + ppx * off), Math.round(q.y + ppy * off), 2, 1);
+          }
+          ctx.restore();
+        } else wakeTrail(q.x, q.y, q.a, 34, Math.pow(a, 1.5) * .46);
       }
     }
-    /* M6 — 호위선 */
-    if (BAT.escorts && BAT.escorts.length) {
+    /* M6 — 호위선 (스프라이트 자체 항적을 쓰면 옛 blob 은 생략) */
+    if (BAT.escorts && BAT.escorts.length && !use8b) {
       for (const s of BAT.escorts) {
         wakeTrail(s.x, s.y, s.a, 34, .38);
       }
@@ -986,9 +1001,11 @@ SCENES.battle = {
     const order = E.y > P.y ? [[P, true], [E, false]] : [[E, false], [P, true]];
     for (const pair of order) {
       const sh = pair[0], isP = pair[1];
-      ctx.save(); ctx.globalAlpha = .3; ctx.fillStyle = '#04101c';
-      ctx.beginPath(); ctx.ellipse(sh.x, sh.y + 48, 68, 20, 0, 0, TAU); ctx.fill(); ctx.restore();
-      if (isP) batDrawPlayerShip(sh, t); else batDrawEnemyShip(sh, t);
+      const drew8 = isP ? batDrawPlayerShip(sh, t) : batDrawEnemyShip(sh, t);
+      if (!drew8) {
+        ctx.save(); ctx.globalAlpha = .3; ctx.fillStyle = '#04101c';
+        ctx.beginPath(); ctx.ellipse(sh.x, sh.y + 48, 68, 20, 0, 0, TAU); ctx.fill(); ctx.restore();
+      }
       if (sh.burnTurns > 0 || sh.burn > 0) {
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
         for (let i = 0; i < 5; i++) {
@@ -1002,24 +1019,45 @@ SCENES.battle = {
     }
     /* M6 — 호위선 (기함 뒤·옆에 작게) */
     if (BAT.escorts && BAT.escorts.length) {
-      for (const s of BAT.escorts) {
-        const c = SHIP_BY_KEY[s.cls] || SHIP_BY_KEY.caravel;
-        const im = IMG['s.' + c.key];
-        if (!im || !im.complete || !im.naturalWidth) continue;
+      /* 2026-12-19 — 호위선(8방향 1×)이 상단 HUD·하단 지휘 패널에 가리지 않도록
+         기함의 화면 좌표 기준 2×2 진형(안쪽으로 뻐은 자리)으로 배치하고 안전 영역 안에서 클램프 */
+      const esf = batSafe();
+      const psx = (P.x - cam.cx) * s + m.x, psy = (P.y - cam.cy) * s + m.y;
+      const slots = [[-172, -98], [-172, 12], [-280, -98], [-280, 12]];
+      for (let ei = 0; ei < BAT.escorts.length; ei++) {
+        const es = BAT.escorts[ei];
+        const c = SHIP_BY_KEY[es.cls] || SHIP_BY_KEY.caravel;
         const look = { paint: 'orig', sail: 'none', figure: 'none', flag: 'hawk' };
-        const src = (typeof shipLookCanvas === 'function') ? (shipLookCanvas(s.cls, look) || im) : im;
-        const len = 152, sc = len / c.px[1], w = c.px[0] * sc, h = c.px[1] * sc;
-        ctx.save(); ctx.globalAlpha = .28; ctx.fillStyle = '#04101c';
-        ctx.beginPath(); ctx.ellipse(s.x, s.y + 30, 42, 12, 0, 0, TAU); ctx.fill(); ctx.restore();
-        ctx.save();
-        ctx.translate(s.x, s.y);
-        ctx.rotate(s.a + Math.PI / 2 + Math.sin(t * 1.7 + s.dy) * 0.02);
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(src, -w * c.pivot[0], -h * c.pivot[1], w, h);
-        ctx.restore();
+        const sl = slots[ei % slots.length];
+        const ssx = clamp(psx + sl[0], esf.l + 54, CW - esf.r - 54);
+        const ssy = clamp(psy + sl[1], esf.t + 92, CH - esf.b - 64);
+        const ex = (ssx - m.x) / s + cam.cx, ey = (ssy - m.y) / s + cam.cy;
+        /* 2026-12-19 — 8방향 3/4 스프라이트(1× · 기함·적선은 2×) · 미탑재 빌드는 기존 회전 스프라이트 */
+        let drew8 = false;
+        if (typeof ship8Draw === 'function') {
+          drew8 = ship8Draw(ctx, c.key, ex, ey, es.a, {
+            scale: 1, look: look, wakeA: 0.8, bob: Math.sin(t * 1.7 + es.dy) * 0.5, phase: ei * 1.3, shadowA: 0.42
+          });
+        }
+        if (!drew8) {
+          const im = IMG['s.' + c.key];
+          if (!im || !im.complete || !im.naturalWidth) continue;
+          const src = (typeof shipLookCanvas === 'function') ? (shipLookCanvas(es.cls, look) || im) : im;
+          const len = 152, sc = len / c.px[1], w = c.px[0] * sc, h = c.px[1] * sc;
+          ctx.save(); ctx.globalAlpha = .28; ctx.fillStyle = '#04101c';
+          ctx.beginPath(); ctx.ellipse(ex, ey + 30, 42, 12, 0, 0, TAU); ctx.fill(); ctx.restore();
+          ctx.save();
+          ctx.translate(ex, ey);
+          ctx.rotate(es.a + Math.PI / 2 + Math.sin(t * 1.7 + es.dy) * 0.02);
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(src, -w * c.pivot[0], -h * c.pivot[1], w, h);
+          ctx.restore();
+        }
         if (BAT.state === 'choose') {
+          let ly = ey - 78;
+          if (drew8) { const df = ship8Frame(c.key, ship8DirFromAngle(es.a)); if (df) ly = ey - df.h - 4; }
           ctx.save(); ctx.globalAlpha = .82;
-          textC(T('호위', 'Escort'), s.x, s.y - 78, 16, '#8cc8ff', 'center', 700);
+          textC(T('호위', 'Escort'), ex, ly, 16, '#8cc8ff', 'center', 700);
           ctx.restore();
         }
       }
@@ -1107,11 +1145,15 @@ SCENES.battle = {
 SCENES.battle.repairAll = repairAll;
 
 /* ---------------- 함선 그리기 (내 배 = 외형 커스텀 / 적선 = 클래스별 도색) ---------------- */
+/* 2026-12-19 — 해전도 8방향 3/4 16비트 스프라이트(회전 없이 · 정수 2× 최근접 · 그림자·항적·물보라). 그리면 true. */
 function batDrawPlayerShip(sh, t) {
   const cls = sh.cls || shipClassNow();
   const c = SHIP_BY_KEY[cls] || SHIP_BY_KEY.caravel;
+  if (typeof ship8Draw === 'function' && ship8Draw(ctx, c.key, sh.x, sh.y, sh.a, {
+    scale: 2, look: (typeof shipLookNow === 'function' ? shipLookNow() : null), wakeA: 0.86, bob: Math.sin(t * 1.6) * 0.5, phase: 0.2, shadowA: 0.5
+  })) return true;
   const im = IMG['s.' + c.key];
-  if (!im || !im.complete || !im.naturalWidth) return;
+  if (!im || !im.complete || !im.naturalWidth) return false;
   const src = (typeof shipLookCanvas === 'function') ? (shipLookCanvas(cls, shipLookNow()) || im) : im;
   const len = 240, sc = len / c.px[1];
   const w = c.px[0] * sc, h = c.px[1] * sc;
@@ -1121,14 +1163,18 @@ function batDrawPlayerShip(sh, t) {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(src, -w * c.pivot[0], -h * c.pivot[1], w, h);
   ctx.restore();
+  return false;
 }
 function batDrawEnemyShip(sh, t) {
-  const def = sh.def; if (!def) return;
+  const def = sh.def; if (!def) return false;
   const key = def.capClass || 'bark';
   const c = SHIP_BY_KEY[key] || SHIP_BY_KEY.caravel;
-  const im = IMG['s.' + c.key];
-  if (!im || !im.complete || !im.naturalWidth) return;
   const look = def.look || { paint: 'black', sail: 'none', figure: 'none', flag: 'royal' };
+  if (typeof ship8Draw === 'function' && ship8Draw(ctx, c.key, sh.x, sh.y, sh.a, {
+    scale: 2, look: look, wakeA: 0.86, bob: Math.sin(t * 1.5 + 1.3) * 0.5, phase: 1.7, shadowA: 0.5
+  })) return true;
+  const im = IMG['s.' + c.key];
+  if (!im || !im.complete || !im.naturalWidth) return false;
   const src = (typeof shipLookCanvas === 'function') ? (shipLookCanvas(key, look) || im) : im;
   const len = 240, sc = len / c.px[1];
   const w = c.px[0] * sc, h = c.px[1] * sc;
@@ -1138,6 +1184,7 @@ function batDrawEnemyShip(sh, t) {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(src, -w * c.pivot[0], -h * c.pivot[1], w, h);
   ctx.restore();
+  return false;
 }
 /*__SCENE_DEFS2__*/
 
@@ -1161,12 +1208,15 @@ layout();
 (function () {
   if (typeof SCENES === 'undefined') return;
   const SEA_KEYS = ['bg.ocean_tile_deep', 'bg.ocean_tile_mid', 'bg.ocean_tile_shal', 'bg.sea_crests', 'bg.map_london'].concat(
+    (typeof ship8AllKeys === 'function' ? ship8AllKeys() : []).concat(
     ['s.player', 's.enemy', 's.bark', 's.caravel', 's.galleon', 's.frigate', 's.ship_of_line'].concat(
       ['l.sea_cove', 'l.sea_islet', 'l.sea_port'].concat(
         ['london', 'plymouth', 'bristol', 'dover', 'amsterdam', 'hamburg', 'lubeck', 'bergen', 'lisbon',
           'seville', 'barcelona', 'marseille', 'genoa', 'naples', 'venice', 'dubrovnik', 'istanbul',
           'alexandria', 'tunis', 'famagusta', 'madeira', 'canaries', 'azores', 'cape_verde']
-          .map(k => 'l.port_' + k)).concat(['bg.m7_serpent'])));
+          .map(k => 'l.port_' + k)).concat(['bg.m7_serpent']))));
+  /* 8방향 3/4 선박 40프레임은 부팅 직후 조용히 미리 받아 둔다(약 350KB) */
+  if (typeof prefetch === 'function' && typeof ship8AllKeys === 'function') { try { prefetch(ship8AllKeys()); } catch (e) { } }
   if (SCENES.sea && !SCENES.sea._warm) { const e = SCENES.sea.enter; SCENES.sea.enter = function (o) { if (typeof warm === 'function') warm(SEA_KEYS); return e.call(this, o); }; SCENES.sea._warm = 1; }
   if (SCENES.m8port && !SCENES.m8port._warm) { const e = SCENES.m8port.enter; SCENES.m8port.enter = function (o) { if (typeof warm === 'function') { try { warm(['bg.m8_' + ((o && o.port) || (typeof M8 !== 'undefined' ? M8.id : ''))]); } catch (x) { } } return e.call(this, o); }; SCENES.m8port._warm = 1; }
   if (SCENES.plymouth && !SCENES.plymouth._warm) { const e = SCENES.plymouth.enter; SCENES.plymouth.enter = function (o) { if (typeof warm === 'function') warm(['bg.pz1', 'bg.pz2', 'bg.pz3']); return e.call(this, o); }; SCENES.plymouth._warm = 1; }

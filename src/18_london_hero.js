@@ -867,6 +867,18 @@ function lonDraw() {
       const m = MET['s.player'];
       const sw = m.w * SHIP_SC, sh = m.h * SHIP_SC;
       const sx = LON_ST.ship.x - cam.x, sy = LON_ST.ship.y - cam.y;
+      /* 2026-12-19 — 부두에 정박한 내 배도 8방향 3/4 16비트 스프라이트(SE) · 외형 커스텀 반영 */
+      const pc = shipClassNow();
+      if (typeof ship8Draw === 'function' && typeof ship8IsReady === 'function' && ship8IsReady(pc, 'SE')) {
+        const look = (typeof shipLookNow === 'function') ? shipLookNow() : null;
+        ctx.save(); ctx.globalAlpha = .13;
+        ctx.translate(sx, sy + 12); ctx.scale(1, -0.30);
+        ship8Body(ctx, pc, 'SE', 0, 0, { scale: 1, look: look });
+        ctx.restore();
+        ship8Draw(ctx, pc, sx, sy, Math.PI / 4, { dir: 'SE', scale: 1, look: look, wake: false, spray: false, shadowA: 0.42, bob: 0 });
+        if (LON.near && LON.near.type === 'ship') bubble(sx, sy - ship8Frame(pc, 'SE').h - 6);
+        return;
+      }
       /* M4 외형 커스텀 — 런던 부두에 정박한 내 배에도 도색·돛 문양·선수상·깃발 반영 */
       const shipIm = (typeof shipLookCanvas === 'function' && typeof shipLookNow === 'function')
         ? (shipLookCanvas('player', shipLookNow()) || IMG['s.player']) : IMG['s.player'];

@@ -1747,6 +1747,14 @@ function lonDraw() {
   items.push({ y: LON_ST.ship.y + 90, f: () => {
     const m = MET['s.player'];
     const sx = LON_ST.ship.x - cam.x, sy = LON_ST.ship.y - cam.y;
+    /* 2026-12-19 — 8방향 3/4 스프라이트(SE) 정박 배 */
+    const pc15 = shipClassNow();
+    if (typeof ship8Draw === 'function' && typeof ship8IsReady === 'function' && ship8IsReady(pc15, 'SE')) {
+      const look15 = (typeof shipLookNow === 'function') ? shipLookNow() : null;
+      ship8Draw(ctx, pc15, sx, sy, Math.PI / 4, { dir: 'SE', scale: 1, look: look15, wake: false, spray: false, shadowA: 0.42, bob: 0 });
+      if (LON.near && LON.near.type === 'ship') bubble(sx, sy - ship8Frame(pc15, 'SE').h - 6);
+      return;
+    }
     ctx.save(); ctx.globalAlpha = .26; ctx.fillStyle = '#04101c';
     ctx.beginPath(); ctx.ellipse(sx, sy + 82, m.w * .34, 14, 0, 0, TAU); ctx.fill(); ctx.restore();
     ctx.save(); ctx.globalAlpha = .13;

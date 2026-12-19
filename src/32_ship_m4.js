@@ -445,7 +445,12 @@ function _shipPaintFlag(g, key, flagId, M) {
   }
 }
 
-function shipLookCanvas(key, look) {
+function shipLookCanvas(key, look, dir) {
+  /* 2026-12-19 — 8방향 3/4 스프라이트(dir 지정): 방향별 픽셀에서 돛 마스크를 떠 도색·문양·선수상·깃발을 합성 */
+  if (dir && typeof ship8Frame === 'function') {
+    const r8 = _shipLook8(key, look || shipLookNow(), dir);
+    if (r8) return r8;
+  }
   const img = _shipBaseImg(key);
   if (!img || !img.complete || !img.naturalWidth) return null;
   const lk = look || shipLookNow();
@@ -485,6 +490,89 @@ function shipLookCanvas(key, look) {
   if (lk.figure && lk.figure !== 'none') _shipPaintFigure(g, key, lk.figure, M);
   if (lk.flag) _shipPaintFlag(g, key, lk.flag, M);
   if (_shipArtCache.size > 80) _shipArtCache.clear();
+  _shipArtCache.set(ck, cv);
+  return cv;
+}
+
+/* ---- 8방향 3/4 스프라이트용 외형 합성 (2026-12-19) ----
+   방향 프레임마다 픽셀에서 돛(크림색) 마스크를 떠 두고, 돛 무게중심·반지름(SHIP8_DATA.sail)에 문양을 클리핑,
+   선수상은 bow 좌표, 깃발은 돛대 꼭대기(mast) 좌표에 얹는다. 해외 자산(CORS)은 crossOrigin='anonymous' 로 받아 픽셀 읽기 가능. */
+const _ship8MaskCache = {};
+function _ship8Mask(key, dir, img, w, h) {
+  const mk = key + '|' + dir;
+  const hit = _ship8MaskCache[mk];
+  if (hit && hit.img === img && hit.w === w && hit.h === h) return hit;
+  let src = null;
+  try {
+    const tc = document.createElement('canvas'); tc.width = w; tc.height = h;
+    const tg = tc.getContext('2d'); tg.drawImage(img, 0, 0);
+    src = tg.getImageData(0, 0, w, h);
+  } catch (e) { src = null; }
+  const sc = document.createElement('canvas'); sc.width = w; sc.height = h;
+  const sg = sc.getContext('2d');
+  if (src) {
+    const sdata = sg.createImageData(w, h); const sd = sdata.data, pd = src.data;
+    for (let i = 0; i < pd.length; i += 4) {
+      if (pd[i + 3] < 100) continue;
+      if (_shipIsCream(pd[i], pd[i + 1], pd[i + 2])) { sd[i] = 255; sd[i + 1] = 255; sd[i + 2] = 255; sd[i + 3] = 255; }
+    }
+    sg.putImageData(sdata, 0, 0);
+  }
+  const S = { img: img, w: w, h: h, base: src ? new Uint8ClampedArray(src.data) : null, sail: sc };
+  _ship8MaskCache[mk] = S;
+  return S;
+}
+function _shipLook8(key, look, dir) {
+  const F = (typeof ship8Frame === 'function') ? ship8Frame(key, dir) : null;
+  const img = (typeof ship8ImgOf === 'function') ? ship8ImgOf(key, dir) : null;
+  if (!F || !img || !img.complete || !img.naturalWidth) return null;
+  const ck = key + '|8|' + dir + '|' + look.paint + '|' + look.sail + '|' + look.figure + '|' + look.flag;
+  const hit = _shipArtCache.get(ck); if (hit) return hit;
+  const w = F.w, h = F.h;
+  const M = _ship8Mask(key, dir, img, w, h);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+  const paint = shipLookDef('paint', look.paint);
+  if (paint && paint.color && M.base) {
+    const out = g.createImageData(w, h);
+    const src = M.base, dst = out.data;
+    const pr = parseInt(paint.color.slice(1, 3), 16), pg = parseInt(paint.color.slice(3, 5), 16), pb = parseInt(paint.color.slice(5, 7), 16);
+    for (let i = 0; i < src.length; i += 4) {
+      const a = src[i + 3]; if (a < 100) continue;
+      const r = src[i], gg = src[i + 1], b = src[i + 2];
+      if (_shipIsWood(r, gg, b)) {
+        const L = (0.3 * r + 0.59 * gg + 0.11 * b) / 255;
+        const f = clamp(L / 0.42, 0.25, 1.65);
+        dst[i] = clamp(Math.round(pr * f * 0.86 + r * 0.14), 0, 255);
+        dst[i + 1] = clamp(Math.round(pg * f * 0.86 + gg * 0.14), 0, 255);
+        dst[i + 2] = clamp(Math.round(pb * f * 0.86 + b * 0.14), 0, 255);
+        dst[i + 3] = a;
+      } else { dst[i] = r; dst[i + 1] = gg; dst[i + 2] = b; dst[i + 3] = a; }
+    }
+    g.putImageData(out, 0, 0);
+  } else {
+    g.drawImage(img, 0, 0);
+  }
+  if (look.sail && look.sail !== 'none' && M.base) {
+    const em = document.createElement('canvas'); em.width = w; em.height = h;
+    const eg = em.getContext('2d');
+    eg.save(); eg.translate(F.sail[0], F.sail[1]); drawSailEmblemShapes(eg, look.sail, F.sail[2]); eg.restore();
+    eg.globalCompositeOperation = 'destination-in';
+    eg.drawImage(M.sail, 0, 0);
+    g.save(); g.globalAlpha = 0.9; g.drawImage(em, 0, 0); g.restore();
+  }
+  if (look.figure && look.figure !== 'none' && dir !== 'N') {
+    const R = Math.max(3.4, Math.max(w, h) * 0.055);
+    drawFigureShape(g, look.figure, F.bx, F.by - R * 0.85, R);
+  }
+  if (look.flag) {
+    const fw = Math.max(7, Math.round(w * 0.20)), fh = Math.max(4, Math.round(fw * 0.62));
+    const fx = Math.max(1, Math.min(w - fw - 1, F.mast[0] + 1)), fy = Math.max(0, Math.round(F.mast[1]));
+    g.save(); g.strokeStyle = '#2a160c'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(Math.round(fx) + 0.5, Math.min(h - 1, fy + fh + 1)); g.lineTo(Math.round(fx) + 0.5, Math.max(0.5, fy - 1)); g.stroke(); g.restore();
+    drawFlagShape(g, look.flag, fx, fy, fw, fh);
+  }
+  if (_shipArtCache.size > 160) _shipArtCache.clear();
   _shipArtCache.set(ck, cv);
   return cv;
 }
@@ -540,6 +628,29 @@ function _shipPrevHull(key, cv) {
     if (n > 8 && mh > W * 0.15) out = { src: cv, cx: (sx / n) / W, cy: 0.665, rx: Math.min(0.52, (mh + 1.5) / W), ry: 0.345 };
   } catch (e) { }
   _SHIP_PREV.hull[key] = out;
+  return out;
+}
+/* 8방향 3/4 스프라이트 선체 물선 — 하부 55% 구간(선체) 알파 bbox 의 중심·반지름 */
+function _shipPrevHull34(key, src, F) {
+  const ck = key + '|34';
+  const hit = _SHIP_PREV.hull[ck];
+  if (hit && (hit.src === src || (src && !src.getContext && hit.w === F.w && hit.h === F.h))) return hit;
+  let out = { src: src, cx: 0.5, cy: 0.74, rx: 0.44, ry: 0.22, w: F.w, h: F.h };
+  try {
+    const w = F.w, h = F.h;
+    const tc = document.createElement('canvas'); tc.width = w; tc.height = h;
+    const tg = tc.getContext('2d'); tg.imageSmoothingEnabled = false; tg.drawImage(src, 0, 0);
+    const d = tg.getImageData(0, 0, w, h).data;
+    let bx0 = 1e9, bx1 = -1, by0 = 1e9, by1 = -1;
+    for (let y = Math.floor(h * 0.45); y < h; y++) {
+      let r0 = -1, r1 = -1;
+      for (let x = 0; x < w; x++) { if (d[(y * w + x) * 4 + 3] > 70) { if (r0 < 0) r0 = x; r1 = x; } }
+      if (r0 < 0 || (r1 - r0) < w * 0.33) continue;
+      if (r0 < bx0) bx0 = r0; if (r1 > bx1) bx1 = r1; if (y < by0) by0 = y; if (y > by1) by1 = y;
+    }
+    if (bx1 > bx0 && by1 > by0) out = { src: src, w: w, h: h, cx: (bx0 + bx1 + 1) / 2 / w, cy: (by0 + by1 + 1) / 2 / h, rx: (bx1 - bx0 + 1) / 2 / w, ry: (by1 - by0 + 1) / 2 / h };
+  } catch (e) { }
+  _SHIP_PREV.hull[ck] = out;
   return out;
 }
 /* 1168×600 황동 나침 로즈(16방위 장미 + 5° 눈금 링) — 한 번만 그려 캐시 */
@@ -634,19 +745,34 @@ function drawShipPreview() {
       g.stroke();
     }
   }
-  /* 4) 내 배 — 크게, 물선에 맞춘 물거품 링 위에 */
-  const img = IMG['s.' + c.key];
-  let src = (typeof shipLookCanvas === 'function') ? (shipLookCanvas(key, shipLookNow()) || img) : img;
+  /* 4) 내 배 — 2026-12-19: 8방향 3/4 스프라이트(SE 대표 각도)를 정수 4× 로 크게. (미탑재 빌드는 기존 회전 스프라이트)
+     물선에 맞춘 물거품 링 위에 */
+  const F8 = (typeof ship8Frame === 'function') ? ship8Frame(key, 'SE') : null;
+  const img8 = (typeof ship8ImgOf === 'function') ? ship8ImgOf(key, 'SE') : null;
+  const use8 = !!(F8 && img8);
+  const img = use8 ? img8 : IMG['s.' + c.key];
+  let src = use8
+    ? ((typeof shipLookCanvas === 'function') ? (shipLookCanvas(key, shipLookNow(), 'SE') || img8) : img8)
+    : ((typeof shipLookCanvas === 'function') ? (shipLookCanvas(key, shipLookNow()) || img) : img);
   let ready = false;
   if (src) {
     if (typeof src.getContext === 'function') ready = !!(src.width && src.height);
     else ready = !!(src.complete && src.naturalWidth);
   }
-  const len = H * 0.90, sc = len / c.px[1];
-  const w = c.px[0] * sc, h = c.px[1] * sc;
-  const cx = W * 0.5, cy = H * 0.535;
-  const x0 = cx - w * c.pivot[0], y0 = cy - h * c.pivot[1];
-  const hs = _shipPrevHull(key, (ready && src && typeof src.getContext === 'function') ? src : { width: 183, height: 587 });
+  let w, h, cx, cy, x0, y0, hs;
+  if (use8) {
+    const k8 = 4;
+    w = F8.w * k8; h = F8.h * k8;
+    x0 = Math.round(W * 0.5 - w * 0.5); y0 = Math.round(H * 0.52 - h * 0.5);
+    cx = x0 + w * 0.5; cy = y0 + h * 0.5;
+    hs = _shipPrevHull34(key, ready ? src : { width: F8.w, height: F8.h }, F8);
+  } else {
+    const len = H * 0.90, sc = len / c.px[1];
+    w = c.px[0] * sc; h = c.px[1] * sc;
+    cx = W * 0.5; cy = H * 0.535;
+    x0 = cx - w * c.pivot[0]; y0 = cy - h * c.pivot[1];
+    hs = _shipPrevHull(key, (ready && src && typeof src.getContext === 'function') ? src : { width: 183, height: 587 });
+  }
   const fx = x0 + w * hs.cx, fy = y0 + h * hs.cy, rx = w * hs.rx, ry = h * hs.ry;
   /* 5) 선체 주위 흰 물거품(정박 항적) 링 — 밀키한 띠 + 끊어진 거품 호 + 잔 방울 */
   const foam = (a0, a1, scaleX, scaleY, lw, alpha, dash, yoff) => {
@@ -659,6 +785,15 @@ function drawShipPreview() {
   sg.addColorStop(0, 'rgba(3,10,20,.52)'); sg.addColorStop(0.62, 'rgba(3,10,20,.26)'); sg.addColorStop(1, 'rgba(3,10,20,0)');
   g.fillStyle = sg;
   g.beginPath(); g.ellipse(fx, fy + ry * 0.10, Math.max(rx, ry) * 1.10, ry * 1.14, 0, 0, Math.PI * 2); g.fill();
+  /* 8방향 스프라이트 — 하부 선체 실루엣 그림자(정수 4×) */
+  if (use8 && ready && typeof ship8Shadow === 'function') {
+    const S8 = ship8Shadow(key, 'SE');
+    if (S8) {
+      g.save(); g.imageSmoothingEnabled = false; g.globalAlpha = 0.62;
+      g.drawImage(S8.cv, Math.round(x0 - S8.fx * 4), Math.round(y0 - S8.fy * 4), S8.cv.width * 4, S8.cv.height * 4);
+      g.restore();
+    }
+  }
   /* 은은한 바깥 항적 고리(물결 번짐) */
   foam(0, Math.PI * 2, 1.26, 1.16, 5, 0.10, [30, 26]);
   foam(0, Math.PI * 2, 1.19, 1.10, 6, 0.13, [18, 30]);
@@ -679,9 +814,13 @@ function drawShipPreview() {
   /* 6) 배 — 픽셀 흐림 없이(nearest) */
   if (ready) {
     g.save();
-    g.translate(cx, cy);
     g.imageSmoothingEnabled = false;
-    g.drawImage(src, -w * c.pivot[0], -h * c.pivot[1], w, h);
+    if (use8) {
+      g.drawImage(src, x0, y0, w, h);
+    } else {
+      g.translate(cx, cy);
+      g.drawImage(src, -w * c.pivot[0], -h * c.pivot[1], w, h);
+    }
     g.restore();
     /* 선체 앞(아래쪽)을 스치는 물거품 호 — 배가 물 위에 떠 있는 느낌 */
     foam(0.12, Math.PI - 0.12, 1.105, 1.065, 12, 0.34, [40, 22]);

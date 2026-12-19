@@ -170,14 +170,16 @@ function setShipClass(key, quiet) {
 
 /* 대양 위 선체 길이(px) — 시안 sea_playable_1to1 처럼 화면 폭의 13~16% 수준 */
 const SEA_SHIP_LEN = 112;
-/* 선박 스프라이트의 중심(피벗) 기준으로 회전해 그린다 — 선수 방향 = a (라디안) */
+/* 2026-12-19 — 5클래스 8방향 3/4 16비트 선박(08_ships8.js): 진행 각도에서 가장 가까운 8방향 스프라이트를
+   회전 없이 1× 정수 픽셀로 그린다. 8방향 이미지가 없으면 아래 기존 회전 렌더로 폴백. */
 function drawClassShip(key, x, y, a, opt) {
   const c = SHIP_BY_KEY[key] || SHIP_BY_KEY.caravel;
+  const o = opt || {};
+  if (typeof ship8Draw === 'function' && ship8Draw(ctx, c.key, x, y, a, o)) return;
   const im = IMG['s.' + c.key];
   if (!im || !im.complete || !im.naturalWidth) return;
   /* M4 외형 커스텀(도색·돛 문양·선수상·깃발) 합성 스프라이트로 그린다 */
   if (typeof shipDrawOn === 'function' && shipDrawOn(ctx, key, x, y, a, opt)) return;
-  const o = opt || {};
   const sc = (o.len || SEA_SHIP_LEN) / c.px[1];
   const w = c.px[0] * sc, h = c.px[1] * sc;
   ctx.save();
@@ -197,6 +199,11 @@ function shipClassSize(key, len) {
 /* ---------------- 조선소 도크 — 5클래스 확인·교체 ---------------- */
 function shipThumb(key) {
   const c = SHIP_BY_KEY[key]; if (!c) return '';
+  /* 8방향 3/4 스프라이트의 대표 각도(SE)를 썸네일로 */
+  if (typeof ship8ImgOf === 'function' && typeof SHIP8_DATA !== 'undefined' && SHIP8_DATA.classes && SHIP8_DATA.classes[c.key]) {
+    const im8 = ship8ImgOf(c.key, 'SE');
+    if (im8 && im8.src) return im8.src;
+  }
   const im = IMG['s.' + c.key];
   return im ? im.src : '';
 }

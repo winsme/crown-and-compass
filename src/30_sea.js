@@ -685,19 +685,34 @@ function drawShipSprite(key, x, y, w, h, flip, tilt) {
   ctx.drawImage(im, -w / 2, -h / 2, w, h);
   ctx.restore();
 }
-/* M5 — 대양 위 클래스 함선(왕실 순찰대 · 호송 상선)을 방향에 맞춰 비율대로 그린다 */
+/* M5 — 대양 위 클래스 함선(왕실 순찰대 · 호송 상선 · 해적)을 방향에 맞춰 비율대로 그린다
+   2026-12-19 — 5클래스 8방향 3/4 16비트 스프라이트(회전 없이 8방향 중 하나 · 1× 정수 · 그림자·항적·물보라 포함) */
 function drawSeaClassShipAt(key, look, px, py, a, len) {
   const c = SHIP_BY_KEY[key]; if (!c) return;
+  const ang = (a == null ? -Math.PI / 2 : a);
+  if (typeof ship8Draw === 'function' && ship8Draw(ctx, c.key, px, py, ang, {
+    scale: 1, look: look || { paint: 'orig', sail: 'none', figure: 'none', flag: 'hawk' },
+    wakeA: 0.78 + 0.12 * Math.sin(performance.now() / 320 + px * 0.01), bob: 0
+  })) return;
   const im = IMG['s.' + c.key]; if (!im || !im.complete || !im.naturalWidth) return;
   const src = (typeof shipLookCanvas === 'function' ? shipLookCanvas(key, look) : null) || im;
   const sc = (len || 124) / c.px[1];
   const w = c.px[0] * sc, h = c.px[1] * sc;
   ctx.save();
   ctx.translate(px, py);
-  ctx.rotate((a == null ? -Math.PI / 2 : a) + Math.PI / 2 + Math.sin(performance.now() / 900) * 0.02);
+  ctx.rotate(ang + Math.PI / 2 + Math.sin(performance.now() / 900) * 0.02);
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(src, -w * c.pivot[0], -h * c.pivot[1], w, h);
   ctx.restore();
+}
+/* 8방향 스프라이트의 꼭대기 높이 — 이름표를 배 위에 띄운다 */
+function seaShipLabelY(cls, a, py) {
+  if (typeof ship8Frame === 'function' && typeof ship8DirFromAngle === 'function') {
+    const dir = ship8DirFromAngle(a);
+    const f = ship8Frame(cls, dir);
+    if (f && typeof ship8IsReady === 'function' && ship8IsReady(cls, dir)) return py - f.h - 4;
+  }
+  return py - 72;
 }
 function drawSeaSparkle(cam, t, alpha) {
   ctx.save();
@@ -744,6 +759,24 @@ function wakeTrail(x, y, a, w, alpha) {
     ctx.moveTo(-10, sg * 8);
     ctx.quadraticCurveTo(-L, sg * 22, -L * 1.9, sg * 34);
     ctx.stroke();
+  }
+  ctx.restore();
+}
+/* 2026-12-19 — 8방향 선박용 16비트 거품 점선 항적 (옛 blob wakeTrail 대체) */
+function wakeTrailDots(x, y, a, alpha, sz) {
+  if (alpha <= 0.02) return;
+  const px = -Math.sin(a), py = Math.cos(a);
+  const s = sz || 1;
+  ctx.save();
+  for (let i = 0; i < 5; i++) {
+    const k = i / 4;
+    const off = (i - 2) * (2.2 + k * 3.6) * s + Math.sin(x * 0.07 + i * 1.9) * 1.6 * s;
+    const jx = Math.sin(x * 0.031 + y * 0.023 + i * 2.1) * 1.2;
+    const dx = x + px * off + Math.cos(a) * jx, dy = y + py * off + Math.sin(a) * jx;
+    ctx.globalAlpha = Math.min(1, alpha * (i % 2 ? 0.55 : 0.8));
+    ctx.fillStyle = 'rgba(232,247,253,1)';
+    ctx.fillRect(Math.round(dx), Math.round(dy), i === 2 ? 2 : 1, 1);
+    if (i === 1 || i === 3) ctx.fillRect(Math.round(dx) + 1, Math.round(dy) + 1, 1, 1);
   }
   ctx.restore();
 }
@@ -1359,11 +1392,11 @@ SCENES.sea = {
     /* 바다 — 16비트 시안 물 타일 + 여울 + 크레스트 + 바람결 */
     ctx.fillStyle = '#04223c'; ctx.fillRect(0, 0, CW, CH);
     drawOcean(cam, t, { alpha: 1, weather: wx });
-    /* 항적 — 물 위에 먼저 (육지가 위를 덮는다) */
+    /* 항적 — 물 위에 먼저 (육지가 위를 덮는다) · 8방향 선박은 16비트 거품 점선 */
     for (const q of SEA.trail) {
       const a = 1 - q.t / q.life;
       const sz = q.s || 1;
-      wakeTrail(q.x - cam.x, q.y - cam.y, q.a, 24 + 26 * sz, Math.pow(a, 1.35) * .85 * sz);
+      wakeTrailDots(q.x - cam.x, q.y - cam.y, q.a, Math.pow(a, 1.35) * .85 * sz, sz);
     }
     /* 돌고래 — 배 옆에서 포물선으로 뛰어오른다 */
     for (const d of SEA.dolphins) {
@@ -1518,10 +1551,20 @@ SCENES.sea = {
       const seenByFog = seaCellSeen(p.x, p.y);
       ctx.save();
       if (!seenByFog) ctx.globalAlpha = .18;
-      /* 왕실 순찰대 · 현상수배 해적은 배의 도색이 달라 보인다 */
+      /* 왕실 순찰대 · 해적 · 현상수배 해적은 클래스별 8방향 3/4 스프라이트로 그린다 */
+      let pcls = 'bark', plook = null;
       if (p.kind === 'patrol' && typeof drawSeaClassShipAt === 'function') {
-        drawSeaClassShipAt('frigate', { paint: 'white', sail: 'crown', figure: 'lion', flag: 'navy' }, px, py, p.a, 128);
-      } else drawShipSprite('s.enemy', px, py, 118, 100, Math.cos(p.a) < 0);
+        pcls = 'frigate'; plook = { paint: 'white', sail: 'crown', figure: 'lion', flag: 'navy' };
+        drawSeaClassShipAt(pcls, plook, px, py, p.a, 128);
+      } else {
+        let pdef = null;
+        if (p.wantedId && typeof m5WantedById === 'function') { const w = m5WantedById(p.wantedId); if (w) pdef = { capClass: w.capClass, look: w.look }; }
+        if (!pdef && typeof BAT_ENEMY_TYPES !== 'undefined' && BAT_ENEMY_TYPES[p.kind]) pdef = BAT_ENEMY_TYPES[p.kind];
+        if (pdef && typeof drawSeaClassShipAt === 'function') {
+          pcls = pdef.capClass || 'bark'; plook = pdef.look || { paint: 'black', sail: 'flame', figure: 'none', flag: 'royal' };
+          drawSeaClassShipAt(pcls, plook, px, py, p.a, 128);
+        } else drawShipSprite('s.enemy', px, py, 118, 100, Math.cos(p.a) < 0);
+      }
       ctx.restore();
       if (seenByFog) {
         let lbl = '☠ 해적선', lcol = '#ff9d7a';
@@ -1530,7 +1573,7 @@ SCENES.sea = {
           const w = m5WantedById(p.wantedId);
           if (w) lbl = T('☠ 현상수배 「' + w.ko + '」', '☠ Wanted “' + w.en + '”');
         }
-        textC(lbl, px, py - 72, 18, lcol, 'center', 800);
+        textC(lbl, px, seaShipLabelY(pcls, p.a, py), 18, lcol, 'center', 800);
       }
     }
     /* M5 — 호송 상선 */
@@ -1545,19 +1588,25 @@ SCENES.sea = {
         drawSeaClassShipAt('galleon', { paint: 'ochre', sail: 'anchor', figure: 'none', flag: 'merchant' }, px, py, c.a, 128);
       } else drawShipSprite('s.enemy', px, py, 118, 100, Math.cos(c.a) < 0);
       ctx.restore();
-      if (seenByFog) textC(T('⛵ 호송 상선', '⛵ Escorted merchantman'), px, py - 72, 18, '#ffe6ab', 'center', 800);
+      if (seenByFog) textC(T('⛵ 호송 상선', '⛵ Escorted merchantman'), px, seaShipLabelY('galleon', c.a, py), 18, '#ffe6ab', 'center', 800);
     }
-    /* 내 배 — 선택한 5클래스, 선수 방향으로 회전 (화면 폭의 13~16%) */
+    /* 내 배 — 2026-12-19: 선택한 5클래스 8방향 3/4 16비트 스프라이트(회전 없이 1× 정수 · 수면 그림자·선미 항적·뱃머리 물보라) */
     if (typeof fleetDrawSea === 'function') fleetDrawSea(cam, sh, t);
     const sx = sh.x - cam.x, sy = sh.y - cam.y;
     const cls = shipClassNow();
-    const csz = shipClassSize(cls, SEA_SHIP_LEN);
-    ctx.save();
-    ctx.globalAlpha = .30; ctx.fillStyle = '#04101c';
-    ctx.beginPath(); ctx.ellipse(sx, sy + csz.h * .30, csz.w * .58 + 9, 13, 0, 0, TAU); ctx.fill();
-    ctx.restore();
-    /* 물결 위 살짝 기울임 */
-    drawClassShip(cls, sx, sy, sh.a, { len: SEA_SHIP_LEN });
+    const spdK = clamp((sh.v || 0) / 90, 0, 1);
+    const wakeA = 0.42 + 0.5 * spdK + 0.05 * Math.sin(t * 3.2);
+    if (!(typeof ship8Draw === 'function' && ship8Draw(ctx, cls, sx, sy, sh.a, {
+      scale: 1, look: (typeof shipLookNow === 'function' ? shipLookNow() : null),
+      wakeA: clamp(wakeA, 0, 0.98), bob: Math.round(Math.sin(t * 1.7) * 0.8), phase: 0.4
+    }))) {
+      const csz = shipClassSize(cls, SEA_SHIP_LEN);
+      ctx.save();
+      ctx.globalAlpha = .30; ctx.fillStyle = '#04101c';
+      ctx.beginPath(); ctx.ellipse(sx, sy + csz.h * .30, csz.w * .58 + 9, 13, 0, 0, TAU); ctx.fill();
+      ctx.restore();
+      drawClassShip(cls, sx, sy, sh.a, { len: SEA_SHIP_LEN });
+    }
     // 출항 연출 — 선미 거품이 퍼진다
     if (SEA.launch > 0) {
       const k = 1 - SEA.launch / 1.8;

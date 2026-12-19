@@ -64,6 +64,8 @@ function assetLoaderUI() {
 function lazyRequest(key, quiet) {
   const e = LAZY[key]; e.st = 1; if (!quiet) LAZY_PENDING++; if (!quiet) assetLoaderUI();
   const im = new Image();
+  /* 8방향 선박(s8.*)은 도색·돛 문양 합성에 픽셀 읽기가 필요해 CORS 허용(GitHub Pages ACAO:*)으로 받는다 */
+  if (typeof key === 'string' && key.indexOf('s8.') === 0) im.crossOrigin = 'anonymous';
   im.decoding = 'async';
   const go = (tryNo) => {
     e.a = tryNo;
@@ -157,7 +159,7 @@ function ensureSeaTexLoaded() {
   });
   return _seaTexP;
 }
-const ASSET_PREFIX = { tile: 't.', bld: 'b.', char: 'c.', ship: 's.', icon: 'i.', prop: 'p.', bg: 'bg.', room: 'room.', furn: 'f.', land: 'l.' };
+const ASSET_PREFIX = { tile: 't.', bld: 'b.', char: 'c.', ship: 's.', ship8: 's8.', icon: 'i.', prop: 'p.', bg: 'bg.', room: 'room.', furn: 'f.', land: 'l.' };
 function applyManifest(M) {
   const B = assetBaseURL();
   window.ASSETS = window.ASSETS || {};
@@ -234,6 +236,7 @@ function loadAssets() {
   for (const k in ASSETS.bld) add('b.' + k, ASSETS.bld[k].img, { w: ASSETS.bld[k].w, h: ASSETS.bld[k].h });
   for (const k in ASSETS.char) add('c.' + k, ASSETS.char[k]);
   for (const k in ASSETS.ship) add('s.' + k, ASSETS.ship[k].img, { w: ASSETS.ship[k].w, h: ASSETS.ship[k].h });
+  if (ASSETS.ship8) for (const k in ASSETS.ship8) add('s8.' + k, ASSETS.ship8[k]);   /* 8방향 3/4 선박 (ships8.js 번들) */
   for (const k in ASSETS.icon) add('i.' + k, ASSETS.icon[k]);
   for (const k in ASSETS.prop) add('p.' + k, ASSETS.prop[k].img, { w: ASSETS.prop[k].w, h: ASSETS.prop[k].h });
   for (const k in ASSETS.bg) add('bg.' + k, ASSETS.bg[k]);

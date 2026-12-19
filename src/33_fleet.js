@@ -392,23 +392,35 @@ function fleetDrawSea(cam, sh, t) {
     const py = p.y + Math.sin(p.a + Math.PI / 2) * side - cam.y;
     if (px < -120 || px > CW + 120 || py < -120 || py > CH + 120) return;
     const len = SEA_SHIP_LEN * 0.84;
-    const sz = shipClassSize(s.cls, len);
-    ctx.save();
-    ctx.globalAlpha = .26; ctx.fillStyle = '#04101c';
-    ctx.beginPath(); ctx.ellipse(px, py + sz.h * .30, sz.w * .55 + 6, 11, 0, 0, TAU); ctx.fill();
-    ctx.restore();
-    drawClassShip(s.cls, px, py, p.a, { len: len });
+    const escortLook = { paint: 'orig', sail: 'none', figure: 'none', flag: 'hawk' };
+    /* 2026-12-19 — 8방향 3/4 스프라이트(그림자·항적·물보라 포함) 로 그리면 낡은 타원 그림자는 생략 */
+    const mov = Math.hypot((sh.x - p.x), (sh.y - p.y)) > 0.5;
+    if (!(typeof ship8Draw === 'function' && ship8Draw(ctx, s.cls, px, py, p.a, {
+      scale: 1, look: escortLook, wakeA: mov ? 0.82 : 0.5, bob: Math.round(Math.sin(t * 1.6 + i) * 0.6), phase: i * 1.3
+    }))) {
+      const sz = shipClassSize(s.cls, len);
+      ctx.save();
+      ctx.globalAlpha = .26; ctx.fillStyle = '#04101c';
+      ctx.beginPath(); ctx.ellipse(px, py + sz.h * .30, sz.w * .55 + 6, 11, 0, 0, TAU); ctx.fill();
+      ctx.restore();
+      drawClassShip(s.cls, px, py, p.a, { len: len });
+    }
   });
 }
 
 /* ---------------- 해전 — 호위선 배치 · 지원 사격 ---------------- */
+/* 2026-12-19 — 해전 호위선은 8방향 스프라이트 1× 로 그린다(기함·적선은 2×).
+   체급이 작아진 만큼 간격을 다시 잡아 기함과 겹치지 않고 안전 영역 안에 들어온다. */
 function fleetBattleEscorts(P) {
-  return fleetCompanions().map((s, i) => ({
-    cls: s.cls,
-    dx: -160 - i * 22,
-    dy: (i % 2 ? 1 : -1) * (96 + i * 10),
-    look: { paint: 'orig', sail: 'none', figure: 'none', flag: 'hawk' }
-  }));
+  return fleetCompanions().map((s, i) => {
+    const row = Math.floor(i / 2), col = (i % 2 ? 1 : -1);
+    return {
+      cls: s.cls,
+      dx: -150 - row * 110,
+      dy: col * (134 + row * 4),
+      look: { paint: 'orig', sail: 'none', figure: 'none', flag: 'hawk' }
+    };
+  });
 }
 /* 지원 사격 계산 — 포격 턴마다 호위선이 2문씩 쏜다 */
 function batEscortSupport() {
