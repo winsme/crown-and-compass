@@ -126,11 +126,18 @@ function warm(keys) {
   if (!keys) return;
   for (const k of keys) { if (LAZY[k] && !(k in IMG_RAW)) IMG_RAW[k] = lazyRequest(k); }
 }
-function loadScriptTag(src) {
+function loadScriptTag(src, _abs) {
   return new Promise((res, rej) => {
     const sc = document.createElement('script');
     sc.src = src; sc.async = true;
-    sc.onload = () => res(); sc.onerror = () => rej(new Error('load failed: ' + src));
+    sc.onload = () => res();
+    sc.onerror = () => {
+      /* 2026-12-20 — 피클 미니앱(lite): 큰 모듈(04d 6.7MB)은 번들 파일 크기 제한으로 빠질 수 있다 —
+         번들에 없으면 외부 웹(ASSET_BASE = GitHub Pages)의 같은 경로에서 받는다 */
+      const B = (typeof assetBaseURL === 'function') ? assetBaseURL() : '';
+      if (!_abs && B && !/^(https?:)?\/\//.test(src)) { loadScriptTag(B + src, true).then(res, rej); }
+      else rej(new Error('load failed: ' + src));
+    };
     document.head.appendChild(sc);
   });
 }
