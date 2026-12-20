@@ -53,6 +53,20 @@ const M8NPCSHEET = {
   ws_eastasia_woman:    { key: 'ws_eastasia_woman', fw: 48, fh: 72, sc: 1.30 },
   ws_eastasia_merchant: { key: 'ws_eastasia_merchant', fw: 48, fh: 72, sc: 1.30 },
   wp_eastasia_sailor:   { key: 'wp_eastasia_sailor', fw: 48, fh: 72, sc: 1.30 },
+  /* 2026-12-21 — 한·일·중 현지화: 동아시아(east_asia)를 korea(조선)·japan(에도)·china(명)로 분리.
+     옛 east_asia 시트(np_eastasia·ws_eastasia_woman·wp_eastasia_sailor)는 명나라풍으로 다시 그려 china 전용이 됐다.
+     전부 3행 옆모습 = 왼쪽 보기 → dir 지정 없음. */
+  korea:                { key: 'np_korea', fw: 52, fh: 80 },
+  japan:                { key: 'np_japan', fw: 52, fh: 80 },
+  china:                { key: 'np_eastasia', fw: 52, fh: 80 },
+  np_korea:             { key: 'np_korea', fw: 52, fh: 80 },
+  np_japan:             { key: 'np_japan', fw: 52, fh: 80 },
+  ws_korea_woman:       { key: 'ws_korea_woman', fw: 48, fh: 72, sc: 1.30 },
+  ws_korea_merchant:    { key: 'ws_korea_merchant', fw: 48, fh: 72, sc: 1.30 },
+  wp_korea_sailor:      { key: 'wp_korea_sailor', fw: 48, fh: 72, sc: 1.30 },
+  ws_japan_woman:       { key: 'ws_japan_woman', fw: 48, fh: 72, sc: 1.30 },
+  ws_japan_merchant:    { key: 'ws_japan_merchant', fw: 48, fh: 72, sc: 1.30 },
+  wp_japan_sailor:      { key: 'wp_japan_sailor', fw: 48, fh: 72, sc: 1.30 },
   /* 2026-12-20 — 4부 북아메리카 / 카리브 권역 시트 (3행 옆모습 = 왼쪽 보기 → dir 지정 없음) */
   north_america:        { key: 'np_north_america', fw: 52, fh: 80 },
   caribbean:            { key: 'np_caribbean', fw: 52, fh: 80 },
@@ -73,7 +87,9 @@ const M8NPCSHEET = {
 const M8NPC_SCALE = 1.22;
 
 /* 걷는 NPC — 도시 데이터의 npcFixed(고정) + walkers(왕복 경로)로 목록을 만든다 */
-const M8_REGION_OF = { istanbul: 'ottoman', alexandria: 'ottoman' };
+const M8_REGION_OF = { istanbul: 'ottoman', alexandria: 'ottoman',
+  /* 2026-12-21 — 동아시아 5항구: 부산포=조선 / 나가사키·히라도=일본 / 마카오·천주=명 */
+  busanpo: 'korea', nagasaki: 'japan', hirado: 'japan', macau: 'china', quanzhou: 'china' };
 function m8cBuildWalkers(d) {
   const want = M8_REGION_OF[d.id || M8C.id] || d.region;
   const baseReg = M8NPCSHEET[want] ? want : 'med';

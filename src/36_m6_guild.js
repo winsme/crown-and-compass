@@ -86,7 +86,7 @@ const M6_COMPS = [
     stat: 54, statLabel: '항해', statEn: 'Navigation', fee: 820, wage: 34, spr: 'ws_india_merchant', guild: 'goa', sp: true,
     eff: { monsoon: 0.06, spice: 0.08 }, perk: '몬순 역풍 완화(인도·동아시아 항해 +6%) · 향신료 매입 -8%', perkEn: '+6% sailing in India & East Asia (monsoon) · −8% spice purchase price' },
   { id: 'dohyeon', name: '박도현', en: 'Park Dohyeon', role: '수군 포술장', roleEn: 'Naval gunner',
-    stat: 62, statLabel: '포술', statEn: 'Gunnery', fee: 900, wage: 38, spr: 'ws_eastasia_merchant', guild: 'busanpo', sp: true,
+    stat: 62, statLabel: '포술', statEn: 'Gunnery', fee: 900, wage: 38, spr: 'ws_korea_merchant', guild: 'busanpo', sp: true,
     eff: { gunBig: 0.10 }, perk: '대형선(프리깃·갤리온·전열함) 포격 화력 +10%', perkEn: '+10% gunnery in large ships (frigate · galleon · ship of the line)' },
   { id: 'linwei', name: '린웨이', en: 'Lin Wei', role: '은·도자기 교역상', roleEn: 'Silver & porcelain trader',
     stat: 56, statLabel: '상술', statEn: 'Commerce', fee: 880, wage: 36, spr: 'ws_eastasia_woman', guild: 'macau', sp: true,
@@ -240,7 +240,7 @@ const M6_REGION_GOODS = {
   med: ['olive_oil', 'glassware', 'silk', 'wheat'],
   africa: ['gold_dust', 'ivory', 'clove'],
   india_sea: ['pepper', 'cinnamon', 'cotton_cloth', 'clove'],
-  east_asia: ['silk', 'porcelain', 'hemp_cloth', 'herbs'],
+  east_asia: ['silk', 'porcelain', 'tea', 'hemp_cloth', 'herb', 'ginseng', 'celadon', 'lacquerware'],
   north_america: ['dried_cod', 'fur', 'timber', 'iron'],
   caribbean: ['sugar', 'tobacco', 'silver_ingot', 'rum']
 };

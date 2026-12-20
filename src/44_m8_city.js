@@ -1000,6 +1000,10 @@ function m8cInteract() {
 
 /* 도시 → 실내 권역 (이스탄불·알렉산드리아는 오스만, 이베리아 3곳은 이베리아 실내) */
 function m8cRoomRegion(city) {
+  /* 2026-12-21 — 한·일·중 현지화: 동아시아 5항구의 실내 NPC를 나라별로 나눈다.
+     부산포=조선(korea) · 나가사키·히라도=일본(japan) · 마카오·천주=명(east_asia 공용 룸 유지) */
+  const EAL = { busanpo: 'korea', nagasaki: 'japan', hirado: 'japan' };
+  if (city && EAL[city]) return EAL[city];
   /* 2026-12-20 — 3부 신규 18항구: 인도·동남아 / 동아시아 전용 실내 */
   if (city && typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[city]) {
     const rr = M8CITY_DATA[city].region;

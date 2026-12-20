@@ -889,6 +889,14 @@ const M8_TRADE_LOCAL = {
   east_asia: ['silk', 'silver_ingot', 'gunpowder', 'cotton_cloth', 'herb', 'saffron', 'sugar', 'ivory', 'pepper',
     'salt', 'wheat', 'timber', 'rope', 'canvas', 'iron', 'copper', 'tin', 'ironware', 'hemp', 'linen', 'carpet',
     'clock', 'glassware', 'perfume', 'tobacco'],
+  /* 2026-12-21 — 한·일·중 현지화: 동아시아(east_asia)를 korea(조선)·japan(에도)·china(명) 세 풀로 분리.
+     이 풀에 든 품목은 그 나라 '국내산'이라 타 권역 수입 프리미엄(+35%)이 붙지 않는다. */
+  korea: ['ginseng', 'celadon', 'cotton_cloth', 'hemp_cloth', 'hemp', 'herb', 'salt', 'dried_cod', 'dried_meat',
+    'wheat', 'timber', 'oak', 'rope', 'canvas', 'iron', 'ironware', 'copper', 'tin', 'tar', 'furniture'],
+  japan: ['silver_ingot', 'copper', 'lacquerware', 'tea', 'ironware', 'iron', 'porcelain', 'tin', 'dried_cod', 'salt',
+    'wheat', 'timber', 'oak', 'rope', 'canvas', 'hemp', 'hemp_cloth', 'cotton_cloth', 'furniture', 'tar'],
+  china: ['silk', 'porcelain', 'tea', 'gunpowder', 'sugar', 'cotton_cloth', 'hemp_cloth', 'hemp', 'salt', 'wheat',
+    'timber', 'rope', 'canvas', 'iron', 'copper', 'tin', 'ironware', 'furniture', 'clock', 'instrument', 'perfume', 'herb', 'tobacco'],
   /* 2026-12-20 — 4부 북아메리카 · 카리브 · 남극 권역 (교역품 id 기준) */
   north_america: ['dried_cod', 'fur', 'timber', 'tobacco', 'salt', 'wheat', 'oak', 'tar', 'hemp', 'rope', 'canvas',
     'iron', 'ironware', 'gunpowder', 'wool_cloth', 'linen', 'pickled_herring', 'dried_meat'],
@@ -897,13 +905,22 @@ const M8_TRADE_LOCAL = {
   antarctica: ['dried_cod', 'fur', 'dried_meat', 'salt', 'timber', 'rope', 'canvas', 'tar', 'wheat', 'ironware',
     'iron', 'hemp', 'oak', 'pickled_herring']
 };
+/* 2026-12-21 — 동아시아 항구 → 나라별 교역 풀 (korea/japan/china). 다른 항구는 권역(region) 풀을 그대로 쓴다. */
+const M8_TRADE_POOLS = M8_TRADE_LOCAL;
+const M8_EA_POOL = { busanpo: 'korea', nagasaki: 'japan', hirado: 'japan', macau: 'china', quanzhou: 'china' };
 const M8_TRADE_HIDDEN = {
   bristol: { 2: 'amber' }, dover: { 2: 'silk' }, seville: { 2: 'saffron' },
   amsterdam: { 2: 'sea_chart' }, hamburg: { 2: 'amber' }, lubeck: { 2: 'clock' },
   bergen: { 2: 'canvas' }, genoa: { 2: 'silk' }, venice: { 2: 'saffron', 3: 'carpet' },
   marseille: { 2: 'perfume' }, barcelona: { 2: 'coral' }, naples: { 2: 'perfume' },
   dubrovnik: { 2: 'silver_ingot' }, istanbul: { 2: 'saffron' }, alexandria: { 2: 'linen' },
-  madeira: { 2: 'sugar' }, canaries: { 2: 'sugar' }, azores: { 2: 'tobacco' }, cape_verde: { 2: 'salt' }
+  madeira: { 2: 'sugar' }, canaries: { 2: 'sugar' }, azores: { 2: 'tobacco' }, cape_verde: { 2: 'salt' },
+  /* 2026-12-21 — 한·일·중 숨은 특산 (발전도 Lv.2 / Lv.3 해금) */
+  busanpo: { 2: 'hemp_cloth', 3: 'herb' },
+  nagasaki: { 2: 'tea', 3: 'ironware' },
+  hirado: { 2: 'lacquerware', 3: 'copper' },
+  macau: { 2: 'tea', 3: 'sugar' },
+  quanzhou: { 2: 'gunpowder', 3: 'sugar' }
 };
 (function m8TradePorts() {
   if (typeof TR_PORTS === 'undefined' || typeof TR_GOOD_BY_ID === 'undefined') return;
@@ -912,9 +929,10 @@ const M8_TRADE_HIDDEN = {
     if (TR_PORTS[pid]) continue;
     const v = V.find(q => q.id === pid) || {};
     const reg = v.region || M8P[pid].region || 'west_eu';
+    const pool = M8_EA_POOL[pid] || reg;
     const spec = (v.specialty || []).filter(g => TR_GOOD_BY_ID[g]);
     const dem = (v.demand || []).filter(g => TR_GOOD_BY_ID[g]);
-    const local = (M8_TRADE_LOCAL[reg] || M8_TRADE_LOCAL.west_eu).filter(g => TR_GOOD_BY_ID[g]);
+    const local = (M8_TRADE_POOLS[pool] || M8_TRADE_POOLS[reg] || M8_TRADE_POOLS.west_eu).filter(g => TR_GOOD_BY_ID[g]);
     for (const g of spec) if (local.indexOf(g) < 0) local.push(g);
     TR_PORTS[pid] = {
       id: pid, ko: v.name_ko || M8P[pid].ko, en: v.name_en || M8P[pid].en, region: reg,
@@ -935,11 +953,13 @@ const M8_TRADE_HIDDEN = {
     const v = V.find(q => q.id === pid) || {};
     const c = M8CITY_DATA[pid];
     const reg = v.region || c.region || 'africa';
+    const pool = (typeof M8_EA_POOL !== 'undefined' && M8_EA_POOL[pid]) || reg;
     const spec = (v.specialty || []).filter(g => TR_GOOD_BY_ID[g]);
     const dem = (v.demand || []).filter(g => TR_GOOD_BY_ID[g]);
-    const local = ((L && (L[reg] || L.med)) || ['wheat', 'salt']).filter(g => TR_GOOD_BY_ID[g]).slice();
+    const local = ((L && (L[pool] || L[reg] || L.med)) || ['wheat', 'salt']).filter(g => TR_GOOD_BY_ID[g]).slice();
     for (const g of spec) if (local.indexOf(g) < 0) local.push(g);
-    TR_PORTS[pid] = { id: pid, ko: v.name_ko || c.ko, en: v.name_en || c.en, region: reg, spec: spec, dem: dem, hidden: {}, local: local };
+    TR_PORTS[pid] = { id: pid, ko: v.name_ko || c.ko, en: v.name_en || c.en, region: reg, spec: spec, dem: dem,
+      hidden: (typeof M8_TRADE_HIDDEN !== 'undefined' && M8_TRADE_HIDDEN[pid]) || {}, local: local };
     if (typeof TR_PORT_IDS !== 'undefined' && TR_PORT_IDS.indexOf(pid) < 0) TR_PORT_IDS.push(pid);
   }
 })();

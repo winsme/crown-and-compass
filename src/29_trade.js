@@ -1,5 +1,5 @@
 /* =========================================================================
-   29 — M3 교역 : 교역품 35종 · 항구별 시세(평상/호황/폭등/폭락) · 적재/손익 · 항구 투자(발전도)
+   29 — M3 교역 : 교역품 47종 · 항구별 시세(평상/호황/폭등/폭락) · 적재/손익 · 항구 투자(발전도)
    · 데이터 원본: data/ports_v3.json (1단계 35교역품) + data/goods.json (무게·변동성) + PHASE1_PLAN 5.1
    · 항구별 특산품 -22%(발전도 해금 특산 포함) / 수요품 매입 +12% / 타 권역 수입품 매도 +35%
    · 세율: 매입 3% → 1%(발전도 5), 매도 7% → 5%(발전도 5)
@@ -20,7 +20,7 @@ const TR_CATS = {
 };
 const TR_CAT_KEYS = ['grain_salt', 'spice', 'textile', 'metal', 'craft', 'material', 'misc'];
 
-/* ---------------- 교역품 35종 (data/ports_v3.json · data/goods.json) ---------------- */
+/* ---------------- 교역품 47종 (data/ports_v3.json · data/goods.json · 2026-12-21 동아시아 신규 5종) ---------------- */
 const TR_GOODS = [
   { id: 'wheat', ko: '밀', en: 'Wheat', cat: 'grain_salt', base: 12, vol: 1, vola: 'L' },
   { id: 'pickled_herring', ko: '청어절임', en: 'Pickled herring', cat: 'grain_salt', base: 18, vol: 1, vola: 'L' },
@@ -64,7 +64,13 @@ const TR_GOODS = [
   { id: 'gold_dust', ko: '금가루', en: 'Gold dust', cat: 'metal', base: 480, vol: 1, vola: 'H' },
   { id: 'herb', ko: '약초', en: 'Herbs', cat: 'misc', base: 36, vol: 2, vola: 'M' },
   { id: 'fur', ko: '모피', en: 'Furs', cat: 'craft', base: 95, vol: 2, vola: 'H' },
-  { id: 'ivory', ko: '상아', en: 'Ivory', cat: 'craft', base: 190, vol: 3, vola: 'H' }
+  { id: 'ivory', ko: '상아', en: 'Ivory', cat: 'craft', base: 190, vol: 3, vola: 'H' },
+  /* ── 2026-12-21 3부 동아시아 한·일·중 현지화 신규 5종 ── */
+  { id: 'ginseng', ko: '인삼', en: 'Ginseng', cat: 'misc', base: 165, vol: 1, vola: 'H' },
+  { id: 'celadon', ko: '청자', en: 'Celadon', cat: 'craft', base: 140, vol: 1, vola: 'H' },
+  { id: 'porcelain', ko: '청화백자', en: 'Blue-and-white porcelain', cat: 'craft', base: 175, vol: 1, vola: 'H' },
+  { id: 'tea', ko: '차', en: 'Tea', cat: 'misc', base: 95, vol: 1, vola: 'M' },
+  { id: 'lacquerware', ko: '칠기', en: 'Lacquerware', cat: 'craft', base: 135, vol: 1, vola: 'H' }
 ];
 const TR_GOOD_BY_ID = {};
 for (const g of TR_GOODS) TR_GOOD_BY_ID[g.id] = g;

@@ -223,6 +223,8 @@ const DICT = {
   '날씨가 개였습니다 — 맑은 바다': 'The sky clears — calm sea',
   '플리머스 전경 — 손가락으로 끌어 둘러보세요': 'All Plymouth — drag to look around',
   '왕실 해군 부두': 'Royal Navy Quay', '호크 조선소 · 원형 포대': 'Hawk Shipyard & Battery', '시장 광장 · 성벽': 'Market Square & Wall',
+  /* 2026-12-21 — 동아시아 한·일·중 현지화: 신규 교역품 5종 */
+  '인삼': 'Ginseng', '청자': 'Celadon', '청화백자': 'Blue-and-white porcelain', '차': 'Tea', '칠기': 'Lacquerware',
   'FLAG_PLACEHOLDER': 'FLAG_PLACEHOLDER'
 };
 

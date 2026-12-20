@@ -1621,7 +1621,7 @@ function lonSheet(id) {
       '<p>금은 세공인이 저울을 듭니다.</p><div class="sep"></div>' +
       '<p>' + T('· 스페인 은괴 현재 런던 매입가', '· Spanish silver ingot, London buy price') + ' <b class="gold">' + num(trBuyPrice('london', 'silver_ingot')) + ' G</b></p>' +
       '<p>' + T('· 런던 발전도', '· London development') + ' <b class="gold">Lv.' + trLevel('london') + ' ' + trLevelName(trLevel('london')) + '</b></p>' +
-      '<p>' + T('· 교역품 35종 시세는 시세표에서 확인합니다.', '· See the price board for all 35 goods.') + '</p>' +
+      '<p>' + T('· 교역품 ' + TR_GOODS.length + '종 시세는 시세표에서 확인합니다.', '· See the price board for all ' + TR_GOODS.length + ' goods.') + '</p>' +
       '<p style="font-size:calc(var(--u)*17);color:#a99a76">' + T('환전은 항구마다 환율이 다릅니다.', 'Exchange rates differ by port.') + '</p>',
       [[T('런던 시세표 보기', 'London price board'), () => { closeSheet(); openTradeSheet('london', 'prices'); }, 'primary'],
        [T('런던 항구 투자', 'Invest in London'), () => { closeSheet(); openTradeSheet('london', 'invest'); }, 'ghost'],
