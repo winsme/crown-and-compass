@@ -353,8 +353,8 @@ function m7Chest(floor) {
   st.chests[floor] = 1;
   const L = M7_LOOT[floor] || { gold: 120 };
   S.gold += L.gold || 0;
-  if (L.food) S.food = Math.min(100, (S.food || 0) + L.food);
-  if (L.water) S.water = Math.min(100, (S.water || 0) + L.water);
+  if (L.food) S.food = Math.min(foodMax(), (S.food || 0) + L.food);
+  if (L.water) S.water = Math.min(waterMax(), (S.water || 0) + L.water);
   let msg = T('상자에서 금화 ' + L.gold + ' G', 'Gold ' + L.gold + ' G from the chest');
   if (L.food) msg += T(' · 식량 +' + L.food, ' · food +' + L.food);
   if (L.water) msg += T(' · 물 +' + L.water, ' · water +' + L.water);

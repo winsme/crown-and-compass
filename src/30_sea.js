@@ -798,7 +798,7 @@ function seaWeatherSet(mode, hold, quiet) {
   wx.t = hold == null ? 42 + Math.random() * 26 : hold;
   if (!quiet && (S.mode === 'sea' || S.mode === 'battle')) {
     toast((mode === 'fog' ? T('해무가 끼어듭니다 — 앞이 흐려집니다', 'Sea fog rolls in — visibility drops') :
-      mode === 'squall' ? T('스콜이 몰아칩니다 — 파도와 바람이 거세집니다', 'A squall strikes — high waves and strong wind') :
+      mode === 'squall' ? T('스콜이 몰아칩니다 — 파도와 바람이 거세집니다 (🌧 빗물 채수 가능)', 'A squall strikes — high waves and strong wind (🌧 rain catching available)') :
         T('날씨가 개였습니다 — 맑은 바다', 'The sky clears — calm sea')), 2400);
   }
 }
@@ -907,13 +907,13 @@ function seaSalvage(f) {
   let msg = '';
   if (f.kind === 'crate') {
     if (r < .42) { const g = rndi(70, 170); S.gold += g; msg = '표류 상자에서 금화 ' + g + ' G를 건졌습니다'; }
-    else if (r < .72) { const a = rndi(10, 18); S.food = Math.min(100, S.food + a); msg = '표류 상자에서 식량 +' + a + '을 건졌습니다'; }
-    else if (r < .90) { const a = rndi(10, 18); S.water = Math.min(100, S.water + a); msg = '표류 상자에서 물 +' + a + '을 건졌습니다'; }
+    else if (r < .72) { const a = rndi(10, 18); S.food = Math.min(foodMax(), S.food + a); msg = '표류 상자에서 식량 +' + a + '을 건졌습니다'; }
+    else if (r < .90) { const a = rndi(10, 18); S.water = Math.min(waterMax(), S.water + a); msg = '표류 상자에서 물 +' + a + '을 건졌습니다'; }
     else if (r < .96) { S.planks = Math.min(S.planksMax || 5, (S.planks || 0) + 1); msg = '표류 상자에서 쓸 만한 예비 목재 +1을 건졌습니다'; }
     else if (typeof m6AddRelic === 'function') { m6AddRelic(); msg = T('표류 상자에서 정체를 알 수 없는 유물을 건졌습니다', 'An unidentified relic came up in the crate'); }
   } else {
-    if (r < .45) { const a = rndi(12, 20); S.water = Math.min(100, S.water + a); msg = '표류 술통에서 물 +' + a + '을 건졌습니다'; }
-    else if (r < .78) { const a = rndi(8, 16); S.food = Math.min(100, S.food + a); msg = '표류 술통에서 식량 +' + a + '을 건졌습니다'; }
+    if (r < .45) { const a = rndi(12, 20); S.water = Math.min(waterMax(), S.water + a); msg = '표류 술통에서 물 +' + a + '을 건졌습니다'; }
+    else if (r < .78) { const a = rndi(8, 16); S.food = Math.min(foodMax(), S.food + a); msg = '표류 술통에서 식량 +' + a + '을 건졌습니다'; }
     else { const g = rndi(40, 95); S.gold += g; msg = '표류 술통에서 금화 ' + g + ' G를 건졌습니다'; }
   }
   syncHUD();
@@ -1244,9 +1244,11 @@ SCENES.sea = {
     }
     // 바람 — 순풍/역풍 차이를 크게
     const wf = 0.18 + 0.98 * Math.cos(sh.a - S.wind.a);
-    const targetV = sh.sail * (48 + 148 * Math.max(0, wf)) * (SEA.speedK || 1) * (typeof shipSpeedFactor === 'function' ? shipSpeedFactor() : 1) * (typeof fleetSpeedMult === 'function' ? fleetSpeedMult() : 1);
+    /* 2026-12-20 — 0 상태(식량·물 0)면 항해 속도 ×0.6 (-40%) 는 seaTargetV 안에서 */
+    const targetV = seaTargetV(sh, wf);
     sh.v += (targetV - sh.v) * Math.min(1, step * 1.6);
     // 이동 — 8px 씩 나눠 '선체 다각형' 충돌을 매 스텝 검사한다(빠른 속도로도 육지를 뚫지 못한다)
+    const supX0 = sh.x, supY0 = sh.y;
     {
       const tot = Math.hypot(Math.cos(sh.a) * sh.v * step, Math.sin(sh.a) * sh.v * step);
       const nSub = Math.max(1, Math.ceil(tot / 8));
@@ -1274,6 +1276,9 @@ SCENES.sea = {
       } else sh.v *= .96;
       if (SEA.auto) SEA.blockT = (SEA.blockT || 0) + step;
     }
+    /* 2026-12-20 — 식량·물 실시간 소모(항해한 거리만큼) + 0 상태 긴급 생존 이벤트 타이머 */
+    seaSupplyDrain(Math.hypot(sh.x - supX0, sh.y - supY0));
+    seaStarveTick(dt);
     // 자동항해 막힘 탈출 — 길이 없으면 옆으로 비켜 다시 항로를 잡는다
     if (SEA.auto) {
       const dmv = Math.hypot(sh.x - (SEA.lastX == null ? sh.x : SEA.lastX), sh.y - (SEA.lastY == null ? sh.y : SEA.lastY));
@@ -1954,13 +1959,13 @@ function openIslePortSheet(p) {
   let h = '<div class="trnote">' + T(p.name + ' · ' + p.sub + ' — 부두에 배를 대었습니다.',
     p.en + ' · ' + p.subEn + ' — your ship is made fast at the quay.') + '</div>';
   h += '<div class="trcard">' +
-    '<div class="trkv"><span>' + T('식량', 'Food') + '</span><b>' + Math.round(S.food) + ' / ' + Math.round(pmax) + '</b></div>' +
-    '<div class="trkv"><span>' + T('물', 'Water') + '</span><b>' + Math.round(S.water) + ' / ' + Math.round(wmax) + '</b></div>' +
+    '<div class="trkv"><span>' + T('식량', 'Food') + '</span><b>' + Math.round(S.food) + ' / ' + Math.round(pmax) + ' · ' + daysTxt(foodDays()) + '</b></div>' +
+    '<div class="trkv"><span>' + T('물', 'Water') + '</span><b>' + Math.round(S.water) + ' / ' + Math.round(wmax) + ' · ' + daysTxt(waterDays()) + '</b></div>' +
     '<div class="trkv"><span>' + T('금화', 'Gold') + '</span><b>' + num(S.gold) + ' G</b></div></div>';
-  h += '<div class="trnote">' + T('보급 ' + cost + ' G — 식량과 물을 가득 채우고 선원을 쉬게 합니다.',
-    'Resupply ' + cost + ' G — fills stores and water, and rests the crew.') + '</div>';
+  h += '<div class="trnote">' + T('1탭 가득 보급 ' + cost + ' G — 식량과 물을 가득 채우고 선원을 쉬게 합니다.',
+    'One-tap resupply ' + cost + ' G — fills stores and water, and rests the crew.') + '</div>';
   openSheet(T(p.name + ' · ' + T('부두', 'Quay'), p.en + ' · Quay'), h, [
-    [T('보급한다 (' + cost + ' G)', 'Resupply (' + cost + ' G)'), () => {
+    [T('🍗 1탭 가득 보급 (' + cost + ' G)', '🍗 One-tap resupply (' + cost + ' G)'), () => {
       if (S.gold < cost) { toast(T('금화가 모자랍니다', 'Not enough gold')); return; }
       S.gold -= cost;
       S.food = pmax; S.water = wmax;
@@ -2008,6 +2013,8 @@ function seaSetActs() {
     { id: 'mul', kind: 'chip', label: T('배속', 'Speed') + ' ×' + SEA.mul, icon: 'fire', fn: () => {
         SEA.mul = SEA.mul === 1 ? 2 : SEA.mul === 2 ? 3 : 1; seaSetActs();
       } },
+    { id: 'fish', kind: 'chip', label: T('🎣 선상 낚시', '🎣 Fish'), fn: seaFishing },
+    { id: 'rain', kind: 'chip', label: T('🌧 빗물 채수', '🌧 Rain'), fn: seaRainCollect },
     { id: 'map', kind: 'chip', label: '지도', icon: 'chart', fn: openSeaMap },
     { id: 'bounty', kind: 'chip', label: T('수배서', 'Wanted'), icon: 'chart', fn: () => { if (typeof openBountyBoard === 'function') openBountyBoard(); } },
   ]);
@@ -2437,6 +2444,170 @@ function updateAutoBanner() {
     el.innerHTML = '<span class="k">🧭 자동항해 중</span> → ' + (tg ? (tg.name || tg.ko || '미지항') : '미지항') + ' <span style="opacity:.7;font-size:.85em">(D패드·조타 입력 시 수동 복귀)</span>';
     el.classList.add('show');
   } else el.classList.remove('show');
+}
+
+/* =========================================================================
+   2026-12-20 — 식량·물 실시간 소모 · 20% 경고 + 원터치 보급항 · 빗물/낚시 · 0 상태
+   노광민 님 합의 사양: 입항 정산 대신 항해 중 실시간 소모 / 남은 일수 표시 /
+   20% 이하 경고 배너 + 가장 가까운 보급항 원터치 자동항해 / 1탭 가득 보급 /
+   스콜 빗물 채수 · 선상 낚시 / 0 시 속도 -40% · 전투력 -30% · 긴급 생존 이벤트
+   ========================================================================= */
+const SUPPLY_DAY_PX = 2800;   /* 항해 1일 ≈ 2800px (런던→리스본 ~1.4일 · 대서양 횡단 ~2일) */
+const SUPPLY_STARVE_SPEED = 0.6;    /* 0 상태 항해 속도 -40% */
+const SUPPLY_STARVE_BATTLE = 0.7;   /* 0 상태 해전 전투력 -30% */
+function seaTargetV(sh, wf) {
+  const starve = (typeof storesEmpty === 'function' && storesEmpty()) ? SUPPLY_STARVE_SPEED : 1;
+  return sh.sail * (48 + 148 * Math.max(0, wf)) * (SEA.speedK || 1)
+    * (typeof shipSpeedFactor === 'function' ? shipSpeedFactor() : 1)
+    * (typeof fleetSpeedMult === 'function' ? fleetSpeedMult() : 1) * starve;
+}
+function seaSupplyDrain(moved) {
+  if (!(moved > 0)) return;
+  const dayFrac = moved / SUPPLY_DAY_PX;
+  const fm = (typeof foodMax === 'function') ? foodMax() : 100;
+  const wm = (typeof waterMax === 'function') ? waterMax() : 100;
+  const fpd = (typeof foodPerDay === 'function') ? foodPerDay() : 10;
+  const wpd = (typeof waterPerDay === 'function') ? waterPerDay() : 10;
+  const f0 = S.food, w0 = S.water;
+  S.food = Math.max(0, S.food - dayFrac * fpd);
+  S.water = Math.max(0, S.water - dayFrac * wpd);
+  SEA.supplyDays = (SEA.supplyDays || 0) + dayFrac;
+  SEA.sailedPx = (SEA.sailedPx || 0) + moved;
+  /* 20% 아래로 처음 내려가면 한 번 알려 준다 */
+  if (f0 > fm * 0.2 + 0.001 && S.food <= fm * 0.2 + 0.001) toast(T('⚠️ 식량이 20% 아래입니다 — 가까운 보급항으로 보급하세요', '⚠️ Food is below 20% — resupply at a nearby port'), 2600);
+  if (w0 > wm * 0.2 + 0.001 && S.water <= wm * 0.2 + 0.001) toast(T('⚠️ 물이 20% 아래입니다 — 가까운 보급항으로 보급하세요', '⚠️ Water is below 20% — resupply at a nearby port'), 2600);
+  if ((f0 > 0 && S.food <= 0) || (w0 > 0 && S.water <= 0)) {
+    toast(T('🚨 식량·물이 바닥났습니다 — 항해 속도 -40% · 전투력 -30% · 가까운 항구로 대피하세요', '🚨 Out of stores — speed −40% · battle power −30% · flee to the nearest port'), 3200);
+  }
+}
+/* 표류 방지 안전장치 — 0 상태가 이어지면 확률적으로 긴급 생존 이벤트 */
+function seaStarveEvent() {
+  const fm = (typeof foodMax === 'function') ? foodMax() : 100;
+  const wm = (typeof waterMax === 'function') ? waterMax() : 100;
+  const r = Math.random();
+  SEA.starveEvents = (SEA.starveEvents || 0) + 1;
+  if (r < 0.45) {
+    /* 표류 물자 인양 — 더 바닥난 쪽을 채운다 */
+    const wantWater = (S.water / wm) <= (S.food / fm);
+    if (wantWater) {
+      const a = Math.max(3, Math.round(wm * (0.12 + Math.random() * 0.06)));
+      S.water = Math.min(wm, S.water + a);
+      toast(T('🌊 긴급 생존 — 표류한 물통을 건졌습니다 · 물 +' + a, '🌊 Emergency — a drifting water cask · water +' + a), 3200);
+    } else {
+      const a = Math.max(3, Math.round(fm * (0.12 + Math.random() * 0.06)));
+      S.food = Math.min(fm, S.food + a);
+      toast(T('📦 긴급 생존 — 표류한 식량 상자를 건졌습니다 · 식량 +' + a, '📦 Emergency — a drifting food crate · food +' + a), 3200);
+    }
+  } else if (r < 0.80) {
+    /* 구조선 조우 — 지나가던 상선이 식량과 물을 나눠 준다 */
+    const a = Math.max(3, Math.round(fm * 0.08)), b = Math.max(3, Math.round(wm * 0.08));
+    S.food = Math.min(fm, S.food + a);
+    S.water = Math.min(wm, S.water + b);
+    toast(T('⛵ 긴급 생존 — 구조선이 다가와 식량 +' + a + ' · 물 +' + b + '을 나눠 줍니다', '⛵ Emergency — a passing ship shares food +' + a + ' · water +' + b), 3400);
+  } else {
+    /* 청어 떼 — 선원들이 그물로 한 끼를 마련한다 */
+    const a = Math.max(3, Math.round(fm * 0.10));
+    S.food = Math.min(fm, S.food + a);
+    toast(T('🐟 긴급 생존 — 수면 아래 청어 떼가 지나갑니다 · 선원들이 한 끼를 마련했습니다 (식량 +' + a + ')', '🐟 Emergency — a shoal of herring passes under the keel · the crew lands a meal (food +' + a + ')'), 3400);
+  }
+  try { syncHUD(); } catch (e) { }
+  return true;
+}
+function seaStarveTick(dt) {
+  if (!(typeof storesEmpty === 'function' && storesEmpty())) { SEA.starveT = 0; SEA.starveNext = 0; return; }
+  SEA.starveT = (SEA.starveT || 0) + dt;
+  if (!SEA.starveNext) SEA.starveNext = 7 + Math.random() * 5;
+  if (SEA.starveT >= SEA.starveNext) {
+    SEA.starveT = 0; SEA.starveNext = 12 + Math.random() * 8;
+    seaStarveEvent();
+  }
+}
+/* 가장 가까운 보급 가능 항구 (보급항·중소항·대도시 — 해적 은신처 제외) */
+function nearestSupplyPort() {
+  const sh = SEA.ship; let best = null, bd = 1e9;
+  for (const p of SEA.ports) {
+    if (p.id === 'cove' || !p.seen) continue;
+    if (SEA.near && SEA.near.id === p.id) continue;
+    const d = dist(sh.x, sh.y, p.x, p.y);
+    if (d < bd) { bd = d; best = p; }
+  }
+  if (!best) for (const p of SEA.ports) {
+    if (p.id === 'cove') continue;
+    const d = dist(sh.x, sh.y, p.x, p.y);
+    if (d < bd) { bd = d; best = p; }
+  }
+  if (!best) return null;
+  return { p: best, d: bd };
+}
+function seaWarnSail() {
+  const np = nearestSupplyPort(); if (!np) return null;
+  setAutoSail(np.p);
+  try { closeSheet(); } catch (e) { }
+  const left = (typeof foodDays === 'function') ? (daysTxt(foodDays()) + ' · ' + daysTxt(waterDays())) : '';
+  toast(T('🧭 ' + np.p.name + ' 방향으로 자동항해 — 남은 ' + left, '🧭 Auto-sail for ' + (np.p.en || np.p.name) + ' — left ' + left), 2600);
+  return np.p;
+}
+function seaSupplyUI() {
+  const w = document.getElementById('seaWarn'); if (!w) return;
+  if (S.mode !== 'sea') { w.classList.remove('show', 'crit'); return; }
+  const fm = (typeof foodMax === 'function') ? foodMax() : 100;
+  const wm = (typeof waterMax === 'function') ? waterMax() : 100;
+  const crit = (typeof storesEmpty === 'function') && storesEmpty();
+  const fl = S.food <= fm * 0.2 + 0.001, wl = S.water <= wm * 0.2 + 0.001;
+  const lows = [];
+  if (fl) lows.push(T('식량 ', 'Food ') + ((typeof daysTxt === 'function') ? daysTxt(foodDays()) : ''));
+  if (wl) lows.push(T('물 ', 'Water ') + ((typeof daysTxt === 'function') ? daysTxt(waterDays()) : ''));
+  if (!crit && !lows.length) { if (w.classList.contains('show')) w.classList.remove('show', 'crit'); return; }
+  const np = nearestSupplyPort();
+  const txt = document.getElementById('seaWarnTxt'), btn = document.getElementById('seaWarnBtn');
+  if (txt) {
+    if (crit) {
+      const both = S.food <= 0.001 && S.water <= 0.001;
+      const who = both ? T('식량·물', 'Food & water') : (S.food <= 0.001 ? T('식량', 'Food') : T('물', 'Water'));
+      txt.innerHTML = '<b>🚨 ' + T(who + ' 바닥! 항해 속도 -40% · 전투력 -30%', who + ' is gone! Speed −40% · battle power −30%') + '</b>';
+    } else {
+      txt.innerHTML = '<b>⚠️ ' + T('보급 부족 — ' + lows.join(' · '), 'Low stores — ' + lows.join(' · ')) + '</b>';
+    }
+  }
+  if (btn) {
+    const nm = np ? (LANG === 'en' ? (np.p.en || np.p.name) : np.p.name) : null;
+    btn.textContent = np ? (crit ? T('🚨 ' + nm + '로 대피', '🚨 Flee to ' + nm) : T('⚓ ' + nm + ' 보급항으로', '⚓ To ' + nm)) : T('⚓ 보급항', '⚓ Port');
+    btn.onclick = e => { if (e) e.stopPropagation(); seaWarnSail(); };
+    btn.classList.toggle('hidden', !np);
+  }
+  w.classList.add('show'); w.classList.toggle('crit', crit);
+}
+/* 선상 낚시 — 쿨다운 12초, 식량 소량 보충 */
+function seaFishing() {
+  if (S.mode !== 'sea') return false;
+  const now = performance.now();
+  if (now < (SEA.fishCd || 0)) { toast(T('낚싯줄을 다시 던지기까지 ' + Math.ceil((SEA.fishCd - now) / 1000) + '초', 'Fishing again in ' + Math.ceil((SEA.fishCd - now) / 1000) + 's'), 1400); return false; }
+  const fm = (typeof foodMax === 'function') ? foodMax() : 100;
+  if (S.food >= fm - 0.5) { toast(T('식량이 이미 가득합니다', 'Food is already full')); return false; }
+  const a = rndi(2, 5);
+  S.food = Math.min(fm, S.food + a);
+  SEA.fishCd = now + 12000;
+  try { syncHUD(); } catch (e) { }
+  toast(T('🎣 선상 낚시 — 청어 ' + a + '마리 · 식량 +' + a + ' (남은 ' + daysTxt(foodDays()) + ')', '🎣 Line over the side — herring +' + a + ' food (left ' + daysTxt(foodDays()) + ')'), 2200);
+  if (typeof sfx === 'function') sfx('coin', .18);
+  return true;
+}
+/* 스콜(빗물) 채수 — 비바람(스콜)이 몰아칠 때만 물 소량 보충 (쿨다운 10초) */
+function seaRainCollect() {
+  if (S.mode !== 'sea') return false;
+  const raining = !!(SEA.wx && SEA.wx.rain > 0.35);
+  if (!raining) { toast(T('🌤 지금은 비구름이 없습니다 — 스콜이 몰아칠 때 빗물을 받으세요', '🌤 No rain cloud now — catch water when a squall strikes'), 2000); return false; }
+  const now = performance.now();
+  if (now < (SEA.rainCd || 0)) { toast(T('물통을 비우기까지 ' + Math.ceil((SEA.rainCd - now) / 1000) + '초', 'Casks full again in ' + Math.ceil((SEA.rainCd - now) / 1000) + 's'), 1400); return false; }
+  const wm = (typeof waterMax === 'function') ? waterMax() : 100;
+  if (S.water >= wm - 0.5) { toast(T('물이 이미 가득합니다', 'Water is already full')); return false; }
+  const a = rndi(5, 9);
+  S.water = Math.min(wm, S.water + a);
+  SEA.rainCd = now + 10000;
+  try { syncHUD(); } catch (e) { }
+  toast(T('🌧 스콜 빗물 채수 — 돛과 천막에 고인 빗물 · 물 +' + a + ' (남은 ' + daysTxt(waterDays()) + ')', '🌧 Catching the squall — water +' + a + ' (left ' + daysTxt(waterDays()) + ')'), 2200);
+  if (typeof sfx === 'function') sfx('coin', .18);
+  return true;
 }
 
 /* 지중해·북해 물빛은 29c_sea_land.js 의 해역 마스크(seaRegionAt)로 칠한다.

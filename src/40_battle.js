@@ -154,9 +154,11 @@ function batInit(target, opt) {
     crew: crew, crewMax: crewMax,
     sailHp: Math.max(0, Math.round(S.sailHp)), sailMax: S.sailMax,
     reload: 0, reloadMax: Math.max(1, cb.reload - (gunsMod >= 0.20 ? 1 : 0)),
-    gun: cb.gun * (1 + gunsMod), gunsMod: gunsMod,
+    /* 2026-12-20 — 식량·물 0 상태면 선원이 기진맥진해 포격·접현 전투력 -30% */
+    gun: cb.gun * (1 + gunsMod) * ((typeof storesEmpty === 'function' && storesEmpty()) ? 0.7 : 1), gunsMod: gunsMod,
+    starve: (typeof storesEmpty === 'function' && storesEmpty()) ? 1 : 0,
     evade: clamp(cb.evade + Math.max(0, spd - classSpd) * 0.25, 0.03, 0.40),
-    speedMul: spd, boardMul: cb.board * (1 + (typeof m6BoardBonus === 'function' ? m6BoardBonus() : 0)), turnMul: cb.turn,
+    speedMul: spd, boardMul: cb.board * (1 + (typeof m6BoardBonus === 'function' ? m6BoardBonus() : 0)) * ((typeof storesEmpty === 'function' && storesEmpty()) ? 0.7 : 1), turnMul: cb.turn,
     evadeNext: false, maneuver: false, burn: 0
   };
   /* 적선 */
@@ -177,6 +179,10 @@ function batInit(target, opt) {
   batFormation(0);
   BAT.enemyName = { ko: def.ko, en: def.en };
   bLog('적선 발견! ' + def.ko + ' — 제 1 턴, 명령을 고르세요', 'Enemy sighted! ' + def.en + ' — Turn 1, choose your order');
+  if (BAT.P && BAT.P.starve) {
+    bLog('식량·물이 바닥이다 — 선원들이 기진맥진해 전투력 -30% (항해 속도 -40%)', 'Out of stores — the crew is spent: battle power −30% (speed −40%)');
+    try { toast(T('⚠️ 식량·물 0 상태 — 해전 전투력 -30%', '⚠️ Out of stores — battle power −30%'), 2600); } catch (e) { }
+  }
   const mid = batCamMid();
   BAT.cam.cx = (BAT.P.x + BAT.E.x) / 2; BAT.cam.cy = (BAT.P.y + BAT.E.y) / 2;
   BAT.cam.s = batFitScale();
@@ -591,7 +597,7 @@ function batWinSunk() {
   if (typeof m6MarqueLootMul === 'function') { try { gold = Math.round(gold * m6MarqueLootMul()); } catch (e) { } }
   S.gold += gold;
   if (def.kind === 'sloop' || def.kind === 'brig' || def.kind === 'galleon' || def.kind === 'boss') {
-    S.food = Math.min(100, S.food + 10); S.water = Math.min(100, S.water + 8);
+    S.food = Math.min(foodMax(), S.food + 10); S.water = Math.min(waterMax(), S.water + 8);
   }
   const noto = (typeof m5CombatNotoriety === 'function') ? m5CombatNotoriety(def, 'sunk') : 0;
   let bounty = null;
@@ -655,7 +661,7 @@ function batCaptureChoose(mode) {
   let h = '';
   if (mode === 'loot') {
     S.gold += ci.lootGold;
-    S.food = Math.min(100, S.food + 10); S.water = Math.min(100, S.water + 8);
+    S.food = Math.min(foodMax(), S.food + 10); S.water = Math.min(waterMax(), S.water + 8);
     h += '<p>' + T('적선에서 <b class="gold">' + num(ci.lootGold) + ' G</b> 를 약탈하고 배를 불태워 침몰시켰습니다.',
       'Plundered <b class="gold">' + num(ci.lootGold) + ' G</b> and burned the hull to the waterline.') + '</p>';
   } else if (mode === 'sell') {

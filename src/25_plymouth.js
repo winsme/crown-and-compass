@@ -1311,17 +1311,21 @@ function plyRepairSheet() {
 function plySupplySheet() {
   const buy = (kind, cost, amt) => {
     const cur = kind === 'food' ? S.food : S.water;
-    if (cur >= 100) { toast('이미 가득합니다'); return; }
+    const lim = kind === 'food' ? foodMax() : waterMax();
+    if (cur >= lim) { toast('이미 가득합니다'); return; }
     if (S.gold < cost) { toast('금화가 부족합니다'); return; }
     S.gold -= cost;
-    if (kind === 'food') S.food = Math.min(100, S.food + amt); else S.water = Math.min(100, S.water + amt);
-    syncHUD(); toast((kind === 'food' ? '식량' : '물') + ' +' + amt + ' · ' + cost + ' G');
+    if (kind === 'food') S.food = Math.min(lim, S.food + amt); else S.water = Math.min(lim, S.water + amt);
+    syncHUD(); toast((kind === 'food' ? '식량' : '물') + ' +' + amt + ' · ' + cost + ' G · ' + T('남은 ', 'left ') + daysTxt(kind === 'food' ? foodDays() : waterDays()));
   };
+  const fc = supplyFillCost();
   openSheet(T('교역소 · 보급', 'Trade house · Supplies'),
-    '<p>' + T('식량', 'Food') + ' <b class="gold">' + Math.round(S.food) + ' / 100</b></p>' +
-    '<p>' + T('물', 'Water') + ' <b class="gold">' + Math.round(S.water) + ' / 100</b></p><div class="sep"></div>' +
+    '<p>' + T('식량', 'Food') + ' <b class="gold">' + Math.round(S.food) + ' / ' + Math.round(foodMax()) + ' · ' + daysTxt(foodDays()) + '</b></p>' +
+    '<p>' + T('물', 'Water') + ' <b class="gold">' + Math.round(S.water) + ' / ' + Math.round(waterMax()) + ' · ' + daysTxt(waterDays()) + '</b></p><div class="sep"></div>' +
+    '<p>' + T('1탭 가득 보급 — 식량·물을 한 번에 가득 채웁니다', 'One-tap resupply — fills food and water at once') + ' : <b class="gold">' + (fc ? fc + ' G' : T('이미 가득', 'full')) + '</b></p>' +
     '<p>' + T('식량 +20 : <b class="gold">100 G</b><br>물 +20 : <b class="gold">80 G</b>', 'Food +20: <b class="gold">100 G</b><br>Water +20: <b class="gold">80 G</b>') + '</p>',
-    [[T('식량 보급 (100 G)', 'Food (100 G)'), () => buy('food', 100, 20), 'primary'],
+    [[fc ? T('🍗 1탭 가득 보급 (' + fc + ' G)', '🍗 One-tap resupply (' + fc + ' G)') : T('이미 가득', 'Already full'), () => { if (supplyFillAll()) plySupplySheet(); }, 'primary'],
+     [T('식량 보급 (100 G)', 'Food (100 G)'), () => buy('food', 100, 20), 'ghost'],
      [T('물 보급 (80 G)', 'Water (80 G)'), () => buy('water', 80, 20), 'ghost'],
      [T('닫기', 'Close'), closeSheet, 'ghost']]);
 }

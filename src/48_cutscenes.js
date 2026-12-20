@@ -392,7 +392,7 @@ function cutNextMorning() {
 }
 /* 여관 하룻밤 공통 적용 — 식량·물 채움, 선원 회복, 날짜 +1 · 07:00 */
 function cutInnSleepApply() {
-  S.food = 100; S.water = 100;
+  S.food = (typeof foodMax === 'function') ? foodMax() : 100; S.water = (typeof waterMax === 'function') ? waterMax() : 100;
   if (typeof m5CrewRestore === 'function') { try { m5CrewRestore(); } catch (e) { } }
   cutNextMorning();
 }

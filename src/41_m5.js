@@ -507,10 +507,11 @@ function coveRecruit() {
 function coveSupply(kind) {
   const isFood = kind === 'food', cost = isFood ? 80 : 60;
   const cur = isFood ? S.food : S.water;
-  if (cur >= 100) { toast(T('이미 가득합니다', 'Already full')); return false; }
+  const lim = isFood ? foodMax() : waterMax();
+  if (cur >= lim) { toast(T('이미 가득합니다', 'Already full')); return false; }
   if (S.gold < cost) { toast(T('금화가 부족합니다', 'Not enough gold')); return false; }
   S.gold -= cost;
-  if (isFood) S.food = Math.min(100, S.food + 20); else S.water = Math.min(100, S.water + 20);
+  if (isFood) S.food = Math.min(lim, S.food + 20); else S.water = Math.min(lim, S.water + 20);
   syncHUD();
   toast((isFood ? T('식량', 'Food') : T('물', 'Water')) + ' +20 · ' + cost + ' G', 1800);
   openCoveSheet();

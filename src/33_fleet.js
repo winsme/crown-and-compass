@@ -256,7 +256,7 @@ function openFleetSheet() {
   const owned = Object.keys(S.shipOwned || {}).filter(k => SHIP_BY_KEY[k] && k !== flag);
   const cargo = trCargoMax();
   const shared = '<div class="trkv flshared"><span>' + T('함대 공동 운용', 'Shared by the whole fleet') + '</span><b>' +
-    T('식량 ', 'Food ') + Math.round(S.food) + ' / 100 · ' + T('물 ', 'Water ') + Math.round(S.water) + ' / 100 · ' +
+    T('식량 ', 'Food ') + Math.round(S.food) + ' / ' + Math.round(foodMax()) + ' (' + daysTxt(foodDays()) + ') · ' + T('물 ', 'Water ') + Math.round(S.water) + ' / ' + Math.round(waterMax()) + ' (' + daysTxt(waterDays()) + ') · ' +
     T('선원 ', 'Crew ') + (S.crew || 0) + T('명', '') + '</b></div>';
   let h = '<div class="trcard">' +
     '<div class="trkv"><span>' + T('함대', 'Fleet') + '</span><b>' + fleetSize() + ' / ' + fleetMax() + T('척', '') + '</b></div>' +

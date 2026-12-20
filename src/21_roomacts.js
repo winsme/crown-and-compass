@@ -68,6 +68,7 @@ function wellsTalk() {
     { label: T('교역하기 — 매입 · 매도', 'Trade — buy & sell'), icon: 'coin', fn: () => { closeDialog(); openTradeSheet('london', 'buy'); } },
     { label: T('시세표 보기', 'Price board'), icon: 'chart', fn: () => { closeDialog(); openTradeSheet('london', 'prices'); } },
     { label: T('항구 투자 — 발전도 Lv.' + trLevel('london'), 'Port investment — Lv.' + trLevel('london')), icon: 'chest', fn: () => { closeDialog(); openTradeSheet('london', 'invest'); } },
+    { label: T('🍗 1탭 가득 보급 (' + supplyFillCost() + ' G)', '🍗 One-tap resupply (' + supplyFillCost() + ' G)'), icon: 'meat', fn: () => { if (supplyFillAll()) wellsSupplySheet(); } },
     { label: T('식량 보급 +20 (100 G)', 'Food +20 (100 G)'), icon: 'meat', fn: () => wellsBuy('food', 100, 20) },
     { label: T('물 보급 +20 (80 G)', 'Water +20 (80 G)'), icon: 'water', fn: () => wellsBuy('water', 80, 20) },
     { label: T('나가기', 'Leave'), fn: closeDialog },
@@ -75,24 +76,29 @@ function wellsTalk() {
 }
 function wellsBuy(kind, cost, amt) {
   const cur = kind === 'food' ? S.food : S.water;
-  if (cur >= 100) { toast('이미 가득합니다'); return; }
+  const lim = kind === 'food' ? foodMax() : waterMax();
+  if (cur >= lim) { toast('이미 가득합니다'); return; }
   if (S.gold < cost) { toast('금화가 부족합니다'); return; }
   S.gold -= cost;
-  if (kind === 'food') S.food = Math.min(100, S.food + amt); else S.water = Math.min(100, S.water + amt);
+  if (kind === 'food') S.food = Math.min(lim, S.food + amt); else S.water = Math.min(lim, S.water + amt);
   syncHUD();
-  toast((kind === 'food' ? '식량' : '물') + ' +' + amt + ' · ' + cost + ' G');
+  toast((kind === 'food' ? '식량' : '물') + ' +' + amt + ' · ' + cost + ' G · ' + T('남은 ', 'left ') + daysTxt(kind === 'food' ? foodDays() : waterDays()));
   wellsTalk();
 }
 function wellsPrices() {
   openTradeSheet('london', 'prices');
 }
 function wellsSupplySheet() {
-  openSheet('교역소 · 보급', '<p>식량 <b class="gold">' + Math.round(S.food) + ' / 100</b></p>' +
-    '<p>물 <b class="gold">' + Math.round(S.water) + ' / 100</b></p><div class="sep"></div>' +
-    '<p>식량 +20 : <b class="gold">100 G</b><br>물 +20 : <b class="gold">80 G</b></p>',
-    [['식량 보급 (100 G)', () => wellsBuy('food', 100, 20), 'primary'],
-     ['물 보급 (80 G)', () => wellsBuy('water', 80, 20), 'ghost'],
-     ['닫기', closeSheet, 'ghost']]);
+  const fc = supplyFillCost();
+  openSheet(T('교역소 · 보급', 'Trade house · Supplies'),
+    '<p>' + T('식량', 'Food') + ' <b class="gold">' + Math.round(S.food) + ' / ' + Math.round(foodMax()) + ' · ' + daysTxt(foodDays()) + '</b></p>' +
+    '<p>' + T('물', 'Water') + ' <b class="gold">' + Math.round(S.water) + ' / ' + Math.round(waterMax()) + ' · ' + daysTxt(waterDays()) + '</b></p><div class="sep"></div>' +
+    '<p>' + T('1탭 가득 보급 — 식량·물을 한 번에 가득 채웁니다', 'One-tap resupply — fills food and water at once') + ' : <b class="gold">' + (fc ? fc + ' G' : T('이미 가득', 'full')) + '</b></p>' +
+    '<p style="font-size:calc(var(--u)*16);color:#a99a76">' + T('식량 +20 : 100 G · 물 +20 : 80 G (조금씩 채우기)', 'Food +20: 100 G · Water +20: 80 G (partial)') + '</p>',
+    [[fc ? T('🍗 1탭 가득 보급 (' + fc + ' G)', '🍗 One-tap resupply (' + fc + ' G)') : T('이미 가득', 'Already full'), () => { if (supplyFillAll()) wellsSupplySheet(); }, 'primary'],
+     [T('식량 보급 (100 G)', 'Food (100 G)'), () => wellsBuy('food', 100, 20), 'ghost'],
+     [T('물 보급 (80 G)', 'Water (80 G)'), () => wellsBuy('water', 80, 20), 'ghost'],
+     [T('닫기', 'Close'), closeSheet, 'ghost']]);
 }
 
 /* ---------------- 출항 ---------------- */
@@ -114,17 +120,20 @@ function openDepart() {
   trInit();
   const used = trCargoUsed(), cmax = trCargoMax();
   const bs = trCargoCount() ? trBestSell() : null;
+  const fc = supplyFillCost();
+  const fLow = S.food <= foodMax() * 0.2 + 0.001, wLow = S.water <= waterMax() * 0.2 + 0.001;
   const html =
-    line(T('식량', 'Food'), Math.round(S.food) + ' / 100', S.food < 30 ? '#ff9d7a' : '#8ee39a') +
-    line(T('물', 'Water'), Math.round(S.water) + ' / 100', S.water < 30 ? '#ff9d7a' : '#8ee39a') +
+    line(T('식량', 'Food'), Math.round(S.food) + ' / ' + Math.round(foodMax()) + ' · ' + T('남은 ', '') + daysTxt(foodDays()), fLow ? '#ff9d7a' : '#8ee39a') +
+    line(T('물', 'Water'), Math.round(S.water) + ' / ' + Math.round(waterMax()) + ' · ' + T('남은 ', '') + daysTxt(waterDays()), wLow ? '#ff9d7a' : '#8ee39a') +
     line(T('선체', 'Hull'), hp + '%', hp < 50 ? '#ff9d7a' : '#8ee39a') +
     line(T('예비 목재', 'Spare timber'), (S.planks || 0) + ' / ' + (S.planksMax || 5), (S.planks || 0) <= 0 ? '#ff9d7a' : '#ffe6ab') +
     line(T('적재', 'Cargo'), used + ' / ' + cmax + T('칸', ' load') + (bs ? ' · ' + T('예상 순익 ', 'est. profit ') + (bs.exp >= 0 ? '+' : '') + num(bs.exp) + ' G (' + trPortName(bs.pid) + ')' : '')) +
     line(T('풍향', 'Wind'), wind) +
     '<div class="sep"></div><p style="font-size:calc(var(--u)*16);color:#8d7f5e">' +
-    (hp < 50 || (S.planks || 0) <= 0 ? T('선체가 성하지 않거나 예비 목재가 없습니다. 조선소에서 정비하고 떠나는 편이 좋습니다.', 'Hull is weak or no spare timber. Refit at the shipyard first.') : T('조수가 밀려오는 시간입니다. 닻을 올리면 곧바로 돛이 바람을 받습니다. 항해 뒤에는 도착 항구에서 식량·물·수리비가 정산됩니다.', 'The tide is with you. Provisions and repair costs are settled at the port you reach.')) + '</p>';
+    (hp < 50 || (S.planks || 0) <= 0 ? T('선체가 성하지 않거나 예비 목재가 없습니다. 조선소에서 정비하고 떠나는 편이 좋습니다.', 'Hull is weak or no spare timber. Refit at the shipyard first.') : T('조수가 밀려오는 시간입니다. 닻을 올리면 곧바로 돛이 바람을 받습니다. 식량과 물은 항해하는 동안 실시간으로 줄어듭니다 — 20% 아래로 떨어지면 바다 위에 경고가 뜹니다.', 'The tide is with you. Food and water are used up as you sail — a warning appears at sea below 20%.')) + '</p>';
   openSheet(T('출항 준비 · 닻을 올리기 전', 'Departure — before weighing anchor'), html,
     [['⚓ 닻을 올리고 출항', departNow, 'primary'],
+     [fc ? T('🍗 1탭 가득 보급 (' + fc + ' G)', '🍗 One-tap resupply (' + fc + ' G)') : T('🍗 식량·물 가득', '🍗 Stores full'), () => { if (fc) { if (supplyFillAll()) openDepart(); } else toast(T('식량과 물이 이미 가득 찼습니다', 'Stores and water are already full')); }, 'ghost'],
      ['조선소에서 정비하기', () => { closeSheet(); fadeTo(() => {
        if (typeof M8P !== 'undefined' && M8P[DEPART_PORT]) { SCENES.m8port.enter({ port: DEPART_PORT }); return; }
        /* 2026-12-19 — 2부 신규 항구·튀니스·파마구스타도 m8city 항구 화면으로 돌아가 정비(옛 유럽 조선소로 튀지 않게) */

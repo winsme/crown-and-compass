@@ -421,8 +421,11 @@ function syncHUD() {
   /* 자릿수가 늘어도 아이콘·날짜와 겹치지 않게 — 6자리부터 글자를 줄인다 */
   const u = 'calc(var(--u)*';
   g.style.fontSize = gs.length >= 9 ? u + '17)' : gs.length >= 7 ? u + '21)' : gs.length >= 6 ? u + '24)' : '';
-  /* 식량·물도 세 자리가 되면 아이콘에 닿지 않게 한 단 줄이고 칸 가운데로 옮긴다 */
-  const fs = String(Math.round(S.food)), ws = String(Math.round(S.water));
+  /* 2026-12-20 — 식량·물은 '남은 일수'로 보여 준다 (예: 8일 · 9일). 20% 이하면 붉게 */
+  const fd = (typeof foodDays === 'function') ? foodDays() : (S.food / 10);
+  const wd = (typeof waterDays === 'function') ? waterDays() : (S.water / 10);
+  const fs = (typeof daysTxt === 'function') ? daysTxt(fd) : String(Math.round(fd)) + '일';
+  const ws = (typeof daysTxt === 'function') ? daysTxt(wd) : String(Math.round(wd)) + '일';
   const fe = $('#hudFood'), we = $('#hudWater');
   fe.textContent = fs; we.textContent = ws;
   const fit = (el, txt, baseRight) => {
@@ -432,6 +435,12 @@ function syncHUD() {
     else el.style.fontSize = '';
   };
   fit(fe, fs, 208); fit(we, ws, 124);
+  const fLow = (typeof foodMax === 'function') && S.food <= foodMax() * 0.2;
+  const wLow = (typeof waterMax === 'function') && S.water <= waterMax() * 0.2;
+  fe.style.color = fLow ? '#9c1a0a' : '#150a02';
+  we.style.color = wLow ? '#9c1a0a' : '#150a02';
+  /* 바다 화면의 보급 경고 배너(20% 이하 · 0 바닥) 동기화 */
+  try { if (typeof seaSupplyUI === 'function') seaSupplyUI(); } catch (e) { }
 }
 setInterval(() => { if (S.mode !== 'title') syncHUD(); }, 400);
 

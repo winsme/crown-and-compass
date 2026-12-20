@@ -1629,16 +1629,20 @@ function lonSheet(id) {
   } else if (id === 'inn') {
     openSheet(T('여관 「황금 사슴」', 'The Golden Hart Inn'),
       '<p>' + T('여관 주인이 열쇠를 집어 듭니다. 층 아래 잔 부딪는 소리가 잦아듭니다.', 'The innkeeper lifts a key from its hook as the din below fades.') + '</p><div class="sep"></div>' +
+      '<p>· ' + T('식량', 'Food') + ' <b class="gold">' + Math.round(S.food) + ' / ' + Math.round(foodMax()) + ' · ' + daysTxt(foodDays()) + '</b> · ' + T('물', 'Water') + ' <b class="gold">' + Math.round(S.water) + ' / ' + Math.round(waterMax()) + ' · ' + daysTxt(waterDays()) + '</b></p>' +
       '<p>· ' + T('하룻밤 숙박 — 60 G', 'A night’s lodging — 60 G') + '</p>' +
       '<p>· ' + T('다음 날 아침 07:00 에 깨어납니다 (식량·물 보급 · 선원 회복)', 'You wake at 07:00 next morning (stores refilled · crew rested)') + '</p>',
-      [B(T('하룻밤 묵는다 (60 G)', 'Rest for the night (60 G)'), () => {
+      [B(T('🍗 1탭 가득 보급 (' + supplyFillCost() + ' G)', '🍗 One-tap resupply (' + supplyFillCost() + ' G)'), () => {
+        if (supplyFillAll()) closeSheet();
+      }, 'ghost'),
+       B(T('하룻밤 묵는다 (60 G)', 'Rest for the night (60 G)'), () => {
         if (S.gold < 60) { toast(T('금화가 부족합니다', 'Not enough gold')); return; }
         S.gold -= 60; syncHUD(); closeSheet();
         if (typeof cutInnRest === 'function') {
           cutInnRest({ apply: () => { if (typeof cutInnSleepApply === 'function') cutInnSleepApply(); },
             onDone: () => { toast(T('푹 잤습니다 — 식량과 물이 가득 찼습니다', 'Well rested — stores and water are full'), 2200); } });
         } else {
-          advanceTime(6 * 60); S.food = 100; S.water = 100;
+          advanceTime(6 * 60); S.food = foodMax(); S.water = waterMax();
           if (typeof m5CrewRestore === 'function') m5CrewRestore();
           syncHUD(); toast('여관에서 6시간 쉬었습니다 — ' + clockStr());
         }

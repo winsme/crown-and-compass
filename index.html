@@ -465,6 +465,22 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
   font-size:calc(var(--u)*19);font-weight:600;letter-spacing:calc(var(--u)*.2);color:var(--ink);box-shadow:0 calc(var(--u)*6) calc(var(--u)*18) rgba(0,0,0,.6)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #toast.sea{top:calc(var(--u)*330)}
+/* 2026-12-20 — 바다 보급 경고 배너 (20% 이하 · 0 바닥) */
+#seaWarn{position:absolute;left:calc(var(--u)*14);right:calc(var(--u)*14);top:calc(var(--u)*400);z-index:49;display:none;align-items:center;justify-content:space-between;gap:calc(var(--u)*10);
+  padding:calc(var(--u)*10) calc(var(--u)*12);border-radius:calc(var(--u)*10);
+  border:calc(var(--u)*2.4) solid #ffb347;background:linear-gradient(180deg,rgba(94,40,14,.96),rgba(40,16,6,.97));
+  box-shadow:0 0 calc(var(--u)*16) rgba(0,0,0,.6), inset 0 0 calc(var(--u)*10) rgba(255,170,80,.25);pointer-events:auto;touch-action:manipulation}
+#seaWarn.show{display:flex}
+#seaWarn.crit{border-color:#ff5a4a;background:linear-gradient(180deg,rgba(120,22,16,.97),rgba(52,8,8,.98));animation:seaWarnPulse .9s ease-in-out infinite alternate}
+@keyframes seaWarnPulse{from{box-shadow:0 0 calc(var(--u)*6) rgba(255,90,74,.35), inset 0 0 calc(var(--u)*8) rgba(255,120,90,.2)}to{box-shadow:0 0 calc(var(--u)*22) rgba(255,90,74,.85), inset 0 0 calc(var(--u)*10) rgba(255,120,90,.4)}}
+#seaWarnTxt{flex:1;font-family:'Hahmlet','Noto Serif KR',serif;font-weight:700;font-size:calc(var(--u)*19);color:#ffe9c4;line-height:1.28;text-shadow:0 calc(var(--u)*1.5) calc(var(--u)*2) rgba(0,0,0,.8)}
+#seaWarnBtn{pointer-events:auto;flex:0 0 auto;min-height:calc(var(--u)*54);padding:0 calc(var(--u)*14);border-radius:calc(var(--u)*9);
+  border:calc(var(--u)*2.2) solid #ffe08a;background:linear-gradient(180deg,#b02a1e,#5c100a 60%,#2e0603);
+  color:#fff3d6;font-family:'Hahmlet','Noto Serif KR',serif;font-weight:700;font-size:calc(var(--u)*18);white-space:nowrap;
+  box-shadow:0 calc(var(--u)*2) calc(var(--u)*8) rgba(0,0,0,.6), inset 0 calc(var(--u)*1.4) 0 rgba(255,230,180,.35);touch-action:manipulation;cursor:pointer}
+#seaWarn.crit #seaWarnBtn{background:linear-gradient(180deg,#e0452f,#8a1a10 60%,#420a06);border-color:#fff1b8}
+#seaWarnBtn.hidden{display:none}
+#seaWarnBtn:active{filter:brightness(1.15)}
 #autobanner{position:absolute;left:50%;top:calc(var(--u)*258);transform:translateX(-50%);z-index:50;display:none;
   padding:calc(var(--u)*9) calc(var(--u)*18);border-radius:calc(var(--u)*7);white-space:nowrap;
   background-image:linear-gradient(180deg,#f6ebcd,#e2cea2);border:calc(var(--u)*1.4) solid rgba(122,92,40,.95);
@@ -1300,6 +1316,12 @@ body.desk #desk{display:block}
 
   <div id="toast"></div>
   <div id="autobanner"></div>
+
+  <!-- 2026-12-20 — 바다 보급 경고 배너 (식량·물 20% 이하 · 0 바닥) + 가장 가까운 보급항 원터치 자동항해 -->
+  <div id="seaWarn">
+    <div id="seaWarnTxt"></div>
+    <button id="seaWarnBtn" type="button">⚓ 보급항</button>
+  </div>
 
   <div id="ruinbar">
     <div class="nm" id="rbName">뱀의 계단</div>

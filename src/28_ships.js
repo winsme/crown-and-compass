@@ -104,6 +104,69 @@ function shipGunBonus(key) {
   return v;
 }
 function shipSupplyFactor(key) { return 1 - shipModBonus('stores', key); }
+
+/* =========================================================================
+   2026-12-20 — 식량·물 실시간 보급 시스템 (노광민 님 합의 사양)
+   · 최대 적재량은 배 체급(선체·적재 비율)에 연동 — 카라벨 100/100 기준(8일·9일),
+     프리깃·갤리온·전열함으로 갈수록 커진다.
+   · 소모는 입항 정산이 아니라 '바다 항해 중' 흐른 항해 거리(일수)에 비례해 실시간으로 줄어든다.
+   · 남은 일수 = 현재 적재 ÷ 하루 소모량. 하루 소모량은 배 체급 · 개조(보급창) · 함대 척수 보정.
+   ========================================================================= */
+const SHIP_STORES = {
+  bark:         { food: 100, water: 100, fday: 11.5, wday: 11.5 },  /* 소형 연안선 — hull 0.82 · cargo 26 */
+  caravel:      { food: 100, water: 100, fday: 10,   wday: 10 },    /* 호크의 캐러벨 — 100/100 → 80=8일 · 90=9일 */
+  frigate:      { food: 160, water: 160, fday: 13,   wday: 13 },    /* 쾌속 군함 — hull 1.15 · cargo 70 */
+  galleon:      { food: 220, water: 220, fday: 15.5, wday: 15.5 },  /* 중형 무장 상선 — hull 1.25 · cargo 100 */
+  ship_of_line: { food: 300, water: 300, fday: 18,   wday: 18 }     /* 함대 주력 — hull 1.6 · cargo 140 */
+};
+function shipStores(key) { return SHIP_STORES[key] || SHIP_STORES.caravel; }
+function shipClassSafe(key) {
+  try {
+    const k = key || (typeof shipClassNow === 'function' ? shipClassNow() : S.shipClass);
+    return SHIP_STORES[k] ? k : 'caravel';
+  } catch (e) { return (S && SHIP_STORES[S.shipClass]) ? S.shipClass : 'caravel'; }
+}
+function foodMax() { return shipStores(shipClassSafe()).food; }
+function waterMax() { return shipStores(shipClassSafe()).water; }
+function supplyUseFactor() {
+  let sf = 1, ff = 1;
+  try { if (typeof shipSupplyFactor === 'function') sf = shipSupplyFactor(shipClassSafe()); } catch (e) { }
+  try { if (typeof fleetSupplyMult === 'function') ff = fleetSupplyMult(); } catch (e) { }
+  return Math.max(0.3, sf * ff);
+}
+function foodPerDay() { return shipStores(shipClassSafe()).fday * supplyUseFactor(); }
+function waterPerDay() { return shipStores(shipClassSafe()).wday * supplyUseFactor(); }
+function foodDays() { return Math.max(0, S.food || 0) / foodPerDay(); }
+function waterDays() { return Math.max(0, S.water || 0) / waterPerDay(); }
+function storesEmpty() { return (S.food || 0) <= 0.001 || (S.water || 0) <= 0.001; }
+/* 남은 일수 표기 — 10일 이상은 정수, 1일 이상은 내림, 1일 미만은 소수 첫째 자리 */
+function daysTxt(d) {
+  if (!(d > 0)) return LANG === 'en' ? '0d' : '0일';
+  if (d >= 1) return (d >= 10 ? Math.round(d) : Math.floor(d)) + (LANG === 'en' ? 'd' : '일');
+  return (Math.ceil(d * 10) / 10).toFixed(1) + (LANG === 'en' ? 'd' : '일');
+}
+/* 1탭 가득 보급 — 교역소 시세(식량 20개 100G · 물 20개 80G) 기준, 모자란 만큼만 */
+function supplyFillCost() {
+  const missF = Math.max(0, foodMax() - (S.food || 0)), missW = Math.max(0, waterMax() - (S.water || 0));
+  if (missF + missW < 1) return 0;
+  return Math.max(10, Math.ceil((missF * 5 + missW * 4) / 5) * 5);
+}
+function supplyFillAll(opt) {
+  const o = opt || {};
+  const fm = foodMax(), wm = waterMax();
+  if ((S.food || 0) >= fm - 0.5 && (S.water || 0) >= wm - 0.5) {
+    if (!o.quiet) toast(T('식량과 물이 이미 가득 찼습니다', 'Stores and water are already full'));
+    return false;
+  }
+  const cost = o.cost != null ? o.cost : supplyFillCost();
+  if (S.gold < cost) { toast(T('금화가 부족합니다 — ' + num(cost) + ' G 필요', 'Not enough gold — ' + num(cost) + ' G needed')); return false; }
+  S.gold -= cost; S.food = fm; S.water = wm;
+  if (o.crew && typeof m5CrewRestore === 'function') { try { m5CrewRestore(); } catch (e) { } }
+  try { syncHUD(); } catch (e) { }
+  if (!o.quiet) toast(T('🍗 1탭 보급 완료 — 식량·물 가득 (' + cost + ' G) · ' + daysTxt(foodDays()) + ' / ' + daysTxt(waterDays()),
+    'One-tap resupply — stores and water full (' + cost + ' G) · ' + daysTxt(foodDays()) + ' / ' + daysTxt(waterDays())), 2400);
+  return true;
+}
 function shipClassPrice(key) { return SHIP_CLASS_PRICE[key] || 0; }
 function shipIsOwned(key) { return !!(S.shipOwned && S.shipOwned[key]); }
 function shipM4RefreshStats() {

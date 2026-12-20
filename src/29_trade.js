@@ -471,13 +471,13 @@ function voyageSettle(from, to) {
   const c = trVoyageCost(from, to);
   if (!c.dist) return null;
   if (typeof m6BlessStormMul === 'function') { try { c.repair = Math.max(0, Math.round(c.repair * m6BlessStormMul())); } catch (e) { } }
-  const f = Math.min(Math.round(S.food), c.food), w = Math.min(Math.round(S.water), c.water);
+  /* 2026-12-20 — 식량·물은 입항 정산이 아니라 항해 중 실시간으로 줄어든다(30_sea.js seaSupplyDrain).
+     입항 때는 수리비만 정산한다. */
   const g = Math.min(S.gold, c.repair);
-  S.food -= f; S.water -= w; S.gold -= g;
-  S.lastVoyage = { from: from, to: to, dist: c.dist, food: c.food, water: c.water, repair: c.repair, day: trDayOrd() };
+  S.gold -= g;
+  S.lastVoyage = { from: from, to: to, dist: c.dist, food: 0, water: 0, repair: c.repair, day: trDayOrd() };
   syncHUD();
-  toast(T('항차 결산 — 식량 -' + c.food + ' · 물 -' + c.water + ' · 수리비 -' + c.repair + ' G (항차 이익에서 차감)',
-    'Voyage costs — food -' + c.food + ' · water -' + c.water + ' · repair -' + c.repair + ' G'), 2600);
+  toast(T('항차 결산 — 수리비 -' + c.repair + ' G (식량·물은 항해 중 실시간 소모)', 'Voyage costs — repair -' + c.repair + ' G (stores are used up at sea)'), 2600);
   return S.lastVoyage;
 }
 
@@ -564,8 +564,8 @@ function trSummaryHTML(pid) {
   if (S.lastVoyage) {
     const v = S.lastVoyage;
     h += '<div class="trnote" style="color:#c9b98f">' +
-      T('직전 항차 ' + trPortName(v.from) + '→' + trPortName(v.to) + ' (' + v.dist + '해리) — 식량 -' + v.food + ' · 물 -' + v.water + ' · 수리비 -' + v.repair + ' G',
-        'Last voyage ' + trPortName(v.from) + '→' + trPortName(v.to) + ' (' + v.dist + ' nm) — food -' + v.food + ' · water -' + v.water + ' · repair -' + v.repair + ' G') +
+      T('직전 항차 ' + trPortName(v.from) + '→' + trPortName(v.to) + ' (' + v.dist + '해리) — 수리비 -' + v.repair + ' G · 식량·물은 항해 중 소모',
+        'Last voyage ' + trPortName(v.from) + '→' + trPortName(v.to) + ' (' + v.dist + ' nm) — repair -' + v.repair + ' G · stores used at sea') +
       '</div>';
   }
   return h;
