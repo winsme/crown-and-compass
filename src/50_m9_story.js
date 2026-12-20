@@ -181,6 +181,8 @@ function m9GoalBadge() {
   el.classList.toggle('sea', m0 === 'sea');
   /* 2026-12-18 — 해전·유적(ruinbar)에서는 같은 자리 상단 HUD 와 겹치므로 배지를 숨긴다 */
   el.classList.toggle('hidden', !M9.started || !txt || !!(M9.on || M9.dv) || m0 === 'battle' || /^ruin[123]$/.test(m0));
+  /* 2026-12-20 — 목표 배지가 떠 있으면 일반 토스트(#toast)를 배지·알림 아래로 내려 겹치지 않게 */
+  try { const tt = $('#toast'); if (tt) tt.classList.toggle('m9down', !el.classList.contains('hidden') && !el.classList.contains('sea') && m0 !== 'sea'); } catch (e) { }
   el.onclick = ev => { ev.stopPropagation(); try { m9Journal(); } catch (e) { } };
 }
 function m9GoalToast(txt, tries) {
@@ -763,6 +765,7 @@ function m9Save(auto) {
       obj: M9.obj, where: m9Where(), mode: S.mode, port: m9PortId(),
       p2: (typeof p2Save === 'function') ? p2Save() : null,
       p3: (typeof p3Save === 'function') ? p3Save() : null,
+      p4: (typeof p4Save === 'function') ? p4Save() : null,
       s: {
         gold: S.gold, food: S.food, water: S.water, hull: S.hull, hullMax: S.hullMax, sailHp: S.sailHp,
         sailMax: S.sailMax, planks: S.planks, planksMax: S.planksMax, crew: S.crew, shipClass: S.shipClass, fame: S.fame, royal: S.royal,
@@ -771,7 +774,8 @@ function m9Save(auto) {
         /* 2부 — 함대 5척 · 투자 · 시세 · 장교 · 유물 */
         fleetM8: S.fleetM8, fleetShips: S.fleetShips, shipOwned: S.shipOwned, shipLook: S.shipLook, shipLookOwned: S.shipLookOwned,
         shipMods: S.shipMods, invest: S.invest, mkt: S.mkt, titleIdx: S.titleIdx, relics: S.relics, crewList: S.crewList,
-        crewAboard: S.crewAboard, bless: S.bless, guild: S.guild
+        crewAboard: S.crewAboard, bless: S.bless, guild: S.guild,
+        polar: S.polar   /* 2026-12-20 — 남극 극지 발견물(S.polar) 저장/복원 (Ch11 최종전 완화 연동) */
       }
     };
     localStorage.setItem('cac.m9save', JSON.stringify(d));
@@ -790,12 +794,13 @@ function m9Continue() {
   M9.started = true;
   const s = d.s || {};
   for (const k of ['gold', 'food', 'water', 'hull', 'hullMax', 'sailHp', 'sailMax', 'planks', 'planksMax', 'crew', 'shipClass', 'fame', 'royal', 'notoriety', 'marque', 'cargo', 'year', 'mon', 'day', 'min',
-    'fleetM8', 'fleetShips', 'shipOwned', 'shipLook', 'shipLookOwned', 'shipMods', 'invest', 'mkt', 'titleIdx', 'relics', 'crewList', 'crewAboard', 'bless', 'guild']) {
+    'fleetM8', 'fleetShips', 'shipOwned', 'shipLook', 'shipLookOwned', 'shipMods', 'invest', 'mkt', 'titleIdx', 'relics', 'crewList', 'crewAboard', 'bless', 'guild', 'polar']) {
     if (s[k] !== undefined) S[k] = s[k];
   }
   if (s.flags) S.flags = s.flags;
   if (d.p2 && typeof p2Load === 'function') { try { p2Load(d.p2); } catch (e) { } }
   if (d.p3 && typeof p3Load === 'function') { try { p3Load(d.p3); } catch (e) { } }
+  if (d.p4 && typeof p4Load === 'function') { try { p4Load(d.p4); } catch (e) { } }
   if (!S.cargo) S.cargo = {};
   try { if (typeof fleetSave === 'function') fleetSave(); } catch (e) { }
   $('#title').classList.add('hidden');
@@ -836,6 +841,7 @@ function m9ResetRun() {
   try { localStorage.removeItem('cac.fleet'); } catch (e) { }
   try { if (typeof p2Reset === 'function') p2Reset(); } catch (e) { }
   try { if (typeof p3Reset === 'function') p3Reset(); } catch (e) { }
+  try { if (typeof p4Reset === 'function') p4Reset(); } catch (e) { }
   try { if (typeof TAVX !== 'undefined') TAVX.where = 'london'; } catch (e) { }
   M9.flags = {}; M9.seen = {}; M9.tut = {}; M9.obj = null; M9.beat = 0; M9.si = 0;
   M9.started = true; M9.awaitBattle = null; M9.battleDone = 0;

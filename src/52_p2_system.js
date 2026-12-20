@@ -549,14 +549,15 @@ function m9Journal() {
     if (part !== curPart) {
       curPart = part;
       h += '<p style="font-size:calc(var(--u)*21);color:#c2ad83;font-weight:600;margin-top:calc(var(--u)*8)">' +
-        T(part === 3 ? '3부 「은과 화약의 동쪽」' : (part === 2 ? '2부 「같은 바다, 다른 거울」' : '1부 「유리 뒤의 바다」'),
-          part === 3 ? 'Part Three · Silver and Powder in the East' : (part === 2 ? 'Part Two · The Same Sea, Other Mirrors' : 'Part One · The Sea Behind Glass')) + '</p>';
+        T(part === 4 ? '4부 「닻의 계절」' : (part === 3 ? '3부 「은과 화약의 동쪽」' : (part === 2 ? '2부 「같은 바다, 다른 거울」' : '1부 「유리 뒤의 바다」')),
+          part === 4 ? 'Part Four · The Season of the Anchor' : (part === 3 ? 'Part Three · Silver and Powder in the East' : (part === 2 ? 'Part Two · The Same Sea, Other Mirrors' : 'Part One · The Sea Behind Glass'))) + '</p>';
     }
     if (key !== chKey) {
       chKey = key;
-      const nm = part === 3 ? ((typeof P3_CHNAME !== 'undefined' && P3_CHNAME[s.ch]) || { ko: 'Ch' + s.ch, en: 'Ch' + s.ch })
+      const nm = part === 4 ? ((typeof P4_CHNAME !== 'undefined' && P4_CHNAME[s.ch]) || { ko: 'Ch' + s.ch, en: 'Ch' + s.ch })
+        : (part === 3 ? ((typeof P3_CHNAME !== 'undefined' && P3_CHNAME[s.ch]) || { ko: 'Ch' + s.ch, en: 'Ch' + s.ch })
         : (part === 2 ? (P2_CHNAME[s.ch] || { ko: 'Ch' + s.ch, en: 'Ch' + s.ch })
-          : (M9_CHNAME[s.ch] || { ko: 'Ch' + s.ch, en: 'Ch' + s.ch }));
+          : (M9_CHNAME[s.ch] || { ko: 'Ch' + s.ch, en: 'Ch' + s.ch })));
       h += '<div class="m9jch">' + m9L(nm) + '</div>';
     }
     const seen = M9.seen[s.id];
@@ -662,8 +663,8 @@ function p2OpenLedger(tab, sel) {
     h += '<div class="p2hint">' + T('증언을 누르면 자세히 볼 수 있습니다. 확정된 증언은 「공표」해 연맹의 영향력을 깎을 수 있습니다. 불완전한 증언은 한 줄이 지워져 있습니다.',
       'Tap a testimony to read it. Firm testimony can be published to cut the League’s influence. Partial testimony has one line erased.') + '</div>';
   } else if (tab === 'clue') {
-    for (const evk of [1, 2, 3]) {
-      if (evk === 3 && !P2_EVENTS[evk]) continue;
+    for (const evk of [1, 2, 3, 4]) {
+      if (!P2_EVENTS[evk]) continue;
       h += '<div class="p2ev">' + m9L(P2_EVENTS[evk]) + '<i>' + T('진실 추적', 'Truth tracked') + '</i></div>';
       for (const tr of (P2_TRUTH[evk] || [])) {
         const ok = (tr.need || []).some(k => P2.clues[k] || P2.t[k]);
@@ -980,7 +981,10 @@ function m9Ending() {
       '<p>' + T('바다를 건너는 시간 · 3부 「은과 화약의 동쪽」', 'Time to Cross the Sea · Part Three') + '</p>' +
       '<p class="cp">' + M9_COPY + '</p>' +
       '</div>';
-    if (eb) eb.textContent = T('계속 항해하기', 'Sail on');
+    /* 2026-12-20 — 4부 시작 연결: 3부 완료 지점(beat == P4_START)이면 버튼이 「4부 · 닻의 계절 시작」 */
+    if (window.P4_START && M9.beat === window.P4_START && !M9.seen['c11-1']) {
+      if (eb) eb.textContent = T('4부 · 닻의 계절 시작', 'Begin Part Four · The Season of the Anchor');
+    } else if (eb) eb.textContent = T('계속 항해하기', 'Sail on');
     if (et) et.textContent = T('타이틀로', 'To title');
   }
   try { m9Save(true); } catch (e) { }
@@ -994,6 +998,8 @@ function m9EndingClose(toTitle) {
   if (M9.beat === window.P2_START && !M9.seen['c4-1']) { p2StartPart2(); return; }
   /* 2부 완료 직후(beat == P3_START)이고 3부 첫 씬을 아직 안 봤으면 → 3부 시작 */
   if (window.P3_START && M9.beat === window.P3_START && !M9.seen['c7-1'] && typeof p3StartPart3 === 'function') { p3StartPart3(); return; }
+  /* 3부 완료 직후(beat == P4_START)이고 4부 첫 씬을 아직 안 봤으면 → 4부 시작 */
+  if (window.P4_START && M9.beat === window.P4_START && !M9.seen['c11-1'] && typeof p4StartPart4 === 'function') { p4StartPart4(); return; }
 }
 /* 1부 'end' 스텝 뒤에는 m9Ending 이 1부 카드를, 2부 마지막 'end' 뒤에는 2부 카드를 띄운다 (위 함수가 판별). */
 

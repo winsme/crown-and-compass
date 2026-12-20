@@ -2121,351 +2121,449 @@ function openAutoSailSheet() {
     };
   });
 }
-let CHART = { sel: null, cv: null };
+let CHART = { sel: null, cv: null, region: 'all', lastLabels: [], lastDots: 0, lastOverlaps: 0, lastRegionRects: [], lastButtons: [] };
+/* 2026-12-20 최종 시안 — 세계 해도: 위쪽 깨끗한 지도(전체=점+8권역 이름 / 권역 확대=내 배+권역 항구 점·이름)
+   + 권역 칩 1탭 전환 + 아래쪽 2열 큰 항구 버튼 1탭 자동항해 출발 */
+const CHART_REGIONS = [
+  { id: 'all', ko: '전체', en: 'All' },
+  { id: 'europe', ko: '유럽', en: 'Europe', regs: ['north', 'iberia'] },
+  { id: 'med', ko: '지중해', en: 'Med', regs: ['med', 'ottoman'], extra: ['kaffa'] },
+  { id: 'africa', ko: '아프리카', en: 'Africa', regs: ['africa', 'atlantic'], skip: ['kaffa'] },
+  { id: 'india', ko: '인도', en: 'India', regs: ['india_sea'] },
+  { id: 'east_asia', ko: '동아시아', en: 'East Asia', regs: ['east_asia'] },
+  { id: 'north_america', ko: '북미', en: 'N. America', regs: ['north_america'] },
+  { id: 'caribbean', ko: '카리브', en: 'Caribbean', regs: ['caribbean'] },
+  { id: 'polar', ko: '극지', en: 'Polar', ids: ['antarctica'] }
+];
+function chartRegionPorts(rid) {
+  if (rid === 'all') return SEA.ports.slice();
+  const R = CHART_REGIONS.find(r => r.id === rid); if (!R) return [];
+  if (R.ids) return SEA.ports.filter(p => R.ids.indexOf(p.id) >= 0);
+  return SEA.ports.filter(p => (R.regs.indexOf(p.region) >= 0 && !(R.skip && R.skip.indexOf(p.id) >= 0)) || (R.extra && R.extra.indexOf(p.id) >= 0));
+}
+function chartRegionOfPort(port) {
+  const p = typeof port === 'string' ? SEA.ports.find(x => x.id === port) : port; if (!p) return 'all';
+  for (const R of CHART_REGIONS) { if (R.id === 'all') continue; if (chartRegionPorts(R.id).some(q => q.id === p.id)) return R.id; }
+  return 'all';
+}
+function chartShipRegion() {
+  let best = null, bd = 1e18;
+  for (const p of SEA.ports) { if (p.id === 'cove') continue; const d = seaDist(p.x, p.y, SEA.ship.x, SEA.ship.y); if (d < bd) { bd = d; best = p; } }
+  return best ? chartRegionOfPort(best) : 'all';
+}
 function openSeaMap() {
-  openSheet('세계 해도 · MARIS EUROPAE', '<div id="seaMapHost"></div>',
+  openSheet(T('세계 해도 · 크라운 & 컴퍼스', 'World Chart · Crown & Compass'), '<div id="seaMapHost"></div>',
     [['닫기', closeSheet, 'ghost']]);
   mountWorldChart(document.getElementById('seaMapHost'));
 }
+function chartView() {
+  const c = CHART.cv, W = c.width, H = c.height;
+  const sc0 = Math.min((W - 28) / SEA.W, (H - 28) / SEA.H);
+  const ox0 = (W - SEA.W * sc0) / 2, oy0 = (H - SEA.H * sc0) / 2;
+  const V = { W: W, H: H, sc0: sc0, ox0: ox0, oy0: oy0, mw: SEA.W * sc0, mh: SEA.H * sc0, k: 1, cx: W / 2, cy: H / 2, all: true, rid: CHART.region,
+    X: (wx) => ox0 + wx * sc0, Y: (wy) => oy0 + wy * sc0 };
+  if (CHART.region === 'all') return V;
+  const ports = chartRegionPorts(CHART.region);
+  let fx0 = 1e9, fy0 = 1e9, fx1 = -1e9, fy1 = -1e9;
+  for (const p of ports) {
+    const fx = ox0 + p.x * sc0, fy = oy0 + p.y * sc0;
+    fx0 = Math.min(fx0, fx); fx1 = Math.max(fx1, fx); fy0 = Math.min(fy0, fy); fy1 = Math.max(fy1, fy);
+  }
+  if (!isFinite(fx0)) return V;
+  const bw = Math.max(14, fx1 - fx0), bh = Math.max(14, fy1 - fy0);
+  let k = Math.min((W - 112) / bw, (H - 70) / bh);
+  k = Math.max(1, Math.min(k, 9));
+  V.all = false; V.k = k; V.cx = (fx0 + fx1) / 2; V.cy = (fy0 + fy1) / 2; V.ports = ports;
+  /* 화면이 지도 바깥으로 크게 벗어나지 않게 */
+  const halfW = W / (2 * k), halfH = H / (2 * k);
+  const mx0 = ox0, mx1 = ox0 + V.mw, my0 = oy0, my1 = oy0 + V.mh;
+  V.cx = (V.mw <= 2 * halfW) ? (mx0 + mx1) / 2 : Math.min(mx1 - halfW, Math.max(mx0 + halfW, V.cx));
+  V.cy = (V.mh <= 2 * halfH) ? (my0 + my1) / 2 : Math.min(my1 - halfH, Math.max(my0 + halfH, V.cy));
+  V.X = (wx) => ((ox0 + wx * sc0) - V.cx) * V.k + W / 2;
+  V.Y = (wy) => ((oy0 + wy * sc0) - V.cy) * V.k + H / 2;
+  return V;
+}
+function chartChipsHTML() {
+  const _cs = 'padding:calc(var(--u)*4) calc(var(--u)*9);border-radius:calc(var(--u)*13);border:calc(var(--u)*1.2) solid rgba(201,163,83,.6);font-family:Hahmlet,serif;font-weight:700;font-size:calc(var(--u)*14);cursor:pointer;white-space:nowrap';
+  let h = '';
+  for (const R of CHART_REGIONS) {
+    const on = CHART.region === R.id;
+    h += '<button type="button" data-chreg="' + R.id + '" style="' + _cs + ';background:' + (on ? '#c9a353' : 'rgba(20,18,12,.55)') + ';color:' + (on ? '#1a1206' : '#ffe6ab') + ';border-color:' + (on ? '#f0d48a' : 'rgba(201,163,83,.6)') + '">' + T(R.ko, R.en) + '</button>';
+  }
+  return h;
+}
+function chartChipsSync() {
+  const bar = document.getElementById('chartChips'); if (!bar) return;
+  bar.querySelectorAll('[data-chreg]').forEach(b => {
+    const on = b.getAttribute('data-chreg') === CHART.region;
+    b.style.background = on ? '#c9a353' : 'rgba(20,18,12,.55)';
+    b.style.color = on ? '#1a1206' : '#ffe6ab';
+    b.style.borderColor = on ? '#f0d48a' : 'rgba(201,163,83,.6)';
+  });
+}
 function mountWorldChart(host) {
-  /* 2026-12-20 — 4부 세계 일주 지도(360° · 가로 2:1): 세로 980 캔버스에선 지도가 가운데 띠로만 그려져 납작했다.
-     지도 비율에 맞춰 캔버스 높이를 정한다(폭 700 그대로, 원본을 키워 또렷하게). */
   const _chH = Math.max(420, Math.round(640 * SEA.H / SEA.W) + 212);
-  host.innerHTML = '<div style="position:relative"><canvas id="chartcv" width="700" height="' + _chH + '" ' +
-    'style="width:100%;height:auto;display:block"></canvas></div>' +
-    '<div id="chartInfo" style="margin-top:calc(var(--u)*10)"></div>';
+  host.innerHTML = '<div id="chartChips" style="display:flex;flex-wrap:wrap;gap:calc(var(--u)*5);margin-bottom:calc(var(--u)*7)">' + chartChipsHTML() + '</div>' +
+    '<div style="position:relative"><canvas id="chartcv" width="700" height="' + _chH + '" style="width:100%;height:auto;display:block;cursor:pointer"></canvas></div>' +
+    '<div id="chartInfo" style="margin-top:calc(var(--u)*8)"></div>';
   if (!SEA.fog) seaInitFog();
-  CHART.sel = SEA.target ? SEA.target.id : null;
   CHART.cv = document.getElementById('chartcv');
+  CHART.region = (SEA.ship && SEA.ports.length) ? chartShipRegion() : 'all';
+  if (!CHART_REGIONS.some(r => r.id === CHART.region)) CHART.region = 'all';
+  CHART.sel = (SEA.target && SEA.target.id) ? SEA.target.id : null;
+  host.querySelectorAll('[data-chreg]').forEach(b => { b.onclick = () => chartSetRegion(b.getAttribute('data-chreg')); });
+  const cv = CHART.cv;
+  const cpos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * cv.width, y: (e.clientY - r.top) / r.height * cv.height }; };
+  cv.addEventListener('click', e => { chartMapTap(cpos(e)); });
   drawChart();
-  CHART.cv.addEventListener('click', e => {
-    const r = CHART.cv.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width * CHART.cv.width;
-    const y = (e.clientY - r.top) / r.height * CHART.cv.height;
-    const L = chartLayout();
-    if (typeof M7_RUIN !== 'undefined' && M7_RUIN.seen) {
-      const dr = Math.hypot(L.X(M7_RUIN.x) - x, L.Y(M7_RUIN.y) - y);
-      if (dr < 40) { CHART.sel = 'serpent'; drawChart(); chartInfo(); return; }
+  chartChipsSync();
+  chartPortsList();
+}
+function chartSetRegion(rid) {
+  if (!CHART_REGIONS.some(r => r.id === rid)) return;
+  CHART.region = rid; CHART.sel = null;
+  chartChipsSync(); drawChart(); chartPortsList();
+}
+function chartPortsList() {
+  const box = document.getElementById('chartInfo'); if (!box) return;
+  const rid = CHART.region;
+  const R = CHART_REGIONS.find(r => r.id === rid) || CHART_REGIONS[0];
+  const ports = chartRegionPorts(rid).filter(p => p.seen);
+  const pr = (p) => (p.home ? 0 : (p.tier === 'big' ? 1 : (p.tier === 'mid' ? 2 : 3)));
+  ports.sort((a, b) => { const d = pr(a) - pr(b); if (d) return d; return seaDist(a.x, a.y, SEA.ship.x, SEA.ship.y) - seaDist(b.x, b.y, SEA.ship.x, SEA.ship.y); });
+  let html = '<div style="font-size:calc(var(--u)*13.5);color:#a99a76;margin-bottom:calc(var(--u)*5)">' +
+    T((R.id === 'all' ? '전체' : R.ko + ' 권역') + ' · 발견한 항구 ' + ports.length + '곳 — 항구 버튼을 누르면 바로 자동항해 출발',
+      (R.id === 'all' ? 'All' : R.en) + ' · ' + ports.length + ' discovered harbours — tap a harbour button to sail at once') + '</div>';
+  if (!ports.length) {
+    box.innerHTML = html + '<div style="font-size:calc(var(--u)*15);color:#8d7f5e;padding:calc(var(--u)*8) 0">' + T('이 권역에는 아직 발견한 항구가 없습니다. 다른 권역을 골라 보세요.', 'No discovered harbours in this region yet. Pick another region.') + '</div>';
+    CHART.lastButtons = [];
+    return;
+  }
+  html += '<div id="chartPortGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*6)">';
+  for (const p of ports) {
+    const sd = seaDist(p.x, p.y, SEA.ship.x, SEA.ship.y);
+    const days = sd / (typeof SUPPLY_DAY_PX === 'number' ? SUPPLY_DAY_PX : 2800);
+    const dstr = days < 0.05 ? '0.0' : days.toFixed(1);
+    const big = (p.tier === 'big' || p.home), sup = (p.tier === 'supply');
+    const on = (CHART.sel === p.id) || (SEA.auto && SEA.target && SEA.target.id === p.id);
+    const bc = on ? '#ffd980' : (big ? 'rgba(232,200,120,.85)' : 'rgba(96,112,148,.72)');
+    const bg = on ? 'linear-gradient(180deg,#5a3d14,#2a1c08)' : 'linear-gradient(180deg,#2c2415,#14110b)';
+    html += '<button type="button" data-chartport="' + p.id + '" style="display:flex;align-items:center;gap:calc(var(--u)*5);width:100%;min-height:calc(var(--u)*56);padding:calc(var(--u)*8) calc(var(--u)*9);border-radius:calc(var(--u)*9);border:calc(var(--u)*1.5) solid ' + bc + ';background:' + bg + ';color:#ffe8b6;font-family:Hahmlet,serif;font-weight:700;font-size:calc(var(--u)*16.5);text-align:left;cursor:pointer;box-sizing:border-box">' +
+      '<i style="flex:0 0 auto;font-style:normal;font-size:calc(var(--u)*14);color:' + (sup ? '#9fd4ff' : '#ffd980') + '">' + (sup ? '⚓' : (big ? '◆' : '•')) + '</i>' +
+      '<span style="flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + T(p.name, p.en || p.name) + '</span>' +
+      '<span style="flex:0 0 auto;font-size:calc(var(--u)*13);color:#cdb98c;white-space:nowrap">' + T('· ' + dstr + '일', '· ' + dstr + 'd') + '</span></button>';
+  }
+  html += '</div>';
+  box.innerHTML = html;
+  CHART.lastButtons = ports.map(p => p.id);
+  box.querySelectorAll('[data-chartport]').forEach(b => {
+    b.onclick = () => {
+      const p = SEA.ports.find(x => x.id === b.getAttribute('data-chartport')); if (!p) return;
+      CHART.sel = p.id;
+      setAutoSail(p);
+      drawChart(); chartPortsList();
+      toast(T('🧭 자동항해 출발 — ' + p.name + ' 방향으로 키를 잡습니다', '🧭 Auto-sail — course set for ' + (p.en || p.name)), 2200);
+      closeSheet();
+    };
+  });
+}
+function chartMapTap(q) {
+  const V = chartView(), x = q.x, y = q.y;
+  if (V.all) {
+    /* 전체 보기: 권역 이름표 → 그 권역 확대 / 항구 점 → 그 항구가 속한 권역 확대 */
+    for (const r of CHART.lastRegionRects) {
+      if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) { chartSetRegion(r.id); return; }
     }
-    let best = null, bd = 30;
+    let best = null, bd = 14;
     for (const p of SEA.ports) {
-      const d = Math.hypot(L.X(p.x) - x, L.Y(p.y) - y);
+      const d = Math.hypot(V.X(p.x) - x, V.Y(p.y) - y);
       if (d < bd) { bd = d; best = p; }
     }
-    if (best) { CHART.sel = best.id; drawChart(); chartInfo(); }
-    else { CHART.sel = null; drawChart(); chartInfo(); }
-  });
-  chartInfo();
+    if (best) { const rid = chartRegionOfPort(best); CHART.region = rid; CHART.sel = best.seen ? best.id : null; chartChipsSync(); drawChart(); chartPortsList(); return; }
+    return;
+  }
+  /* 권역 확대: 항구 점을 누르면 선택 강조 (아래 2열 버튼의 그 항구가 강조됨) */
+  let best = null, bd = 22;
+  for (const p of (V.ports || [])) {
+    const d = Math.hypot(V.X(p.x) - x, V.Y(p.y) - y);
+    if (d < bd) { bd = d; best = p; }
+  }
+  if (best && best.seen) {
+    CHART.sel = best.id; drawChart(); chartPortsList();
+    try { const b = document.querySelector('#chartPortGrid [data-chartport="' + best.id + '"]'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest' }); } catch (e) { }
+  }
 }
-function chartLayout() {
-  const c = CHART.cv, W = c.width, H = c.height;
-  const pad = 30;
-  /* 4부 — 세계 일주 지도(가로 2:1): 지도는 위쪽에, 아래 띠에 제목 카르투슈·범례가 겹치지 않게 */
-  const sc = Math.min((W - pad * 2) / SEA.W, (H - pad * 2 - 170) / SEA.H);
-  const ox = (W - SEA.W * sc) / 2, oy = pad;
-  return { W, H, sc, ox, oy, X: x => ox + x * sc, Y: y => oy + y * sc };
-}
-function chartInfo() {
-  const box = document.getElementById('chartInfo'); if (!box) return;
-  if (CHART.sel === 'serpent' && typeof m7RuinChartInfo === 'function' && M7_RUIN.seen) { m7RuinChartInfo(box); return; }
-  const sel = SEA.ports.find(p => p.id === CHART.sel);
-  /* 해도 숫자는 '정식 항구'만 센다 — 미지의 항구·해적 은신처는 장부 밖 */
-  const chartPorts = SEA.ports.filter(p => p.id !== 'cove' && p.id !== 'unknown');
-  const disc = chartPorts.filter(p => p.seen).length;
-  let html = '<p style="font-size:calc(var(--u)*16);color:#a99a76;margin-bottom:calc(var(--u)*6)">' +
-    T('발견 ' + disc + ' / ' + chartPorts.length + ' 항구 · 해도의 항구를 눌러 목적지를 정하세요.',
-      'Discovered ' + disc + ' / ' + chartPorts.length + ' harbours · tap a harbour on the chart') + '</p>';
-  if (!sel) {
-    box.innerHTML = html + '<p style="color:#8d7f5e;font-size:calc(var(--u)*16)">항구 표식을 터치하면 자동항해를 지정할 수 있습니다.</p>';
+function chartDrawDot(g, x, y, p, isSel, rscale) {
+  rscale = rscale || 1;
+  if (!p.seen) {
+    g.beginPath(); g.arc(x, y, 2.1 * rscale, 0, TAU); g.fillStyle = isSel ? '#8d1f14' : 'rgba(120,106,84,.6)'; g.fill();
+    if (isSel) { g.strokeStyle = 'rgba(190,60,40,.9)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 7 * rscale, 0, TAU); g.stroke(); }
     return;
   }
-  if (!sel.seen) {
-    box.innerHTML = html + '<p><b class="gold">？？？</b> · 안개 너머</p><p style="font-size:calc(var(--u)*16);color:#8d7f5e">아직 발견하지 못한 항구입니다. 가까이 항해하면 지도에 나타납니다.</p>';
-    return;
-  }
-  html += '<p><b class="gold">' + sel.name + '</b> · <span style="color:#a99a76">' + sel.sub + '</span></p>';
-  const d = (typeof seaDist === 'function') ? seaDist(sel.x, sel.y, SEA.ship.x, SEA.ship.y) : Math.hypot(sel.x - SEA.ship.x, sel.y - SEA.ship.y);
-  html += '<p style="font-size:calc(var(--u)*16);color:#a99a76">거리 ' + Math.round(d / 6) + ' 해리' + (sel.home ? ' · 본거지' : '') + '</p>';
-  box.innerHTML = html + '<div style="height:calc(var(--u)*8)"></div>';
-  if (sel.id === SEA.lastPort && S.mode !== 'sea') {
-    return;
-  }
-  const btn = document.createElement('button');
-  const sailing = SEA.auto && SEA.target && SEA.target.id === sel.id;
-  btn.className = 'btn ' + (sailing ? 'ghost' : 'primary');
-  btn.textContent = sailing ? '🧭 자동항해 중 — 해제' : '🧭 이 항구로 자동항해';
-  btn.onclick = () => {
-    if (sailing) { setAutoSail(null); closeSheet(); return; }
-    setAutoSail(sel);
-    closeSheet();
-    if (S.mode !== 'sea') toast(sel.name + ' 으로 가는 항로를 잡았습니다 — 출항하면 자동항해합니다');
-  };
-  document.getElementById('chartInfo').appendChild(btn);
+  const big = (p.tier === 'big' || p.home), sup = (p.tier === 'supply');
+  const r = (big ? 3.5 : (sup ? 2.3 : 2.4)) * rscale;
+  g.beginPath(); g.arc(x, y, r + 1.3 * rscale, 0, TAU); g.fillStyle = 'rgba(244,232,204,.88)'; g.fill();
+  g.beginPath(); g.arc(x, y, r, 0, TAU);
+  g.fillStyle = isSel ? '#8d1f14' : (big ? '#c9932a' : (sup ? '#4a7db0' : '#1d3358')); g.fill();
+  if (big) { g.strokeStyle = 'rgba(70,44,12,.75)'; g.lineWidth = 0.8; g.stroke(); }
+  if (isSel) { g.strokeStyle = 'rgba(190,60,40,.9)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 8.5 * rscale, 0, TAU); g.stroke(); }
 }
 function drawChart() {
   const c = CHART.cv; if (!c) return;
   const g = c.getContext('2d');
-  const L = chartLayout(), W = L.W, H = L.H;
+  const V = chartView(), W = V.W, H = V.H, k = V.k;
   g.clearRect(0, 0, W, H);
   // ── 양피지 바탕
   const pg = g.createLinearGradient(0, 0, W, H);
   pg.addColorStop(0, '#efe2c6'); pg.addColorStop(.45, '#e7d7b4'); pg.addColorStop(1, '#dcc79f');
   g.fillStyle = pg; g.fillRect(0, 0, W, H);
   const rr = mulberry(9182);
-  for (let i = 0; i < 2600; i++) {
+  for (let i = 0; i < 2200; i++) {
     const x = rr() * W, y = rr() * H;
     g.fillStyle = rr() < .5 ? 'rgba(120,92,52,.05)' : 'rgba(255,250,232,.16)';
     g.fillRect(x, y, 1.6, 1.6);
   }
-  for (let i = 0; i < 14; i++) { // 얼룩
-    const x = rr() * W, y = rr() * H, r = 40 + rr() * 130;
-    const rg = g.createRadialGradient(x, y, 0, x, y, r);
-    rg.addColorStop(0, 'rgba(150,112,58,.055)'); rg.addColorStop(1, 'rgba(150,112,58,0)');
-    g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2);
-  }
-  // ── 위경도 격자
+  // ── 지도 그리기 (전체=여백 있는 전체 지도 / 권역=화면 가득 확대)
+  let mx0, my0, mx1, my1;
+  if (V.all) { mx0 = V.ox0; my0 = V.oy0; mx1 = V.ox0 + V.mw; my1 = V.oy0 + V.mh; }
+  else { mx0 = 0; my0 = 0; mx1 = W; my1 = H; }
   g.save();
-  g.strokeStyle = 'rgba(96,72,40,.14)'; g.lineWidth = 1;
-  for (let i = 1; i < 12; i++) {
-    const x = L.ox + SEA.W * L.sc * i / 12;
-    g.beginPath(); g.moveTo(x, L.oy); g.lineTo(x, L.oy + SEA.H * L.sc); g.stroke();
-  }
-  for (let i = 1; i < 14; i++) {
-    const y = L.oy + SEA.H * L.sc * i / 14;
-    g.beginPath(); g.moveTo(L.ox, y); g.lineTo(L.ox + SEA.W * L.sc, y); g.stroke();
-  }
-  g.restore();
-  // ── 육지 (실제 육지 스프라이트를 양피지 톤으로)
+  g.beginPath(); g.rect(mx0, my0, mx1 - mx0, my1 - my0); g.clip();
   g.save();
-  g.beginPath(); g.rect(L.ox, L.oy, SEA.W * L.sc, SEA.H * L.sc); g.clip();
+  g.translate(W / 2, H / 2); g.scale(k, k); g.translate(-V.cx, -V.cy);
+  // 위경도 격자
+  g.strokeStyle = 'rgba(96,72,40,.14)'; g.lineWidth = Math.max(0.5, 1 / k);
+  for (let i = 1; i < 12; i++) { const x = V.ox0 + V.mw * i / 12; g.beginPath(); g.moveTo(x, V.oy0); g.lineTo(x, V.oy0 + V.mh); g.stroke(); }
+  for (let i = 1; i < 14; i++) { const y = V.oy0 + V.mh * i / 14; g.beginPath(); g.moveTo(V.ox0, y); g.lineTo(V.ox0 + V.mw, y); g.stroke(); }
+  // 지도 경계 클립
+  g.beginPath(); g.rect(V.ox0, V.oy0, V.mw, V.mh); g.clip();
   g.imageSmoothingEnabled = true;
-  g.globalAlpha = .97;
-  {
-    const ovc = (typeof landChart === 'function') ? landChart() : null;
-    if (ovc) {
-      g.save();
-      g.globalAlpha = .30;
-      g.drawImage(ovc, L.ox, L.oy, SEA.W * L.sc, SEA.H * L.sc);
-      g.restore();
-      g.save();
-      g.globalAlpha = .78;
-      g.globalCompositeOperation = 'multiply';
-      g.drawImage(ovc, L.ox, L.oy, SEA.W * L.sc, SEA.H * L.sc);
-      g.restore();
-      /* 해안선 */
-      g.save();
-      g.strokeStyle = 'rgba(96,74,40,.75)'; g.lineWidth = 1;
-      for (const L2 of (SEAGEO.land || [])) {
+  const ovc = (typeof landChart === 'function') ? landChart() : null;
+  if (ovc) {
+    g.save(); g.globalAlpha = .30; g.drawImage(ovc, V.ox0, V.oy0, V.mw, V.mh); g.restore();
+    g.save(); g.globalAlpha = .78; g.globalCompositeOperation = 'multiply'; g.drawImage(ovc, V.ox0, V.oy0, V.mw, V.mh); g.restore();
+    g.save();
+    g.strokeStyle = 'rgba(96,74,40,.75)'; g.lineWidth = Math.max(0.6, 1.15 / k);
+    for (const L2 of (SEAGEO.land || [])) {
+      g.beginPath();
+      for (let i = 0; i < L2.pts.length; i++) {
+        const px2 = V.ox0 + L2.pts[i][0] * V.sc0, py2 = V.oy0 + L2.pts[i][1] * V.sc0;
+        if (i === 0) g.moveTo(px2, py2); else g.lineTo(px2, py2);
+      }
+      g.closePath(); g.stroke();
+      for (const ho of (L2.holes || [])) {
         g.beginPath();
-        for (let i = 0; i < L2.pts.length; i++) {
-          const px2 = L.X(L2.pts[i][0]), py2 = L.Y(L2.pts[i][1]);
+        for (let i = 0; i < ho.length; i++) {
+          const px2 = V.ox0 + ho[i][0] * V.sc0, py2 = V.oy0 + ho[i][1] * V.sc0;
           if (i === 0) g.moveTo(px2, py2); else g.lineTo(px2, py2);
         }
         g.closePath(); g.stroke();
-        for (const ho of (L2.holes || [])) {
-          g.beginPath();
-          for (let i = 0; i < ho.length; i++) {
-            const px2 = L.X(ho[i][0]), py2 = L.Y(ho[i][1]);
-            if (i === 0) g.moveTo(px2, py2); else g.lineTo(px2, py2);
-          }
-          g.closePath(); g.stroke();
-        }
       }
-      g.restore();
     }
+    g.restore();
   }
-  g.restore();
-  // ── 해역 물빛 (북해 청회색 · 지중해 코발트) — 양피지 위에 옅게
   if (typeof LAND !== 'undefined' && LAND.seas) {
-    g.save();
-    g.globalAlpha = .30; g.globalCompositeOperation = 'multiply';
-    for (const k of ['north', 'med']) {
-      if (LAND.seas[k]) g.drawImage(LAND.seas[k], L.ox, L.oy, SEA.W * L.sc, SEA.H * L.sc);
-    }
+    g.save(); g.globalAlpha = .30; g.globalCompositeOperation = 'multiply';
+    for (const kk of ['north', 'med']) { if (LAND.seas[kk]) g.drawImage(LAND.seas[kk], V.ox0, V.oy0, V.mw, V.mh); }
     g.restore();
   }
-  // ── 안개 구름 (미탐험 해역)
-  try {
-    // 미탐험 해역: 청회색 안개 베일
-    g.save();
-    g.globalAlpha = .14;
-    g.drawImage(SEA.fog, L.ox, L.oy, SEA.W * L.sc, SEA.H * L.sc);
-    g.restore();
-    /* 미탐험 해역은 옅은 안개 베일만 남긴다(지형은 읽히게) */
-    // 안개 물결 (경계)
-    g.save(); g.strokeStyle = 'rgba(214,206,188,.5)'; g.lineWidth = 2;
-    for (let i = 0; i < 26; i++) {
-      const yy = L.oy + SEA.H * L.sc * (i / 26);
-      g.beginPath();
-      for (let x = L.ox; x < L.ox + SEA.W * L.sc; x += 14) {
-        const y3 = yy + Math.sin(x * .05 + i) * 2;
-        if (x === L.ox) g.moveTo(x, y3); else g.lineTo(x, y3);
-      }
-      g.globalAlpha = .18; g.stroke();
-    }
-    g.restore();
-  } catch (e) { }
-  // ── 항로 (점선)
+  try { g.save(); g.globalAlpha = .14; g.drawImage(SEA.fog, V.ox0, V.oy0, V.mw, V.mh); g.restore(); } catch (e) { }
+  g.restore();  /* end transform */
+  g.restore();  /* end clip */
+  if (V.all) {
+    g.save(); g.strokeStyle = 'rgba(138,106,44,.9)'; g.lineWidth = 2.4; g.strokeRect(mx0, my0, mx1 - mx0, my1 - my0); g.restore();
+  }
+  // ── 항로 (점선) — 내 배 → 선택/목적 항구
   const sailFrom = SEA.ship;
   const dest = CHART.sel ? SEA.ports.find(p => p.id === CHART.sel) : (SEA.target || null);
   if (dest) {
-    g.save();
-    g.setLineDash([7, 7]);
-    g.strokeStyle = 'rgba(150,44,32,.72)'; g.lineWidth = 2.4;
-    g.beginPath(); g.moveTo(L.X(sailFrom.x), L.Y(sailFrom.y));
-    const mx = (sailFrom.x + dest.x) / 2, my = (sailFrom.y + dest.y) / 2 - 90;
-    g.quadraticCurveTo(L.X(mx), L.Y(my), L.X(dest.x), L.Y(dest.y));
-    g.stroke();
-    g.setLineDash([]);
-    g.restore();
+    const sx = V.X(sailFrom.x), sy = V.Y(sailFrom.y), dx2 = V.X(dest.x), dy2 = V.Y(dest.y);
+    g.save(); g.setLineDash([8, 7]); g.strokeStyle = 'rgba(150,44,32,.75)'; g.lineWidth = 2.6;
+    g.beginPath(); g.moveTo(sx, sy);
+    g.quadraticCurveTo((sx + dx2) / 2, (sy + dy2) / 2 - 18 * k, dx2, dy2);
+    g.stroke(); g.setLineDash([]); g.restore();
   }
-  // ── 항구 표식 — 닻 + 이름표(항구별 방향, 겹치면 뒤 항구는 표식만)
-  {
-    const placed = [];
+  CHART.lastLabels = []; CHART.lastRegionRects = []; CHART.lastDots = 0;
+  if (V.all) {
+    /* 전체 보기 — 62개 항구 깔끔한 점 + 8권역 이름표 (항구 이름표 없음) */
     for (const p of SEA.ports) {
-      const x = L.X(p.x), y = L.Y(p.y);
-      const isSel = p.id === CHART.sel;
-      if (!p.seen) {
-        g.fillStyle = 'rgba(120,106,84,.55)';
-        g.font = '500 13px "Hahmlet","Noto Serif KR",serif'; g.textAlign = 'center';
-        g.fillText('?', x, y + 5);
-        continue;
-      }
-      g.save();
-      g.translate(x, y);
-      g.strokeStyle = isSel ? '#8d1f14' : '#4a3a1c'; g.fillStyle = isSel ? '#8d1f14' : '#4a3a1c';
-      g.lineWidth = 1.7;
-      g.beginPath(); g.arc(0, -6, 2.2, 0, TAU); g.stroke();
-      g.beginPath(); g.moveTo(0, -3.5); g.lineTo(0, 6); g.stroke();
-      g.beginPath(); g.moveTo(-3.4, -1.6); g.lineTo(3.4, -1.6); g.stroke();
-      g.beginPath(); g.arc(0, 3.4, 5, Math.PI * .12, Math.PI * .88); g.stroke();
-      g.restore();
-      if (isSel) {
-        g.strokeStyle = 'rgba(190,60,40,.75)'; g.lineWidth = 2;
-        g.beginPath(); g.arc(x, y, 10, 0, TAU); g.stroke();
-      }
-      /* 이름표 */
-      const nm = T(p.name, p.en || p.name);
-      g.font = '600 13px "Hahmlet","Noto Serif KR",serif';
-      const tw2 = g.measureText(nm).width + 8, th2 = 16;
-      const dirs = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
-      const pref = dirs[p.lbl] || [1, 0];
-      const order = [pref, [1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1]];
+      const x = V.X(p.x), y = V.Y(p.y);
+      if (x < -10 || x > W + 10 || y < -10 || y > H + 10) continue;
+      CHART.lastDots++;
+      chartDrawDot(g, x, y, p, CHART.sel === p.id, 1);
+    }
+    // 권역 이름표 — 권역 항구 무게중심에 겹치지 않게 배치
+    const placedR = [];
+    for (const R of CHART_REGIONS) {
+      if (R.id === 'all') continue;
+      const ps = chartRegionPorts(R.id); if (!ps.length) continue;
+      let ax = 0, ay = 0; for (const p of ps) { ax += V.X(p.x); ay += V.Y(p.y); }
+      ax /= ps.length; ay /= ps.length;
+      const nm = T(R.ko, R.en);
+      g.font = '700 14.5px "Hahmlet","Noto Serif KR",serif';
+      const tw2 = Math.ceil(g.measureText(nm).width) + 14, th2 = 22;
+      const tries = [[0, 0], [0, -20], [0, 20], [-30, 0], [30, 0], [0, -36], [0, 36], [-48, -14], [48, -14], [-30, 22], [30, 22]];
       let bx = null, by = null;
-      for (const d of order) {
-        const ax = x + d[0] * 9, ay = y + d[1] * 9;
-        const tx = d[0] > 0 ? ax : (d[0] < 0 ? ax - tw2 : ax - tw2 / 2);
-        const ty = d[1] > 0 ? ay : (d[1] < 0 ? ay - th2 : ay - th2 / 2);
-        if (tx < L.ox + 2 || tx + tw2 > L.ox + SEA.W * L.sc - 2 || ty < L.oy + 2 || ty + th2 > L.oy + SEA.H * L.sc - 2) continue;
+      for (const t2 of tries) {
+        const tx = ax - tw2 / 2 + t2[0], ty = ay - th2 / 2 + t2[1];
+        if (tx < mx0 + 4 || tx + tw2 > mx1 - 4 || ty < my0 + 4 || ty + th2 > my1 - 4) continue;
         let hit = false;
-        for (const b of placed) if (!(tx + tw2 < b[0] || b[0] + b[2] < tx || ty + th2 < b[1] || b[1] + b[3] < ty)) { hit = true; break; }
+        for (const b of placedR) if (!(tx + tw2 < b.x - 2 || b.x + b.w + 2 < tx || ty + th2 < b.y - 2 || b.y + b.h + 2 < ty)) { hit = true; break; }
         if (hit) continue;
         bx = tx; by = ty; break;
       }
-      if (bx != null) {
-        placed.push([bx, by, tw2, th2]);
-        g.fillStyle = 'rgba(244,232,204,.9)';
-        g.fillRect(bx, by, tw2, th2);
-        g.strokeStyle = 'rgba(150,116,58,.8)'; g.lineWidth = .8;
-        g.strokeRect(bx + .4, by + .4, tw2 - .8, th2 - .8);
-        g.fillStyle = isSel ? '#7a1c12' : '#3f3116';
-        g.textAlign = 'center';
-        g.fillText(nm, bx + tw2 / 2, by + th2 - 4);
+      if (bx == null) continue;
+      placedR.push({ id: R.id, x: bx, y: by, w: tw2, h: th2 });
+      CHART.lastRegionRects.push({ id: R.id, x: bx, y: by, w: tw2, h: th2 });
+      const isSelR = CHART.region === R.id;
+      g.fillStyle = 'rgba(246,235,208,.93)'; g.fillRect(bx, by, tw2, th2);
+      g.strokeStyle = 'rgba(140,108,54,.8)'; g.lineWidth = 1; g.strokeRect(bx + .5, by + .5, tw2 - 1, th2 - 1);
+      g.fillStyle = '#3f3116'; g.textAlign = 'center';
+      g.font = '700 14.5px "Hahmlet","Noto Serif KR",serif';
+      g.fillText(nm, bx + tw2 / 2, by + 16);
+    }
+  } else {
+    /* 권역 확대 — 이 권역 항구: 큰 점 + 이름표(겹침 0) · 다른 권역 항구: 흐린 작은 점 */
+    const mine = (V.ports || []);
+    const ids = new Set(mine.map(p => p.id));
+    for (const p of SEA.ports) {
+      if (ids.has(p.id)) continue;
+      const x = V.X(p.x), y = V.Y(p.y);
+      if (x < -10 || x > W + 10 || y < -10 || y > H + 10) continue;
+      g.beginPath(); g.arc(x, y, 2.0, 0, TAU); g.fillStyle = 'rgba(110,96,74,.42)'; g.fill();
+    }
+    const dots = [];
+    for (const p of mine) {
+      const x = V.X(p.x), y = V.Y(p.y);
+      if (x < -14 || x > W + 14 || y < -14 || y > H + 14) continue;
+      CHART.lastDots++;
+      dots.push({ p: p, x: x, y: y });
+      chartDrawDot(g, x, y, p, CHART.sel === p.id, 1.25);
+    }
+    /* 이름표 — 이름만 큼직하게 (16.5px) · 겹침 0 그리디 */
+    const placed = [];
+    const hitAny = (tx, ty, tw, th) => {
+      for (const b of placed) if (!(tx + tw < b[0] || b[0] + b[2] < tx || ty + th < b[1] || b[1] + b[3] < ty)) return true;
+      return false;
+    };
+    const list = dots.filter(o => o.p.seen).sort((a, b) => (a.p.id === CHART.sel ? -1 : 0) - (b.p.id === CHART.sel ? -1 : 0) || (a.p.tier === 'big' ? 0 : 1) - (b.p.tier === 'big' ? 0 : 1));
+    const dirsMap = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+    const baseOrder = [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1]];
+    for (const o of list) {
+      const p = o.p, x = o.x, y = o.y;
+      const nm = T(p.name, p.en || p.name);
+      const fMain = 16.5;
+      g.font = '700 ' + fMain + 'px "Hahmlet","Noto Serif KR",serif';
+      const tw2 = Math.ceil(g.measureText(nm).width) + 9, th2 = Math.ceil(fMain + 5);
+      const pref = dirsMap[p.lbl] || [1, 0];
+      const ord = [pref].concat(baseOrder.filter(d => d[0] !== pref[0] || d[1] !== pref[1]));
+      let bx = null, by = null;
+      for (const rr2 of [15, 30, 48, 68]) {
+        for (const d of ord) {
+          let tx, ty;
+          if (d[0] !== 0 && d[1] !== 0) { const r2 = rr2 * 0.72; tx = d[0] > 0 ? x + r2 : x - r2 - tw2; ty = d[1] > 0 ? y + r2 : y - r2 - th2; }
+          else if (d[0] > 0) { tx = x + rr2; ty = y - th2 / 2; }
+          else if (d[0] < 0) { tx = x - rr2 - tw2; ty = y - th2 / 2; }
+          else if (d[1] < 0) { tx = x - tw2 / 2; ty = y - rr2 - th2; }
+          else { tx = x - tw2 / 2; ty = y + rr2; }
+          if (tx < 20 || tx + tw2 > W - 20 || ty < 20 || ty + th2 > H - 26) continue;
+          if (hitAny(tx, ty, tw2, th2)) continue;
+          bx = tx; by = ty; break;
+        }
+        if (bx != null) break;
       }
+      if (bx == null) continue;
+      placed.push([bx, by, tw2, th2]);
+      CHART.lastLabels.push({ id: p.id, name: nm, x: bx, y: by, w: tw2, h: th2 });
+      const isSel = p.id === CHART.sel;
+      g.fillStyle = isSel ? 'rgba(250,230,210,.97)' : 'rgba(246,235,208,.94)';
+      g.fillRect(bx, by, tw2, th2);
+      g.strokeStyle = isSel ? 'rgba(150,44,32,.92)' : 'rgba(140,108,54,.8)'; g.lineWidth = isSel ? 1.6 : 0.9;
+      g.strokeRect(bx + .5, by + .5, tw2 - 1, th2 - 1);
+      g.fillStyle = isSel ? '#7a1c12' : '#3f3116'; g.textAlign = 'center';
+      g.font = '700 ' + fMain + 'px "Hahmlet","Noto Serif KR",serif';
+      g.fillText(nm, bx + tw2 / 2, by + fMain);
     }
   }
-  /* M7 — 유적 「뱀의 계단」 표식 */
+  /* 겹침 자체 검사 (이름표·권역 라벨) */
+  let ov = 0;
+  for (let i = 0; i < CHART.lastLabels.length; i++) for (let j = i + 1; j < CHART.lastLabels.length; j++) {
+    const a = CHART.lastLabels[i], b = CHART.lastLabels[j];
+    if (!(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y)) ov++;
+  }
+  for (let i = 0; i < CHART.lastRegionRects.length; i++) for (let j = i + 1; j < CHART.lastRegionRects.length; j++) {
+    const a = CHART.lastRegionRects[i], b = CHART.lastRegionRects[j];
+    if (!(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y)) ov++;
+  }
+  CHART.lastOverlaps = ov;
+  /* M7 — 유적 뱀의 계단 표식 (전체/권역 모두) */
   if (typeof M7_RUIN !== 'undefined' && M7_RUIN.seen) {
-    const x = L.X(M7_RUIN.x), y = L.Y(M7_RUIN.y);
-    const isSel = CHART.sel === 'serpent';
-    g.save();
-    g.translate(x, y);
-    g.strokeStyle = isSel ? '#8d1f14' : '#3f3418'; g.fillStyle = isSel ? '#8d1f14' : '#3f3418'; g.lineWidth = 2.2;
-    /* 아치 문 + 계단 */
-    g.beginPath(); g.moveTo(-7, 8); g.lineTo(-7, -1); g.quadraticCurveTo(0, -9, 7, -1); g.lineTo(7, 8); g.stroke();
-    g.beginPath(); g.moveTo(-4, 2); g.lineTo(4, 2); g.moveTo(-4, 5); g.lineTo(4, 5); g.stroke();
-    g.restore();
-    if (isSel) {
-      g.strokeStyle = 'rgba(190,60,40,.75)'; g.lineWidth = 2;
-      g.beginPath(); g.arc(x, y, 14, 0, TAU); g.stroke();
+    const x = V.X(M7_RUIN.x), y = V.Y(M7_RUIN.y);
+    if (x > 16 && x < W - 16 && y > 16 && y < H - 26) {
+      const isSel = CHART.sel === 'serpent';
+      g.save(); g.translate(x, y);
+      g.strokeStyle = isSel ? '#8d1f14' : '#3f3418'; g.lineWidth = 2.2;
+      g.beginPath(); g.moveTo(-7, 8); g.lineTo(-7, -1); g.quadraticCurveTo(0, -9, 7, -1); g.lineTo(7, 8); g.stroke();
+      g.beginPath(); g.moveTo(-4, 2); g.lineTo(4, 2); g.moveTo(-4, 5); g.lineTo(4, 5); g.stroke();
+      g.restore();
     }
-    g.font = '500 14px "Hahmlet","Noto Serif KR",serif'; g.textAlign = 'center';
-    g.fillStyle = isSel ? '#7a1c12' : '#3f3116';
-    g.fillText(T(M7_RUIN.ko, M7_RUIN.en), x, y + 26);
   }
-  // ── 내 배
+  /* 내 배 */
   {
-    const x = L.X(sailFrom.x), y = L.Y(sailFrom.y);
-    g.save();
-    g.strokeStyle = 'rgba(30,60,110,.8)'; g.lineWidth = 2;
-    g.beginPath(); g.arc(x, y, 10, 0, TAU); g.stroke();
-    g.save(); g.translate(x, y); g.rotate(sailFrom.a + Math.PI / 2);
-    g.fillStyle = '#1e3c6e';
-    g.beginPath(); g.moveTo(0, -9); g.lineTo(5, 3); g.lineTo(0, 1); g.lineTo(-5, 3); g.closePath(); g.fill();
-    g.restore();
-    g.restore();
-  }
-  // ── 나침반 장미
-  {
-    const cx = W - 108, cy = 132, R = 62;
-    g.save(); g.translate(cx, cy);
-    g.strokeStyle = 'rgba(74,54,26,.7)'; g.lineWidth = 1.6;
-    g.beginPath(); g.arc(0, 0, R * .74, 0, TAU); g.stroke();
-    g.beginPath(); g.arc(0, 0, R * .82, 0, TAU); g.stroke();
-    for (let i = 0; i < 16; i++) {
-      const a = i / 16 * TAU, long = i % 2 === 0;
-      const r1 = long ? R * .78 : R * .66;
-      g.beginPath(); g.moveTo(Math.cos(a) * R * .78, Math.sin(a) * R * .78);
-      g.lineTo(Math.cos(a + .15) * R * .34, Math.sin(a + .15) * R * .34);
-      g.lineTo(Math.cos(a - .15) * R * .34, Math.sin(a - .15) * R * .34);
-      g.closePath();
-      g.fillStyle = long ? (i % 4 === 0 ? 'rgba(60,44,20,.85)' : 'rgba(96,74,40,.6)') : 'rgba(150,124,78,.38)';
-      g.fill();
-      g.strokeStyle = 'rgba(60,44,20,.5)'; g.lineWidth = .8; g.stroke();
+    const x = V.X(sailFrom.x), y = V.Y(sailFrom.y);
+    if (x > -20 && x < W + 20 && y > -20 && y < H + 20) {
+      g.save();
+      g.strokeStyle = 'rgba(30,60,110,.9)'; g.lineWidth = 2.2;
+      g.beginPath(); g.arc(x, y, 11, 0, TAU); g.stroke();
+      g.save(); g.translate(x, y); g.rotate(sailFrom.a + Math.PI / 2);
+      g.fillStyle = '#1e3c6e';
+      g.beginPath(); g.moveTo(0, -10); g.lineTo(5.5, 3); g.lineTo(0, 1); g.lineTo(-5.5, 3); g.closePath(); g.fill();
+      g.restore(); g.restore();
     }
-    g.fillStyle = '#3a2a12';
-    g.font = '500 16px "Hahmlet","Noto Serif KR",serif'; g.textAlign = 'center';
-    g.fillText('N', 0, -R * .88);
-    g.font = '500 12px "Hahmlet","Noto Serif KR",serif';
-    g.fillText('E', R * .92, 5); g.fillText('S', 0, R * 1.06); g.fillText('W', -R * .92, 5);
-    g.restore();
   }
-  // ── 제목 카르투슈
-  {
-    const bw = 300, bh = 62, bx = 34, by = H - 96;
-    g.save();
-    g.fillStyle = 'rgba(240,228,200,.92)';
-    g.strokeStyle = '#8a6a2c'; g.lineWidth = 2;
-    g.beginPath(); g.roundRect(bx, by, bw, bh, 6); g.fill(); g.stroke();
-    g.strokeStyle = 'rgba(138,106,44,.5)'; g.lineWidth = 1;
-    g.beginPath(); g.roundRect(bx + 5, by + 5, bw - 10, bh - 10, 4); g.stroke();
-    g.fillStyle = '#3a2a12'; g.textAlign = 'left';
-    g.font = '500 19px "Hahmlet","Noto Serif KR",serif';
-    g.fillText('MARIS EUROPAE', bx + 16, by + 27);
-    g.font = '500 12.5px "Hahmlet","Noto Serif KR",serif'; g.fillStyle = '#6b5027';
-    g.fillText('유럽·지중해 해도 · ' + dateStr(), bx + 16, by + 40);
-    g.font = '500 11.5px "Hahmlet","Noto Serif KR",serif';
-    g.fillText('스케일 1:' + Math.round(1 / L.sc * 12), bx + 16, by + 54);
-    g.restore();
-  }
-  // ── 범례
-  {
-    const bw = 190, bh = 118, bx = W - bw - 34, by = H - bh - 34;
-    g.save();
-    g.fillStyle = 'rgba(242,232,206,.92)'; g.strokeStyle = '#8a6a2c'; g.lineWidth = 1.6;
-    g.beginPath(); g.roundRect(bx, by, bw, bh, 5); g.fill(); g.stroke();
-    g.fillStyle = '#3a2a12'; g.font = '500 12px "Hahmlet","Noto Serif KR",serif'; g.textAlign = 'left';
-    g.fillText('범 례', bx + 12, by + 20);
-    g.font = '11px "Hahmlet","Noto Serif KR",serif'; g.fillStyle = '#5a4423';
-    const rows = [['⚓', '발견한 항구'], ['?', '안개 너머'], ['⋯', '항로 (점선)'], ['☁', '미탐험 해역']];
-    rows.forEach((r, i) => {
-      const yy = by + 40 + i * 19;
-      g.fillStyle = '#7a5c2c'; g.font = '500 11px "Hahmlet","Noto Serif KR",serif';
-      g.fillText(r[0], bx + 12, yy);
-      g.fillStyle = '#5a4423'; g.font = '11px "Hahmlet","Noto Serif KR",serif';
-      g.fillText(r[1], bx + 30, yy);
-    });
-    g.restore();
+  if (V.all) {
+    // 나침반 장미 (오른쪽 위 여백)
+    {
+      const cx = W - 58, cy = 46, R = 34;
+      g.save(); g.translate(cx, cy);
+      g.strokeStyle = 'rgba(74,54,26,.7)'; g.lineWidth = 1.4;
+      g.beginPath(); g.arc(0, 0, R * .78, 0, TAU); g.stroke();
+      for (let i = 0; i < 16; i++) {
+        const a = i / 16 * TAU, long = i % 4 === 0;
+        g.beginPath(); g.moveTo(Math.cos(a) * R * .8, Math.sin(a) * R * .8);
+        g.lineTo(Math.cos(a + .16) * R * .34, Math.sin(a + .16) * R * .34);
+        g.lineTo(Math.cos(a - .16) * R * .34, Math.sin(a - .16) * R * .34);
+        g.closePath();
+        g.fillStyle = long ? 'rgba(60,44,20,.85)' : 'rgba(150,124,78,.38)'; g.fill();
+      }
+      g.fillStyle = '#3a2a12'; g.font = '700 12px "Hahmlet","Noto Serif KR",serif'; g.textAlign = 'center';
+      g.fillText('N', 0, -R * .86);
+      g.restore();
+    }
+    // 제목 카르투슈
+    {
+      const bw = 286, bh = 52, bx = 16, by = H - 68;
+      g.save();
+      g.fillStyle = 'rgba(240,228,200,.94)'; g.strokeStyle = '#8a6a2c'; g.lineWidth = 2;
+      g.beginPath(); g.roundRect(bx, by, bw, bh, 6); g.fill(); g.stroke();
+      g.fillStyle = '#3a2a12'; g.textAlign = 'left';
+      g.font = '700 17px "Hahmlet","Noto Serif KR",serif';
+      g.fillText('CROWN & COMPASS', bx + 14, by + 23);
+      g.font = '600 12px "Hahmlet","Noto Serif KR",serif'; g.fillStyle = '#6b5027';
+      g.fillText(T('세계 해도 · 권역을 누르면 그 해역이 크게 열립니다 · ' + dateStr(), 'World chart · tap a region to open that sea · ' + dateStr()), bx + 14, by + 39);
+      g.restore();
+    }
+    // 범례
+    {
+      const bw = 188, bh = 52, bx = W - bw - 16, by = H - 68;
+      g.save();
+      g.fillStyle = 'rgba(242,232,206,.94)'; g.strokeStyle = '#8a6a2c'; g.lineWidth = 1.6;
+      g.beginPath(); g.roundRect(bx, by, bw, bh, 5); g.fill(); g.stroke();
+      g.textAlign = 'left'; g.font = '600 11.5px "Hahmlet","Noto Serif KR",serif'; g.fillStyle = '#5a4423';
+      g.fillText('◆ ' + T('대도시', 'Major') + '   • ' + T('중소항', 'Mid') + '   ⚓ ' + T('보급항', 'Supply'), bx + 10, by + 20);
+      g.fillText('● ' + T('안개 너머', 'Fog') + '   ' + T('권역 이름을 누르면 확대', 'Tap a region name to zoom'), bx + 10, by + 37);
+      g.restore();
+    }
   }
   // ── 금장 이중 테두리
   g.save();
@@ -2473,17 +2571,21 @@ function drawChart() {
   g.strokeRect(8, 8, W - 16, H - 16);
   g.strokeStyle = 'rgba(60,44,20,.55)'; g.lineWidth = 1.2;
   g.strokeRect(16, 16, W - 32, H - 32);
-  // 모서리 장식
-  for (const [cx2, cy2] of [[8, 8], [W - 8, 8], [8, H - 8], [W - 8, H - 8]]) {
-    g.save(); g.translate(cx2, cy2);
-    g.fillStyle = '#8a6a2c';
-    g.beginPath(); g.arc(0, 0, 9, 0, TAU); g.fill();
-    g.fillStyle = '#f3e6c6';
-    g.beginPath(); g.arc(0, 0, 4.4, 0, TAU); g.fill();
+  for (const c2 of [[8, 8], [W - 8, 8], [8, H - 8], [W - 8, H - 8]]) {
+    g.save(); g.translate(c2[0], c2[1]);
+    g.fillStyle = '#8a6a2c'; g.beginPath(); g.arc(0, 0, 9, 0, TAU); g.fill();
+    g.fillStyle = '#f3e6c6'; g.beginPath(); g.arc(0, 0, 4.4, 0, TAU); g.fill();
     g.restore();
   }
   g.restore();
 }
+window.chartQA = {
+  state: () => { const V = chartView(); return { region: CHART.region, sel: CHART.sel, labels: CHART.lastLabels.slice(), overlaps: CHART.lastOverlaps,
+      dots: CHART.lastDots, regions: CHART.lastRegionRects.slice(), buttons: CHART.lastButtons.slice(), k: V.k, all: V.all,
+      shipRegion: chartShipRegion(), total: SEA.ports.length, ship: { x: SEA.ship.x, y: SEA.ship.y } }; },
+  setRegion: (id) => chartSetRegion(id), regionOf: (id) => chartRegionOfPort(id), regionPorts: (id) => chartRegionPorts(id).map(p => p.id)
+};
+
 function setAutoSail(port) {
   SEA.target = port || null;
   NAV.path = null;

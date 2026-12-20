@@ -188,7 +188,8 @@ function ptSayApply(name, role) {
 const PT_PART = {
   1: { ko: '1부 · 유리 뒤의 바다', en: 'Part One · The Sea Behind Glass' },
   2: { ko: '2부 · 같은 바다, 다른 거울', en: 'Part Two · The Same Sea, Other Mirrors' },
-  3: { ko: '3부 · 은과 화약의 동쪽', en: 'Part Three · Silver and Powder in the East' }
+  3: { ko: '3부 · 은과 화약의 동쪽', en: 'Part Three · Silver and Powder in the East' },
+  4: { ko: '4부 · 닻의 계절', en: 'Part Four · The Season of the Anchor' }
 };
 const PT_CH = {
   2: { ko: 'Ch2 · 청어와 사슬', en: 'Ch2 · Herring and Chain' },
@@ -199,17 +200,21 @@ const PT_CH = {
   7: { ko: 'Ch7 · 밀수선', en: 'Ch7 · The Smuggler' },
   8: { ko: 'Ch8 · 거울의 방', en: 'Ch8 · The Mirror Room' },
   9: { ko: 'Ch9 · 청산', en: 'Ch9 · The Clearing' },
-  10: { ko: 'Ch10 · 일곱 번째 증언', en: 'Ch10 · The Seventh Testimony' }
+  10: { ko: 'Ch10 · 일곱 번째 증언', en: 'Ch10 · The Seventh Testimony' },
+  11: { ko: 'Ch11 · 닻의 계절', en: 'Ch11 · The Season of the Anchor' },
+  12: { ko: 'Ch12 · 크라운 & 컴퍼스', en: 'Ch12 · Crown & Compass' },
+  13: { ko: '후일담 · 모두의 바다', en: 'Afterword · The Common Sea' }
 };
 function ptCutBanner(sc) {
   const el = document.getElementById('m9cCutTitle'); if (!el) return;
   const a = el.querySelector('.a'), b = el.querySelector('.b');
   if (!sc) { if (a) a.textContent = ''; if (b) b.textContent = ''; return; }
-  const part = (sc.part === 3) ? 3 : (sc.part === 2 ? 2 : 1);
+  const part = (sc.part === 4) ? 4 : ((sc.part === 3) ? 3 : (sc.part === 2 ? 2 : 1));
   let ch = PT_CH[sc.ch] || null;
   if (part === 1 && sc.ch >= 4) ch = { ko: '후일담 · 뱀의 계단', en: 'Afterword · The Serpent’s Stair' };
   if (part === 2 && sc.ch >= 7) ch = { ko: '후일담 · 같은 바다', en: 'Afterword · The Same Sea' };
   if (part === 3 && sc.ch >= 11) ch = { ko: '후일담 · 일곱 번째 증언', en: 'Afterword · The Seventh Testimony' };
+  if (part === 4 && sc.ch >= 13) ch = { ko: '후일담 · 모두의 바다', en: 'Afterword · The Common Sea' };
   if (a) a.textContent = (typeof LANG !== 'undefined' && LANG === 'en') ? PT_PART[part].en : PT_PART[part].ko;
   if (b) b.textContent = ch ? ((typeof LANG !== 'undefined' && LANG === 'en') ? ch.en : ch.ko) : '';
 }

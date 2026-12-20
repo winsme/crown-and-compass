@@ -53,7 +53,10 @@ const M6_GUILD_CITY = {
   malacca:   { ko: '말라카', en: 'Malacca', sub: { ko: '해협 다리 곁 상회', en: 'Guild by the strait bridge' } },
   busanpo:   { ko: '부산포', en: 'Busanpo', sub: { ko: '객사 곁 상회', en: 'Guild house beside the guest hall' } },
   macau:     { ko: '마카오', en: 'Macau', sub: { ko: '홍등 거리 상회', en: 'Guild hall on Lantern Street' } },
-  nagasaki:  { ko: '나가사키', en: 'Nagasaki', sub: { ko: '구라 옆 상회', en: 'Guild beside the Gura' } }
+  nagasaki:  { ko: '나가사키', en: 'Nagasaki', sub: { ko: '구라 옆 상회', en: 'Guild beside the Gura' } },
+  /* 2026-12-20 — 4부 북미·카리브 길드 (동료 12명) */
+  boston:    { ko: '보스턴', en: 'Boston', sub: { ko: '자갈 광장 곁 개척 상회', en: 'Pioneer guild by the cobbled square' } },
+  havana:    { ko: '아바나', en: 'Havana', sub: { ko: '산호석 광장 곁 자유항 상회', en: 'Free-port guild off the coral plaza' } }
 };
 const M6_COMPS = [
   /* ── 기존 유럽 동료 6명 — 런던 몰빵 제거, 유럽 5개 길드로 분산 ── */
@@ -87,7 +90,14 @@ const M6_COMPS = [
     eff: { gunBig: 0.10 }, perk: '대형선(프리깃·갤리온·전열함) 포격 화력 +10%', perkEn: '+10% gunnery in large ships (frigate · galleon · ship of the line)' },
   { id: 'linwei', name: '린웨이', en: 'Lin Wei', role: '은·도자기 교역상', roleEn: 'Silver & porcelain trader',
     stat: 56, statLabel: '상술', statEn: 'Commerce', fee: 880, wage: 36, spr: 'ws_eastasia_woman', guild: 'macau', sp: true,
-    eff: { sellEa: 0.08 }, perk: '동아시아 은·도자기 매도가 +8%', perkEn: '+8% sale price for silver & porcelain in East Asia' }
+    eff: { sellEa: 0.08 }, perk: '동아시아 은·도자기 매도가 +8%', perkEn: '+8% sale price for silver & porcelain in East Asia' },
+  /* ── 4부 권역 특수 동료 2명 — 보스턴·아바나 길드 1컷 특별의뢰로 합류 · 특기 전부 고유 ── */
+  { id: 'ezra', name: '에즈라 윈스럽', en: 'Ezra Winthrop', role: '개척 항해사', roleEn: 'Pioneer navigator',
+    stat: 48, statLabel: '항해', statEn: 'Navigation', fee: 920, wage: 38, spr: 'wp_na_sailor', guild: 'boston', sp: true,
+    eff: { arctic: 0.05, ice: 0.5 }, perk: '북미·대서양·남극 해역 항해 +5% · 빙하·유빙 피해(한파) -50%', perkEn: '+5% sailing in North America, the Atlantic & Antarctica · −50% glacier cold damage' },
+  { id: 'rafael', name: '라파엘 몬토야', en: 'Rafael Montoya', role: '자유항 접현장', roleEn: 'Free-port boarding captain',
+    stat: 60, statLabel: '접현', statEn: 'Boarding', fee: 940, wage: 38, spr: 'wp_cb_sailor', guild: 'havana', sp: true,
+    eff: { board: 0.07, prize: 0.15 }, perk: '백병전 +7% · 나포·전투 전리품 +15%', perkEn: '+7% boarding · +15% prize and battle plunder' }
 ];
 const M6_COMP_BY_ID = {};
 for (const c of M6_COMPS) M6_COMP_BY_ID[c.id] = c;
@@ -145,6 +155,10 @@ function m6RegionNow() {
     }
   } else if (typeof m9PortId === 'function') pid = String(m9PortId() || ''); } catch (e) { }
   if (pid) {
+    /* 2026-12-20 — 4부 북미·카리브·남극 권역 (패권 8권역 밖 — 동료 특기·길드 의뢰 전용) */
+    const P4R = { boston: 'north_america', roanoke: 'north_america', newhaven: 'north_america', st_johns: 'north_america', jamestown: 'north_america', greenland_s: 'north_america',
+      havana: 'caribbean', veracruz: 'caribbean', cartagena: 'caribbean', portobelo: 'caribbean', antarctica: 'antarctica' };
+    if (P4R[pid]) return P4R[pid];
     try { if (typeof p2RegionOfPort === 'function') return p2RegionOfPort(pid); } catch (e) { }
     const FB = { plymouth: 'west_eu', london: 'west_eu', bristol: 'west_eu', dover: 'west_eu', lisbon: 'iberia', seville: 'iberia',
       madeira: 'iberia', canaries: 'iberia', azores: 'iberia', cape_verde: 'iberia',
@@ -214,7 +228,10 @@ const M6_REGION_PORTS = {
   med: ['genoa', 'venice', 'marseille', 'barcelona', 'naples', 'dubrovnik', 'istanbul', 'alexandria'],
   africa: ['elmina', 'capetown', 'sofala', 'mombasa', 'zanzibar', 'kaffa'],
   india_sea: ['goa', 'cochin', 'calicut', 'colombo', 'malacca', 'aceh', 'makassar'],
-  east_asia: ['busanpo', 'macau', 'nagasaki', 'quanzhou', 'hirado', 'hanoi', 'manila']
+  east_asia: ['busanpo', 'macau', 'nagasaki', 'quanzhou', 'hirado', 'hanoi', 'manila'],
+  /* 2026-12-20 — 4부 북미·카리브 길드 의뢰 */
+  north_america: ['boston', 'roanoke', 'newhaven', 'st_johns', 'jamestown', 'greenland_s'],
+  caribbean: ['havana', 'veracruz', 'cartagena', 'portobelo']
 };
 const M6_REGION_GOODS = {
   west_eu: ['wool_cloth', 'pickled_herring', 'iron'],
@@ -223,7 +240,9 @@ const M6_REGION_GOODS = {
   med: ['olive_oil', 'glassware', 'silk', 'wheat'],
   africa: ['gold_dust', 'ivory', 'clove'],
   india_sea: ['pepper', 'cinnamon', 'cotton_cloth', 'clove'],
-  east_asia: ['silk', 'porcelain', 'hemp_cloth', 'herbs']
+  east_asia: ['silk', 'porcelain', 'hemp_cloth', 'herbs'],
+  north_america: ['dried_cod', 'fur', 'timber', 'iron'],
+  caribbean: ['sugar', 'tobacco', 'silver_ingot', 'rum']
 };
 /* 권역별 일일 의뢰 — 의뢰인 한마디 + 배경 사연 1~2줄 */
 const M6_QUEST_STORY = {
@@ -303,6 +322,28 @@ const M6_QUEST_STORY = {
     raid: { who: { ko: '나가사키 구라의 통역', en: 'Interpreter of the Nagasaki Gura' },
       quote: { ko: '은과 화약을 나르는 밀수선을 한 척 잡아 주십시오. 명세와 화물이 서로 다릅니다.', en: 'Take one of the smugglers carrying silver and powder. The manifest and the cargo do not match.' },
       tale: { ko: '구라의 창고 명세와 배에 실린 화물이 어긋나 있습니다. 명세를 맞추려면 배를 세워야 합니다.', en: 'The Gura’s warehouse lists disagree with what ships carry. Stopping a ship will set the account right.' } }
+  },
+  north_america: {
+    haul: { who: { ko: '보스턴 개척 상회의 창고지기', en: 'Warehouse keeper of the Boston pioneer guild' },
+      quote: { ko: '대구와 목재가 겨울 전에 들어와야 합니다. 이 짐을 부쳐 주십시오.', en: 'Cod and timber must come in before winter. Get this load through, please.' },
+      tale: { ko: '개척지의 첫 겨울은 창고 한 칸이 비면 버티지 못합니다. 부두마다 뱃사공들이 날짜를 세고 있습니다.', en: 'A colony’s first winter cannot spare an empty storeroom. On every quay the boatmen count the days.' } },
+    escort: { who: { ko: '세인트존스 대구 어장의 선주', en: 'Owner of a St. Johns cod boat' },
+      quote: { ko: '어장을 지나 뉴헤이븐까지 가야 합니다. 검은 돛이 따라붙고 있습니다.', en: 'She must pass the fishing grounds to Newhaven. A black sail is on her heels.' },
+      tale: { ko: '대구를 실은 배가 돌아오지 못하면 어장 전체가 겨울을 굶습니다.', en: 'If the cod boat fails to return, the whole fishing ground goes hungry.' } },
+    raid: { who: { ko: '그린란드 남단 보급소의 등대지기', en: 'Lamp-keeper of the Greenland supply post' },
+      quote: { ko: '빙하 해역을 떠도는 해적선을 쫓아 주십시오. 보급선이 들어오지 못합니다.', en: 'Drive off the pirate prowling the glacier waters. The supply ships cannot get in.' },
+      tale: { ko: '북극항로의 보급선이 벌써 두 번이나 되돌아갔습니다. 이번에는 길을 열어야 합니다.', en: 'Two supply ships have turned back from the Arctic route already. This time the way must be cleared.' } }
+  },
+  caribbean: {
+    haul: { who: { ko: '아바나 럼 상회의 서기', en: 'Clerk of the Havana rum house' },
+      quote: { ko: '설탕과 담배 상자가 부두에 묶였습니다. 이 짐을 실어 내면 상회가 숨을 돌립니다.', en: 'Sugar and tobacco crates are stuck on the quay. Carry this load and the house can breathe.' },
+      tale: { ko: '보물선단이 늦어져 아바나의 창고가 넘칩니다. 한 짐만 빠져도 금고가 막힙니다.', en: 'The treasure fleet is late and Havana’s warehouses are overflowing. One load moved unblocks the counting house.' } },
+    escort: { who: { ko: '카르타헤나 은 수송 사무소의 서기', en: 'Clerk of the Cartagena silver office' },
+      quote: { ko: '은괴 상자를 싣는 배가 베라크루즈로 갑니다. 부두까지 호위해 주십시오.', en: 'The ship of silver chests sails for Veracruz. Escort her to the quay.' },
+      tale: { ko: '은 수송선을 노리는 사략선이 카리브를 떠돕니다. 이번 항차는 특히 위험합니다.', en: 'Privateers hunting the silver convoy roam the Caribbean. This run is especially dangerous.' } },
+    raid: { who: { ko: '포르토벨로의 자유항 주민 대표', en: 'Spokesman of the Portobelo free-port folk' },
+      quote: { ko: '자유항 깃을 내리려는 해적선을 쫓아 주십시오. 아이들이 다시 부두로 나올 수 있게요.', en: 'Drive off the pirate who would haul down the free-port colours. Let the children come back to the quay.' },
+      tale: { ko: '국기 없는 바다를 선언한 뒤로 자유항을 시험하는 배들이 몰려듭니다.', en: 'Since the flagless sea was declared, ships that test the free port come in waves.' } }
   }
 };
 
@@ -351,6 +392,28 @@ const M6_SPECIAL = {
     ],
     accept: { ko: '나가사키까지 호송하겠다 — 의뢰 수락', en: 'Escort her to Nagasaki — accept the commission' },
     thanks: { ko: '약속대로 왔군요. 은과 도자기라면 동아시아 어느 부두에서도 제가 가장 좋은 값을 받아 드리겠습니다.', en: 'You kept your word. For silver and porcelain, I will fetch you the best price on any East Asian quay.' }
+  },
+  ezra: {
+    key: 'ezra', comp: 'ezra', port: 'boston', kind: 'battle', enemy: 'anchor_brig', reward: 700, fame: 14,
+    title: { ko: '뉴잉글랜드 앞바다의 봉쇄선', en: 'The Blockade Ship off New England' },
+    cond: { ko: '바다에서 해적·연맹선 1척을 격파하거나 나포', en: 'Sink or capture one pirate or League ship at sea' },
+    intro: [
+      { ko: '나는 에즈라 윈스럽. 이 개척지의 해도를 내 손으로 그려 온 항해사요.', en: 'I am Ezra Winthrop — a navigator who has charted this colony with his own hands.' },
+      { ko: '그린란드에서 내려온 유빙 사이로 검은 돛 한 척이 보스턴 앞바다를 막았소. 놈을 쫓아내면 이 키를 맡겠소.', en: 'A black sail has barred Boston roads among the ice drifting down from Greenland. Drive him off, and I take your helm.' }
+    ],
+    accept: { ko: '봉쇄선을 몰아내겠다 — 의뢰 수락', en: 'Drive off the blockade ship — accept the commission' },
+    thanks: { ko: '고맙소. 이제 북미와 대서양, 남극 빙해에서도 속도를 잃지 않겠지. 유빙의 한파도 두렵지 않아.', en: 'My thanks. Now we lose no speed in North America, the Atlantic or the Antarctic ice. The glacier cold will not touch us.' }
+  },
+  rafael: {
+    key: 'rafael', comp: 'rafael', port: 'havana', kind: 'battle', enemy: 'anchor_galleon', reward: 700, fame: 14,
+    title: { ko: '아바나 항구의 사략선', en: 'The Privateer in Havana Harbour' },
+    cond: { ko: '바다에서 해적·연맹선 1척을 격파하거나 나포', en: 'Sink or capture one pirate or League ship at sea' },
+    intro: [
+      { ko: '라파엘 몬토야다. 자유항의 갑판에서는 내 갈고리가 제일 빠르지.', en: 'Rafael Montoya. On a free port’s deck my grapnel flies first.' },
+      { ko: '새 깃을 내리라는 사략선 한 척이 아바나 앞바다에 떠 있다. 한 번 접현해서 차례를 가르치면, 네 배의 갑판을 내가 맡겠다.', en: 'A privateer sits off Havana telling us to strike our new colours. Teach him a lesson at grappling range, and your deck is mine to lead.' }
+    ],
+    accept: { ko: '접현해서 가르쳐 주겠다 — 의뢰 수락', en: 'Board him and teach him — accept the commission' },
+    thanks: { ko: '시원한 접현이었어! 이제 내 갈고리가 네 편이야. 나포든 격파든, 전리품은 한 몫 더 챙겨 주지.', en: 'A clean boarding! Now my grapnel is yours. Prize or plunder, you take a share more.' }
   }
 };
 const M6_SPECIAL_BY_PORT = {};
@@ -392,6 +455,9 @@ function m6SpecialState(key) {
 /* 현재 길드 항구의 권역 */
 function m6GuildRegion(port) {
   port = port || m6GuildPort();
+  const P4R = { boston: 'north_america', roanoke: 'north_america', newhaven: 'north_america', st_johns: 'north_america', jamestown: 'north_america', greenland_s: 'north_america',
+    havana: 'caribbean', veracruz: 'caribbean', cartagena: 'caribbean', portobelo: 'caribbean' };
+  if (P4R[port]) return P4R[port];
   try { if (typeof p2RegionOfPort === 'function') { const r = p2RegionOfPort(port); if (r) return r; } } catch (e) { }
   return 'west_eu';
 }
@@ -595,6 +661,8 @@ function m6SpeedBonus() {
   let v = m6CompBonus('speed');
   /* 아르준 나이르 — 몬순 역풍 완화: 인도·동남아 / 동아시아 해역에서 항해 +6% */
   try { const r = m6RegionNow(); if (r === 'india_sea' || r === 'east_asia') v += m6CompBonus('monsoon'); } catch (e) { }
+  /* 2026-12-20 — 에즈라 윈스럽: 북미·대서양·카리브·남극 해역 항해 +5% */
+  try { const r = m6RegionNow(); if (r === 'north_america' || r === 'atlantic' || r === 'caribbean' || r === 'antarctica') v += m6CompBonus('arctic'); } catch (e) { }
   return v;
 }
 function m6TradeFeeCut() { return m6CompBonus('trade'); }
@@ -616,6 +684,10 @@ function m6GunBonus() {
   return v;
 }
 function m6BoardBonus() { return m6CompBonus('board'); }
+/* 2026-12-20 — 라파엘 몬토야: 나포·전투 전리품 +15% (61_p4_system.js 의 batCaptureChoose 래핑에서 사용) */
+function m6PrizeBonus() { return m6CompBonus('prize'); }
+/* 2026-12-20 — 에즈라 윈스럽: 남극·빙해 한파 피해 -50% (61_p4_system.js 의 빙하 항해 피해에서 사용) */
+function m6IceFactor() { return Math.max(0.2, 1 - m6CompBonus('ice')); }
 function m6CrewLossMul() { return Math.max(0.4, 1 - m6CompBonus('crew')); }
 function m6CustomsFactor() { return (S.titleIdx || 0) >= 1 ? 0.5 : 1; }   /* 종사 — 통행세 절반 */
 /* 칼렘베 — 아프리카·남대서양 해역에서 식량·물 소모 -15% (28_ships supplyUseFactor 에서 호출) */

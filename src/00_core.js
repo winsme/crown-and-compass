@@ -567,6 +567,8 @@ function mainAction() {
 }
 function toast(msg, ms) {
   const t = $('#toast');
+  /* 2026-12-20 — 스토리 중이면 목표 배지(#m9goal) 아래로 내려 겹치지 않게 */
+  try { const gb = document.getElementById('m9goal'); if (gb) t.classList.toggle('m9down', !gb.classList.contains('hidden') && !gb.classList.contains('sea') && (typeof S === 'undefined' || S.mode !== 'sea')); } catch (e) { }
   t.textContent = tr(msg); t.classList.add('show');
   clearTimeout(t._t);
   t._t = setTimeout(() => t.classList.remove('show'), ms || 1900);

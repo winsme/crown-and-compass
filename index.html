@@ -478,6 +478,8 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
   font-size:calc(var(--u)*19);font-weight:600;letter-spacing:calc(var(--u)*.2);color:var(--ink);box-shadow:0 calc(var(--u)*6) calc(var(--u)*18) rgba(0,0,0,.6)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #toast.sea{top:calc(var(--u)*330)}
+/* 2026-12-20 — 스토리 목표 배지(#m9goal)·목표 알림(#m9toast)이 떠 있으면 토스트를 그 아래로 내려 겹치지 않게 */
+#toast.m9down{top:calc(var(--u)*326)}
 /* 2026-12-20 — 바다 보급 경고 배너 (20% 이하 · 0 바닥) */
 #seaWarn{position:absolute;left:calc(var(--u)*14);right:calc(var(--u)*14);top:calc(var(--u)*400);z-index:49;display:none;align-items:center;justify-content:space-between;gap:calc(var(--u)*10);
   padding:calc(var(--u)*10) calc(var(--u)*12);border-radius:calc(var(--u)*10);
@@ -1593,5 +1595,8 @@ body.desk #desk{display:block}
 <script defer src="src/58_p3_ch8.js"></script>
 <script defer src="src/59_p3_ch9.js"></script>
 <script defer src="src/60_p3_ch10.js"></script>
+<script defer src="src/61_p4_system.js"></script>
+<script defer src="src/62_p4_ch11.js"></script>
+<script defer src="src/63_p4_ch12.js"></script>
 </body>
 </html>

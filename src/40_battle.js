@@ -338,10 +338,13 @@ function batSetFireMode(m) {
 }
 function batChoose(action) {
   if (!BAT.P || BAT.over || BAT.state !== 'choose') return false;
+  /* 2026-12-20 — 첫 해전 한 줄 가이드 확인 기록 */
+  if (typeof p4BattleGuideMark === 'function') { try { p4BattleGuideMark(); } catch (e) { } }
   if (action === 'fire') return batPlayerFire();
   if (action === 'board') return batPlayerBoard();
   if (action === 'evade') return batPlayerEvade();
   if (action === 'flee') return batPlayerFlee();
+  if (action === 'repair') return batPlayerRepair();
   return false;
 }
 function batCheckOutcome() {
@@ -479,6 +482,25 @@ function batPlayerEvade() {
   batFxText(T('회피 기동', 'Evading'), P.x, P.y - 92, '#8cc8ff');
   batSchedule('enemy', 0.8);
   batUpdateCmd(); return true;
+}
+
+/* ⑤ 긴급 수리 — 예비 목재 1로 선체 30% 회복 (2026-12-20 · 초반 10분 손맛: 「위험할 때 수리」) */
+function batPlayerRepair() {
+  const P = BAT.P, E = BAT.E;
+  if (!P || !E || BAT.over || BAT.state !== 'choose') return false;
+  if ((S.planks || 0) <= 0) { toast(T('예비 목재가 없습니다 — 항구 조선소에서 채우세요', 'No spare timber — refill at a shipyard')); return false; }
+  if (P.hull >= P.hullMax) { toast(T('선체가 이미 성합니다', 'The hull is already sound')); return false; }
+  BAT.state = 'anim';
+  S.planks = Math.max(0, (S.planks || 0) - 1);
+  const gain = (typeof p4BattleRepairGain === 'function') ? p4BattleRepairGain() : Math.round(P.hullMax * 0.30);
+  P.hull = Math.min(P.hullMax, P.hull + gain);
+  bLog('긴급 수리 — 예비 목재 1을 써서 선체 +' + gain + ' (남은 목재 ' + (S.planks || 0) + ')', 'Emergency repair — 1 spare timber for hull +' + gain + ' (' + (S.planks || 0) + ' left)');
+  batFxText(T('수리 +', 'Repair +') + gain, P.x, P.y - 92, '#8ee39a');
+  BAT.lastRepair = { gain: gain, planks: S.planks, hull: P.hull };
+  syncHUD();
+  batSchedule('enemy', 0.85);
+  batUpdateCmd();
+  return true;
 }
 
 /* ④ 도주 — 속도·풍향 기반 탈출 판정, 실패 시 적의 추격 포화 */
@@ -885,6 +907,8 @@ function batUpdateCmd() {
   if (logEl) {
     const l = BAT.log.slice(-2);
     logEl.innerHTML = l.map((e, i) => '<div class="' + (i === l.length - 1 ? 'l1' : 'l2') + '">' + (LANG === 'en' ? e.en : e.ko) + '</div>').join('');
+    /* 2026-12-20 — 첫 해전 한 줄 가이드 (「배 옆면 맞출 때 포격 · 위험할 때 수리」) */
+    if (typeof p4BattleGuideHTML === 'function') { try { const gh = p4BattleGuideHTML(); if (gh) logEl.innerHTML += gh; } catch (e) { } }
   }
   const ammoEl = document.getElementById('bcAmmo');
   if (ammoEl) {
@@ -921,6 +945,7 @@ function batUpdateCmd() {
       { a: 'fire', img: iconURI('ball'), label: T('포격', 'Fire!'), small: fireSmall, primary: true, dis: !can || reloading || (BAT.ammoN[BAT.ammo] || 0) <= 0 },
       { a: 'board', img: iconURI('swords'), label: T('백병전', 'Board!'), small: BAT.dist > 470 ? T('접근 기동', 'Close in') : T('접현 돌격', 'Grapple & board'), dis: !can },
       { a: 'evade', img: iconURI('compass'), label: T('회피 기동', 'Evade'), small: T('피해 -50%', 'Damage -50%'), dis: !can },
+      { a: 'repair', img: iconURI('chest'), label: T('수리', 'Repair'), small: T('목재 1 · 선체 +30%', '1 timber · hull +30%'), dis: !can || (S.planks || 0) <= 0 || P.hull >= P.hullMax },
       { a: 'flee', img: BSVG_FLEE, label: T('도주', 'Flee'), small: T('탈출 ' + fleePct + '%', 'Escape ' + fleePct + '%'), dis: !can }
     ];
     cmdEl.innerHTML = btns.map(b =>

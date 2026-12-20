@@ -760,6 +760,9 @@ function trBuyRowHTML(pid, g) {
   if (p.spec.indexOf(g.id) >= 0) tags += trTagHTML(T('특산', 'Local'), '#8ee39a');
   else if (p.hidden[2] === g.id || p.hidden[3] === g.id) tags += trTagHTML(T('숨은 특산', 'Rare local'), '#8ee39a');
   if (p.dem.indexOf(g.id) >= 0) tags += trTagHTML(T('수요', 'Wanted'), '#ffd980');
+  /* 2026-12-20 — 초반 10분 손맛: 이 항구에서 싸게 사서 이득 보는 특산품 「추천」 배지 */
+  let p4rec = null;
+  try { if (typeof p4EarlyRec === 'function') { p4rec = p4EarlyRec(pid, g.id); if (p4rec && p4rec.profit > 0) tags += trTagHTML(T('추천', 'Pick'), '#ffe08a'); else p4rec = null; } } catch (e) { p4rec = null; }
   let stateTag = '';
   if (cs.st !== 'calm') stateTag = ' ' + trTagHTML(trStateLabel(cs.st) + ' ' + (si.mult >= 1 ? '+' : '') + Math.round((si.mult - 1) * 100) + '%', si.color);
   const q = TR_CART.buy[g.id] || 0;
@@ -768,6 +771,7 @@ function trBuyRowHTML(pid, g) {
     '<div class="tn"><div class="trname">' + trGoodName(g) + tags + stateTag + '</div></div>' +
     '<div class="tp"><b>' + num(bp) + ' G</b><span>' + T('매입', 'buy') + '</span></div>' +
     '<div class="ts">' + trCatName(g.cat) + ' · ' + g.vol + T('칸', ' load') + ' · ' + T('재고', 'Stock') + ' <b>' + left + '</b>/' + trLimit(pid) +
+      (p4rec ? ' · <span style="color:#ffe08a">💡 ' + T(trPortName(p4rec.dest) + '에 팔면 이득 (+' + num(p4rec.profit) + ' G)', trPortName(p4rec.dest) + ' sells well (+' + num(p4rec.profit) + ' G)') + '</span>' : '') +
       ' <span class="trsum" data-rowsum="' + g.id + '">' + (q > 0 ? ('×' + q + ' = ' + num(trSimBuyCost(pid, g.id, q)) + ' G') : '') + '</span></div>' +
     '<div class="tc">' +
       '<button class="trs' + (max < 10 ? ' dim' : '') + '" data-tb="' + g.id + '" data-d="-10">−10</button>' +
@@ -898,6 +902,7 @@ function openTradeSheet(pid, tab) {
     html += '<div class="trsec">' + T('매입 — 이 항구가 파는 물건 (' + TR_GOODS.filter(g => trUnlocked(pid, g.id)).length + '/' + TR_GOODS.length + ')',
       'Buy — sold here (' + TR_GOODS.filter(g => trUnlocked(pid, g.id)).length + '/' + TR_GOODS.length + ')') + '</div>';
     html += '<div class="trhint">' + T('− / ＋ 로 수량을 고르고 맨 아래 「매입 확정」을 누르면 한 번에 거래됩니다.', 'Set each quantity with − / ＋, then tap “Confirm buy” at the bottom.') + '</div>';
+    try { if (typeof p4EarlyTradeHint === 'function') { const eh = p4EarlyTradeHint(pid); if (eh) html += eh; } } catch (e) { }
     const list = TR_GOODS.slice().sort((a, b) => {
       const ua = trUnlocked(pid, a.id) ? 0 : 1, ub = trUnlocked(pid, b.id) ? 0 : 1;
       if (ua !== ub) return ua - ub;

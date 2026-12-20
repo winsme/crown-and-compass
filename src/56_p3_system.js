@@ -158,6 +158,7 @@ function p3OnContinue() {
   p3Ensure();
   if (M9.beat === window.P3_START && !M9.seen['c7-1']) { p3StartPart3(); return; }
   if (M9.beat > window.P3_START) p3Begin();
+  if (typeof p4OnContinue === 'function') { try { p4OnContinue(); } catch (e) { } }
 }
 
 /* PART THREE 표지 + 항해 일지 3부 이름 + 엔딩 판정 (52 의 것을 3부까지 확장) */
