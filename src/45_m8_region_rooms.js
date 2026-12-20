@@ -489,6 +489,155 @@ const M8RR_SPEC = {
       lines: [['마음이 무거우면 잠시 앉으시오. 향 한 줄 올리고 가시지요.', 'If your heart is heavy, sit a while. Offer a stick of incense and go in peace.'],
               ['{city}의 뱃사람들은 출항 전 이 부처님 앞에 촛불을 밝힙니다.', 'Sailors of {city} light a candle before this Buddha ere they sail.']] }
   }
+,
+  /* ═══════ 2026-12-20 — 4부: 북아메리카(north_america) 6종 · 카리브(caribbean) 6종 ═══════ */
+  north_america_trade: {
+    walk: [[250, 240, 700, 905], [150, 690, 700, 905]],
+    solid: [[130, 336, 100, 316], [25, 245, 100, 115], [20, 595, 105, 125], [540, 215, 155, 130],
+            [468, 245, 95, 80], [590, 320, 105, 85], [578, 422, 125, 145], [588, 565, 115, 90]],
+    door: [295, 925, 130, 20], spawn: [360, 780],
+    npc: { spr: 'c.na_trade', x: 190, y: 330, z: 1.40, bob: 1 },
+    talk: { at: [275, 380], head: [275, 240], r: 230 },
+    keeper: { ko: '교역소 주인 에드먼드', en: 'Edmund the Trade Master', role: '교역소 주인', roleEn: 'Trade master',
+      lines: [['보스턴 교역소에 오신 걸 환영합니다. 담배·대구·모피 — 북미의 결실이 다 여기 있지요.', 'Welcome to the Boston trade house. Tobacco, cod and furs — every fruit of North America is here.'], ['무엇을 찾으십니까? 장부에 적어 드리겠습니다.', 'What are you after? I will enter it in the ledger.']] }
+  },
+  north_america_inn: {
+    walk: [[265, 320, 700, 905], [40, 770, 700, 905]],
+    solid: [[55, 80, 125, 395], [160, 300, 165, 160], [400, 270, 135, 90], [440, 345, 110, 95],
+            [540, 295, 105, 150], [448, 392, 265, 100], [5, 478, 170, 255]],
+    door: [300, 920, 130, 20], spawn: [360, 790],
+    npc: { spr: 'c.na_inn', x: 505, y: 385, z: 1.40, bob: 1 },
+    talk: { at: [600, 555], head: [600, 392], r: 232 },
+    keeper: { ko: '여관 주인 마거릿', en: 'Margaret the Innkeeper', role: '여관 주인', roleEn: 'Innkeeper',
+      lines: [['{city} 여관에 오신 걸 환영합니다. 벽난로 불은 밤새 꺼지지 않지요.', 'Welcome to the {city} inn. The hearth fire never dies overnight.'], ['따뜻한 스튜와 사과주 한 잔 올릴까요?', 'Shall I bring a warm stew and a mug of cider?']] }
+  },
+  north_america_ship: {
+    walk: [[150, 290, 705, 905]],
+    solid: [[188, 220, 172, 74], [422, 158, 84, 118], [348, 165, 82, 66], [392, 232, 290, 458],
+            [14, 262, 122, 112], [102, 216, 88, 92], [8, 438, 178, 168], [170, 492, 74, 104],
+            [5, 692, 232, 104], [55, 632, 112, 82], [152, 322, 82, 82], [642, 322, 78, 140],
+            [642, 578, 78, 118], [630, 688, 90, 78], [610, 212, 70, 80]],
+    door: [295, 925, 130, 20], spawn: [360, 770],
+    npc: { spr: 'c.na_ship', x: 305, y: 372, z: 1.40, bob: 1 },
+    talk: { at: [305, 458], head: [305, 296], r: 232 },
+    keeper: { ko: '조선공 에번', en: 'Evan the Shipwright', role: '조선소 목수', roleEn: 'Shipwright',
+      lines: [['보십시오, 참나무 골격이 바닥에 올라앉았습니다. 조수들이 꽁다리를 대고 있지요.', 'Look — the oak frame is up on the stocks and the lads are fitting the ribs.'], ['이 배가 뜨면 뉴펀들랜드 어장까지 한 달이면 다녀올 겁니다.', 'When she floats she will make Newfoundland and back in a month.']] }
+  },
+  north_america_guild: {
+    walk: [[95, 230, 690, 905]],
+    solid: [[40, 35, 120, 300], [18, 325, 58, 62], [180, 212, 48, 52], [450, 205, 100, 70],
+            [552, 165, 64, 104], [590, 210, 62, 70], [640, 258, 66, 86], [148, 232, 412, 165]],
+    door: [295, 925, 130, 20], spawn: [360, 770],
+    npc: { spr: 'c.na_guild', x: 582, y: 375, z: 1.40, bob: 1 },
+    talk: { at: [582, 468], head: [582, 306], r: 232 },
+    keeper: { ko: '상회장 조너선', en: 'Jonathan the Guild Master', role: '상회장', roleEn: 'Guild master',
+      lines: [['{city} 상회는 신용으로 섭니다. 장부에 적힌 이름은 대양을 건너도 지켜지지요.', 'The {city} guild stands on credit. A name in the ledger is honoured across the ocean.'], ['선장, 귀하의 배는 신용이 충분합니까?', 'Captain, is your ship good for her credit?']] }
+  },
+  north_america_throne: {
+    walk: [[55, 340, 680, 905]],
+    solid: [[248, 205, 252, 180], [58, 343, 112, 118], [43, 515, 130, 125], [43, 658, 115, 152],
+            [575, 343, 116, 118], [573, 500, 117, 140], [568, 672, 118, 118]],
+    door: [295, 925, 130, 20], spawn: [360, 800],
+    npc: { spr: 'c.na_throne', x: 285, y: 362, z: 1.43, bob: 1 },
+    talk: { at: [312, 462], head: [312, 262], r: 236 },
+    keeper: { ko: '총독 토머스', en: 'Governor Thomas', role: '총독', roleEn: 'Governor',
+      lines: [['왕의 이름으로 그대를 맞이하노라. 보스턴 식민지의 용건을 말하시오.', 'In the King’s name I receive you. State your business with the colony of Boston.'], ['이 바다의 질서는 왕관의 깃발 아래 지켜지고 있다.', 'The order of these waters is kept under the royal standard.']] }
+  },
+  north_america_temple: {
+    walk: [[30, 335, 690, 905]],
+    solid: [[250, 238, 226, 92], [515, 185, 92, 112], [33, 383, 238, 358], [453, 383, 238, 358]],
+    door: [280, 940, 170, 20], spawn: [360, 760],
+    npc: { spr: 'c.na_temple', x: 360, y: 368, z: 1.43, bob: 1 },
+    talk: { at: [360, 480], head: [360, 328], r: 242 },
+    keeper: { ko: '회중 목사 새뮤얼', en: 'Reverend Samuel', role: '회중 목사', roleEn: 'Meeting-house minister',
+      lines: [['회중 예배당에 오신 것을 환영합니다. 잠시 무릎 꿇고 기도하시지요.', 'Welcome to the meeting house. Kneel a while and pray.'], ['{city}의 뱃사람들은 출항 전 이 강단 아래에서 축복을 구합니다.', 'The sailors of {city} seek a blessing at this pulpit before they sail.']] }
+  },
+  caribbean_trade: {
+    walk: [[45, 252, 690, 905]],
+    solid: [[45, 312, 336, 94], [62, 203, 96, 128], [155, 250, 74, 66], [45, 382, 130, 86],
+            [480, 220, 86, 86], [603, 210, 58, 92], [530, 315, 138, 156], [610, 424, 52, 46]],
+    door: [300, 925, 125, 20], spawn: [360, 790],
+    npc: { spr: 'c.cb_trade', x: 300, y: 308, z: 1.40, bob: 1 },
+    talk: { at: [300, 468], head: [300, 300], r: 232 },
+    keeper: { ko: '교역소 주인 라몬', en: 'Ramón the Trade Master', role: '교역소 주인', roleEn: 'Trade master',
+      lines: [['산호석 교역소에 오신 걸 환영합니다. 설탕·담배·럼 — 카리브의 부가 이 아치 아래 모이지요.', 'Welcome to the coral-stone trade house. Sugar, tobacco and rum — the wealth of the Caribbean gathers under these arches.'], ['은괴와 진주도 창고에 있으니 둘러보십시오.', 'Silver ingots and pearls fill the store too — look your fill.']] }
+  },
+  caribbean_inn: {
+    walk: [[265, 320, 690, 905], [40, 770, 690, 905]],
+    solid: [[5, 275, 240, 437], [425, 280, 90, 70], [635, 298, 68, 148], [455, 378, 162, 98],
+            [528, 562, 140, 122], [528, 702, 145, 114], [476, 566, 48, 58], [25, 803, 192, 92], [535, 803, 172, 92]],
+    door: [300, 925, 125, 20], spawn: [360, 800],
+    npc: { spr: 'c.cb_inn', x: 115, y: 432, z: 1.40, bob: 1 },
+    talk: { at: [300, 485], head: [300, 322], r: 236 },
+    keeper: { ko: '럼 주점 주인 카탈리나', en: 'Catalina the Tavern Keeper', role: '럼 주점 주인', roleEn: 'Tavern keeper',
+      lines: [['{city} 럼 주점이에요. 사탕수수 럼 한 잔 올릴까요? 해먹에 눕고 싶어도 잠은 여관에서 자야 해요.', 'Welcome to the {city} rum tavern. Shall I pour a cane rum? You may dream in the hammock, but you sleep at the inn.'], ['항구에 오래 머문 선원들은 다 이 술잔을 기억하지요.', 'Every sailor long in this port remembers this cup.']] }
+  },
+  caribbean_ship: {
+    walk: [[250, 228, 692, 905], [20, 662, 692, 905]],
+    solid: [[95, 183, 78, 112], [166, 236, 60, 68], [80, 286, 162, 68], [80, 348, 72, 64],
+            [120, 390, 44, 54], [45, 400, 190, 136], [6, 526, 148, 64], [6, 586, 98, 68],
+            [136, 560, 52, 68], [238, 240, 116, 74], [366, 248, 328, 350], [648, 595, 72, 50]],
+    door: [300, 925, 125, 20], spawn: [360, 790],
+    npc: { spr: 'c.cb_ship', x: 305, y: 380, z: 1.40, bob: 1 },
+    talk: { at: [305, 466], head: [305, 304], r: 232 },
+    keeper: { ko: '조선공 니콜라스', en: 'Nicolás the Shipwright', role: '조선소 목수', roleEn: 'Shipwright',
+      lines: [['마호가니 골격에 타르를 먹이고 있지요. 카리브의 뜨거운 바다를 견디려면 목재가 단단해야 합니다.', 'We are tarring the mahogany ribs — timber must be hard to stand the hot Caribbean sea.'], ['갤리온 한 척이면 보물선단의 호위가 충분할 겁니다.', 'One galleon like this is guard enough for a treasure fleet.']] }
+  },
+  caribbean_guild: {
+    walk: [[45, 480, 690, 905]],
+    solid: [[92, 300, 536, 172], [58, 418, 78, 96], [43, 494, 56, 110], [18, 583, 66, 100],
+            [593, 423, 52, 80], [608, 493, 62, 110], [634, 583, 62, 100], [18, 698, 76, 136], [633, 688, 72, 152]],
+    door: [270, 918, 170, 20], spawn: [360, 800],
+    npc: { spr: 'c.cb_guild', x: 360, y: 322, z: 1.40, bob: 1 },
+    talk: { at: [360, 535], head: [360, 368], r: 242 },
+    keeper: { ko: '상회장 에르난', en: 'Hernán the Guild Master', role: '상회장', roleEn: 'Guild master',
+      lines: [['콘술라도 상회는 은과 향신료의 값을 정합니다. 장부 한 장이 대양 건너 시세를 흔들지요.', 'The Consulado guild sets the price of silver and spice. One page of the ledger moves markets across the ocean.'], ['은괴 상자는 늘 이 책상 위에서 대조합니다.', 'The chests of silver are always counted at this desk.']] }
+  },
+  caribbean_throne: {
+    walk: [[90, 415, 645, 905]],
+    solid: [[208, 293, 308, 92], [0, 288, 96, 245], [620, 288, 100, 245],
+            [110, 418, 28, 112], [580, 418, 28, 112], [56, 758, 28, 92], [634, 758, 28, 92]],
+    door: [300, 925, 125, 20], spawn: [360, 790],
+    npc: { spr: 'c.cb_throne', x: 302, y: 322, z: 1.43, bob: 1 },
+    talk: { at: [360, 462], head: [360, 300], r: 236 },
+    keeper: { ko: '총독 페르난도', en: 'Viceroy Fernando', role: '총독', roleEn: 'Governor',
+      lines: [['스페인 왕실의 이름으로 그대를 맞이하노라. {city}의 용건을 말하시오.', 'In the name of the Spanish Crown I receive you. State your business in {city}.'], ['이 홍예 아래의 명령은 곧 대서양 저편의 법이 되지.', 'An order beneath this canopy becomes law across the Atlantic.']] }
+  },
+  caribbean_temple: {
+    walk: [[130, 370, 590, 905], [40, 790, 690, 905]],
+    solid: [[248, 283, 264, 80], [133, 288, 68, 166], [518, 288, 68, 166],
+            [143, 485, 150, 262], [431, 485, 150, 262], [43, 478, 84, 280], [593, 478, 84, 280]],
+    door: [280, 925, 160, 20], spawn: [360, 800],
+    npc: { spr: 'c.cb_temple', x: 360, y: 372, z: 1.43, bob: 1 },
+    talk: { at: [360, 505], head: [360, 352], r: 242 },
+    keeper: { ko: '대성당 주교 하비에르', en: 'Bishop Javier', role: '대성당 주교', roleEn: 'Cathedral bishop',
+      lines: [['산호석 대성당에 오신 것을 환영합니다. 잠시 무릎 꿇고 기도하시지요.', 'Welcome to the coral-stone cathedral. Kneel a while and pray.'], ['{city}의 보물선단은 출항 전 이 제대 앞에서 미사를 올립니다.', 'The treasure fleets of {city} take mass before this altar ere they sail.']] }
+  }
+,
+  /* ═══════ 2026-12-20 — 4부 추가: 남극 빙하 정박지(antarctica) 2종 ═══════ */
+  antarctica_trade: {
+    walk: [[245, 330, 545, 900], [150, 615, 560, 900]],
+    solid: [[45, 372, 220, 128], [70, 198, 135, 165], [505, 195, 70, 80], [438, 305, 62, 58],
+            [505, 288, 90, 74], [582, 262, 62, 90], [582, 348, 86, 64], [543, 408, 120, 70],
+            [532, 478, 150, 64], [555, 528, 128, 90], [30, 530, 128, 74], [28, 668, 90, 84],
+            [70, 752, 70, 82], [25, 760, 230, 125], [508, 790, 175, 98], [626, 722, 60, 62]],
+    door: [285, 925, 150, 20], spawn: [360, 780],
+    npc: { spr: 'c.an_trade', x: 210, y: 372, z: 1.40, bob: 1 },
+    talk: { at: [235, 562], head: [235, 400], r: 232 },
+    keeper: { ko: '보급 창고 관리인 올라프', en: 'Olaf the Supply Master', role: '보급 창고 관리인', roleEn: 'Supply master',
+      lines: [['{city} 보급 창고입니다. 물통과 식량, 모피, 밧줄, 장작 — 남극을 건너는 배에 필요한 것은 다 있지요.', 'The {city} supply storehouse. Water casks, food, furs, rope and firewood — all a ship crossing the Antarctic needs.'], ['빙하 식수는 무료로 가득 채워 드립니다. 창고의 통은 얼음 밑에서 길어 올린 것이라 맑습니다.', 'Glacier meltwater is filled free of charge — the casks are drawn from beneath the ice and run clear.']] }
+  },
+  antarctica_inn: {
+    walk: [[215, 280, 530, 900], [20, 655, 700, 900]],
+    solid: [[90, 82, 150, 250], [40, 125, 75, 150], [230, 220, 55, 62], [450, 268, 185, 118],
+            [596, 216, 96, 56], [646, 218, 48, 56], [25, 336, 170, 226], [25, 556, 115, 62],
+            [526, 436, 168, 156], [608, 398, 56, 42], [572, 606, 58, 58], [626, 582, 68, 110]],
+    door: [285, 925, 150, 20], spawn: [360, 780],
+    npc: { spr: 'c.an_inn', x: 300, y: 305, z: 1.40, bob: 1 },
+    talk: { at: [360, 425], head: [360, 262], r: 232 },
+    keeper: { ko: '탐험 오두막 관리인 아스트리드', en: 'Astrid the Cabin Keeper', role: '탐험 오두막 관리인', roleEn: 'Cabin keeper',
+      lines: [['{city} 탐험 오두막에 오신 걸 환영합니다. 화덕 불은 밤새 꺼지지 않지요.', 'Welcome to the {city} explorers’ cabin. The hearth fire never dies overnight.'], ['얼음을 녹인 차 한 잔과 두꺼운 모피 담요를 준비해 두었습니다.', 'A cup of melted-ice tea and thick fur blankets are ready for you.']] }
+  }
 
 };
 
@@ -502,7 +651,7 @@ function m8rrBuild() {
     temple: { ko: '성전', en: 'Basilica' },
     throne: { ko: '알현실', en: 'Presence chamber' }
   };
-  const REGIONS = ['med', 'ottoman', 'iberia', 'north', 'africa', 'india_sea', 'east_asia'];
+  const REGIONS = ['med', 'ottoman', 'iberia', 'north', 'africa', 'india_sea', 'east_asia', 'north_america', 'caribbean', 'antarctica'];
   for (const reg of REGIONS) {
     for (const kind in KIND_META) {
       const key = 'm8rr_' + reg + '_' + kind;

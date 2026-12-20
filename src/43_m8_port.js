@@ -888,7 +888,14 @@ const M8_TRADE_LOCAL = {
     'copper', 'tin', 'ironware', 'hemp', 'linen', 'carpet', 'perfume'],
   east_asia: ['silk', 'silver_ingot', 'gunpowder', 'cotton_cloth', 'herb', 'saffron', 'sugar', 'ivory', 'pepper',
     'salt', 'wheat', 'timber', 'rope', 'canvas', 'iron', 'copper', 'tin', 'ironware', 'hemp', 'linen', 'carpet',
-    'clock', 'glassware', 'perfume', 'tobacco']
+    'clock', 'glassware', 'perfume', 'tobacco'],
+  /* 2026-12-20 — 4부 북아메리카 · 카리브 · 남극 권역 (교역품 id 기준) */
+  north_america: ['dried_cod', 'fur', 'timber', 'tobacco', 'salt', 'wheat', 'oak', 'tar', 'hemp', 'rope', 'canvas',
+    'iron', 'ironware', 'gunpowder', 'wool_cloth', 'linen', 'pickled_herring', 'dried_meat'],
+  caribbean: ['sugar', 'tobacco', 'silver_ingot', 'gold_dust', 'copper', 'ironware', 'silk', 'linen', 'wool_cloth',
+    'glassware', 'clock', 'perfume', 'coral', 'salt', 'wheat', 'dried_meat', 'herb', 'timber', 'iron'],
+  antarctica: ['dried_cod', 'fur', 'dried_meat', 'salt', 'timber', 'rope', 'canvas', 'tar', 'wheat', 'ironware',
+    'iron', 'hemp', 'oak', 'pickled_herring']
 };
 const M8_TRADE_HIDDEN = {
   bristol: { 2: 'amber' }, dover: { 2: 'silk' }, seville: { 2: 'saffron' },

@@ -41,7 +41,9 @@ function m8CityBGM(pid) {
   const OVER = { istanbul: 'ottoman', alexandria: 'ottoman', kaffa: 'ottoman' };
   const r = OVER[pid] || ((typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[pid]) ? M8CITY_DATA[pid].region : 'med');
   return { med: 'bgm_port_med', ottoman: 'bgm_port_ottoman', iberia: 'bgm_port_iberia', northsea: 'bgm_port_north', nordic: 'bgm_port_north', africa: 'bgm_port_island',
-           india_sea: 'bgm_port_ottoman', east_asia: 'bgm_port_island' }[r] || 'bgm_port_med';
+           india_sea: 'bgm_port_ottoman', east_asia: 'bgm_port_island',
+           /* 2026-12-20 — 4부: 북아메리카·카리브·남극 */
+           north_america: 'bgm_port_north', caribbean: 'bgm_port_iberia', antarctica: 'bgm_port_north' }[r] || 'bgm_port_med';
 }
 function m8RoomBGMName(key) {
   /* m8c_{city}_{n} → 문 종류별 실내 BGM */

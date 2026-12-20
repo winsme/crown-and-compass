@@ -386,6 +386,12 @@ const RIDGE_ATTR = [
   [202, 230, 13, 1],   /* 22 대만 산맥 */
   [170, 240, 13, 0],   /* 23 필리핀 산맥 */
   [262, 200, 19, 1],   /* 24 뉴기니 */
+  /* ── 4부: 북아메리카·안데스·남극 산맥 (2026-12-20) ── */
+  [168, 246, 14, 1],   /* 25 애팔래치아 */
+  [280, 226, 24, 1],   /* 26 로키 */
+  [236, 236, 15, 0],   /* 27 시에라마드레 */
+  [330, 214, 26, 1],   /* 28 안데스 */
+  [226, 190, 18, 1],   /* 29 남극 반도 산맥 */
 ];
 
 /* =========================================================================
@@ -512,6 +518,8 @@ function _fillRowBits(bits, stride, y, xa, xb) {
 function landAt(x, y) {
   const A = landBuild();
   if (!A.bits) return false;
+  /* 2026-12-20 — 4부(세계 일주): 동서 양끝(x<0 ↔ x>=W)은 이어진 바다다 */
+  if (typeof SEA !== 'undefined' && SEA.W) { if (x < 0) x += SEA.W; else if (x >= SEA.W) x -= SEA.W; }
   const gx = Math.floor(x * A.s), gy = Math.floor(y * A.s);
   if (gx < 0 || gy < 0 || gx >= A.mw || gy >= A.mh) return true;
   const p = gy * A.stride + (gx >> 3);
@@ -1197,6 +1205,8 @@ function _paint(R, G) {
   const lonX63 = (63.0 - P.lon0) * s * P.pxLon - x0;
   const lonX92 = (92.0 - P.lon0) * s * P.pxLon - x0;
   const lonX110 = (110.0 - P.lon0) * s * P.pxLon - x0;
+  /* 2026-12-20 — 4부: 신대륙(아메리카·카리브) 경계(서경 34.5°) — 이보다 서쪽이면 america/caribbean 일러스트 */
+  const lonXA = (-34.5 - P.lon0) * s * P.pxLon - x0;
 
   /* ---------- 1) 바탕 ---------- */
   for (let y = 0; y < h; y++) {
@@ -1218,6 +1228,7 @@ function _paint(R, G) {
       let ramp;
       if (dd) ramp = LP.sand;
       else if (lat > 63.0) ramp = LP.tundra;
+      else if (lat < -50.0) ramp = LP.tundra;          /* 4부 — 남극 대륙 바탕(그 위에 _snowPaint 빙하) */
       else if (lat > 55.0) ramp = LP.boreal;
       else if (dry < 0.28) ramp = LP.lush;
       else if (dry < 0.50) ramp = LP.mid;
@@ -1258,13 +1269,21 @@ function _paint(R, G) {
           else if (x > lonX92) fam = (lat < 22) ? 'seasia' : 'eastasia';
           else fam = (lat < 32) ? 'india' : 'temp';
           if (!TEX.art[fam]) fam = 'temp';
+        } else if (x < lonXA) {
+          /* 4부(2026-12-20): 아메리카 — 카리브(< 25.5°) · 북아메리카 온대(25.5~56°) · 그 북쪽은 기존 계열(temp)
+             남극권(남위 50° 이하)은 일러스트 없이 바탕(툰드라)+빙하 */
+          if (lat < -50.0) fam = 'temp';
+          else if (lat < 25.5) fam = 'caribbean';
+          else if (lat < 56.0) fam = 'america';
+          else fam = 'temp';
+          if (!TEX.art[fam]) fam = 'temp';
         } else if (lat < 44.2) fam = (x > lonX4 || (x > lonXm2 && lat < 41.6)) ? 'med' : 'iberia';
         else fam = 'temp';
         const art = (TEX.art[fam] ? _artSample(fam, ax, ay) : _texPick('grass', ax, ay));
         if (art) {
           col = _mixCol(art, col, dd ? 0.30 : 0.14);
-          /* 지중해 — 42~45° 사이에서 서서히 따뜻한 황토빛으로 (경계선 없이). 3부 동쪽(x>lonX63)은 제외 */
-          const warm = (x < lonX63) ? clamp((45.2 - lat) / 2.6, 0, 1) : 0;
+          /* 지중해 — 42~45° 사이에서 서서히 따뜻한 황토빛으로 (경계선 없이). 3부 동쪽(x>lonX63)·아메리카(x<lonXA)는 제외 */
+          const warm = (x > lonXA && x < lonX63) ? clamp((45.2 - lat) / 2.6, 0, 1) : 0;
           if (warm > 0.02) col = _mixCol(col, lpack(206, 178, 104), 0.26 * warm);
         } else {
           const tc = dd ? _texPick('sand', ax, ay) : _texPick('grass', ax, ay);
@@ -1718,6 +1737,24 @@ function _snowPaint(R, G) {
       if (_h1(Math.floor(ax / 2), Math.floor(ay / 2)) > 0.55 + k * 0.45) continue;
       const b = _bay(ax, ay);
       R.u32[i] = LP.snow[b > 0 ? 3 : 2];
+    }
+  }
+  /* 2026-12-20 — 4부: 남극 빙하 대륙(남위 51° 이하) — 육지를 거의 다 눈·얼음으로 덮고, 얼음 결로 흰빛을 더한다 */
+  for (let y = 0; y < h; y++) {
+    const ay = y0 + y;
+    const lat = P.lat0 - ((ay + 0.5) / s) / P.pxLat;
+    if (lat > -50.5) continue;
+    const row = y * w;
+    const k = clamp((-51.5 - lat) / 3.5, 0, 1);
+    for (let x = 0; x < w; x++) {
+      const i = row + x;
+      if (!R.land[i]) continue;
+      const ax = x0 + x;
+      const nz = _vn(ax, ay, 34, 57);
+      if (nz < 0.96 - k * 0.90) continue;
+      const b = _bay(ax, ay);
+      const ice = _h1(Math.floor(ax / 3), Math.floor(ay / 3));
+      R.u32[i] = LP.snow[b > 0 ? 3 : (ice > 0.45 + 0.25 * (1 - k) ? 4 : 2)];
     }
   }
 }

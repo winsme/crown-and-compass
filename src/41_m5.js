@@ -44,35 +44,35 @@ const BAT_ENEMY_TYPES = {
 /* ---------------- 4. 현상수배 해적 수배서 5장 (등급별 보상) ---------------- */
 const WANTED_POSTERS = [
   { id: 'blacktooth', ko: '검은 이빨', en: 'Black Tooth', tier: 1, kind: 'sloop',
-    region: { ko: '런던 서쪽 근해', en: 'Waters west of London' }, spawn: [1100, 1240],
+    region: { ko: '런던 서쪽 근해', en: 'Waters west of London' }, spawn: [14100, 1240],
     desc: { ko: '밤마다 템스 어귀를 기웃거리는 슬루프 선장. 작은 배지만 발이 빠르다.',
             en: 'A sloop captain who prowls the Thames mouth by night — small, but quick.' },
     reward: 900, fame: 12,
     hull: 175, crew: 24, gun: 0.78, speed: 1.14, evade: 0.17, acc: 0.54, shots: 4, reload: 1, sailHp: 85, prize: 520, loot: [180, 320], board: 0.80, capClass: 'bark',
     look: { paint: 'black', sail: 'flame', figure: 'none', flag: 'royal' } },
   { id: 'redhook', ko: '붉은 갈고리', en: 'Red Hook', tier: 2, kind: 'brig',
-    region: { ko: '플리머스 남서 해역', en: 'South-west of Plymouth' }, spawn: [1560, 2180],
+    region: { ko: '플리머스 남서 해역', en: 'South-west of Plymouth' }, spawn: [14560, 2180],
     desc: { ko: '서쪽 바다를 맴도는 브리그. 사슬탄으로 돛을 찢어 도망칠 길을 끊는다.',
             en: 'A brig haunting the western sea. She shreds sails with chain shot to cut off escape.' },
     reward: 1800, fame: 25,
     hull: 250, crew: 44, gun: 1.00, speed: 1.02, evade: 0.11, acc: 0.57, shots: 5, reload: 1, sailHp: 130, prize: 980, loot: [280, 500], board: 0.95, capClass: 'frigate',
     look: { paint: 'black', sail: 'dragon', figure: 'none', flag: 'royal' } },
   { id: 'ashfox', ko: '잿빛 여우', en: 'Ash Fox', tier: 3, kind: 'galleon',
-    region: { ko: '리스본 서쪽 바다', en: 'West of Lisbon' }, spawn: [1450, 1700],
+    region: { ko: '리스본 서쪽 바다', en: 'West of Lisbon' }, spawn: [14450, 1700],
     desc: { ko: '무거운 갤리온을 몰고 다니며 약탈한 은을 싣고 다닌다. 한 번 붙으면 화력이 무섭다.',
             en: 'She sails a heavy galleon laden with plundered silver. Once engaged, her broadsides bite.' },
     reward: 2800, fame: 40,
     hull: 330, crew: 64, gun: 1.16, speed: 0.88, evade: 0.08, acc: 0.56, shots: 6, reload: 2, sailHp: 160, prize: 1800, loot: [450, 800], board: 1.02, capClass: 'galleon',
     look: { paint: 'ochre', sail: 'compass', figure: 'lion', flag: 'royal' } },
   { id: 'bloodparrot', ko: '피의 앵무', en: 'Blood Parrot', tier: 4, kind: 'boss',
-    region: { ko: '남쪽 대해', en: 'The southern deep' }, spawn: [1250, 2550],
+    region: { ko: '남쪽 대해', en: 'The southern deep' }, spawn: [14250, 2550],
     desc: { ko: '두목급 해적. 갑판 백병전을 즐기며 항복한 선원도 가차 없다.',
             en: 'A ringleader who loves deck fighting and spares no crew that strikes its colours.' },
     reward: 4600, fame: 65,
     hull: 400, crew: 84, gun: 1.28, speed: 0.92, evade: 0.10, acc: 0.60, shots: 6, reload: 2, sailHp: 200, prize: 2600, loot: [800, 1300], board: 1.15, capClass: 'galleon',
     look: { paint: 'red', sail: 'dragon', figure: 'sea_god', flag: 'royal' } },
   { id: 'blackanchor', ko: '검은 닻', en: 'Black Anchor', tier: 5, kind: 'boss',
-    region: { ko: '대양 한복판', en: 'Mid-ocean' }, spawn: [1250, 1600],
+    region: { ko: '대양 한복판', en: 'Mid-ocean' }, spawn: [14250, 1600],
     desc: { ko: '전열함급 기함을 몰고 다니는 대해적. 왕실이 걸어 둔 현상금이 다섯 겹 별이다.',
             en: 'A great pirate in a ship-of-the-line. The Crown has set five stars on his head.' },
     reward: 7200, fame: 100,
@@ -139,7 +139,7 @@ function m5NearestHomePort() {
 /* 호송 상선 — 바다를 천천히 오간다. 공격하면 악명이 오른다 */
 function m5InitConvoys() {
   if (SEA.convoys) return SEA.convoys;
-  const c1 = m5OpenSeaNear(1760, 2050), c2 = m5OpenSeaNear(1000, 2650);
+  const c1 = m5OpenSeaNear(14760, 2050), c2 = m5OpenSeaNear(14000, 2650);
   SEA.convoys = [
     { x: c1.x, y: c1.y, a: 0.4, alive: true, kind: 'merchant', convoy: true, cool: 0,
       name: '호송 상선 「황금 사슴」', nameEn: 'Escorted merchantman “Golden Hart”' },
@@ -232,7 +232,7 @@ function m5SyncPatrols() {
   }
   let guard = 0;
   while (cur < want && guard++ < 6) {
-    const base = (SEA.ship && SEA.ship.x != null) ? SEA.ship : { x: 1200, y: 2400 };
+    const base = (SEA.ship && SEA.ship.x != null) ? SEA.ship : { x: 14200, y: 2400 };
     const ang = (cur * 2.2 + 0.7) % TAU;
     const sp = m5OpenSeaNear(base.x + Math.cos(ang) * (1050 + cur * 120), base.y + Math.sin(ang) * (1050 + cur * 120));
     SEA.pirates.push({ x: sp.x, y: sp.y, a: 0, alive: true, kind: 'patrol', patrol: true,

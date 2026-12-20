@@ -17,6 +17,22 @@ if (typeof M8_ROOMNAME !== 'undefined') {
   M8_ROOMNAME.throne = { ko: '알현실', en: 'Presence chamber', npc_ko: '시종장', npc_en: 'Chamberlain', label_ko: '알현', label_en: 'Audience' };
 }
 /* 건물 안내인 대화 (m8RoomTalk 확장) — 권역·건물·도시별 이름·역할·대사 */
+/* 2026-12-20 — 남극 빙하 정박지(antarctica): 극지 발견물 기록(황제펭귄·대왕고래·남극광) + 오두막/창고 무료 빙하 식수 보충 */
+const M8C_POLAR = { penguin: ['황제펭귄', 'Emperor Penguin'], whale: ['대왕고래', 'Great Whale'], aurora: ['남극광', 'Southern Aurora'] };
+function m8cPolarDiscover(id) {
+  const nm = M8C_POLAR[id]; if (!nm || typeof S === 'undefined' || !S) return;
+  S.polar = S.polar || {};
+  if (!S.polar[id]) {
+    S.polar[id] = 1;
+    const n = Object.keys(S.polar).length;
+    toast(T('❄ 극지 발견물 기록 — ' + nm[0] + ' (' + n + ' / 3)', '❄ Polar discovery recorded — ' + nm[1] + ' (' + n + ' / 3)'), 2800);
+  }
+}
+function m8cGlacierWaterFill() {
+  const wm = (typeof waterMax === 'function') ? waterMax() : 100;
+  if (typeof S !== 'undefined' && S) S.water = wm;
+  toast(T('❄ 빙하 식수를 가득 채웠습니다 — 맑고 차가운 물이 통을 넘칩니다', '❄ Water casks filled from the glacier — clear and cold'), 2600);
+}
 if (typeof m8RoomTalk === 'function') {
   const _m8RoomTalk0 = m8RoomTalk;
   m8RoomTalk = function (key, kind) {
@@ -40,19 +56,20 @@ if (typeof m8RoomTalk === 'function') {
       ], rl);
       return;
     }
+    const polarOpt = (M8C.id === 'antarctica') ? [{ label: T('빙하 식수 가득 채우기 (무료)', 'Fill water from the glacier (free)'), fn: () => { closeDialog(); m8cGlacierWaterFill(); } }] : [];
     if (kind === 'trade') {
-      say(nm, body, [
+      say(nm, body, polarOpt.concat([
         { label: T('교역하기 — 매입 · 매도', 'Trade — buy & sell'), icon: 'coin', fn: () => { closeDialog(); openTradeSheet(M8C.id, 'buy'); } },
         { label: T('시세표 보기', 'Price board'), icon: 'chart', fn: () => { closeDialog(); openTradeSheet(M8C.id, 'prices'); } },
         { label: T('나가기', 'Leave'), fn: closeDialog }
-      ], rl);
+      ]), rl);
       return;
     }
     if (kind === 'inn') {
-      say(nm, body, [
+      say(nm, body, polarOpt.concat([
         { label: T('객실 잡기 · 하룻밤 (24 G)', 'Room for the night (24 G)'), icon: 'chest', fn: () => { closeDialog(); m8RestSheet(); } },
         { label: T('나가기', 'Leave'), fn: closeDialog }
-      ], rl);
+      ]), rl);
       return;
     }
     say(nm, body, [{ label: T('닫기', 'Close'), fn: closeDialog }], rl);
@@ -977,6 +994,7 @@ function m8cInteract() {
   M8C.talk[key] = i + 1;
   const ln = lines[i];
   const body = Array.isArray(ln) ? T(ln[0], ln[1] || ln[0]) : T(String(ln), String(ln));
+  if (s.polar && typeof m8cPolarDiscover === 'function') { try { m8cPolarDiscover(s.polar); } catch (e) { } }
   say(T(s.ko, s.en), body, [{ label: T('닫기', 'Close'), fn: closeDialog }], T('명소', 'Landmark'));
 }
 
@@ -985,7 +1003,7 @@ function m8cRoomRegion(city) {
   /* 2026-12-20 — 3부 신규 18항구: 인도·동남아 / 동아시아 전용 실내 */
   if (city && typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[city]) {
     const rr = M8CITY_DATA[city].region;
-    if (rr === 'india_sea' || rr === 'east_asia') return rr;
+    if (rr === 'india_sea' || rr === 'east_asia' || rr === 'north_america' || rr === 'caribbean' || rr === 'antarctica') return rr;
   }
   /* 2026-12-18 — 1×2 중소·보급항 11곳도 권역별 실내(m8rr_*)로 들어간다 */
   const RR = { istanbul: 'ottoman', alexandria: 'ottoman', seville: 'iberia', lisbon: 'iberia', barcelona: 'iberia',

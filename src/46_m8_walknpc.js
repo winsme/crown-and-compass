@@ -52,7 +52,22 @@ const M8NPCSHEET = {
   wp_india_sailor:      { key: 'wp_india_sailor', fw: 48, fh: 72, sc: 1.30 },
   ws_eastasia_woman:    { key: 'ws_eastasia_woman', fw: 48, fh: 72, sc: 1.30 },
   ws_eastasia_merchant: { key: 'ws_eastasia_merchant', fw: 48, fh: 72, sc: 1.30 },
-  wp_eastasia_sailor:   { key: 'wp_eastasia_sailor', fw: 48, fh: 72, sc: 1.30 }
+  wp_eastasia_sailor:   { key: 'wp_eastasia_sailor', fw: 48, fh: 72, sc: 1.30 },
+  /* 2026-12-20 — 4부 북아메리카 / 카리브 권역 시트 (3행 옆모습 = 왼쪽 보기 → dir 지정 없음) */
+  north_america:        { key: 'np_north_america', fw: 52, fh: 80 },
+  caribbean:            { key: 'np_caribbean', fw: 52, fh: 80 },
+  np_north_america:     { key: 'np_north_america', fw: 52, fh: 80 },
+  np_caribbean:         { key: 'np_caribbean', fw: 52, fh: 80 },
+  ws_na_woman:          { key: 'ws_na_woman', fw: 48, fh: 72, sc: 1.30 },
+  ws_na_merchant:       { key: 'ws_na_merchant', fw: 48, fh: 72, sc: 1.30 },
+  wp_na_sailor:         { key: 'wp_na_sailor', fw: 48, fh: 72, sc: 1.30 },
+  ws_cb_woman:          { key: 'ws_cb_woman', fw: 48, fh: 72, sc: 1.30 },
+  ws_cb_merchant:       { key: 'ws_cb_merchant', fw: 48, fh: 72, sc: 1.30 },
+  wp_cb_sailor:         { key: 'wp_cb_sailor', fw: 48, fh: 72, sc: 1.30 },
+  /* 2026-12-20 — 남극 빙하 정박지 시트 */
+  antarctica:           { key: 'np_antarctica', fw: 52, fh: 80 },
+  np_antarctica:        { key: 'np_antarctica', fw: 52, fh: 80 },
+  ws_polar_woman:       { key: 'ws_polar_woman', fw: 48, fh: 72, sc: 1.30 }
 };
 /* 주인공과 같은 1:1 키 — 74px 인물 × 1.22 = 90px (주인공 71×1.27=90px) */
 const M8NPC_SCALE = 1.22;

@@ -8,13 +8,13 @@ const SEA = {
   W: (typeof SEAGEO !== 'undefined' && SEAGEO.W) || 15000,
   H: (typeof SEAGEO !== 'undefined' && SEAGEO.H) || 15225,
   cell: 60,
-  ship: { x: 2040, y: 1690, a: -Math.PI / 2, v: 0, sail: 0.72 },
-  start: { x: 2040, y: 1690 },
+  ship: { x: 15040, y: 1690, a: -Math.PI / 2, v: 0, sail: 0.72 },
+  start: { x: 15040, y: 1690 },
   lastPort: 'london', departPort: 'london',
   ports: [],
   pirates: [
-    { x: 3000, y: 2400, a: 0, alive: true, name: '해적선 「붉은 갈고리」' },
-    { x: 1300, y: 2600, a: 0, alive: true, name: '해적 슬루프 「검은 이빨」' }
+    { x: 16000, y: 2400, a: 0, alive: true, name: '해적선 「붉은 갈고리」' },
+    { x: 14300, y: 2600, a: 0, alive: true, name: '해적 슬루프 「검은 이빨」' }
   ],
   auto: false, mul: 1, discovered: 0, target: null, launch: 0,
   immune: 0, stuckT: 0, blockT: 0, escDir: 1, escT: 0, escA: 0,
@@ -31,6 +31,13 @@ const SEA = {
    tier: big(거점 290~320) · mid(중소 240~260) · supply(보급 190~210)
    region: north(북해·발트) · iberia · med · ottoman · atlantic
    lbl: 해도/화면 이름표 방향                                     */
+/* 2026-12-20 — 4부(세계 일주 360°): 동서 양끝(x<0 ↔ x>=W)이 이어진 바다 — 거리·좌표 보정 도우미 */
+function seaWx(x) { const W = SEA.W || 1; if (x < 0) x += W; else if (x >= W) x -= W; return x; }
+function seaDist(ax, ay, bx, by) {
+  let dx = bx - ax; const W = SEA.W || 1;
+  if (dx > W / 2) dx -= W; else if (dx < -W / 2) dx += W;
+  return Math.hypot(dx, by - ay);
+}
 const SEA_PORT_META = {
   london:     ['런던', 'London', '템스 어귀', 'Mouth of the Thames', 'big', 'north', 120, 'left', true],
   plymouth:   ['플리머스', 'Plymouth', '왕실 해군 부두', 'Royal Navy quay', 'mid', 'north', 94, 'left', true],
@@ -86,7 +93,19 @@ const SEA_PORT_META = {
   hirado:     ['히라도', 'Hirado', '히라도 섬 정항', 'Hirado island port', 'mid', 'east_asia', 94, 'right'],
   hanoi:      ['하노이', 'Hanoi', '대월 홍하 삼각주', 'Red River delta of Dai Viet', 'mid', 'east_asia', 94, 'right'],
   manila:     ['마닐라', 'Manila', '스페인 마닐라 성시', 'Spanish walled Manila', 'mid', 'east_asia', 94, 'left'],
-  guam:       ['괌', 'Guam', '태평양 서부 보급항', 'Western Pacific supply isle', 'supply', 'east_asia', 75, 'left']
+  guam:       ['괌', 'Guam', '태평양 서부 보급항', 'Western Pacific supply isle', 'supply', 'east_asia', 75, 'left'],
+  /* ── 4부 신규 10항구 + 남극 빙하 정박지 (2026-12-20) ── */
+  boston:      ['보스턴', 'Boston', '뉴잉글랜드 청교도 항', 'New England Puritan port', 'big', 'north_america', 120, 'right'],
+  havana:      ['아바나', 'Havana', '보물선단의 기항지', 'Treasure fleet haven', 'big', 'caribbean', 120, 'up'],
+  roanoke:     ['로어노크', 'Roanoke', '사운드 해안 개척지', 'Sound colony', 'mid', 'north_america', 94, 'right'],
+  newhaven:    ['뉴헤이븐', 'Newhaven', '뉴잉글랜드 회중 항', 'Puritan meeting haven', 'mid', 'north_america', 94, 'left'],
+  st_johns:    ['세인트존스', 'St. Johns', '뉴펀들랜드 대구 어장', 'Newfoundland cod grounds', 'mid', 'north_america', 94, 'right'],
+  jamestown:   ['제임스타운', 'Jamestown', '버지니아 담배 식민지', 'Virginia tobacco colony', 'mid', 'north_america', 94, 'left'],
+  greenland_s: ['그린란드 남단', 'Greenland S.', '북극항로 보급항', 'Arctic route supply', 'supply', 'north_america', 75, 'left'],
+  veracruz:    ['베라크루즈', 'Veracruz', '멕시코 은 수출항', 'Mexican silver port', 'mid', 'caribbean', 94, 'right'],
+  cartagena:   ['카르타헤나', 'Cartagena', '스페인 은의 보고', 'Spanish silver vault', 'mid', 'caribbean', 94, 'down'],
+  portobelo:   ['포르토벨로', 'Portobelo', '파나마 지협 보물항', 'Panama treasure port', 'mid', 'caribbean', 94, 'left'],
+  antarctica:  ['남방의 끝(펭귄 곶)', 'Penguin Cape (Antarctica)', '남극 빙하 탐험 정박지', 'Antarctic glacier anchorage', 'supply', 'antarctica', 75, 'up']
 };
 /* 항구 마을 스프라이트 픽셀 비율(가로:세로) — 2026-12-17 새로 만든 22종 실측값 */
 const SEA_PORT_AR = {
@@ -102,6 +121,10 @@ const SEA_PORT_AR = {
   cochin: 0.633, calicut: 0.881, colombo: 0.699, aceh: 0.758, makassar: 0.685,
   quanzhou: 0.903, hirado: 0.736, hanoi: 0.656, manila: 0.701,
   mauritius: 0.676, maldives: 0.619, andaman: 0.782, guam: 0.646,
+  /* 2026-12-20 — 4부 10항구 + 남극 실측 AR */
+  boston: 0.666, havana: 0.650, roanoke: 0.622, newhaven: 0.615, st_johns: 0.767,
+  jamestown: 0.823, veracruz: 0.763, cartagena: 0.745, portobelo: 0.659, greenland_s: 0.797,
+  antarctica: 0.782,
 };(function seaPorts() {
   const G = (typeof SEAGEO !== 'undefined' && SEAGEO) ? SEAGEO : null;
   if (!G) return;
@@ -472,6 +495,7 @@ function seaIsLand(x, y) {
   const A = seaLandBuild();
   if (!A.ready || !A.mask) return false;
   const ls = (typeof LAND !== 'undefined' && LAND.s) ? LAND.s : 1;
+  if (SEA.W) { if (x < 0) x += SEA.W; else if (x >= SEA.W) x -= SEA.W; }   /* 4부 세계 일주: 동서 이어짐 */
   const xi = Math.floor(x * ls), yi = Math.floor(y * ls);
   if (xi < 0 || yi < 0 || xi >= A.mw || yi >= A.mh) return true;
   const p = yi * (A.stride || ((A.mw + 7) >> 3)) + (xi >> 3);
@@ -530,7 +554,8 @@ function navReach() {
     const c = q.pop(), cx = c % W, cy = (c / W) | 0;
     for (let k = 0; k < 8; k++) {
       const dx = [1, -1, 0, 0, 1, 1, -1, -1][k], dy = [0, 0, 1, -1, 1, -1, 1, -1][k];
-      const nx = cx + dx, ny = cy + dy;
+      let nx = cx + dx, ny = cy + dy;
+      if (nx < 0) nx += W; else if (nx >= W) nx -= W;     /* 4부 — 좌우 이음 */
       if (!navFree(nx, ny)) continue;
       /* A* 와 같은 모서리 규칙 — 1칸짜리 대각 통로를‘통하는 길’로 오인하지 않는다 */
       if (dx && dy && (!navFree(cx + dx, cy) || !navFree(cx, cy + dy))) continue;
@@ -617,7 +642,7 @@ function seaUnstick(o, r) {
 }
 /* 항구 경비 수역 — 이 안에서는 해적이 붙지 않는다 */
 function seaSafeZone(x, y) {
-  for (const p of SEA.ports) if (dist(x, y, p.x, p.y) < 300) return p;
+  for (const p of SEA.ports) if (seaDist(x, y, p.x, p.y) < 300) return p;
   return null;
 }
 /* 해적을 항구 수역 밖으로 밀어낸다 */
@@ -680,7 +705,7 @@ function seaReveal(x, y, r, strong) {
   g.restore();
   // 발견 판정
   for (const p of SEA.ports) {
-    if (!p.seen && dist(x, y, p.x, p.y) < r * 0.92) {
+    if (!p.seen && seaDist(x, y, p.x, p.y) < r * 0.92) {
       p.seen = true; SEA.discovered++;
       S.gold += 50; syncHUD();
       toast('새 항구 발견! ' + p.name + ' · +50 G');
@@ -905,9 +930,9 @@ function seaFloatSpot(rand) {
     const x = 140 + rand() * (SEA.W - 280), y = 140 + rand() * (SEA.H - 280);
     if (shipBlockedAt(x, y, 46)) continue;
     let tooClose = false;
-    for (const p of SEA.ports) if (dist(x, y, p.x, p.y) < 280) { tooClose = true; break; }
+    for (const p of SEA.ports) if (seaDist(x, y, p.x, p.y) < 280) { tooClose = true; break; }
     if (tooClose) continue;
-    for (const q of (SEA.floats || [])) if (q.alive && dist(x, y, q.x, q.y) < 220) { tooClose = true; break; }
+    for (const q of (SEA.floats || [])) if (q.alive && seaDist(x, y, q.x, q.y) < 220) { tooClose = true; break; }
     if (tooClose) continue;
     return { x: x, y: y };
   }
@@ -978,7 +1003,7 @@ function seaNearFloat(sh) {
   let best = null, bd = 84;
   if (SEA.floats) for (const f of SEA.floats) {
     if (!f.alive) continue;
-    const d = dist(sh.x, sh.y, f.x, f.y);
+    const d = seaDist(sh.x, sh.y, f.x, f.y);
     if (d < bd) { bd = d; best = f; }
   }
   return best;
@@ -1220,7 +1245,7 @@ SCENES.sea = {
         let bd = 1e9;
         for (const p of SEA.ports) {
           if (p.seen) continue;
-          const d = dist(sh.x, sh.y, p.x, p.y);
+          const d = seaDist(sh.x, sh.y, p.x, p.y);
           if (d < bd) { bd = d; tg = p; }
         }
         /* 미탐험 항구가 없으면 — 지금 붙어 있는 항구를 뺀 가장 가까운 발견 항구 */
@@ -1228,7 +1253,7 @@ SCENES.sea = {
           bd = 1e9;
           for (const p of SEA.ports) {
             if (!p.seen || p.id === SEA.lastPort) continue;
-            const d = dist(sh.x, sh.y, p.x, p.y);
+            const d = seaDist(sh.x, sh.y, p.x, p.y);
             if (d < bd) { bd = d; tg = p; }
           }
         }
@@ -1254,7 +1279,7 @@ SCENES.sea = {
         }
         sh.a += clamp(relAngle(want, sh.a), -2.0 * step, 2.0 * step);
         }
-        if (dist(sh.x, sh.y, tg.dx, tg.dy) < 150) {
+        if (seaDist(sh.x, sh.y, tg.dx, tg.dy) < 150) {
           SEA.why = 'arrived:' + tg.id;
           SEA.auto = false; SEA.target = null; NAV.path = null;
           SEA.ship.v *= .5;
@@ -1279,14 +1304,14 @@ SCENES.sea = {
       const sx = (Math.cos(sh.a) * sh.v * step) / nSub, sy = (Math.sin(sh.a) * sh.v * step) / nSub;
       let movedAny = false;
       for (let i = 0; i < nSub; i++) {
-        if (!seaHullBlocked(sh.x + sx, sh.y + sy, sh.a)) { sh.x += sx; sh.y += sy; movedAny = true; continue; }
+        if (!seaHullBlocked(sh.x + sx, sh.y + sy, sh.a)) { sh.x = seaWx(sh.x + sx); sh.y += sy; movedAny = true; continue; }
         /* 막혔다 — 선체를 비스듬히 밀어 넣어 해안선을 따라 미끄러진다 */
         let slid = false;
         const sp = Math.hypot(sx, sy);
         for (const off of [.35, -.35, .7, -.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75]) {
           const ax = Math.cos(sh.a + off) * sp, ay = Math.sin(sh.a + off) * sp;
           if (!seaHullBlocked(sh.x + ax, sh.y + ay, sh.a + off * .5)) {
-            sh.x += ax; sh.y += ay; sh.a += off * .12; slid = true; movedAny = true; break;
+            sh.x = seaWx(sh.x + ax); sh.y += ay; sh.a += off * .12; slid = true; movedAny = true; break;
           }
         }
         if (!slid) break;
@@ -1326,7 +1351,7 @@ SCENES.sea = {
         if (Math.random() < .5) SEA.escDir = -dir;
       }
     } else { SEA.stuckT = 0; SEA.blockT = 0; SEA.escT = 0; }
-    sh.x = clamp(sh.x, 40, SEA.W - 40);
+    sh.x = seaWx(sh.x);                                  /* 4부 — 좌우 이음(끝에서 반대쪽으로) */
     sh.y = clamp(sh.y, 40, SEA.H - 40);
     if (SEA.launch > 0) SEA.launch = Math.max(0, SEA.launch - dt);
     seaReveal(sh.x, sh.y, 470, false);
@@ -1343,8 +1368,9 @@ SCENES.sea = {
     for (const p of SEA.pirates) {
       if (!p.alive) continue;
       if (nowMs < (p.cool || 0)) continue;
-      const d = dist(sh.x, sh.y, p.x, p.y);
-      p.a = Math.atan2(sh.y - p.y, sh.x - p.x);
+      const d = seaDist(sh.x, sh.y, p.x, p.y);
+      let pdx = sh.x - p.x; if (pdx > SEA.W / 2) pdx -= SEA.W; else if (pdx < -SEA.W / 2) pdx += SEA.W;
+      p.a = Math.atan2(sh.y - p.y, pdx);
       seaPushPirateOutOfSafe(p);
       if (safeHere) continue;
       if (d < 300) {
@@ -1366,8 +1392,8 @@ SCENES.sea = {
       seaDockPoint(p);
       /* 2026-12-18 — 정박지 170px 만 보던 탓에 해안에 바투 붙어도 버튼이 죽어 있었다(튀니스 앞바다 1000025642).
          정박지 210px 또는 항구 마을 250px 안이면 입항으로 잡는다. */
-      const dDock = dist(sh.x, sh.y, p.dx, p.dy);
-      const dt2 = dist(sh.x, sh.y, p.x, p.y);
+      const dDock = seaDist(sh.x, sh.y, p.dx, p.dy);
+      const dt2 = seaDist(sh.x, sh.y, p.x, p.y);
       if (dDock >= 210 && dt2 >= 250) continue;
       /* M8 — 22항구라 정박지가 가까이 붙는 곳이 있다. 그때는 '항구 마을'이 더 가까운 쪽으로 입항한다 */
       if (dt2 < nearTown) { nearTown = dt2; SEA.near = p; }
@@ -1376,29 +1402,29 @@ SCENES.sea = {
        항구 정박지보다 표류물이 더 가까우면 그쪽을 먼저 잡는다(표류물 위에서 '입항'이 뜨지 않게) */
     SEA.nearFloat = seaNearFloat(sh);
     if (SEA.nearFloat && SEA.near) {
-      const df = dist(sh.x, sh.y, SEA.nearFloat.x, SEA.nearFloat.y);
-      const dp = dist(sh.x, sh.y, SEA.near.dx, SEA.near.dy);
+      const df = seaDist(sh.x, sh.y, SEA.nearFloat.x, SEA.nearFloat.y);
+      const dp = seaDist(sh.x, sh.y, SEA.near.dx, SEA.near.dy);
       if (df < 46 || df < dp - 4) SEA.near = null;
     }
     /* M7 — 유적 「뱀의 계단」: 가까이 항해하면 발견되고, 정박지에 붙으면 상륙 */
     if (typeof m7RuinDock === 'function') {
       const RU = m7RuinDock();
-      if (!RU.seen && dist(sh.x, sh.y, RU.x, RU.y) < 620) {
+      if (!RU.seen && seaDist(sh.x, sh.y, RU.x, RU.y) < 620) {
         RU.seen = true;
         try { seaReveal(RU.x, RU.y, 900, true); } catch (e) { }
         toast(T('암초 너머에서 무너진 석조 계단이 드러났다 — 유적 「뱀의 계단」', 'Past the reef a collapsed stone stair appears — the ruin called the Serpent’s Stair'), 3400);
         SEA.actKey = null;
       }
-      SEA.nearRuin = !!(RU.seen && RU.dx != null && dist(sh.x, sh.y, RU.dx, RU.dy) < 190);
+      SEA.nearRuin = !!(RU.seen && RU.dx != null && seaDist(sh.x, sh.y, RU.dx, RU.dy) < 190);
       /* 표류물이 유적 정박지보다 가까우면 ‘건져 올리기’가 먼저 */
       if (SEA.nearFloat && SEA.nearRuin) {
-        const df2 = dist(sh.x, sh.y, SEA.nearFloat.x, SEA.nearFloat.y);
-        const dR2 = dist(sh.x, sh.y, RU.dx, RU.dy);
+        const df2 = seaDist(sh.x, sh.y, SEA.nearFloat.x, SEA.nearFloat.y);
+        const dR2 = seaDist(sh.x, sh.y, RU.dx, RU.dy);
         if (df2 <= dR2) SEA.nearRuin = false;
       }
       /* 유적 정박지가 항구 정박지보다 가까우면 유적 상륙을 먼저 잡는다 */
       if (SEA.nearRuin && SEA.near) {
-        const dR = dist(sh.x, sh.y, RU.dx, RU.dy), dP = dist(sh.x, sh.y, SEA.near.dx, SEA.near.dy);
+        const dR = seaDist(sh.x, sh.y, RU.dx, RU.dy), dP = seaDist(sh.x, sh.y, SEA.near.dx, SEA.near.dy);
         if (dR < dP + 80) SEA.near = null;
       }
     }
@@ -1488,7 +1514,7 @@ SCENES.sea = {
     /* 항구 — 등불 · 이름표(겹치면 뒤 항구는 생략) · 정박지 표식 · 갈매기 */
     {
       const near = SEA.ports.filter(p => p.seen)
-        .map(p => ({ p: p, d: dist(SEA.ship.x, SEA.ship.y, p.x, p.y) }))
+        .map(p => ({ p: p, d: seaDist(SEA.ship.x, SEA.ship.y, p.x, p.y) }))
         .filter(o => o.p.x - cam.x > -400 && o.p.x - cam.x < CW + 400 && o.p.y - cam.y > -400 && o.p.y - cam.y < CH + 400)
         .sort((a, b) => a.d - b.d);
       const boxes = [];
@@ -1530,7 +1556,7 @@ SCENES.sea = {
         /* 정박지 표식 — 가장 가까운 항구만 */
         if (o === near[0]) {
           const dpx = p.dx - cam.x, dpy = p.dy - cam.y;
-          const nearDock = dist(SEA.ship.x, SEA.ship.y, p.dx, p.dy) < 210;
+          const nearDock = seaDist(SEA.ship.x, SEA.ship.y, p.dx, p.dy) < 210;
           ctx.save();
           ctx.globalAlpha = nearDock ? .95 : .45;
           ctx.strokeStyle = nearDock ? '#ffe6ab' : '#c9a353';
@@ -1666,7 +1692,8 @@ const NAV = { cell: 100, gw: 0, gh: 0, blocked: null, ready: false, path: null, 
 function navBuild() {
   if (NAV.ready) return;
   const cs = NAV.cell;
-  const gw = Math.ceil(SEA.W / cs) + 1, gh = Math.ceil(SEA.H / cs) + 1;
+  /* 4부 — x축은 두루마리처럼 이어진다: 칸 수 = W/cs (중복 칸 없음) */
+  const gw = Math.max(2, Math.ceil(SEA.W / cs)), gh = Math.ceil(SEA.H / cs) + 1;
   const blocked = new Uint8Array(gw * gh);
   seaLandBuild();
   for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
@@ -1695,15 +1722,16 @@ function navBuild() {
   NAV.gw = gw; NAV.gh = gh; NAV.blocked = blocked; NAV.ready = true;
 }
 function navFree(gx, gy) {
-  if (gx < 0 || gy < 0 || gx >= NAV.gw || gy >= NAV.gh) return false;
-  return !NAV.blocked[gy * NAV.gw + gx];
+  if (gy < 0 || gy >= NAV.gh) return false;
+  const gw = NAV.gw; gx = ((gx % gw) + gw) % gw;          /* 4부 — 경도 방향 두루마리 이음 */
+  return !NAV.blocked[gy * gw + gx];
 }
 function navNearest(gx, gy) {
-  if (navFree(gx, gy)) return [gx, gy];
+  if (navFree(gx, gy)) return [((gx % NAV.gw) + NAV.gw) % NAV.gw, gy];
   for (let r = 1; r <= 14; r++) {
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-      if (navFree(gx + dx, gy + dy)) return [gx + dx, gy + dy];
+      if (navFree(gx + dx, gy + dy)) return [(((gx + dx) % NAV.gw) + NAV.gw) % NAV.gw, gy + dy];
     }
   }
   return null;
@@ -1724,7 +1752,8 @@ function navFind(sx, sy, tx, ty) {
   const goal = b[1] * W + b[0];
   const hf = (i) => {
     const x = i % W, y = (i / W) | 0;
-    const dx = Math.abs(x - b[0]), dy = Math.abs(y - b[1]);
+    let dx = Math.abs(x - b[0]); if (dx > W / 2) dx = W - dx;   /* 4부 — 좌우 이음 거리 */
+    const dy = Math.abs(y - b[1]);
     return (dx > dy ? dx + .4142 * dy : dy + .4142 * dx);
   };
   const push = (i) => {
@@ -1758,7 +1787,7 @@ function navFind(sx, sy, tx, ty) {
   gS[s0] = 0; fS[s0] = hf(s0); push(s0);
   let guard = 0, found = false;
   const DX = [1, -1, 0, 0, 1, 1, -1, -1], DY = [0, 0, 1, -1, 1, -1, 1, -1];
-  while (open.length && guard++ < 400000) {
+  while (open.length && guard++ < 900000) {
     const cur = pop();
     if (done[cur]) continue;
     done[cur] = 1;
@@ -1766,7 +1795,8 @@ function navFind(sx, sy, tx, ty) {
     const cx = cur % W, cy = (cur / W) | 0;
     for (let k = 0; k < 8; k++) {
       const dx = DX[k], dy = DY[k];
-      const nx = cx + dx, ny = cy + dy;
+      let nx = cx + dx; const ny = cy + dy;
+      if (nx < 0) nx += W; else if (nx >= W) nx -= W;          /* 4부 — 좌우 이음 */
       if (!navFree(nx, ny)) continue;
       if (dx && dy && (!navFree(cx + dx, cy) || !navFree(cx, cy + dy))) continue;
       const ni = ny * W + nx;
@@ -1805,10 +1835,13 @@ function navNextWaypoint(tg) {
     NAV.pi = 0; NAV.tg = tg; NAV.built = now;
   }
   if (!NAV.path || !NAV.path.length) return { x: tg.dx, y: tg.dy };
-  while (NAV.pi < NAV.path.length - 1 && dist(sh.x, sh.y, NAV.path[NAV.pi].x, NAV.path[NAV.pi].y) < 58) NAV.pi++;
+  /* 4부 — 이음 너머의 웨이포인트는 배 쪽으로 x±W 해서 가까운 쪽 좌표로 준다 */
+  const nearX = (wx) => { let d = wx - sh.x; if (d > SEA.W / 2) return wx - SEA.W; if (d < -SEA.W / 2) return wx + SEA.W; return wx; };
+  while (NAV.pi < NAV.path.length - 1 && Math.hypot(nearX(NAV.path[NAV.pi].x) - sh.x, NAV.path[NAV.pi].y - sh.y) < 58) NAV.pi++;
   // 마지막 구간은 정박지로 직접
-  if (NAV.pi >= NAV.path.length - 1 && dist(sh.x, sh.y, tg.dx, tg.dy) < 420) return { x: tg.dx, y: tg.dy };
-  return NAV.path[NAV.pi];
+  if (NAV.pi >= NAV.path.length - 1 && Math.hypot(nearX(tg.dx) - sh.x, tg.dy - sh.y) < 420) return { x: nearX(tg.dx), y: tg.dy };
+  const wp = NAV.path[NAV.pi];
+  return { x: nearX(wp.x), y: wp.y };
 }
 function seaAutoOff(msg) {
   if (!SEA.auto) return;
@@ -2095,7 +2128,10 @@ function openSeaMap() {
   mountWorldChart(document.getElementById('seaMapHost'));
 }
 function mountWorldChart(host) {
-  host.innerHTML = '<div style="position:relative"><canvas id="chartcv" width="700" height="980" ' +
+  /* 2026-12-20 — 4부 세계 일주 지도(360° · 가로 2:1): 세로 980 캔버스에선 지도가 가운데 띠로만 그려져 납작했다.
+     지도 비율에 맞춰 캔버스 높이를 정한다(폭 700 그대로, 원본을 키워 또렷하게). */
+  const _chH = Math.max(420, Math.round(640 * SEA.H / SEA.W) + 212);
+  host.innerHTML = '<div style="position:relative"><canvas id="chartcv" width="700" height="' + _chH + '" ' +
     'style="width:100%;height:auto;display:block"></canvas></div>' +
     '<div id="chartInfo" style="margin-top:calc(var(--u)*10)"></div>';
   if (!SEA.fog) seaInitFog();
@@ -2124,8 +2160,9 @@ function mountWorldChart(host) {
 function chartLayout() {
   const c = CHART.cv, W = c.width, H = c.height;
   const pad = 30;
-  const sc = Math.min((W - pad * 2) / SEA.W, (H - pad * 2) / SEA.H);
-  const ox = (W - SEA.W * sc) / 2, oy = (H - SEA.H * sc) / 2;
+  /* 4부 — 세계 일주 지도(가로 2:1): 지도는 위쪽에, 아래 띠에 제목 카르투슈·범례가 겹치지 않게 */
+  const sc = Math.min((W - pad * 2) / SEA.W, (H - pad * 2 - 170) / SEA.H);
+  const ox = (W - SEA.W * sc) / 2, oy = pad;
   return { W, H, sc, ox, oy, X: x => ox + x * sc, Y: y => oy + y * sc };
 }
 function chartInfo() {
@@ -2147,7 +2184,7 @@ function chartInfo() {
     return;
   }
   html += '<p><b class="gold">' + sel.name + '</b> · <span style="color:#a99a76">' + sel.sub + '</span></p>';
-  const d = Math.hypot(sel.x - SEA.ship.x, sel.y - SEA.ship.y);
+  const d = (typeof seaDist === 'function') ? seaDist(sel.x, sel.y, SEA.ship.x, SEA.ship.y) : Math.hypot(sel.x - SEA.ship.x, sel.y - SEA.ship.y);
   html += '<p style="font-size:calc(var(--u)*16);color:#a99a76">거리 ' + Math.round(d / 6) + ' 해리' + (sel.home ? ' · 본거지' : '') + '</p>';
   box.innerHTML = html + '<div style="height:calc(var(--u)*8)"></div>';
   if (sel.id === SEA.lastPort && S.mode !== 'sea') {
@@ -2551,12 +2588,12 @@ function nearestSupplyPort() {
   for (const p of SEA.ports) {
     if (p.id === 'cove' || !p.seen) continue;
     if (SEA.near && SEA.near.id === p.id) continue;
-    const d = dist(sh.x, sh.y, p.x, p.y);
+    const d = seaDist(sh.x, sh.y, p.x, p.y);
     if (d < bd) { bd = d; best = p; }
   }
   if (!best) for (const p of SEA.ports) {
     if (p.id === 'cove') continue;
-    const d = dist(sh.x, sh.y, p.x, p.y);
+    const d = seaDist(sh.x, sh.y, p.x, p.y);
     if (d < bd) { bd = d; best = p; }
   }
   if (!best) return null;
