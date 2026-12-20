@@ -798,7 +798,7 @@ function seaWeatherSet(mode, hold, quiet) {
   wx.t = hold == null ? 42 + Math.random() * 26 : hold;
   if (!quiet && (S.mode === 'sea' || S.mode === 'battle')) {
     toast((mode === 'fog' ? T('해무가 끼어듭니다 — 앞이 흐려집니다', 'Sea fog rolls in — visibility drops') :
-      mode === 'squall' ? T('스콜이 몰아칩니다 — 파도와 바람이 거세집니다 (🌧 빗물 채수 가능)', 'A squall strikes — high waves and strong wind (🌧 rain catching available)') :
+      mode === 'squall' ? T('스콜이 몰아칩니다 — 파도와 바람이 거세집니다', 'A squall strikes — high waves and strong wind') :
         T('날씨가 개였습니다 — 맑은 바다', 'The sky clears — calm sea')), 2400);
   }
 }
@@ -2013,8 +2013,6 @@ function seaSetActs() {
     { id: 'mul', kind: 'chip', label: T('배속', 'Speed') + ' ×' + SEA.mul, icon: 'fire', fn: () => {
         SEA.mul = SEA.mul === 1 ? 2 : SEA.mul === 2 ? 3 : 1; seaSetActs();
       } },
-    { id: 'fish', kind: 'chip', label: T('🎣 선상 낚시', '🎣 Fish'), fn: seaFishing },
-    { id: 'rain', kind: 'chip', label: T('🌧 빗물 채수', '🌧 Rain'), fn: seaRainCollect },
     { id: 'map', kind: 'chip', label: '지도', icon: 'chart', fn: openSeaMap },
     { id: 'bounty', kind: 'chip', label: T('수배서', 'Wanted'), icon: 'chart', fn: () => { if (typeof openBountyBoard === 'function') openBountyBoard(); } },
   ]);
@@ -2447,10 +2445,11 @@ function updateAutoBanner() {
 }
 
 /* =========================================================================
-   2026-12-20 — 식량·물 실시간 소모 · 20% 경고 + 원터치 보급항 · 빗물/낚시 · 0 상태
+   2026-12-20 — 식량·물 실시간 소모 · 20% 경고 + 원터치 보급항 · 0 상태
    노광민 님 합의 사양: 입항 정산 대신 항해 중 실시간 소모 / 남은 일수 표시 /
    20% 이하 경고 배너 + 가장 가까운 보급항 원터치 자동항해 / 1탭 가득 보급 /
-   스콜 빗물 채수 · 선상 낚시 / 0 시 속도 -40% · 전투력 -30% · 긴급 생존 이벤트
+   0 시 속도 -40% · 전투력 -30% · 긴급 생존 이벤트
+   (2026-12-20 09:00 지시 — 선상 낚시·빗물 채수 버튼은 뺐다. 하단 칩은 배속·수배서만.)
    ========================================================================= */
 const SUPPLY_DAY_PX = 2800;   /* 항해 1일 ≈ 2800px (런던→리스본 ~1.4일 · 대서양 횡단 ~2일) */
 const SUPPLY_STARVE_SPEED = 0.6;    /* 0 상태 항해 속도 -40% */
@@ -2539,6 +2538,16 @@ function nearestSupplyPort() {
   if (!best) return null;
   return { p: best, d: bd };
 }
+/* 받침 판별 조사 — '런던'+으로 / '도버'+로 (ㄹ 받침은 '로') */
+function roJosa(name) {
+  const t = String(name || '').trim();
+  const ch = t.slice(-1);
+  if (!ch) return '로';
+  const c = ch.charCodeAt(0);
+  if (c < 0xAC00 || c > 0xD7A3) return '로';
+  const fin = (c - 0xAC00) % 28;
+  return (fin === 0 || fin === 8) ? '로' : '으로';
+}
 function seaWarnSail() {
   const np = nearestSupplyPort(); if (!np) return null;
   setAutoSail(np.p);
@@ -2571,43 +2580,11 @@ function seaSupplyUI() {
   }
   if (btn) {
     const nm = np ? (LANG === 'en' ? (np.p.en || np.p.name) : np.p.name) : null;
-    btn.textContent = np ? (crit ? T('🚨 ' + nm + '로 대피', '🚨 Flee to ' + nm) : T('⚓ ' + nm + ' 보급항으로', '⚓ To ' + nm)) : T('⚓ 보급항', '⚓ Port');
+    btn.textContent = np ? (crit ? T('🚨 ' + nm + roJosa(nm) + ' 대피', '🚨 Flee to ' + nm) : T('⚓ ' + nm + ' 보급항으로', '⚓ To ' + nm)) : T('⚓ 보급항', '⚓ Port');
     btn.onclick = e => { if (e) e.stopPropagation(); seaWarnSail(); };
     btn.classList.toggle('hidden', !np);
   }
   w.classList.add('show'); w.classList.toggle('crit', crit);
-}
-/* 선상 낚시 — 쿨다운 12초, 식량 소량 보충 */
-function seaFishing() {
-  if (S.mode !== 'sea') return false;
-  const now = performance.now();
-  if (now < (SEA.fishCd || 0)) { toast(T('낚싯줄을 다시 던지기까지 ' + Math.ceil((SEA.fishCd - now) / 1000) + '초', 'Fishing again in ' + Math.ceil((SEA.fishCd - now) / 1000) + 's'), 1400); return false; }
-  const fm = (typeof foodMax === 'function') ? foodMax() : 100;
-  if (S.food >= fm - 0.5) { toast(T('식량이 이미 가득합니다', 'Food is already full')); return false; }
-  const a = rndi(2, 5);
-  S.food = Math.min(fm, S.food + a);
-  SEA.fishCd = now + 12000;
-  try { syncHUD(); } catch (e) { }
-  toast(T('🎣 선상 낚시 — 청어 ' + a + '마리 · 식량 +' + a + ' (남은 ' + daysTxt(foodDays()) + ')', '🎣 Line over the side — herring +' + a + ' food (left ' + daysTxt(foodDays()) + ')'), 2200);
-  if (typeof sfx === 'function') sfx('coin', .18);
-  return true;
-}
-/* 스콜(빗물) 채수 — 비바람(스콜)이 몰아칠 때만 물 소량 보충 (쿨다운 10초) */
-function seaRainCollect() {
-  if (S.mode !== 'sea') return false;
-  const raining = !!(SEA.wx && SEA.wx.rain > 0.35);
-  if (!raining) { toast(T('🌤 지금은 비구름이 없습니다 — 스콜이 몰아칠 때 빗물을 받으세요', '🌤 No rain cloud now — catch water when a squall strikes'), 2000); return false; }
-  const now = performance.now();
-  if (now < (SEA.rainCd || 0)) { toast(T('물통을 비우기까지 ' + Math.ceil((SEA.rainCd - now) / 1000) + '초', 'Casks full again in ' + Math.ceil((SEA.rainCd - now) / 1000) + 's'), 1400); return false; }
-  const wm = (typeof waterMax === 'function') ? waterMax() : 100;
-  if (S.water >= wm - 0.5) { toast(T('물이 이미 가득합니다', 'Water is already full')); return false; }
-  const a = rndi(5, 9);
-  S.water = Math.min(wm, S.water + a);
-  SEA.rainCd = now + 10000;
-  try { syncHUD(); } catch (e) { }
-  toast(T('🌧 스콜 빗물 채수 — 돛과 천막에 고인 빗물 · 물 +' + a + ' (남은 ' + daysTxt(waterDays()) + ')', '🌧 Catching the squall — water +' + a + ' (left ' + daysTxt(waterDays()) + ')'), 2200);
-  if (typeof sfx === 'function') sfx('coin', .18);
-  return true;
 }
 
 /* 지중해·북해 물빛은 29c_sea_land.js 의 해역 마스크(seaRegionAt)로 칠한다.
