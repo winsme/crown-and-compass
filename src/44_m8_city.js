@@ -32,6 +32,14 @@ if (typeof m8RoomTalk === 'function') {
     const ln = L[i];
     const nm = T(kp.ko, kp.en), rl = T(kp.role, kp.roleEn), body = T(ln[0], ln[1]);
     /* 2026-12-19 — 교역소·여관 안내인도 말을 걸면 금장 초상화 대화창이 먼저 뜬다(상점·숙박 시트는 선택지에서). */
+    /* 2026-12-20 — 상회(길드) 안내인: 대화 → 동료·의뢰 시트 (항구 길드별 동료 10명 분산) */
+    if (kind === 'guild') {
+      say(nm, body, [
+        { label: T('동료 · 의뢰 보기', 'Officers & contracts'), icon: 'compass', fn: () => { closeDialog(); m6GuildOpen('crew'); } },
+        { label: T('나가기', 'Leave'), fn: closeDialog }
+      ], rl);
+      return;
+    }
     if (kind === 'trade') {
       say(nm, body, [
         { label: T('교역하기 — 매입 · 매도', 'Trade — buy & sell'), icon: 'coin', fn: () => { closeDialog(); openTradeSheet(M8C.id, 'buy'); } },

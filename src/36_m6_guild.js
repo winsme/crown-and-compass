@@ -18,6 +18,8 @@ function m6Ensure() {
   if (!Array.isArray(S.relics)) S.relics = [];
   if (!S.guild || typeof S.guild !== 'object') S.guild = { day: -1, offers: [], active: null, done: 0, seed: 1 };
   if (!Array.isArray(S.guild.offers)) S.guild.offers = [];
+  if (!S.guild.sp || typeof S.guild.sp !== 'object') S.guild.sp = {};
+  if (S.guild.port === undefined) S.guild.port = '';
   if (S.guild.active === undefined) S.guild.active = null;
   if (!S.tav || typeof S.tav !== 'object') S.tav = { ord: -1, bj: 0, dice: 0, rumor: -1, tip: null };
   if (S.marque == null) S.marque = false;
@@ -35,34 +37,57 @@ function m6Royal() { m6Ensure(); return clamp(Math.round(S.royal || 0), 0, 100);
 function m6AddFame(n) { m6Ensure(); S.fame = Math.max(0, Math.round((S.fame || 0) + n)); }
 function m6AddRoyal(n) { m6Ensure(); S.royal = clamp(Math.round((S.royal || 0) + n), 0, 100); }
 
-/* ---------------- 동료 데이터 ---------------- */
+/* ---------------- 동료 데이터 (2026-12-20 — 동료 10명: 유럽 6명 분산 + 권역 특수 4명) ---------------- */
 /* eff 키: speed(항해 속도) · trade(교역 수수료) · sell(매도가) · repair(수리비)
-          · gun(포격 명중) · board(백병전) · crew(백병전 선원 손실) */
+          · gun(포격 명중) · gunBig(대형선 포격) · board(백병전) · crew(백병전 선원 손실)
+          · supply(아프리카·남대서양 보급 절감) · monsoon(인도·동아시아 몬순 항해) · spice(향신료 매입 할인)
+          · sellEa(동아시아 은·도자기 매도가) */
+const M6_GUILD_CITY = {
+  london:    { ko: '런던', en: 'London', sub: { ko: '세인트 폴 성당 곁 · 런던 지부', en: 'By St Paul’s · London branch' } },
+  lisbon:    { ko: '리스본', en: 'Lisbon', sub: { ko: '테주 강 어귀 상회 거리', en: 'The guild row by the Tagus' } },
+  amsterdam: { ko: '암스테르담', en: 'Amsterdam', sub: { ko: '운하 곁 조합 회관', en: 'Chamber house by the canal' } },
+  venice:    { ko: '베네치아', en: 'Venice', sub: { ko: '산 마르코 광장 북쪽 회랑', en: 'North arcade of St Mark’s' } },
+  istanbul:  { ko: '이스탄불', en: 'Istanbul', sub: { ko: '대바자르 곁 상회', en: 'Guild hall by the Grand Bazaar' } },
+  capetown:  { ko: '케이프타운', en: 'Cape Town', sub: { ko: '테이블 산 아래 상회', en: 'Guild house under Table Mountain' } },
+  goa:       { ko: '고아', en: 'Goa', sub: { ko: '만도비 강 어귀 상회', en: 'Guild hall on the Mandovi' } },
+  malacca:   { ko: '말라카', en: 'Malacca', sub: { ko: '해협 다리 곁 상회', en: 'Guild by the strait bridge' } },
+  busanpo:   { ko: '부산포', en: 'Busanpo', sub: { ko: '객사 곁 상회', en: 'Guild house beside the guest hall' } },
+  macau:     { ko: '마카오', en: 'Macau', sub: { ko: '홍등 거리 상회', en: 'Guild hall on Lantern Street' } },
+  nagasaki:  { ko: '나가사키', en: 'Nagasaki', sub: { ko: '구라 옆 상회', en: 'Guild beside the Gura' } }
+};
 const M6_COMPS = [
+  /* ── 기존 유럽 동료 6명 — 런던 몰빵 제거, 유럽 5개 길드로 분산 ── */
   { id: 'martin', name: '마틴 홀', en: 'Martin Hall', role: '일등항해사', roleEn: 'First mate',
-    stat: 42, statLabel: '항해', statEn: 'Navigation', fee: 480, wage: 20, spr: 'npc_commissioner',
-    eff: { speed: 0.07 }, perk: '항해 속도 +7% · 폭풍 1일 전 예보', perkEn: '+7% sailing speed · storm warning',
-    price: '런던 길드' },
-  { id: 'beatrice', name: '베아트리스 콜', en: 'Beatrice Cole', role: '회계사', roleEn: 'Quartermaster',
-    stat: 58, statLabel: '상술', statEn: 'Commerce', fee: 560, wage: 24, spr: 'npc_fortune',
-    eff: { trade: 0.012, sell: 0.02 }, perk: '교역 수수료 -1.2%p · 매도가 +2%', perkEn: '−1.2%p trade fee · +2% sale price',
-    price: '런던 길드' },
-  { id: 'wangfu', name: '왕푸', en: 'Wang Fu', role: '조선공', roleEn: 'Shipwright',
-    stat: 52, statLabel: '수리', statEn: 'Repair', fee: 420, wage: 18, spr: 'npc_shipwright',
-    eff: { repair: 0.12 }, perk: '수리비 -12% · 응급 방수', perkEn: '−12% repair cost · emergency patching',
-    price: '런던 길드' },
-  { id: 'tom', name: '톰 배럿', en: 'Tom Barrett', role: '포술장', roleEn: 'Master gunner',
-    stat: 60, statLabel: '포술', statEn: 'Gunnery', fee: 650, wage: 30, spr: 'ws_sailor',
-    eff: { gun: 0.06 }, perk: '포격 명중 +6% · 포문 정비', perkEn: '+6% gunnery accuracy · gun drill',
-    price: '런던 길드' },
-  { id: 'hale', name: '에드먼드 헤일', en: 'Edmund Hale', role: '외과의', roleEn: 'Surgeon',
-    stat: 44, statLabel: '의술', statEn: 'Surgery', fee: 320, wage: 16, spr: 'npc_tailor',
-    eff: { crew: 0.30 }, perk: '백병전 선원 손실 -30% · 질병 억제', perkEn: '−30% boarding crew losses',
-    price: '런던 길드' },
+    stat: 42, statLabel: '항해', statEn: 'Navigation', fee: 480, wage: 20, spr: 'npc_commissioner', guild: 'london',
+    eff: { speed: 0.07 }, perk: '항해 속도 +7% · 폭풍 1일 전 예보', perkEn: '+7% sailing speed · storm warning' },
   { id: 'jack', name: '잭 오스본', en: 'Jack Osborn', role: '갑판장', roleEn: 'Boatswain',
-    stat: 36, statLabel: '통솔', statEn: 'Command', fee: 120, wage: 8, spr: 'npc_chandlery',
-    eff: { board: 0.08 }, perk: '백병전 +8% · 갑판 사기', perkEn: '+8% boarding · deck morale',
-    price: '런던 길드' },
+    stat: 36, statLabel: '통솔', statEn: 'Command', fee: 120, wage: 8, spr: 'npc_chandlery', guild: 'london',
+    eff: { board: 0.08 }, perk: '백병전 +8% · 갑판 사기', perkEn: '+8% boarding · deck morale' },
+  { id: 'wangfu', name: '왕푸', en: 'Wang Fu', role: '조선공', roleEn: 'Shipwright',
+    stat: 52, statLabel: '수리', statEn: 'Repair', fee: 420, wage: 18, spr: 'npc_shipwright', guild: 'lisbon',
+    eff: { repair: 0.12 }, perk: '수리비 -12% · 응급 방수', perkEn: '−12% repair cost · emergency patching' },
+  { id: 'beatrice', name: '베아트리스 콜', en: 'Beatrice Cole', role: '회계사', roleEn: 'Quartermaster',
+    stat: 58, statLabel: '상술', statEn: 'Commerce', fee: 560, wage: 24, spr: 'npc_fortune', guild: 'amsterdam',
+    eff: { trade: 0.012, sell: 0.02 }, perk: '교역 수수료 -1.2%p · 매도가 +2%', perkEn: '−1.2%p trade fee · +2% sale price' },
+  { id: 'hale', name: '에드먼드 헤일', en: 'Edmund Hale', role: '외과의', roleEn: 'Surgeon',
+    stat: 44, statLabel: '의술', statEn: 'Surgery', fee: 320, wage: 16, spr: 'npc_tailor', guild: 'venice',
+    eff: { crew: 0.30 }, perk: '백병전 선원 손실 -30% · 질병 억제', perkEn: '−30% boarding crew losses' },
+  { id: 'tom', name: '톰 배럿', en: 'Tom Barrett', role: '포술장', roleEn: 'Master gunner',
+    stat: 60, statLabel: '포술', statEn: 'Gunnery', fee: 650, wage: 30, spr: 'ws_sailor', guild: 'istanbul',
+    eff: { gun: 0.06 }, perk: '포격 명중 +6% · 포문 정비', perkEn: '+6% gunnery accuracy · gun drill' },
+  /* ── 3부 권역 특수 동료 4명 — 각 권역 길드의 1컷 특별의뢰로 합류 · 특기 전부 고유 ── */
+  { id: 'kalembe', name: '칼렘베', en: 'Kalembe', role: '원양 항해사', roleEn: 'Ocean navigator',
+    stat: 50, statLabel: '항해', statEn: 'Navigation', fee: 780, wage: 32, spr: 'ws_swahili_merchant', guild: 'capetown', sp: true,
+    eff: { supply: 0.15 }, perk: '아프리카·남대서양 항해 시 식량·물 소모 -15%', perkEn: '−15% food & water use in Africa & the South Atlantic' },
+  { id: 'arjun', name: '아르준 나이르', en: 'Arjun Nair', role: '몬순 항해사', roleEn: 'Monsoon navigator',
+    stat: 54, statLabel: '항해', statEn: 'Navigation', fee: 820, wage: 34, spr: 'ws_india_merchant', guild: 'goa', sp: true,
+    eff: { monsoon: 0.06, spice: 0.08 }, perk: '몬순 역풍 완화(인도·동아시아 항해 +6%) · 향신료 매입 -8%', perkEn: '+6% sailing in India & East Asia (monsoon) · −8% spice purchase price' },
+  { id: 'dohyeon', name: '박도현', en: 'Park Dohyeon', role: '수군 포술장', roleEn: 'Naval gunner',
+    stat: 62, statLabel: '포술', statEn: 'Gunnery', fee: 900, wage: 38, spr: 'ws_eastasia_merchant', guild: 'busanpo', sp: true,
+    eff: { gunBig: 0.10 }, perk: '대형선(프리깃·갤리온·전열함) 포격 화력 +10%', perkEn: '+10% gunnery in large ships (frigate · galleon · ship of the line)' },
+  { id: 'linwei', name: '린웨이', en: 'Lin Wei', role: '은·도자기 교역상', roleEn: 'Silver & porcelain trader',
+    stat: 56, statLabel: '상술', statEn: 'Commerce', fee: 880, wage: 36, spr: 'ws_eastasia_woman', guild: 'macau', sp: true,
+    eff: { sellEa: 0.08 }, perk: '동아시아 은·도자기 매도가 +8%', perkEn: '+8% sale price for silver & porcelain in East Asia' }
 ];
 const M6_COMP_BY_ID = {};
 for (const c of M6_COMPS) M6_COMP_BY_ID[c.id] = c;
@@ -82,6 +107,57 @@ function m6CompBonus(key) {
   return v;
 }
 function m6AboardCount() { m6Ensure(); let n = 0; for (const id in S.crewAboard) if (S.crewAboard[id]) n++; return n; }
+/* 2026-12-20 — 함대 척수 연동 탑승 상한: 1척→2명 · 2척→3명 · 3척→4명 · 4~5척→최대 5명 */
+function m6AboardCap() {
+  let n = 1;
+  try { if (typeof fleetSize === 'function') n = fleetSize(); } catch (e) { }
+  return clamp(n + 1, 2, 5);
+}
+function m6AboardFree() { return Math.max(0, m6AboardCap() - m6AboardCount()); }
+function m6FleetSize() { let n = 1; try { if (typeof fleetSize === 'function') n = fleetSize(); } catch (e) { } return n; }
+/* 지금 있는 길드의 항구 id (런던 모드·m8city·m8port 실내 모두 m9PortId 로 판별) */
+function m6GuildPort() {
+  let p = '';
+  try { if (typeof m9PortId === 'function') p = String(m9PortId() || ''); } catch (e) { }
+  if (p === 'plymouth') p = 'london';
+  if (!p || !M6_GUILD_CITY[p]) p = p || 'london';
+  return p;
+}
+function m6GuildInfo(port) {
+  port = port || m6GuildPort();
+  const g = M6_GUILD_CITY[port];
+  if (g) return { port: port, ko: g.ko, en: g.en, sub: g.sub.ko, subEn: g.sub.en,
+    name: { ko: g.ko + ' 모험가 길드', en: g.en + ' Adventurers’ Guild' } };
+  let ko = port, en = port;
+  try { const d = (typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[port]) ? M8CITY_DATA[port] : null; if (d) { ko = d.ko; en = d.en; } } catch (e) { }
+  return { port: port, ko: ko, en: en, sub: ko + ' 상회 접수대', subEn: en + ' guild desk',
+    name: { ko: ko + ' 모험가 길드', en: en + ' Adventurers’ Guild' } };
+}
+/* 현재 권역 — 항구면 항구 권역, 바다면 가장 가까운 항구의 권역 */
+function m6RegionNow() {
+  let pid = '';
+  try { if (S.mode === 'sea' && typeof SEA !== 'undefined' && SEA.ship && SEA.ports) {
+    let best = 1e18;
+    for (const p of SEA.ports) {
+      const dx = (p.x || 0) - SEA.ship.x, dy = (p.y || 0) - SEA.ship.y;
+      const d2 = dx * dx + dy * dy * 4;
+      if (d2 < best) { best = d2; pid = p.id; }
+    }
+  } else if (typeof m9PortId === 'function') pid = String(m9PortId() || ''); } catch (e) { }
+  if (pid) {
+    try { if (typeof p2RegionOfPort === 'function') return p2RegionOfPort(pid); } catch (e) { }
+    const FB = { plymouth: 'west_eu', london: 'west_eu', bristol: 'west_eu', dover: 'west_eu', lisbon: 'iberia', seville: 'iberia',
+      madeira: 'iberia', canaries: 'iberia', azores: 'iberia', cape_verde: 'iberia',
+      amsterdam: 'north_eu', hamburg: 'north_eu', lubeck: 'north_eu', bergen: 'north_eu',
+      genoa: 'med', venice: 'med', marseille: 'med', barcelona: 'med', naples: 'med', dubrovnik: 'med', istanbul: 'med', alexandria: 'med',
+      kaffa: 'africa', elmina: 'africa', capetown: 'africa', sofala: 'africa', mombasa: 'africa', zanzibar: 'africa',
+      noronha: 'atlantic', st_helena: 'atlantic', cape_anchorage: 'atlantic',
+      goa: 'india_sea', malacca: 'india_sea', cochin: 'india_sea', calicut: 'india_sea', colombo: 'india_sea', aceh: 'india_sea', makassar: 'india_sea', mauritius: 'india_sea', maldives: 'india_sea', andaman: 'india_sea',
+      busanpo: 'east_asia', macau: 'east_asia', nagasaki: 'east_asia', quanzhou: 'east_asia', hirado: 'east_asia', hanoi: 'east_asia', manila: 'east_asia', guam: 'east_asia' };
+    if (FB[pid]) return FB[pid];
+  }
+  return 'west_eu';
+}
 function m6AboardWage() {
   m6Ensure();
   let w = 0;
@@ -116,25 +192,179 @@ function m6OnDayChange() {
   }
 }
 
-/* ---------------- 길드 의뢰 ---------------- */
+/* ---------------- 길드 의뢰 (2026-12-20 — 권역별 사연 + 1컷 특별의뢰) ---------------- */
 const M6_QUEST_TYPES = {
-  haul: { ko: '운송', en: 'Haul', icon: 'chest', reward: 520, fame: 3, gift: 'wool' },
-  escort: { ko: '호위', en: 'Escort', icon: 'compass', reward: 640, fame: 4, gift: null },
-  raid: { ko: '소탕', en: 'Raid', icon: 'swords', reward: 1200, fame: 8, gift: null },
+  haul: { ko: '운송', en: 'Haul', icon: 'chest', reward: 520, fame: 3, gift: 'wool', label: '운송 의뢰' },
+  escort: { ko: '호위', en: 'Escort', icon: 'compass', reward: 640, fame: 4, gift: null, label: '호위 의뢰' },
+  raid: { ko: '소탕', en: 'Raid', icon: 'swords', reward: 1200, fame: 8, gift: null, label: '소탕 의뢰' },
+  special: { ko: '특별의뢰', en: 'Special commission', icon: 'compass', reward: 600, fame: 12, gift: null, label: '특별의뢰' }
 };
 const M6_QUEST_DESTS = [
   { id: 'plymouth', ko: '플리머스', en: 'Plymouth' },
   { id: 'lisbon', ko: '리스본', en: 'Lisbon' },
   { id: 'unknown', ko: '미지의 항구', en: 'the unknown harbour' },
   { id: 'cove', ko: '해적 은신처 바깥', en: 'the pirate cove' },
-  { id: 'london', ko: '런던', en: 'London' },
+  { id: 'london', ko: '런던', en: 'London' }
 ];
+/* 권역별 의뢰 목적지·품목 후보 */
+const M6_REGION_PORTS = {
+  west_eu: ['plymouth', 'bristol', 'dover', 'london'],
+  iberia: ['lisbon', 'seville', 'madeira', 'canaries', 'azores'],
+  north_eu: ['amsterdam', 'hamburg', 'lubeck', 'bergen'],
+  med: ['genoa', 'venice', 'marseille', 'barcelona', 'naples', 'dubrovnik', 'istanbul', 'alexandria'],
+  africa: ['elmina', 'capetown', 'sofala', 'mombasa', 'zanzibar', 'kaffa'],
+  india_sea: ['goa', 'cochin', 'calicut', 'colombo', 'malacca', 'aceh', 'makassar'],
+  east_asia: ['busanpo', 'macau', 'nagasaki', 'quanzhou', 'hirado', 'hanoi', 'manila']
+};
+const M6_REGION_GOODS = {
+  west_eu: ['wool_cloth', 'pickled_herring', 'iron'],
+  iberia: ['salt', 'sugar', 'silver_ingot'],
+  north_eu: ['pickled_herring', 'timber', 'oak'],
+  med: ['olive_oil', 'glassware', 'silk', 'wheat'],
+  africa: ['gold_dust', 'ivory', 'clove'],
+  india_sea: ['pepper', 'cinnamon', 'cotton_cloth', 'clove'],
+  east_asia: ['silk', 'porcelain', 'hemp_cloth', 'herbs']
+};
+/* 권역별 일일 의뢰 — 의뢰인 한마디 + 배경 사연 1~2줄 */
+const M6_QUEST_STORY = {
+  west_eu: {
+    haul: { who: { ko: '런던 직물 조합의 서기', en: 'Clerk of the London cloth guild' },
+      quote: { ko: '템스 안개로 모직물 배가 묶였습니다. 이 짐을 오늘 안에 부쳐 주십시오.', en: 'The Thames fog has tied up the wool barges. Get this load through today, please.' },
+      tale: { ko: '플리머스의 창고 주인이 겨울 옷감을 기다리다 벼랑 끝에 섰습니다. 한 짐이면 그 집 겨울이 버핍니다.', en: 'A Plymouth warehouse keeper is at the cliff edge waiting for winter cloth. One load keeps his household through the winter.' } },
+    escort: { who: { ko: '도버 세관의 늙은 관리', en: 'Old clerk of Dover customs' },
+      quote: { ko: '해협에 사략선이 늘었습니다. 이 상선을 부두 안까지 데려다주십시오.', en: 'Privateers have thickened in the strait. See this merchantman safe to her quay.' },
+      tale: { ko: '선주는 가족을 배에 태운 채 출항 날짜를 미루고 있습니다. 호위 한 척이면 떠날 수 있다고 합니다.', en: 'Her master keeps delaying the sailing with his family aboard. With one escort he says he can finally leave.' } },
+    raid: { who: { ko: '플리머스 어부 조합장', en: 'Master of the Plymouth fishermen’s guild' },
+      quote: { ko: '그물을 끊어 간 검은 돛이 또 나타났습니다. 놈을 한 척 잡아 주십시오.', en: 'The black sail that cut our nets is back. Take one of them for us.' },
+      tale: { ko: '어부 셋이 이번 달 벌이를 통째로 잃었습니다. 항구 사람들이 길드에 몰려와 있습니다.', en: 'Three fishermen lost a whole month’s catch. The harbour folk are crowding the guild door.' } }
+  },
+  iberia: {
+    haul: { who: { ko: '리스본 소금 상회의 대리', en: 'Factor of the Lisbon salt house' },
+      quote: { ko: '테주 강 어귀에 소금 장부가 묶였소. 이 짐을 실어 내면 상회가 숨을 돌리오.', en: 'The salt ledgers are frozen at the mouth of the Tagus. Carry this load and the house can breathe.' },
+      tale: { ko: '봉쇄 이후 곡물 값이 흔들리자 소금까지 동이 나고 있습니다. 부두마다 장부를 든 사람들이 줄을 섰습니다.', en: 'Since the blockade grain prices have swung and now salt is running out. Ledger-holders queue on every quay.' } },
+    escort: { who: { ko: '세비야 은 수송 사무소의 서기', en: 'Clerk of the Seville silver office' },
+      quote: { ko: '은괴 상자를 싣는 배에 검은 돛이 따라붙고 있습니다. 부두까지 호위해 주십시오.', en: 'A black sail is trailing the ship carrying silver chests. Escort her to the quay.' },
+      tale: { ko: '수송 명세서에 적힌 값보다 배에 실린 은이 무겁습니다. 누군가 이 배를 원하고 있습니다.', en: 'The silver aboard weighs heavier than the manifest says. Someone wants this ship.' } },
+    raid: { who: { ko: '리스본 부두의 짐꾼 조합', en: 'Porter’s guild of the Lisbon quay' },
+      quote: { ko: '하역장 옆을 기웃거리던 해적선을 쫓아 주십시오. 아이들이 밤에 부두로 못 나옵니다.', en: 'Drive off the pirate ship lurking by the unloading yard. The children cannot come out at night.' },
+      tale: { ko: '배 한 척이 사라질 때마다 부두 노동자 몇 명이 같이 사라집니다. 이번에는 먼저 잡아야 합니다.', en: 'Each time a ship vanishes, a few dockhands vanish with it. This time we strike first.' } }
+  },
+  north_eu: {
+    haul: { who: { ko: '암스테르담 조합의 창고지기', en: 'Warehouse keeper of the Amsterdam chamber' },
+      quote: { ko: '청어절임 독이 비어 가고 있습니다. 이 통들을 실어 주시면 겨울 장부가 맞습니다.', en: 'The herring barrels are running empty. Carry these casks and the winter ledger balances.' },
+      tale: { ko: '동쪽 항구의 소금 창고가 닫혀 청어 절임이 귀해졌습니다. 겨울 전에 한 몫을 넘겨야 합니다.', en: 'With the eastern salt houses shut, pickled herring has become precious. A share must pass before winter.' } },
+    escort: { who: { ko: '함부르크 목재 상인', en: 'Hamburg timber merchant' },
+      quote: { ko: '참나무 배가 해적에게 겁을 먹고 출항을 미루고 있습니다. 호위가 필요합니다.', en: 'The oak ship sits afraid of pirates and will not sail. She needs an escort.' },
+      tale: { ko: '조선소의 새 배가 기다리는 목재입니다. 하루 늦으면 계약이 깨집니다.', en: 'A new hull at the yard is waiting on this timber. A day late and the contract breaks.' } },
+    raid: { who: { ko: '뤼베크 상회의 늙은 집사', en: 'Old steward of the Lübeck chamber' },
+      quote: { ko: '발트해를 떠도는 해적선을 쫓아 주십시오. 상회 창고의 자물쇠가 요즘 잘 열립니다.', en: 'Hunt down the pirate ship roaming the Baltic. Our warehouse locks open too easily these days.' },
+      tale: { ko: '한자동맹 시절의 낡은 해적 깃발을 단 배가 다시 나타났다는 소문이 돕니다.', en: 'Word says a ship flies an old Hanseatic-era pirate flag once more.' } }
+  },
+  med: {
+    haul: { who: { ko: '베네치아 유리 공방 조합의 서기', en: 'Clerk of the Venetian glassmakers’ guild' },
+      quote: { ko: '유리 상자를 늦으면 조합 면허가 흔들립니다. 제발 오늘 안에 부쳐 주십시오.', en: 'One late crate of glass and the guild licence wobbles. Get it there today, please.' },
+      tale: { ko: '공방 주인은 가마 불을 끄지 못한 채 납기일을 세고 있습니다. 한 상자면 위기를 넘깁니다.', en: 'The master keeps the furnace lit and counts the deadline. One crate carries them past the crisis.' } },
+    escort: { who: { ko: '제노바 선주의 미망인', en: 'Widow of a Genoese shipowner' },
+      quote: { ko: '남편의 배를 부두까지 호위해 주세요. 아이들과 배 한 척뿐입니다.', en: 'Escort my husband’s ship to the quay. It is only the children and one ship left.' },
+      tale: { ko: '보험을 들어 주지 않겠다는 통고가 온 뒤로 불길한 배가 미행하고 있습니다.', en: 'Since the notice refusing cover came, an ill-omened ship follows at her heels.' } },
+    raid: { who: { ko: '알렉산드리아 곡물 중개인', en: 'Alexandria grain broker' },
+      quote: { ko: '곡물 배 둘레를 맴도는 해적선을 쫓아 주시오. 이번 겨울 곡물 값이 걸려 있소.', en: 'Drive off the pirate circling our grain ships. This winter’s grain price hangs on it.' },
+      tale: { ko: '봉쇄가 풀린 뒤에도 부두에는 곡물 통이 모자랍니다. 해적 한 척이 항로를 막고 있습니다.', en: 'Even after the blockade the quay is short of grain barrels. One pirate blocks the lane.' } }
+  },
+  africa: {
+    haul: { who: { ko: '엘미나 금가루 상인', en: 'Elmina gold-dust trader' },
+      quote: { ko: '금가루 자루가 창고에 묶여 있습니다. 이 짐을 실어 내면 마을 사람들이 숨을 놓습니다.', en: 'Sacks of gold dust are locked in the warehouse. Carry this load and the village can breathe.' },
+      tale: { ko: '카보베르데에서 배 한 척이 돌아오지 못해 시장이 멈춰 섰습니다. 한 짐이면 다시 돌아갑니다.', en: 'A ship failed to return from Cape Verde and the market has stopped. One load sets it turning again.' } },
+    escort: { who: { ko: '케이프타운의 늙은 주모', en: 'Old innkeeper of Cape Town' },
+      quote: { ko: '육포와 물을 실은 배가 폭풍 사이로 떠나야 합니다. 호위해 주시겠어요?', en: 'A ship of dried meat and water must slip between squalls. Will you escort her?' },
+      tale: { ko: '희망봉 앞바다에서 배 네 척이 사라진 뒤로 선원들이 호위 없이는 출항하지 않습니다.', en: 'Since four ships vanished off the Cape, no crew will sail without an escort.' } },
+    raid: { who: { ko: '몸바사 상회의 젊은 서기', en: 'Young clerk of the Mombasa guild' },
+      quote: { ko: '정향 창고를 노리는 해적선을 쫓아 주십시오. 이번 철 정향이 다 걸려 있습니다.', en: 'Chase off the pirate hunting our clove stores. This season’s cloves are all at stake.' },
+      tale: { ko: '정향 건조장 널판 위에 해적의 표식이 새겨진 깃발이 떨어져 있었습니다.', en: 'A pirate-marked flag was found on the boards of the clove-drying yard.' } }
+  },
+  india_sea: {
+    haul: { who: { ko: '고아 향신료 상회의 서기', en: 'Clerk of the Goa spice house' },
+      quote: { ko: '말라바르 후추 자루가 부두에 쌓여 있습니다. 이 짐을 실어 주시면 배가 몬순을 탈 수 있습니다.', en: 'Malabar pepper sacks are piled on the quay. Carry this load and the ship can ride the monsoon.' },
+      tale: { ko: '몬순이 바뀌기 전 마지막 배입니다. 후추를 놓치면 반년을 기다려야 합니다.', en: 'This is the last ship before the monsoon turns. Miss the pepper and the house waits half a year.' } },
+    escort: { who: { ko: '말라카 해협의 파일럿', en: 'Pilot of the Malacca Strait' },
+      quote: { ko: '향신료 창고를 지나 해협을 넘어야 합니다. 이 배를 좁은 물길까지 호위해 주십시오.', en: 'We must pass the spice stores and cross the strait. Escort this ship through the narrows.' },
+      tale: { ko: '해협에는 깃을 감춘 배들이 밤마다 국적을 바꾸며 다닙니다. 누가 적인지 알 수 없습니다.', en: 'Ships with furled colours change flags nightly in the strait. No one can tell who is the enemy.' } },
+    raid: { who: { ko: '코친의 코코넛 농민 대표', en: 'Elder of the Cochin coconut farmers' },
+      quote: { ko: '해안 마을에 불을 지르러 오는 배들을 쫓아 주십시오. 아이들이 파도 소리만 들어도 웁니다.', en: 'Drive off the ships that come to burn the shore villages. The children cry at the sound of waves.' },
+      tale: { ko: '한 달 사이 마을 세 곳이 비었습니다. 해적선 한 척을 잡으면 다시 살 수 있을 겁니다.', en: 'Three villages have emptied in a month. Take one pirate ship and they can live here again.' } }
+  },
+  east_asia: {
+    haul: { who: { ko: '부산포 객주의 늙은 주인', en: 'Old keeper of the Busanpo shop-house' },
+      quote: { ko: '삼베와 약초 자루가 비에 젖기 전에 실어 주십시오. 장마가 코앞입니다.', en: 'Get the hemp and herb sacks aboard before the rain. The monsoon is at the door.' },
+      tale: { ko: '저잣거리 상인들이 밤새 천막 아래에서 짐을 지키고 있습니다. 배 한 척이면 숨을 돌립니다.', en: 'Market folk have guarded the bales all night under tarps. One ship lets them breathe.' } },
+    escort: { who: { ko: '마카오 홍등 거리의 상인 연합', en: 'Merchants’ league of Macau’s Lantern Street' },
+      quote: { ko: '은괴 상자를 실은 배를 잔교까지 호위해 주십시오. 검은 돛이 따라붙고 있습니다.', en: 'Escort the ship of silver chests to the pier. A black sail is following her.' },
+      tale: { ko: '연맹의 밀수선이 은 값을 흔든 뒤로 상인들이 서로를 의심하기 시작했습니다.', en: 'Since League smugglers shook the silver price, the merchants suspect one another.' } },
+    raid: { who: { ko: '나가사키 구라의 통역', en: 'Interpreter of the Nagasaki Gura' },
+      quote: { ko: '은과 화약을 나르는 밀수선을 한 척 잡아 주십시오. 명세와 화물이 서로 다릅니다.', en: 'Take one of the smugglers carrying silver and powder. The manifest and the cargo do not match.' },
+      tale: { ko: '구라의 창고 명세와 배에 실린 화물이 어긋나 있습니다. 명세를 맞추려면 배를 세워야 합니다.', en: 'The Gura’s warehouse lists disagree with what ships carry. Stopping a ship will set the account right.' } }
+  }
+};
+
+/* ---------------- 권역 1컷 특별의뢰 (동료 합류 사건 — 딱 1번의 결정적 사건) ---------------- */
+const M6_SPECIAL = {
+  kalembe: {
+    key: 'kalembe', comp: 'kalembe', port: 'capetown', kind: 'battle', enemy: 'smuggler_sloop', reward: 600, fame: 12,
+    title: { ko: '케이프 앞바다의 표류선', en: 'The Drifting Ship off the Cape' },
+    cond: { ko: '바다에서 해적·밀수선 1척을 격파하거나 나포', en: 'Sink or capture one pirate or smuggler ship at sea' },
+    intro: [
+      { ko: '선장, 나는 칼렘베. 이 바다를 사십 년 넘게 읽어 온 항해사요.', en: 'Captain, I am Kalembe — a navigator who has read this sea for forty years.' },
+      { ko: '케이프 앞바다 표류선에서 겨울 보급이 통째로 사라졌어요. 검은 돛 한 척이야. 놈을 잡으면 내가 직접 키를 잡겠소.', en: 'A winter supply vanished off a drifting ship at the Cape — one black sail. Take him, and I will take your helm.' }
+    ],
+    accept: { ko: '표류선의 밀수선을 잡겠다 — 의뢰 수락', en: 'Take the smuggler — accept the commission' },
+    thanks: { ko: '자네 덕분에 케이프의 겨울이 살았어. 내 키를 맡기지 — 원양의 역풍도 보급 걱정 없이 버틸 거야.', en: 'You saved a Cape winter today. Take my helm — we will weather the ocean headwinds without worrying over stores.' }
+  },
+  arjun: {
+    key: 'arjun', comp: 'arjun', port: 'goa', kind: 'battle', enemy: 'smuggler_junk', reward: 600, fame: 12,
+    title: { ko: '몬순 해협의 밀수선', en: 'The Smuggler in the Monsoon Strait' },
+    cond: { ko: '바다에서 해적·밀수선 1척을 격파하거나 나포', en: 'Sink or capture one pirate or smuggler ship at sea' },
+    intro: [
+      { ko: '나는 아르준 나이르. 몬순의 방향을 달력보다 먼저 읽는 사람이지.', en: 'I am Arjun Nair. I read the monsoon’s turn before the calendar does.' },
+      { ko: '해협에 밀수선 한 척이 향신료 창고를 털었소. 그 배를 잡으면 몬순 항로와 향신료 흥정을 내가 맡겠소.', en: 'A smuggler in the strait emptied our spice stores. Take her, and I will handle both the monsoon course and the spice bargains.' }
+    ],
+    accept: { ko: '밀수선을 잡겠다 — 의뢰 수락', en: 'Take the smuggler — accept the commission' },
+    thanks: { ko: '훌륭하오. 이제 역풍이 불어도 같은 길을 두 번 잃지 않을 거요. 향신료 값도 내 흥정에 맡기시오.', en: 'Splendid. Even in a headwind we will not lose the course twice. Leave the spice prices to my bargaining.' }
+  },
+  dohyeon: {
+    key: 'dohyeon', comp: 'dohyeon', port: 'busanpo', kind: 'battle', enemy: 'smuggler_brig', reward: 600, fame: 12,
+    title: { ko: '부산포 앞바다의 밀수선', en: 'The Smuggler off Busanpo' },
+    cond: { ko: '바다에서 해적·밀수선 1척을 격파하거나 나포', en: 'Sink or capture one pirate or smuggler ship at sea' },
+    intro: [
+      { ko: '나는 수군 포술장 박도현. 판옥선의 포문은 내 손끝에서 잠이 든다.', en: 'I am Park Dohyeon, gunner of the naval station. A panokseon’s guns wake at my fingertips.' },
+      { ko: '부산포 앞바다에 남의 깃을 단 밀수선이 정박했소. 한 척을 쳐부수면 이 바다가 다시 조선의 물길이 되오.', en: 'A smuggler flying foreign colours lies off Busanpo. Break her, and this sea runs under Joseon colours again.' }
+    ],
+    accept: { ko: '밀수선을 쳐부수겠다 — 의뢰 수락', en: 'Break the smuggler — accept the commission' },
+    thanks: { ko: '좋은 포격이었소. 큰 배의 포문이라면 이 박도현에게 맡기시오 — 대형선 화력이 열의 하나 더 오를 것이오.', en: 'Fine shooting. Leave the guns of a large ship to me — her broadside will gain a tenth more.' }
+  },
+  linwei: {
+    key: 'linwei', comp: 'linwei', port: 'macau', kind: 'escort', dest: 'nagasaki', hull: 50, reward: 600, fame: 12,
+    title: { ko: '은괴 호송선 — 나가사키까지', en: 'The Silver Convoy — to Nagasaki' },
+    cond: { ko: '나가사키에 도착 — 선체 50% 이상 유지', en: 'Reach Nagasaki with hull above 50%' },
+    intro: [
+      { ko: '마카오의 린웨이입니다. 은과 도자기, 그리고 장부를 저는 셈으로만 다릅니다.', en: 'Lin Wei of Macau. Silver, porcelain and ledgers — I weigh them all in sums.' },
+      { ko: '나가사키로 은괴 상자를 급히 보내야 합니다. 검은 돛이 뒤를 쫓고 있어요. 부두까지 무사히 호송해 주시면 제 장부를 당신 편에 두겠습니다.', en: 'A chest of silver must reach Nagasaki in haste. A black sail is following. Bring her safe to the pier and my ledger stays on your side.' }
+    ],
+    accept: { ko: '나가사키까지 호송하겠다 — 의뢰 수락', en: 'Escort her to Nagasaki — accept the commission' },
+    thanks: { ko: '약속대로 왔군요. 은과 도자기라면 동아시아 어느 부두에서도 제가 가장 좋은 값을 받아 드리겠습니다.', en: 'You kept your word. For silver and porcelain, I will fetch you the best price on any East Asian quay.' }
+  }
+};
+const M6_SPECIAL_BY_PORT = {};
+for (const k in M6_SPECIAL) M6_SPECIAL_BY_PORT[M6_SPECIAL[k].port] = k;
 
 function m6PortName(id) {
+  try { const V = (typeof PORTSV3 !== 'undefined' && PORTSV3.ports) ? PORTSV3.ports : []; const p = V.find(x => x.id === id); if (p) return LANG === 'en' ? (p.name_en || p.name_ko) : p.name_ko; } catch (e) { }
+  try { const d = (typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[id]) ? M8CITY_DATA[id] : null; if (d) return d.ko; } catch (e) { }
   const d = M6_QUEST_DESTS.find(x => x.id === id);
   return d ? d.ko : id;
 }
 function m6PortNameEn(id) {
+  try { const V = (typeof PORTSV3 !== 'undefined' && PORTSV3.ports) ? PORTSV3.ports : []; const p = V.find(x => x.id === id); if (p) return p.name_en || p.name_ko; } catch (e) { }
+  try { const d = (typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[id]) ? M8CITY_DATA[id] : null; if (d) return d.en; } catch (e) { }
   const d = M6_QUEST_DESTS.find(x => x.id === id);
   return d ? d.en : id;
 }
@@ -143,24 +373,51 @@ function m6QuestGoodName(gid) {
     const g = trGood(gid);
     if (g) return trGoodName(g);
   }
-  return gid === 'wool' ? T('모직물', 'wool') : gid;
+  return gid === 'wool_cloth' ? T('모직물', 'wool cloth') : gid;
+}
+function m6Josa(name, withB, noB) {
+  const n = String(name || '').trim(); if (!n) return noB;
+  const c = n.charCodeAt(n.length - 1);
+  if (c < 0xac00 || c > 0xd7a3) return withB;
+  return ((c - 0xac00) % 28) > 0 ? withB : noB;
+}
+function m6SpecialState(key) {
+  m6Ensure();
+  if (S.guild.sp && S.guild.sp[key]) return 'done';
+  const a = S.guild.active;
+  if (a && a.sp === key && a.state !== 'done') return a.state === 'ready' ? 'ready' : 'active';
+  return 'none';
 }
 
-/* 날짜 시드 → 그날의 의뢰 3건 (하루가 바뀌면 새로 뜬다) */
+/* 현재 길드 항구의 권역 */
+function m6GuildRegion(port) {
+  port = port || m6GuildPort();
+  try { if (typeof p2RegionOfPort === 'function') { const r = p2RegionOfPort(port); if (r) return r; } } catch (e) { }
+  return 'west_eu';
+}
+/* 날짜 + 길드 항구 시드 → 그날 그 길드의 의뢰 3건 (권역 사연 포함) */
 function m6GuildRefresh(force) {
   m6Ensure();
   const today = m6DayOrd();
-  if (!force && S.guild.day === today && S.guild.offers.length === 3) return;
-  let seed = (today * 1103515245 + 12345) & 0x7fffffff;
+  const gp = m6GuildPort();
+  if (!force && S.guild.day === today && S.guild.port === gp && S.guild.offers.length === 3) return;
+  const region = m6GuildRegion(gp);
+  let ph = 7;
+  for (let i = 0; i < gp.length; i++) ph = (Math.imul(ph, 31) + gp.charCodeAt(i)) & 0x7fffffff;
+  let seed = (Math.imul(today, 1103515245) + ph + 12345) & 0x7fffffff;
   const rnd = () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
   const types = ['haul', 'escort', 'raid'];
+  let ports = (M6_REGION_PORTS[region] || M6_REGION_PORTS.west_eu).filter(x => x !== gp && x !== 'london');
+  if (!ports.length) ports = ['plymouth', 'dover', 'lisbon'];
+  const goods = M6_REGION_GOODS[region] || M6_REGION_GOODS.west_eu;
+  const st = M6_QUEST_STORY[region] || M6_QUEST_STORY.west_eu;
   const offers = [];
   for (const tp of types) {
-    const cand = M6_QUEST_DESTS.filter(d => d.id !== 'london');
-    const dest = cand[Math.floor(rnd() * cand.length)];
-    const o = { id: tp + '-' + today, type: tp, dest: dest.id, state: 'offer', day: today };
+    const dest = tp === 'raid' ? 'sea' : ports[Math.floor(rnd() * ports.length)];
+    const o = { id: tp + '-' + gp + '-' + today, type: tp, dest: dest, state: 'offer', day: today, port: gp, region: region };
     if (tp === 'haul') {
-      o.good = 'wool'; o.qty = 4 + Math.floor(rnd() * 5) * 2;         /* 4·6·8·10·12필 */
+      o.good = goods[Math.floor(rnd() * goods.length)];
+      o.qty = 4 + Math.floor(rnd() * 5) * 2;         /* 4·6·8·10·12 */
       o.reward = 420 + o.qty * 18 + Math.floor(rnd() * 60);
     } else if (tp === 'escort') {
       o.hull = 60;
@@ -169,13 +426,15 @@ function m6GuildRefresh(force) {
       o.kills = 1;
       o.reward = 1000 + Math.floor(rnd() * 360);
     }
+    const sv = st[tp] || null;
+    if (sv) o.story = { who: sv.who, quote: sv.quote, tale: sv.tale };
     o.prog = 0;
     offers.push(o);
   }
-  S.guild.day = today; S.guild.offers = offers;
+  S.guild.day = today; S.guild.port = gp; S.guild.offers = offers;
   if (S.guild.active) {
-    /* 기한이 지난 의뢰는 자동 실패 */
-    if (S.guild.active.day != null && today - S.guild.active.day > 4 && S.guild.active.state !== 'done') {
+    /* 기한이 지난 일반 의뢰는 자동 실패 (특별의뢰는 기한 없음) */
+    if (!S.guild.active.sp && S.guild.active.day != null && today - S.guild.active.day > 4 && S.guild.active.state !== 'done') {
       S.guild.active = null;
     }
   }
@@ -183,8 +442,12 @@ function m6GuildRefresh(force) {
 function m6QuestActive() { m6Ensure(); return S.guild.active; }
 function m6QuestText(o) {
   if (!o) return '';
+  if (o.type === 'special' && o.sp && M6_SPECIAL[o.sp]) {
+    const sp = M6_SPECIAL[o.sp];
+    return T(sp.cond.ko, sp.cond.en);
+  }
   if (o.type === 'haul') {
-    return T(m6QuestGoodName(o.good) + ' ' + o.qty + '필을 싣고 ' + m6PortName(o.dest) + '에 도착',
+    return T(m6QuestGoodName(o.good) + ' ' + o.qty + '개를 싣고 ' + m6PortName(o.dest) + '에 도착',
       'Carry ' + o.qty + ' ' + m6QuestGoodName(o.good) + ' to ' + m6PortNameEn(o.dest));
   }
   if (o.type === 'escort') {
@@ -199,27 +462,44 @@ function m6OnArrive(portId) {
   const o = S.guild.active;
   if (!o || o.state === 'done' || !portId) return;
   if (o.dest !== portId) return;
+  if (o.type === 'special' && o.sp) {
+    const sp = M6_SPECIAL[o.sp];
+    if (sp && sp.kind === 'escort') {
+      const frac = Math.round((S.hull / (S.hullMax || 520)) * 100);
+      o.arrived = true; o.prog = frac >= o.hull ? 1 : 0;
+      if (frac >= o.hull) { o.state = 'ready'; toast(T('호송 완료 — ' + m6PortName(sp.port) + ' 길드에 보고하세요', 'Escort complete — report at the ' + m6PortNameEn(sp.port) + ' guild'), 2600); }
+      else toast(T('선체가 너무 상했습니다 (' + frac + '%) — 호위 실패', 'Hull too damaged (' + frac + '%) — escort failed'), 2600);
+    }
+    return;
+  }
   if (o.type === 'haul') {
     const c = S.cargo && S.cargo[o.good] ? S.cargo[o.good].qty : 0;
     o.arrived = true;
     o.prog = Math.min(1, c >= o.qty ? 1 : c / o.qty);
-    if (c >= o.qty) { o.state = 'ready'; toast(T('의뢰 조건 달성 — 런던 길드에 보고하세요', 'Contract met — report at the London guild'), 2600); }
-    else toast(T('짐이 모자랍니다 — ' + m6QuestGoodName(o.good) + ' ' + o.qty + '필 필요', 'Cargo short — ' + o.qty + ' ' + m6QuestGoodName(o.good) + ' needed'), 2600);
+    if (c >= o.qty) { o.state = 'ready'; toast(T('의뢰 조건 달성 — ' + m6PortName(o.port != null ? o.port : 'london') + ' 길드에 보고하세요', 'Contract met — report at the ' + m6PortNameEn(o.port != null ? o.port : 'london') + ' guild'), 2600); }
+    else toast(T('짐이 모자랍니다 — ' + m6QuestGoodName(o.good) + ' ' + o.qty + '개 필요', 'Cargo short — ' + o.qty + ' ' + m6QuestGoodName(o.good) + ' needed'), 2600);
   } else if (o.type === 'escort') {
     const frac = Math.round((S.hull / (S.hullMax || 520)) * 100);
     o.arrived = true;
     o.prog = frac >= o.hull ? 1 : 0;
-    if (frac >= o.hull) { o.state = 'ready'; toast(T('호위 완료 — 런던 길드에 보고하세요', 'Escort complete — report at the London guild'), 2600); }
+    if (frac >= o.hull) { o.state = 'ready'; toast(T('호위 완료 — ' + m6PortName(o.port != null ? o.port : 'london') + ' 길드에 보고하세요', 'Escort complete — report at the ' + m6PortNameEn(o.port != null ? o.port : 'london') + ' guild'), 2600); }
     else toast(T('선체가 너무 상했습니다 (' + frac + '%) — 호위 실패', 'Hull too damaged (' + frac + '%) — escort failed'), 2600);
   }
 }
-/* 해전 승리 시 — 소탕 의뢰 */
+/* 해전 승리 시 — 소탕 의뢰 + 특별의뢰 */
 function m6OnBattleWon(def, mode) {
   m6Ensure();
   const o = S.guild.active;
   if (o && o.type === 'raid' && o.state !== 'done') {
     o.prog = Math.min(1, (o.prog || 0) + 1);
-    if (o.prog >= (o.kills || 1)) { o.state = 'ready'; toast(T('소탕 완료 — 런던 길드에 보고하세요', 'Raid complete — report at the London guild'), 2600); }
+    if (o.prog >= (o.kills || 1)) { o.state = 'ready'; toast(T('소탕 완료 — ' + m6PortName(o.port != null ? o.port : 'london') + ' 길드에 보고하세요', 'Raid complete — report at the ' + m6PortNameEn(o.port != null ? o.port : 'london') + ' guild'), 2600); }
+  }
+  if (o && o.type === 'special' && o.sp && o.state === 'active') {
+    const sp = M6_SPECIAL[o.sp];
+    if (sp && sp.kind === 'battle') {
+      o.prog = 1; o.state = 'ready';
+      toast(T('특별의뢰 조건 달성 — ' + m6PortName(sp.port) + ' 길드에 보고하세요', 'Special commission met — report at the ' + m6PortNameEn(sp.port) + ' guild'), 2800);
+    }
   }
   /* 사략 면장 — 적국·해적 나포는 합법, 동맹국·자국 상선은 박탈 */
   m6MarqueOnCombat(def, mode);
@@ -311,7 +591,12 @@ function m6PromoteTitle() {
 }
 
 /* ---------------- 공용 효과 훅 (다른 모듈에서 호출) ---------------- */
-function m6SpeedBonus() { return m6CompBonus('speed'); }
+function m6SpeedBonus() {
+  let v = m6CompBonus('speed');
+  /* 아르준 나이르 — 몬순 역풍 완화: 인도·동남아 / 동아시아 해역에서 항해 +6% */
+  try { const r = m6RegionNow(); if (r === 'india_sea' || r === 'east_asia') v += m6CompBonus('monsoon'); } catch (e) { }
+  return v;
+}
 function m6TradeFeeCut() { return m6CompBonus('trade'); }
 function m6SellBonus() { return m6CompBonus('sell'); }
 function m6RepairCost(base) {
@@ -320,31 +605,77 @@ function m6RepairCost(base) {
   if ((S.titleIdx || 0) >= 1) v = Math.round(v * 0.9);   /* 종사 — 조선공 우대 */
   return Math.max(1, v);
 }
-function m6GunBonus() { return m6CompBonus('gun'); }
+function m6GunBonus() {
+  let v = m6CompBonus('gun');
+  /* 박도현 — 대형선(프리깃·갤리온·전열함) 포격 화력 +10% */
+  try {
+    const big = ['frigate', 'galleon', 'ship_of_line'];
+    const k = (typeof shipClassNow === 'function') ? shipClassNow() : S.shipClass;
+    if (big.indexOf(k) >= 0) v += m6CompBonus('gunBig');
+  } catch (e) { }
+  return v;
+}
 function m6BoardBonus() { return m6CompBonus('board'); }
 function m6CrewLossMul() { return Math.max(0.4, 1 - m6CompBonus('crew')); }
 function m6CustomsFactor() { return (S.titleIdx || 0) >= 1 ? 0.5 : 1; }   /* 종사 — 통행세 절반 */
+/* 칼렘베 — 아프리카·남대서양 해역에서 식량·물 소모 -15% (28_ships supplyUseFactor 에서 호출) */
+function m6SupplyFactor() {
+  try { const r = m6RegionNow(); if (r === 'africa' || r === 'atlantic') return Math.max(0.5, 1 - m6CompBonus('supply')); } catch (e) { }
+  return 1;
+}
+function m6IsSpiceGood(gid) { return ['pepper', 'nutmeg', 'clove', 'cinnamon', 'ginger', 'saffron'].indexOf(gid) >= 0; }
+function m6IsEaSilverGood(gid) { return gid === 'silver_ingot' || gid === 'porcelain'; }
+/* 아르준 — 향신료 매입 -8% · 린웨이 — 동아시아 은·도자기 매도가 +8% (거래 가격 함수 감싸기) */
+(function m6WrapTrade() {
+  if (typeof trBuyPrice === 'function') {
+    const _buy = trBuyPrice;
+    trBuyPrice = function (pid, gid, sv) {
+      let p = _buy(pid, gid, sv);
+      try { const c = m6CompBonus('spice'); if (c > 0 && m6IsSpiceGood(gid)) p = Math.max(1, Math.round(p * (1 - c))); } catch (e) { }
+      return p;
+    };
+  }
+  if (typeof trSellPrice === 'function') {
+    const _sell = trSellPrice;
+    trSellPrice = function (pid, gid, sv) {
+      let p = _sell(pid, gid, sv);
+      try {
+        const b = m6CompBonus('sellEa');
+        if (b > 0 && m6IsEaSilverGood(gid)) {
+          let reg = '';
+          try { reg = (typeof p2RegionOfPort === 'function') ? p2RegionOfPort(pid) : ''; } catch (e) { }
+          if (reg === 'east_asia') p = Math.max(1, Math.round(p * (1 + b)));
+        }
+      } catch (e) { }
+      return p;
+    };
+  }
+})();
 
 /* =========================================================================
-   모험가 길드 — 시트 UI
+   모험가 길드 — 시트 UI (2026-12-20 — 길드별 동료 · 탑승 정원 · 권역 사연 · 1컷 특별의뢰)
    ========================================================================= */
 function m6GuildOpen(tab) {
   m6Ensure();
   m6GuildRefresh(false);
   const t = tab || 'crew';
+  const gp = m6GuildPort();
+  const gi = m6GuildInfo(gp);
   const b = $('#modalBody');
   const right = T('의뢰 ' + S.guild.offers.length + '건 · 명성 ' + num(m6Fame()),
                   S.guild.offers.length + ' contracts · fame ' + num(m6Fame()));
   b.innerHTML =
-    '<div class="m6hd"><h3>' + T('모험가 길드', 'Adventurers’ Guild') + '</h3>' +
+    '<div class="m6hd"><h3>' + T(gi.name.ko, gi.name.en) + '</h3>' +
     '<div class="m6rt">' + right + '</div></div>' +
-    '<div class="m6sub">' + T('세인트 폴 성당 곁 · 런던 지부', 'By St Paul’s · the London branch') + '</div>' +
+    '<div class="m6sub">' + T(gi.sub, gi.subEn) + '</div>' +
+    '<div class="m6capbar">' + T('⚓ 탑승 정원 ' + m6AboardCount() + '/' + m6AboardCap() + '명 · 함대 ' + m6FleetSize() + '척 (1척당 1명 · 최대 5명)',
+      '⚓ Berths ' + m6AboardCount() + '/' + m6AboardCap() + ' · fleet ' + m6FleetSize() + ' (one per ship · max 5)') + '</div>' +
     m6TabBar([{ id: 'crew', ko: '동료 영입', en: 'Officers' },
               { id: 'quest', ko: '의뢰', en: 'Contracts' },
               { id: 'chart', ko: '해도 · 수배', en: 'Charts' }], t) +
-    (t === 'crew' ? m6GuildCrewHTML() : t === 'quest' ? m6GuildQuestHTML() : m6GuildChartHTML()) +
-    '<div class="m6foot">' + T('탑승 ' + m6AboardCount() + '명 · 하루 유지비 ' + num(m6AboardWage()) + ' G',
-      m6AboardCount() + ' aboard · upkeep ' + num(m6AboardWage()) + ' G/day') + '</div>' +
+    (t === 'crew' ? m6GuildCrewHTML(gp) : t === 'quest' ? m6GuildQuestHTML(gp) : m6GuildChartHTML()) +
+    '<div class="m6foot">' + T('탑승 ' + m6AboardCount() + '/' + m6AboardCap() + '명 · 하루 유지비 ' + num(m6AboardWage()) + ' G · 함대 척수를 늘리면 정원이 늘어납니다 (2 / 3 / 4 / 5명)',
+      m6AboardCount() + '/' + m6AboardCap() + ' aboard · upkeep ' + num(m6AboardWage()) + ' G/day · growing the fleet adds berths (2 / 3 / 4 / 5)') + '</div>' +
     '<div class="m6btns" id="m6btns"></div>';
   const bb = $('#m6btns');
   m6Btn(bb, T('닫기', 'Close'), () => { closeSheet(); tavernSetActs && (S.mode === 'tavern') && tavernSetActs(); if (S.mode === 'guild') guildActs(); }, 'ghost');
@@ -379,53 +710,123 @@ function m6Portrait(spr, cls) {
   }
   return '<div class="m6por ' + (cls || '') + '"><img src="' + uri + '" alt=""></div>';
 }
-function m6GuildCrewHTML() {
-  let h = '<div class="m6note">' + T('계약금은 역할·능력치에 따라 다릅니다. 탑승 중인 동료는 하루 유지비가 들고, 그 효과가 항해·교역·수리·포격에 그대로 반영됩니다.',
-    'Fees follow each officer’s craft and skill. Those aboard draw daily upkeep, and their effects feed straight into sailing, trade, repairs and gunnery.') + '</div>';
-  for (const c of M6_COMPS) {
-    const hired = m6CompHired(c.id), aboard = m6CompAboard(c.id);
-    h += '<div class="m6item' + (hired ? ' owned' : '') + '">' +
-      m6Portrait(c.spr) +
-      '<div class="m6main">' +
-        '<div class="m6nm">' + T(c.name, c.en) + '<span class="m6tag">' + T(c.role, c.roleEn) + '</span></div>' +
-        '<div class="m6st">' + T(c.statLabel, c.statEn) + ' <b>' + c.stat + '</b> · ' + T('급여', 'wage') + ' ' + c.wage + ' G/' + T('일', 'day') + '</div>' +
-        '<div class="m6perk">' + T(c.perk, c.perkEn) + '</div>' +
-      '</div>' +
-      '<div class="m6side">' +
-        (hired
-          ? '<button class="m6go' + (aboard ? ' on' : '') + '" data-crew="' + c.id + '">' + (aboard ? T('탑승 중', 'Aboard') : T('대기', 'Waiting')) + '</button>'
-          : '<div class="m6fee">' + T('계약금', 'fee') + '<b>' + num(c.fee) + ' G</b></div><button class="m6go" data-hire="' + c.id + '">' + T('영입', 'Hire') + '</button>') +
-      '</div>' +
-    '</div>';
+function m6CompRowHTML(c) {
+  const hired = m6CompHired(c.id), aboard = m6CompAboard(c.id);
+  const gi = m6GuildInfo(c.guild);
+  const spDone = c.sp ? m6SpecialState(c.id) : '';
+  let badge = '';
+  if (c.sp) {
+    if (spDone === 'done' || hired) badge = '<span class="m6spbadge on">' + T('★ 특별의뢰 합류', '★ Joined by commission') + '</span>';
+    else if (spDone === 'active' || spDone === 'ready') badge = '<span class="m6spbadge act">' + T('★ 특별의뢰 진행 중', '★ Commission in progress') + '</span>';
+    else badge = '<span class="m6spbadge">' + T('★ 특별의뢰로 계약금 없이 합류', '★ Joins free via special commission') + '</span>';
+  }
+  return '<div class="m6item' + (hired ? ' owned' : '') + '">' +
+    m6Portrait(c.spr) +
+    '<div class="m6main">' +
+      '<div class="m6nm">' + T(c.name, c.en) + '<span class="m6tag">' + T(c.role, c.roleEn) + '</span>' + badge + '</div>' +
+      '<div class="m6st">' + T(gi.ko + ' 길드', gi.en + ' guild') + ' · ' + T(c.statLabel, c.statEn) + ' <b>' + c.stat + '</b> · ' + T('급여', 'wage') + ' ' + c.wage + ' G/' + T('일', 'day') + '</div>' +
+      '<div class="m6perk">' + T(c.perk, c.perkEn) + '</div>' +
+    '</div>' +
+    '<div class="m6side">' +
+      (hired
+        ? '<button class="m6go' + (aboard ? ' on' : '') + '" data-crew="' + c.id + '">' + (aboard ? T('탑승 중', 'Aboard') : T('대기', 'Waiting')) + '</button>'
+        : '<div class="m6fee">' + T('계약금', 'fee') + '<b>' + num(c.fee) + ' G</b></div><button class="m6go" data-hire="' + c.id + '">' + T('영입', 'Hire') + '</button>') +
+    '</div>' +
+  '</div>';
+}
+function m6GuildCrewHTML(gp) {
+  gp = gp || m6GuildPort();
+  const cap = m6AboardCap(), cnt = m6AboardCount();
+  let h = '<div class="m6note">' + T('계약금은 역할·능력치에 따라 다릅니다. 탑승 중인 동료는 하루 유지비가 들고, 그 효과가 항해·교역·수리·포격에 그대로 반영됩니다. 현재 탑승 정원 ' + cnt + '/' + cap + '명 (함대 ' + m6FleetSize() + '척 · 1척당 1명, 최대 5명).',
+    'Fees follow each officer’s craft and skill. Those aboard draw daily upkeep, and their effects feed straight into sailing, trade, repairs and gunnery. Berths now ' + cnt + '/' + cap + ' (fleet ' + m6FleetSize() + ' · one per ship, max 5).') + '</div>';
+  const here = M6_COMPS.filter(c => c.guild === gp);
+  const away = M6_COMPS.filter(c => c.guild !== gp);
+  if (here.length) {
+    h += '<div class="m6sec">' + T('이 길드의 동료', 'Officers at this guild') + '</div>';
+    for (const c of here) h += m6CompRowHTML(c);
+  } else {
+    h += '<div class="m6note">' + T('이 항구 길드에는 상주 동료가 없습니다. 동료는 아래 다른 항구 길드에서 만날 수 있습니다.',
+      'No officers are stationed at this guild. Meet them at the other guilds listed below.') + '</div>';
+  }
+  if (away.length) {
+    h += '<div class="m6sec">' + T('다른 항구 길드의 동료 (' + away.length + '명)', 'Officers at other guilds (' + away.length + ')') + '</div>';
+    for (const c of away) {
+      const gi = m6GuildInfo(c.guild);
+      const hired = m6CompHired(c.id);
+      h += '<div class="m6item away' + (hired ? ' owned' : '') + '">' +
+        '<div class="m6main">' +
+          '<div class="m6nm">' + T(c.name, c.en) + '<span class="m6tag">' + T(c.role, c.roleEn) + '</span></div>' +
+          '<div class="m6st">' + T('📍 ' + gi.ko + ' 길드', '📍 ' + gi.en + ' guild') + (hired ? T(' · 영입 완료', ' · hired') : '') + '</div>' +
+          '<div class="m6perk">' + T(c.perk, c.perkEn) + '</div>' +
+        '</div>' +
+      '</div>';
+    }
   }
   return h;
 }
-function m6GuildQuestHTML() {
+function m6GuildQuestHTML(gp) {
+  gp = gp || m6GuildPort();
   const act = S.guild.active;
+  const actLive = !!(act && act.state !== 'done');
   let h = '';
-  if (act && act.state !== 'done') {
+  /* ── 1컷 특별의뢰 (이 권역의 특수 동료 합류 사건) ── */
+  const spKey = M6_SPECIAL_BY_PORT[gp] || '';
+  if (spKey && M6_SPECIAL[spKey]) {
+    const sp = M6_SPECIAL[spKey], c = M6_COMP_BY_ID[sp.comp];
+    const st = m6SpecialState(spKey);
+    if (st === 'done') {
+      h += '<div class="m6note">' + T('★ 특별의뢰 완료 — ' + c.name + m6Josa(c.name, '이', '가') + ' 합류했습니다.', '★ Special commission complete — ' + c.en + ' has joined.') + '</div>';
+    } else if (actLive && act.sp === spKey) {
+      const done = act.state === 'ready';
+      h += '<div class="m6quest act sp">' +
+        '<div class="m6qhead"><span class="m6qtype">' + T('★ 특별의뢰 · ' + c.name + ' 합류 사건', '★ Special commission · ' + c.en) + '</span>' +
+        '<span class="m6qstate ' + (done ? 'ok' : '') + '">' + (done ? T('조건 달성', 'Ready') : T('진행 중', 'In progress')) + '</span></div>' +
+        '<div class="m6qtext"><b>' + T(sp.title.ko, sp.title.en) + '</b> — ' + m6QuestText(act) + '</div>' +
+        '<div class="m6qecon"><span>' + T('보상', 'Reward') + ' <b>' + num(sp.reward || 0) + ' G · ' + T('명성 +' + (sp.fame || 10), 'fame +' + (sp.fame || 10)) + ' · ' + T(c.name + ' 합류', c.en + ' joins') + '</b></span></div>' +
+        '<div class="m6qbtns">' +
+          (done ? '<button class="m6go on" data-report="1">' + T('길드에 보고', 'Report') + '</button>' : '') +
+          '<button class="m6go" data-abandon="1">' + T('의뢰 포기', 'Abandon') + '</button>' +
+        '</div></div>';
+    } else {
+      h += '<div class="m6quest sp">' +
+        '<div class="m6qhead"><span class="m6qtype">' + T('★ 특별의뢰 · ' + c.name + ' 합류 사건', '★ Special commission · ' + c.en) + '</span>' +
+        '<span class="m6qstate">' + T('1컷 사건', 'One deed') + '</span></div>' +
+        '<div class="m6qgold" style="margin:calc(var(--u)*3) 0">' + T('보상 — ' + c.name + ' 합류 · ' + num(sp.reward || 0) + ' G · 명성 +' + (sp.fame || 10), 'Reward — ' + c.en + ' joins · ' + num(sp.reward || 0) + ' G · fame +' + (sp.fame || 10)) + '</div>' +
+        '<div class="m6qtext"><b>' + T(sp.title.ko, sp.title.en) + '</b> — ' + T(sp.intro[1].ko, sp.intro[1].en) + '</div>' +
+        '<div class="m6qstory">' + T('한 번의 결정적 사건: ' + sp.cond.ko + '. 해결하고 이 길드로 돌아와 보고하면 ' + c.name + m6Josa(c.name, '이', '가') + ' 계약금 없이 합류합니다.',
+          'One decisive deed: ' + sp.cond.en + '. Settle it, report back here, and ' + c.en + ' (' + c.roleEn + ') joins without a fee.') + '</div>' +
+        '<div class="m6qbtns"><button class="m6go' + (actLive ? ' dis' : '') + '" data-spaccept="' + spKey + '">' + T('수락하고 이야기 듣기', 'Accept and hear them out') + '</button></div>' +
+      '</div>';
+    }
+  }
+  /* ── 수락 중인 일반 의뢰 ── */
+  if (actLive && !act.sp) {
     const done = act.state === 'ready';
+    const tp = M6_QUEST_TYPES[act.type] || M6_QUEST_TYPES.haul;
     h += '<div class="m6quest act">' +
-      '<div class="m6qhead"><span class="m6qtype">' + T(M6_QUEST_TYPES[act.type].ko, M6_QUEST_TYPES[act.type].en) + '</span>' +
+      '<div class="m6qhead"><span class="m6qtype">' + T(tp.ko, tp.en) + '</span>' +
       '<span class="m6qstate ' + (done ? 'ok' : '') + '">' + (done ? T('조건 달성', 'Ready') : T('진행 중', 'In progress')) + '</span></div>' +
+      (act.story ? '<div class="m6quote">“' + T(act.story.quote.ko, act.story.quote.en) + '” — ' + T(act.story.who.ko, act.story.who.en) + '</div>' : '') +
       '<div class="m6qtext">' + m6QuestText(act) + '</div>' +
-      '<div class="m6qecon"><span>' + T('보상', 'Reward') + ' <b>' + num(act.reward) + ' G</b></span><span>' + T('명성', 'Fame') + ' <b>+' + (M6_QUEST_TYPES[act.type].fame) + '</b></span></div>' +
+      '<div class="m6qecon"><span>' + T('보상', 'Reward') + ' <b>' + num(act.reward) + ' G</b></span><span>' + T('명성', 'Fame') + ' <b>+' + tp.fame + '</b></span></div>' +
       '<div class="m6qbtns">' +
         (done ? '<button class="m6go on" data-report="1">' + T('길드에 보고', 'Report') + '</button>' : '') +
         '<button class="m6go" data-abandon="1">' + T('의뢰 포기', 'Abandon') + '</button>' +
       '</div></div>';
   }
-  h += '<div class="m6note">' + T('의뢰는 하루마다 새로 붙습니다. 수락은 한 건만 — 조건을 채우면 길드로 돌아와 보고하세요.',
-    'Fresh notices are posted each day. Hold one contract at a time; once the terms are met, report back here.') + '</div>';
+  h += '<div class="m6note">' + T('의뢰는 하루마다 새로 붙습니다 — 항구마다 사연과 목적지가 다릅니다. 수락은 한 건만 — 조건을 채우면 길드로 돌아와 보고하세요.',
+    'Fresh notices are posted each day — each port has its own stories and destinations. Hold one contract at a time; once the terms are met, report back here.') + '</div>';
   for (const o of S.guild.offers) {
     const tp = M6_QUEST_TYPES[o.type];
     const mine = act && act.id === o.id && act.state !== 'done';
     h += '<div class="m6quest' + (mine ? ' mine' : '') + '">' +
       '<div class="m6qhead"><span class="m6qtype">' + T(tp.ko, tp.en) + '</span>' +
       '<span class="m6qgold">' + num(o.reward) + ' G · ' + T('명성', 'fame') + ' +' + tp.fame + '</span></div>' +
+      (o.story ? '<div class="m6quote">“' + T(o.story.quote.ko, o.story.quote.en) + '” — ' + T(o.story.who.ko, o.story.who.en) + '</div>' : '') +
+      (o.story ? '<div class="m6qstory">' + T(o.story.tale.ko, o.story.tale.en) + '</div>' : '') +
       '<div class="m6qtext">' + m6QuestText(o) + '</div>' +
       '<div class="m6qbtns">' + (mine ? '<span class="m6qstate">' + T('수락함', 'Accepted') + '</span>'
-        : '<button class="m6go' + (act && act.state !== 'done' ? ' dis' : '') + '" data-accept="' + o.id + '">' + T('수락', 'Accept') + '</button>') + '</div>' +
+        : '<button class="m6go' + (actLive ? ' dis' : '') + '" data-accept="' + o.id + '">' + T('수락', 'Accept') + '</button>') + '</div>' +
     '</div>';
   }
   return h;
@@ -447,13 +848,14 @@ function wireGuild() {
   q('[data-hire]').forEach(el => el.onclick = () => m6Hire(el.dataset.hire));
   q('[data-crew]').forEach(el => el.onclick = () => m6ToggleAboard(el.dataset.crew));
   q('[data-accept]').forEach(el => el.onclick = () => m6QuestAccept(el.dataset.accept));
+  q('[data-spaccept]').forEach(el => el.onclick = () => m6SpecialTalk(el.dataset.spaccept));
   q('[data-report]').forEach(el => el.onclick = () => m6QuestReport());
   q('[data-abandon]').forEach(el => el.onclick = () => { S.guild.active = null; toast(T('의뢰를 포기했습니다', 'Contract abandoned')); m6GuildOpen('quest'); });
   q('[data-chart]').forEach(el => el.onclick = () => {
     const cost = el.dataset.chart === 'dover' ? 800 : 2000;
     if (S.gold < cost) { toast(T('금화가 부족합니다', 'Not enough gold')); return; }
     S.gold -= cost; S.chart = el.dataset.chart; syncHUD();
-    toast(T('해도를 손애 넣었습니다', 'Chart acquired')); m6GuildOpen('chart');
+    toast(T('해도를 손에 넣었습니다', 'Chart acquired')); m6GuildOpen('chart');
   });
   q('[data-poster]').forEach(el => el.onclick = () => { if (typeof openBountyBoard === 'function') openBountyBoard(); });
 }
@@ -464,17 +866,25 @@ function m6Hire(id) {
   if (S.gold < c.fee) { toast(T('계약금이 모자랍니다 — ' + num(c.fee) + ' G', 'Not enough gold — fee ' + num(c.fee) + ' G')); return; }
   S.gold -= c.fee;
   S.crewList.push(id);
-  S.crewAboard[id] = true;
+  const room = m6AboardFree() > 0;
+  S.crewAboard[id] = room;
   syncHUD();
-  toast(T(c.name + ' 영입 — 계약금 ' + num(c.fee) + ' G · 탑승', c.en + ' hired — fee ' + num(c.fee) + ' G, aboard'), 2400);
+  toast(room ? T(c.name + ' 영입 — 계약금 ' + num(c.fee) + ' G · 탑승', c.en + ' hired — fee ' + num(c.fee) + ' G, aboard')
+             : T(c.name + ' 영입 — 계약금 ' + num(c.fee) + ' G · 탑승 정원이 가득 차 대기', c.en + ' hired — fee ' + num(c.fee) + ' G, waiting (berths full)'), 2600);
   m6GuildOpen('crew');
 }
 function m6ToggleAboard(id) {
   m6Ensure();
   const c = M6_COMP_BY_ID[id];
   if (!c) return;
+  if (!S.crewAboard[id] && m6AboardCount() >= m6AboardCap()) {
+    toast(T('탑승 정원이 가득 찼습니다 (' + m6AboardCount() + '/' + m6AboardCap() + '명) — 함대에 배를 편성하면 정원이 늘어납니다',
+      'No free berth (' + m6AboardCount() + '/' + m6AboardCap() + ') — add a ship to the fleet for another berth'), 2800);
+    return;
+  }
   S.crewAboard[id] = !S.crewAboard[id];
-  toast(S.crewAboard[id] ? T(c.name + ' 탑승', c.en + ' aboard') : T(c.name + ' 대기', c.en + ' waiting'));
+  toast(S.crewAboard[id] ? T(c.name + ' 탑승 (' + m6AboardCount() + '/' + m6AboardCap() + ')', c.en + ' aboard (' + m6AboardCount() + '/' + m6AboardCap() + ')')
+                         : T(c.name + ' 대기', c.en + ' waiting'));
   m6GuildOpen('crew');
 }
 function m6QuestAccept(id) {
@@ -487,10 +897,78 @@ function m6QuestAccept(id) {
   toast(T('의뢰를 수락했습니다 — ' + m6QuestText(o), 'Contract accepted — ' + m6QuestText(o)), 3000);
   m6GuildOpen('quest');
 }
+/* 1컷 특별의뢰 — 기존 초상화 대화창으로 짧은 대화 → 수락 */
+function m6SpecialTalk(key) {
+  m6Ensure();
+  const sp = M6_SPECIAL[key], c = M6_COMP_BY_ID[sp && sp.comp];
+  if (!sp || !c) return;
+  if (m6GuildPort() !== sp.port) { toast(T('이 길드의 특별의뢰가 아닙니다', 'That commission belongs to another guild'), 2200); return; }
+  const st = m6SpecialState(key);
+  if (st === 'done') { toast(T('이미 완료한 특별의뢰입니다', 'Already completed')); return; }
+  if (S.guild.active && S.guild.active.state !== 'done') { toast(T('이미 수락한 의뢰가 있습니다 — 먼저 그것을 마치세요', 'You already hold a contract — finish it first'), 2600); return; }
+  const gi = m6GuildInfo(sp.port);
+  const nm = T(c.name, c.en), rl = T(c.role + ' · ' + gi.ko + ' 길드', c.roleEn + ' · ' + gi.en + ' guild');
+  closeSheet();
+  say(nm, T(sp.intro[0].ko, sp.intro[0].en), [
+    { label: T('계속 듣는다', 'Listen on'), icon: 'compass', fn: () => {
+        say(nm, T(sp.intro[1].ko, sp.intro[1].en), [
+          { label: T(sp.accept.ko, sp.accept.en), icon: 'compass', fn: () => { closeDialog(); m6SpecialAccept(key); } },
+          { label: T('나중에 다시 오겠다', 'Not yet — I will return'), icon: null, fn: () => { closeDialog(); m6GuildOpen('quest'); } }
+        ], rl);
+    } },
+    { label: T('나중에 다시 오겠다', 'Not yet — I will return'), icon: null, fn: () => { closeDialog(); m6GuildOpen('quest'); } }
+  ], rl);
+}
+function m6SpecialAccept(key) {
+  m6Ensure();
+  const sp = M6_SPECIAL[key], c = M6_COMP_BY_ID[sp && sp.comp];
+  if (!sp || !c) return;
+  if (m6GuildPort() !== sp.port) { toast(T('이 길드의 특별의뢰가 아닙니다', 'That commission belongs to another guild'), 2200); return; }
+  if (m6SpecialState(key) === 'done') { toast(T('이미 완료한 특별의뢰입니다', 'Already completed')); return; }
+  if (S.guild.active && S.guild.active.state !== 'done' && S.guild.active.sp !== key) { toast(T('이미 수락한 의뢰가 있습니다 — 그것을 마치고 오세요', 'You already hold a contract — finish it first'), 2600); return; }
+  const act = { id: 'sp-' + key, type: 'special', sp: key, kind: sp.kind, dest: sp.dest || 'sea', hull: sp.hull || 0,
+    state: 'active', day: m6DayOrd(), port: sp.port, region: m6GuildRegion(sp.port), reward: sp.reward || 0, fame: sp.fame || 10, kills: 1, prog: 0 };
+  S.guild.active = act;
+  toast(T('특별의뢰 수락 — ' + m6QuestText(act), 'Special commission accepted — ' + m6QuestText(act)), 3200);
+  m6GuildOpen('quest');
+}
+function m6SpecialReport(o) {
+  const sp = M6_SPECIAL[o.sp], c = M6_COMP_BY_ID[sp.comp];
+  S.guild.sp = S.guild.sp || {};
+  S.guild.sp[o.sp] = 1;
+  S.guild.done = (S.guild.done || 0) + 1;
+  S.guild.active = null;
+  S.gold = (S.gold || 0) + (sp.reward || 0);
+  m6AddFame(sp.fame || 10);
+  let joined = false, refunded = 0;
+  if (!m6CompHired(c.id)) {
+    S.crewList.push(c.id);
+    if (m6AboardFree() > 0) { S.crewAboard[c.id] = true; } else { S.crewAboard[c.id] = false; }
+    joined = true;
+  } else {
+    refunded = Math.round(c.fee * 0.5);
+    S.gold += refunded;
+  }
+  syncHUD();
+  const gi = m6GuildInfo(sp.port);
+  const nm = T(c.name, c.en), rl = T(c.role + ' · ' + gi.ko + ' 길드', c.roleEn + ' · ' + gi.en + ' guild');
+  const aboard = !!S.crewAboard[c.id];
+  const tail = joined
+    ? (aboard ? T('탑승했다.', ' aboard.') : T('탑승 정원이 가득 차 대기 중이다 — 길드 「동료」 탭에서 태울 수 있다.', ' waiting — berths are full. Swap officers from the guild crew tab.'))
+    : T('우대 계약으로 계약금 ' + num(refunded) + ' G를 돌려받았다.', 'preferential contract: ' + num(refunded) + ' G of the fee refunded.');
+  closeSheet();
+  say(nm, T(sp.thanks.ko, sp.thanks.en), [
+    { label: T('함께 항해하자 — 동료 탭 보기', 'Sail with me — open the crew tab'), icon: 'compass', fn: () => { closeDialog(); m6GuildOpen('crew'); } },
+    { label: T('닫기', 'Close'), icon: null, fn: () => { closeDialog(); m6GuildOpen('crew'); } }
+  ], rl);
+  toast(T('특별의뢰 완료 — ' + nm + (joined ? ' 합류' : ' 우대 계약') + ' · ' + num(sp.reward || 0) + ' G · 명성 +' + (sp.fame || 10) + ' · ' + tail,
+    'Special commission complete — ' + c.en + ' · ' + num(sp.reward || 0) + ' G · fame +' + (sp.fame || 10) + ' · ' + tail), 3800);
+}
 function m6QuestReport() {
   m6Ensure();
   const o = S.guild.active;
   if (!o || o.state !== 'ready') { toast(T('아직 조건을 채우지 못했습니다', 'The terms are not met yet')); return; }
+  if (o.type === 'special' && o.sp) { m6SpecialReport(o); return; }
   const tp = M6_QUEST_TYPES[o.type];
   S.gold += o.reward;
   m6AddFame(tp.fame);
@@ -504,6 +982,7 @@ function m6QuestReport() {
   S.guild.active = null;
   S.guild.offers = S.guild.offers.filter(x => x.id !== o.id);
   syncHUD();
-  toast(T('의뢰 완료 — ' + num(o.reward) + ' G · 명성 +' + tp.fame + ' · 왕실 평판 +2', 'Contract done — ' + num(o.reward) + ' G · fame +' + tp.fame + ' · royal +2'), 3200);
+  const thanks = o.story && o.story.who ? T(o.story.who.ko + ': “고맙습니다, 선장.” ', o.story.who.en + ': “Thank you, Captain.” ') : '';
+  toast(thanks + T('의뢰 완료 — ' + num(o.reward) + ' G · 명성 +' + tp.fame + ' · 왕실 평판 +2', 'Contract done — ' + num(o.reward) + ' G · fame +' + tp.fame + ' · royal +2'), 3200);
   m6GuildOpen('quest');
 }

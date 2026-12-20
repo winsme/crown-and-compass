@@ -762,6 +762,7 @@ function m9Save(auto) {
       v: 4, t: Date.now(), beat: M9.beat, hero: M9.hero, flags: M9.flags, seen: M9.seen, tut: M9.tut,
       obj: M9.obj, where: m9Where(), mode: S.mode, port: m9PortId(),
       p2: (typeof p2Save === 'function') ? p2Save() : null,
+      p3: (typeof p3Save === 'function') ? p3Save() : null,
       s: {
         gold: S.gold, food: S.food, water: S.water, hull: S.hull, hullMax: S.hullMax, sailHp: S.sailHp,
         sailMax: S.sailMax, planks: S.planks, planksMax: S.planksMax, crew: S.crew, shipClass: S.shipClass, fame: S.fame, royal: S.royal,
@@ -794,6 +795,7 @@ function m9Continue() {
   }
   if (s.flags) S.flags = s.flags;
   if (d.p2 && typeof p2Load === 'function') { try { p2Load(d.p2); } catch (e) { } }
+  if (d.p3 && typeof p3Load === 'function') { try { p3Load(d.p3); } catch (e) { } }
   if (!S.cargo) S.cargo = {};
   try { if (typeof fleetSave === 'function') fleetSave(); } catch (e) { }
   $('#title').classList.add('hidden');
@@ -833,6 +835,7 @@ function m9ResetRun() {
   S.invest = { london: 1, plymouth: 1, lisbon: 1 }; S.mkt = null; S.titleIdx = 0; S.crewList = []; S.crewAboard = {}; S.bless = null; S.guild = null;
   try { localStorage.removeItem('cac.fleet'); } catch (e) { }
   try { if (typeof p2Reset === 'function') p2Reset(); } catch (e) { }
+  try { if (typeof p3Reset === 'function') p3Reset(); } catch (e) { }
   try { if (typeof TAVX !== 'undefined') TAVX.where = 'london'; } catch (e) { }
   M9.flags = {}; M9.seen = {}; M9.tut = {}; M9.obj = null; M9.beat = 0; M9.si = 0;
   M9.started = true; M9.awaitBattle = null; M9.battleDone = 0;

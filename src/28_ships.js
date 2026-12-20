@@ -129,10 +129,12 @@ function shipClassSafe(key) {
 function foodMax() { return shipStores(shipClassSafe()).food; }
 function waterMax() { return shipStores(shipClassSafe()).water; }
 function supplyUseFactor() {
-  let sf = 1, ff = 1;
+  let sf = 1, ff = 1, cf = 1;
   try { if (typeof shipSupplyFactor === 'function') sf = shipSupplyFactor(shipClassSafe()); } catch (e) { }
   try { if (typeof fleetSupplyMult === 'function') ff = fleetSupplyMult(); } catch (e) { }
-  return Math.max(0.3, sf * ff);
+  /* 2026-12-20 — 칼렘베(원양 항해사): 아프리카·남대서양 해역에서 식량·물 소모 -15% */
+  try { if (typeof m6SupplyFactor === 'function') cf = m6SupplyFactor(); } catch (e) { }
+  return Math.max(0.3, sf * ff * cf);
 }
 function foodPerDay() { return shipStores(shipClassSafe()).fday * supplyUseFactor(); }
 function waterPerDay() { return shipStores(shipClassSafe()).wday * supplyUseFactor(); }

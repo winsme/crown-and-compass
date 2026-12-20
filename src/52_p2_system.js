@@ -69,7 +69,7 @@ const P2_EVENTS = {
   2: { ko: 'E2 · 희망봉 유실', en: 'E2 · Lost at the Cape', date: { ko: '1588년 8월', en: 'August 1588' },
        sub: { ko: '보험 걸린 선단 네 척이 사라졌다 — 폭풍인가, 계산인가', en: 'Four insured ships vanished — storm, or arithmetic?' } },
   3: { ko: 'E3 · 마카오 밀수선', en: 'E3 · The Macao Smuggler', date: { ko: '1588년 11월', en: 'November 1588' },
-       sub: { ko: '동방으로 가는 은과 화약 — 3부에서 마주할 사건', en: 'Silver and powder bound east — a case for Part Three' } }
+       sub: { ko: '동방으로 가는 은과 화약 — 동방 무역 장부가 검은 돛으로 넘어간다', en: 'Silver and powder bound east — the eastern ledger passes to black sails' } }
 };
 const P2_WHO = {
   hawk: { ko: '호크', en: 'Hawk' }, helena: { ko: '반 데이크', en: 'van Dijk' },
@@ -540,16 +540,23 @@ const P2_CHNAME = {
 function m9Journal() {
   p2Ensure();
   const sc = m9Scene(M9.beat);
-  let h = '<p style="font-size:calc(var(--u)*21);color:#c2ad83;font-weight:600">' + T('1부 「유리 뒤의 바다」', 'Part One · The Sea Behind Glass') + '</p>';
+  let h = '';
+  let curPart = 0;
   let chKey = '';
   for (const s of m9Scenes()) {
     const part = s.part || 1;
     const key = part + '|' + s.ch;
+    if (part !== curPart) {
+      curPart = part;
+      h += '<p style="font-size:calc(var(--u)*21);color:#c2ad83;font-weight:600;margin-top:calc(var(--u)*8)">' +
+        T(part === 3 ? '3부 「은과 화약의 동쪽」' : (part === 2 ? '2부 「같은 바다, 다른 거울」' : '1부 「유리 뒤의 바다」'),
+          part === 3 ? 'Part Three · Silver and Powder in the East' : (part === 2 ? 'Part Two · The Same Sea, Other Mirrors' : 'Part One · The Sea Behind Glass')) + '</p>';
+    }
     if (key !== chKey) {
       chKey = key;
-      const nm = part === 2 ? (P2_CHNAME[s.ch] || { ko: 'Ch' + s.ch, en: 'Ch' + s.ch })
-        : (M9_CHNAME[s.ch] || { ko: 'Ch' + s.ch, en: 'Ch' + s.ch });
-      if (s.ch === 1 && part === 1) h += '';
+      const nm = part === 3 ? ((typeof P3_CHNAME !== 'undefined' && P3_CHNAME[s.ch]) || { ko: 'Ch' + s.ch, en: 'Ch' + s.ch })
+        : (part === 2 ? (P2_CHNAME[s.ch] || { ko: 'Ch' + s.ch, en: 'Ch' + s.ch })
+          : (M9_CHNAME[s.ch] || { ko: 'Ch' + s.ch, en: 'Ch' + s.ch }));
       h += '<div class="m9jch">' + m9L(nm) + '</div>';
     }
     const seen = M9.seen[s.id];
@@ -636,13 +643,13 @@ function p2OpenLedger(tab, sel) {
   if (tab === 'test') {
     for (const evk of [1, 2, 3]) {
       const ev = P2_EVENTS[evk];
-      h += '<div class="p2ev">' + m9L(ev) + '<i>' + T(ev.date.ko, ev.date.en) + (evk === 3 ? T(' · 3부 예고', ' · coming in Part Three') : '') + '</i></div>';
+      h += '<div class="p2ev">' + m9L(ev) + '<i>' + T(ev.date.ko, ev.date.en) + (evk === 3 ? T(' · 3부', ' · Part Three') : '') + '</i></div>';
       h += '<div class="p2evs">' + m9L(ev.sub) + '</div>';
       for (const t of P2_TESTIMONY.filter(x => x.ev === evk)) {
         const st = P2.t[t.id] || 0;
         const cls = st === 1 ? ' on' : (st === 2 ? ' part' : '');
-        const ic = st === 1 ? '✓' : (st === 2 ? '◐' : (evk === 3 ? '✕' : '·'));
-        const tag = st === 1 ? T('확정', 'Firm') : (st === 2 ? T('불완전', 'Partial') : (evk === 3 ? T('3부', 'Part 3') : T('미확인', 'Unheard')));
+        const ic = st === 1 ? '✓' : (st === 2 ? '◐' : '·');
+        const tag = st === 1 ? T('확정', 'Firm') : (st === 2 ? T('불완전', 'Partial') : T('미확인', 'Unheard'));
         const col = st === 1 ? '#8ee39a' : (st === 2 ? '#ffd980' : '#8a7f66');
         const who = LANG === 'en' ? P2_WHO[t.who].en : P2_WHO[t.who].ko;
         h += '<div class="p2row' + cls + '" data-p2test="' + t.id + '"><div class="st">' + ic + '</div><div class="bd">' +
@@ -655,7 +662,8 @@ function p2OpenLedger(tab, sel) {
     h += '<div class="p2hint">' + T('증언을 누르면 자세히 볼 수 있습니다. 확정된 증언은 「공표」해 연맹의 영향력을 깎을 수 있습니다. 불완전한 증언은 한 줄이 지워져 있습니다.',
       'Tap a testimony to read it. Firm testimony can be published to cut the League’s influence. Partial testimony has one line erased.') + '</div>';
   } else if (tab === 'clue') {
-    for (const evk of [1, 2]) {
+    for (const evk of [1, 2, 3]) {
+      if (evk === 3 && !P2_EVENTS[evk]) continue;
       h += '<div class="p2ev">' + m9L(P2_EVENTS[evk]) + '<i>' + T('진실 추적', 'Truth tracked') + '</i></div>';
       for (const tr of (P2_TRUTH[evk] || [])) {
         const ok = (tr.need || []).some(k => P2.clues[k] || P2.t[k]);
@@ -676,8 +684,13 @@ function p2OpenLedger(tab, sel) {
       const on = i < cc;
       h += '<div class="p2cl ' + (on ? 'on' : 'off') + '">' + (on ? m9L(P2_CLAUSES[i]) : T('제' + (i + 1) + '조 — 아직 해독되지 않았다', 'Clause ' + ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'][i] + ' — not yet read')) + '</div>';
     }
-    h += '<div class="p2hint">' + T('1·2줄은 1부에서 읽었다. 서로 다른 인물의 증언이 1개 늘 때마다 3~7줄이 한 줄씩 읽힌다 (지금 ' + p2DistinctPersons() + '명 · ' + cc + '줄). 8번째 줄(7인의 서명)은 3부에서 완성된다.',
-      'Clauses One and Two were read in Part One. Each new testimony from a different person reads one more line, Three through Seven (now ' + p2DistinctPersons() + ' voices · ' + cc + ' lines). The eighth line — the seven signatures — is completed in Part Three.') + '</div>';
+    /* 2026-12-20 — 8번째 줄(7인의 서명): 3부 Ch8 거울의 방에서 열린다 */
+    {
+      const c8 = (typeof p3Line8Unlocked === 'function') && p3Line8Unlocked();
+      h += '<div class="p2cl ' + (c8 ? 'on' : 'off') + '">' + (c8 ? m9L(P3_CLAUSE8) : T('제8조(서명) — 아직 열리지 않았다 (3부 Ch8 거울의 방)', 'Clause Eight (signatures) — not yet opened (Part Three, Ch8)')) + '</div>';
+    }
+    h += '<div class="p2hint">' + T('1·2줄은 1부에서 읽었다. 서로 다른 인물의 증언이 1개 늘 때마다 3~7줄이 한 줄씩 읽힌다 (지금 ' + p2DistinctPersons() + '명 · ' + cc + '줄). 8번째 줄(7인의 서명)은 3부 Ch8 거울의 방에서 완성된다.',
+      'Clauses One and Two were read in Part One. Each new testimony from a different person reads one more line, Three through Seven (now ' + p2DistinctPersons() + ' voices · ' + cc + ' lines). The eighth line — the seven signatures — is completed in Part Three, Ch8 The Mirror Room.') + '</div>';
     h += '<div class="p2txt">' + T('「바다가 삼킨 것은 보상하지 않는다. — 닻의 모임」', '“What the sea has swallowed is not made good. — The Anchor’s Assembly”') + '</div>';
   } else {
     h += '<div class="p2ev">' + T('세계 소식', 'World news') + '</div>';
@@ -705,7 +718,7 @@ function p2TestimonyDetail(id) {
   const ev = P2_EVENTS[t.ev];
   const who = LANG === 'en' ? P2_WHO[t.who].en : P2_WHO[t.who].ko;
   const col = st === 1 ? '#8ee39a' : (st === 2 ? '#ffd980' : '#8a7f66');
-  const tag = st === 1 ? T('확정 증언', 'Firm testimony') : (st === 2 ? T('불완전 — 한 줄이 지워졌다', 'Partial — one line erased') : (t.ev === 3 ? T('3부에서 마주할 증언', 'A testimony for Part Three') : T('아직 듣지 못함', 'Not yet heard')));
+  const tag = st === 1 ? T('확정 증언', 'Firm testimony') : (st === 2 ? T('불완전 — 한 줄이 지워졌다', 'Partial — one line erased') : T('아직 듣지 못함', 'Not yet heard'));
   let h = '<div class="p2sum">' + m9L(ev) + ' · ' + who + ' <span class="p2tag" style="color:' + col + '">' + tag + '</span></div>';
   if (st) {
     h += '<div class="p2txt">' + m9L(t.title) + '<br><br>' + m9L(st === 1 ? t.text : t.short) + '</div>';
@@ -821,8 +834,8 @@ function m9ShowCard(kind, title, sub) {
   c.classList.remove('hidden');
   c.className = kind === 'ch' ? 'ch' : 'ti';
   const sc = m9Scene(M9.beat);
-  const partTwo = !!(sc && sc.part === 2);
-  const ov = kind === 'ch' ? (partTwo ? (LANG === 'en' ? 'PART TWO' : '2부') : (LANG === 'en' ? 'PART ONE' : '1부')) : '';
+  const part = (sc && sc.part) || 1;
+  const ov = kind === 'ch' ? (LANG === 'en' ? ('PART ' + ['', 'ONE', 'TWO', 'THREE'][part]) : (part + '부')) : '';
   c.innerHTML = '<div class="ov">' + ov + '</div>' +
     '<div class="tt">' + m9Tokens(m9L(title)) + '</div>' +
     (sub ? '<div class="sb">' + m9Tokens(m9L(sub)) + '</div>' : '') +
@@ -882,6 +895,7 @@ function p2OnContinue() {
   if (M9.beat > window.P2_START) {
     p2Begin();
   }
+  if (typeof p3OnContinue === 'function') { try { p3OnContinue(); } catch (e) { } }
 }
 
 /* ---------------- 종료 카드 (1부 → 2부 연결 · 2부 완결) ---------------- */
@@ -893,7 +907,9 @@ function m9Ending() {
   m9Stage(true);
   try { if (typeof bgmFor === 'function') bgmFor('title'); } catch (e) { }
   const total = m9Scenes().length;
-  const isPart2End = M9.beat > window.P2_START || (M9.beat >= total && total > window.P2_START);
+  const p3s = window.P3_START || total;
+  const isPart3End = M9.beat > p3s;
+  const isPart2End = (M9.beat > window.P2_START || (M9.beat >= total && total > window.P2_START));
   const t = el.querySelector('.body');
   const eb = $('#m9endBtn'), et = $('#m9endTitle');
   if (!isPart2End) {
@@ -916,7 +932,7 @@ function m9Ending() {
       '</div>';
     if (eb) eb.textContent = T('2부 · 같은 바다, 다른 거울 시작', 'Begin Part Two · The Same Sea, Other Mirrors');
     if (et) et.textContent = T('타이틀로', 'To title');
-  } else {
+  } else if (!isPart3End) {
     p2Ensure();
     p2Begin();
     t.innerHTML =
@@ -938,6 +954,32 @@ function m9Ending() {
       '<p>' + T('바다를 건너는 시간 · 2부 「같은 바다, 다른 거울」', 'Time to Cross the Sea · Part Two') + '</p>' +
       '<p class="cp">' + M9_COPY + '</p>' +
       '</div>';
+    if (eb) eb.textContent = (M9.beat === p3s) ? T('3부 · 은과 화약의 동쪽 시작', 'Begin Part Three · Silver and Powder in the East') : T('계속 항해하기', 'Sail on');
+    if (et) et.textContent = T('타이틀로', 'To title');
+  } else {
+    /* 2026-12-20 — 3부 완료 카드 */
+    p2Ensure();
+    if (typeof p3Begin === 'function') { try { p3Begin(); } catch (e) { } }
+    const l8 = (typeof p3Line8Unlocked === 'function' && p3Line8Unlocked());
+    t.innerHTML =
+      '<p class="ov">' + T('3부 완료', 'Part Three complete') + '</p>' +
+      '<h2>' + T('은과 화약의 동쪽 — 끝', 'Silver and Powder in the East — the end') + '</h2>' +
+      '<p>' + T('동방 무역 장부는 회수되었고, 거울의 방에서 원본 약관과 일곱 가문의 서명이 드러났다. 청산의 날, 일곱 시점의 증언이 아조레스에서 하나로 맞물렸다 — 이제 남은 것은 이 계산을 틀리게 만드는 일이다.',
+        'The eastern ledger is recovered, and in the Mirror Room the original clause and the seven signatures were laid bare. On the day of clearing, seven testimonies locked together at the Azores — all that remains is to make the reckoning wrong.') + '</p>' +
+      '<p style="font-size:calc(var(--u)*17);color:#c9bb99">' + T('증언 확정 ' + p2TestCount() + ' / 21 · 단서 ' + p2ClueCount() + '/' + P2_CLUES.length + ' · 거울의 각인 ' + p2ClauseCount() + '/7' + (l8 ? ' · 제8조(서명) 열림' : '') + ' · 권역 8 · 함대 ' + (typeof fleetSize === 'function' ? fleetSize() : 1) + '척 · 동료 ' + ((typeof m6AboardCount === 'function') ? m6AboardCount() : 0) + '/' + ((typeof m6AboardCap === 'function') ? m6AboardCap() : 2),
+        'Testimony ' + p2TestCount() + ' / 21 firm · clues ' + p2ClueCount() + '/' + P2_CLUES.length + ' · mirror clauses ' + p2ClauseCount() + '/7' + (l8 ? ' · Clause Eight (signatures) open' : '') + ' · 8 regions · fleet ' + (typeof fleetSize === 'function' ? fleetSize() : 1) + ' · officers ' + ((typeof m6AboardCount === 'function') ? m6AboardCount() : 0) + '/' + ((typeof m6AboardCap === 'function') ? m6AboardCap() : 2)) + '</p>' +
+      '<div class="next">' +
+      '<div class="nh">' + T('4부 예고 · 닻의 계절', 'Part Four · The Season of the Anchor') + '</div>' +
+      '<ul>' +
+      '<li>' + T('일곱 번째 증언 — 일곱 가문의 원본 증서와 동맹의 조건', 'The Seventh Testimony — the seven houses’ original deed and the terms of alliance') + '</li>' +
+      '<li>' + T('엘레오노라 반 데르 베르흐 — 대장부의 청산 회의', 'Eleonora van der Bergh — the Grand Ledger’s clearing council') + '</li>' +
+      '<li>' + T('『검은 닻』 최종 봉쇄전 — 4대 엔딩', 'The final blockade of the “Black Anchor” — four endings') + '</li>' +
+      '</ul></div>' +
+      '<div class="cr">' +
+      '<p>' + T('기획 · 시나리오 · 아트 · 프로그램', 'Design · story · art · code') + ' — 흑풍동자</p>' +
+      '<p>' + T('바다를 건너는 시간 · 3부 「은과 화약의 동쪽」', 'Time to Cross the Sea · Part Three') + '</p>' +
+      '<p class="cp">' + M9_COPY + '</p>' +
+      '</div>';
     if (eb) eb.textContent = T('계속 항해하기', 'Sail on');
     if (et) et.textContent = T('타이틀로', 'To title');
   }
@@ -950,6 +992,8 @@ function m9EndingClose(toTitle) {
   if (toTitle) { try { location.reload(); } catch (err) { } return; }
   /* 1부 완료 직후(beat == 28)이고 2부 첫 씬을 아직 안 봤으면 → 2부 시작 */
   if (M9.beat === window.P2_START && !M9.seen['c4-1']) { p2StartPart2(); return; }
+  /* 2부 완료 직후(beat == P3_START)이고 3부 첫 씬을 아직 안 봤으면 → 3부 시작 */
+  if (window.P3_START && M9.beat === window.P3_START && !M9.seen['c7-1'] && typeof p3StartPart3 === 'function') { p3StartPart3(); return; }
 }
 /* 1부 'end' 스텝 뒤에는 m9Ending 이 1부 카드를, 2부 마지막 'end' 뒤에는 2부 카드를 띄운다 (위 함수가 판별). */
 

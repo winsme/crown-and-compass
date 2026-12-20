@@ -134,7 +134,7 @@ function tavCrewHTML() {
   const tipComp = tip && M6_COMP_BY_ID[tip.id];
   let h = '<div class="m6kv2">' +
     '<div><span>' + T('선원', 'Crew') + '</span><b>' + cur + ' / ' + max + '</b></div>' +
-    '<div><span>' + T('탑승 동료', 'Officers') + '</span><b>' + m6AboardCount() + T('명', '') + '</b></div>' +
+    '<div><span>' + T('탑승 동료', 'Officers') + '</span><b>' + m6AboardCount() + '/' + ((typeof m6AboardCap === 'function') ? m6AboardCap() : 2) + T('명', '') + '</b></div>' +
     '</div>';
   h += '<div class="m6note">' + T('잃은 선원은 여기서 채웁니다. 해전·나포로 갑판이 비면 배가 느려집니다.', 'Replace lost hands here — an empty deck slows the ship.') + '</div>';
   h += '<div class="m6item"><div class="m6main"><div class="m6nm">' + T('선원 모집', 'Recruit hands') + '</div>' +
