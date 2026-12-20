@@ -170,15 +170,52 @@ function cheatNorm(raw) {
     .replace(/[\s"'`·_\-\.]/g, '')
     .replace(/^(항구|항로|이동|입항하기|입항|go|tp|goto)/, '');
 }
+/* 2026-12-21 — 치트 항구 조회: 2·3·4부 포함 SEA.ports 전체 62개 항구의 한글명(p.name)·영문명(p.en)·id를 모두 정규화 매칭.
+   기존 CHEAT_ALIAS(1부 24항구 + 별칭)에 없던 「부산포」·「마카오」·「고아」·「엘미나」·「남극」·「보스턴」·「아바나」도 즉시 입항. */
+const CHEAT_PORT_EXTRA = {
+  busanpo: ['부산', '부산포', 'busan', 'busanpo'], macau: ['마카오', '마카우', 'macau', 'macao'],
+  nagasaki: ['나가사키', 'nagasaki', '규슈'], hirado: ['히라도', 'hirado'], quanzhou: ['천주', 'quanzhou'],
+  hanoi: ['하노이', '하노이항', 'hanoi'], manila: ['마닐라', 'manila'], guam: ['괌', 'guam'],
+  goa: ['고아', 'goa'], cochin: ['코친', 'cochin'], calicut: ['캘리컷', 'calicut'], colombo: ['콜롬보', 'colombo'],
+  aceh: ['아체', 'aceh'], malacca: ['말라카', 'malacca', '말라까'], makassar: ['마카사르', 'makassar'],
+  mauritius: ['모리셔스', 'mauritius'], maldives: ['몰디브', 'maldives'], andaman: ['안다만', 'andaman'],
+  elmina: ['엘미나', 'elmina'], capetown: ['케이프타운', 'capetown', 'captown', '케이프'], kaffa: ['카파', 'kaffa'],
+  sofala: ['소팔라', 'sofala'], mombasa: ['몸바사', 'mombasa'], zanzibar: ['잔지바르', 'zanzibar'],
+  st_helena: ['세인트헬레나', 'sthelena', '세인트헬레나섬'], noronha: ['노로냐', '페르난두지노로냐', 'noronha', 'fernandodenoronha'],
+  cape_anchorage: ['희망봉정박지', '희망봉', 'capeanchorage'],
+  boston: ['보스턴', 'boston'], havana: ['아바나', 'havana', '하바나'], roanoke: ['로어노크', 'roanoke'],
+  newhaven: ['뉴헤이븐', 'newhaven'], st_johns: ['세인트존스', 'stjohns'], jamestown: ['제임스타운', 'jamestown'],
+  greenland_s: ['그린란드', '그린란드남단', 'greenland', 'greenlands'],
+  veracruz: ['베라크루즈', 'veracruz'], cartagena: ['카르타헤나', 'cartagena'], portobelo: ['포르토벨로', 'portobelo'],
+  antarctica: ['남극', '남방의끝', '펭귄곶', '펭귄', '남극펭귄곶', 'antarctica', 'penguin', 'penguincape']
+};
 function cheatPortLookup(raw) {
   const c = cheatNorm(raw);
   if (!c) return null;
+  const norm = s => String(s == null ? '' : s).toLowerCase().replace(/[\s"'`·_\-\.()\[\]]/g, '');
+  const cc = norm(c);
+  if (!cc) return null;
   for (const p of CHEAT_PORTS) for (const a of p.alt) {
-    const na = a.toLowerCase().replace(/[\s"'`·_\-\.]/g, '');
-    if (c === na || (na.length > 2 && c.indexOf(na) === 0)) return p.id;
+    const na = norm(a);
+    if (cc === na || (na.length > 2 && cc.indexOf(na) === 0)) return p.id;
   }
-  for (const p of SEA.ports) if (c === String(p.id).toLowerCase()) return p.id;
-  return null;
+  const all = (SEA.ports || []);
+  /* 1) 정확 일치 — id · 한글명 · 영문명 · 추가 별칭 */
+  for (const p of all) {
+    const names = [p.id, p.name, p.en].concat(CHEAT_PORT_EXTRA[p.id] || []).map(norm);
+    if (names.some(n => n && cc === n)) return p.id;
+  }
+  /* 2) 앞부분·부분 일치 — 「부산포 입항」·「남극 펭귄 곶」 같은 긴 입력도 허용 */
+  let best = null, bl = 0;
+  for (const p of all) {
+    const names = [p.id, p.name, p.en].concat(CHEAT_PORT_EXTRA[p.id] || []).map(norm);
+    for (const n of names) {
+      if (!n || n.length < 2) continue;
+      if (cc.indexOf(n) === 0 && n.length > bl) { best = p.id; bl = n.length; }
+      else if (n.indexOf(cc) === 0 && cc.length >= 2 && cc.length > bl) { best = p.id; bl = cc.length; }
+    }
+  }
+  return best;
 }
 function cheatPortName(id) {
   const p = (SEA.ports || []).find(x => x.id === id);

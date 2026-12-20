@@ -631,6 +631,7 @@ function batWinSunk() {
   if (def.kind === 'sloop' || def.kind === 'brig' || def.kind === 'galleon' || def.kind === 'boss') h += '<p>' + T('식량 +10 · 물 +8', 'Food +10 · water +8') + '</p>';
   if (bounty) h += '<p>' + T('현상금 수배 「' + bounty.ko + '」 해결 — <b class="gold">+' + num(bounty.gold) + ' G</b> · 명성 <b class="gold">+' + bounty.fame + '</b>',
     'Bounty “' + bounty.en + '” taken — <b class="gold">+' + num(bounty.gold) + ' G</b> · fame <b class="gold">+' + bounty.fame + '</b>') + '</p>';
+  if (bounty && bounty.gear) h += upBountyGearLineHTML(bounty.gear);
   if (noto) h += '<p>' + T('악명', 'Notoriety') + ' <b style="color:' + (noto > 0 ? '#ff9d7a' : '#8ee39a') + '">' + (noto > 0 ? '+' : '') + noto + '</b></p>';
   h += '<div class="sep"></div><p style="font-size:calc(var(--u)*16);color:#a99a76">' +
     T('적선은 천천히 가라앉고 있습니다. 선원들이 노를 젓기 시작합니다.', 'The enemy ship slides beneath the waves. The crew take up the oars.') + '</p>';
@@ -712,6 +713,7 @@ function batCaptureChoose(mode) {
   if (def.bountyId && typeof m5GrantBountyReward === 'function') bounty = m5GrantBountyReward(def.bountyId);
   if (bounty) h += '<p>' + T('현상금 수배 「' + bounty.ko + '」 해결 — <b class="gold">+' + num(bounty.gold) + ' G</b> · 명성 <b class="gold">+' + bounty.fame + '</b>',
     'Bounty “' + bounty.en + '” taken — <b class="gold">+' + num(bounty.gold) + ' G</b> · fame <b class="gold">+' + bounty.fame + '</b>') + '</p>';
+  if (bounty && bounty.gear && typeof upBountyGearLineHTML === 'function') h += upBountyGearLineHTML(bounty.gear);
   const noto = (typeof m5CombatNotoriety === 'function') ? m5CombatNotoriety(def, mode) : 0;
   if (noto) h += '<p>' + T('악명', 'Notoriety') + ' <b style="color:' + (noto > 0 ? '#ff9d7a' : '#8ee39a') + '">' + (noto > 0 ? '+' : '') + noto + '</b></p>';
   if (BAT.pirate && BAT.pirate.alive != null) BAT.pirate.alive = false;

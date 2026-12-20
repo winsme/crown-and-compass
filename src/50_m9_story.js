@@ -775,7 +775,11 @@ function m9Save(auto) {
         fleetM8: S.fleetM8, fleetShips: S.fleetShips, shipOwned: S.shipOwned, shipLook: S.shipLook, shipLookOwned: S.shipLookOwned,
         shipMods: S.shipMods, invest: S.invest, mkt: S.mkt, titleIdx: S.titleIdx, relics: S.relics, crewList: S.crewList,
         crewAboard: S.crewAboard, bless: S.bless, guild: S.guild,
-        polar: S.polar   /* 2026-12-20 — 남극 극지 발견물(S.polar) 저장/복원 (Ch11 최종전 완화 연동) */
+        polar: S.polar,  /* 2026-12-20 — 남극 극지 발견물(S.polar) 저장/복원 (Ch11 최종전 완화 연동) */
+        /* 2026-12-21 — 현상수배 접수/해결 · 항구 투자 진행/배당 · 시세 파동 · 희귀 부품 */
+        wanted: S.wanted, upInv: { prog: S.invProg, total: S.invTotal, div: S.invDiv },
+        upGear: { owned: S.gearOwned, equip: S.gearEquip, wantedAt: S.wantedAt },
+        upMkt: { hist: S.mktHist, move: S.mktMove, tax: S.portTax }
       }
     };
     localStorage.setItem('cac.m9save', JSON.stringify(d));
@@ -794,9 +798,22 @@ function m9Continue() {
   M9.started = true;
   const s = d.s || {};
   for (const k of ['gold', 'food', 'water', 'hull', 'hullMax', 'sailHp', 'sailMax', 'planks', 'planksMax', 'crew', 'shipClass', 'fame', 'royal', 'notoriety', 'marque', 'cargo', 'year', 'mon', 'day', 'min',
-    'fleetM8', 'fleetShips', 'shipOwned', 'shipLook', 'shipLookOwned', 'shipMods', 'invest', 'mkt', 'titleIdx', 'relics', 'crewList', 'crewAboard', 'bless', 'guild', 'polar']) {
+    'fleetM8', 'fleetShips', 'shipOwned', 'shipLook', 'shipLookOwned', 'shipMods', 'invest', 'mkt', 'titleIdx', 'relics', 'crewList', 'crewAboard', 'bless', 'guild', 'polar', 'wanted']) {
     if (s[k] !== undefined) S[k] = s[k];
   }
+  /* 2026-12-21 — 투자 진행·배당 · 희귀 부품 · 시세 파동 저장값 복원 (구세이브 호환: 없으면 초기화) */
+  try {
+    S.invProg = (s.upInv && s.upInv.prog) ? s.upInv.prog : {};
+    S.invTotal = (s.upInv && s.upInv.total) ? s.upInv.total : {};
+    S.invDiv = (s.upInv && s.upInv.div) ? s.upInv.div : null;
+    S.gearOwned = (s.upGear && s.upGear.owned) ? s.upGear.owned : {};
+    S.gearEquip = (s.upGear && s.upGear.equip) ? s.upGear.equip : {};
+    S.wantedAt = (s.upGear && s.upGear.wantedAt) ? s.upGear.wantedAt : {};
+    S.mktHist = (s.upMkt && s.upMkt.hist) ? s.upMkt.hist : null;
+    S.mktMove = (s.upMkt && s.upMkt.move) ? s.upMkt.move : null;
+    S.portTax = (s.upMkt && s.upMkt.tax) ? s.upMkt.tax : null;
+    if (typeof upEnsure === 'function') { try { upEnsure(); } catch (e2) { } }
+  } catch (e) { }
   if (s.flags) S.flags = s.flags;
   if (d.p2 && typeof p2Load === 'function') { try { p2Load(d.p2); } catch (e) { } }
   if (d.p3 && typeof p3Load === 'function') { try { p3Load(d.p3); } catch (e) { } }
@@ -838,6 +855,9 @@ function m9ResetRun() {
   /* 2부 상태 초기화 — 5척 함대·투자·시세·장교·함대 편성 */
   S.fleetM8 = 0; S.fleetShips = []; S.shipOwned = { caravel: true }; S.shipLook = { paint: 'orig', sail: 'none', figure: 'none', flag: 'hawk' }; S.shipLookOwned = {}; S.shipMods = {};
   S.invest = { london: 1, plymouth: 1, lisbon: 1 }; S.mkt = null; S.titleIdx = 0; S.crewList = []; S.crewAboard = {}; S.bless = null; S.guild = null;
+  /* 2026-12-21 — 4대 시스템 상태 초기화 */
+  S.invProg = {}; S.invTotal = {}; S.invDiv = null; S.gearOwned = {}; S.gearEquip = {}; S.wantedAt = {};
+  S.mktHist = null; S.mktMove = null; S.portTax = null; S.wanted = { accepted: {}, defeated: {} };
   try { localStorage.removeItem('cac.fleet'); } catch (e) { }
   try { if (typeof p2Reset === 'function') p2Reset(); } catch (e) { }
   try { if (typeof p3Reset === 'function') p3Reset(); } catch (e) { }

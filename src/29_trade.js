@@ -137,6 +137,12 @@ function trBaseS(pid, gid) {
   if (p.dem.indexOf(gid) >= 0) return 1.10;
   return 1.0;
 }
+/* 2026-12-21 — 시세 파동: 대량 매매 10개마다 ±6%(1개당 ±0.006) · 기준가 대비 최대 ±30% */
+const TR_MKT_STEP = 0.006, TR_MKT_CAP = 0.30;
+function trClampS(pid, gid, v) {
+  const b = trBaseS(pid, gid);
+  return clamp(v, b * (1 - TR_MKT_CAP), b * (1 + TR_MKT_CAP));
+}
 function trPortMkt(pid) {
   if (!S.mkt.p[pid]) S.mkt.p[pid] = { s: {}, used: {}, cat: {} };
   const m = S.mkt.p[pid];
@@ -190,8 +196,9 @@ function trOnNewDay() {
         const base = trBaseS(pid, g.id);
         const cur = m.s[g.id];
         const d = base - cur;
-        m.s[g.id] = clamp(cur + clamp(d, -0.06, 0.06), 0.65, 1.55);
+        m.s[g.id] = trClampS(pid, g.id, cur + clamp(d, -0.06, 0.06));
         m.used[g.id] = 0;
+        if (typeof upMktOnDay === 'function') { try { upMktOnDay(pid, g.id); } catch (e) { } }
       }
       for (const c of TR_CAT_KEYS) {
         const cs = m.cat[c];
@@ -271,7 +278,7 @@ function trSimSellRev(pid, gid, qty) {
   let sv = m.s[gid] == null ? trBaseS(pid, gid) : m.s[gid], rev = 0;
   for (let i = 0; i < qty; i++) {
     rev += trSellPrice(pid, gid, sv);
-    sv = clamp(sv - 0.015, 0.65, 1.55);
+    sv = trClampS(pid, gid, sv - TR_MKT_STEP);
   }
   return rev;
 }
@@ -342,7 +349,7 @@ function trBuyMax(pid, gid, goldCap) {
     const pr = trBuyPrice(pid, gid, sv);
     if (gold < pr) break;
     gold -= pr; cnt++;
-    sv = clamp(sv + 0.012, 0.65, 1.55);
+    sv = trClampS(pid, gid, sv + TR_MKT_STEP);
   }
   return cnt;
 }
@@ -372,7 +379,7 @@ function tradeBuy(pid, gid, qty) {
     if (S.gold - cost < pr) break;
     cost += pr; bought++;
     const base = trBaseS(pid, gid);
-    m.s[gid] = clamp((m.s[gid] == null ? base : m.s[gid]) + 0.012, 0.65, 1.55);
+    m.s[gid] = trClampS(pid, gid, (m.s[gid] == null ? base : m.s[gid]) + TR_MKT_STEP);
   }
   if (!bought) { toast(T('금화가 부족합니다', 'Not enough gold')); return { ok: false, why: 'gold' }; }
   S.gold -= cost;
@@ -380,6 +387,7 @@ function tradeBuy(pid, gid, qty) {
   c.avg = (c.avg * c.qty + cost) / (c.qty + bought);
   c.qty += bought;
   m.used[gid] = (m.used[gid] || 0) + bought;
+  if (typeof upOnTrade === 'function') { try { upOnTrade(pid, gid, 'buy', bought, cost); } catch (e) { } }
   syncHUD();
   if (typeof sfx === 'function') sfx('coin', .3);
   toast(T(trGoodName(g) + ' ×' + bought + ' 매입 — ' + num(cost) + ' G (1개 ' + Math.round(cost / bought) + ' G)',
@@ -397,13 +405,14 @@ function tradeSell(pid, gid, qty) {
   for (let i = 0; i < n; i++) {
     rev += trSellPrice(pid, gid);
     const base = trBaseS(pid, gid);
-    m.s[gid] = clamp((m.s[gid] == null ? base : m.s[gid]) - 0.015, 0.65, 1.55);
+    m.s[gid] = trClampS(pid, gid, (m.s[gid] == null ? base : m.s[gid]) - TR_MKT_STEP);
   }
   const costBasis = c.avg * n;
   const profit = Math.round(rev - costBasis);
   c.qty -= n;
   S.gold += rev;
   if (c.qty <= 0) delete S.cargo[gid];
+  if (typeof upOnTrade === 'function') { try { upOnTrade(pid, gid, 'sell', n, rev); } catch (e) { } }
   syncHUD();
   if (typeof sfx === 'function') sfx('coin', .35);
   toast(T(trGoodName(g) + ' ×' + n + ' 매도 — +' + num(rev) + ' G (순익 ' + (profit >= 0 ? '+' : '') + num(profit) + ' G)',
@@ -587,7 +596,7 @@ function trSimBuyCost(pid, gid, qty) {
   let sv = m.s[gid] == null ? trBaseS(pid, gid) : m.s[gid], cost = 0;
   for (let i = 0; i < qty; i++) {
     cost += trBuyPrice(pid, gid, sv);
-    sv = clamp(sv + 0.012, 0.65, 1.55);
+    sv = trClampS(pid, gid, sv + TR_MKT_STEP);
   }
   return cost;
 }

@@ -41,7 +41,8 @@ function m8CityBGM(pid) {
   const OVER = { istanbul: 'ottoman', alexandria: 'ottoman', kaffa: 'ottoman' };
   const r = OVER[pid] || ((typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[pid]) ? M8CITY_DATA[pid].region : 'med');
   return { med: 'bgm_port_med', ottoman: 'bgm_port_ottoman', iberia: 'bgm_port_iberia', northsea: 'bgm_port_north', nordic: 'bgm_port_north', africa: 'bgm_port_island',
-           india_sea: 'bgm_port_ottoman', east_asia: 'bgm_port_island',
+           /* 2026-12-21 — 3부 동아시아·인도양 항구 전용 동양풍 BGM */
+           india_sea: 'bgm_port_east', east_asia: 'bgm_port_east',
            /* 2026-12-20 — 4부: 북아메리카·카리브·남극 */
            north_america: 'bgm_port_north', caribbean: 'bgm_port_iberia', antarctica: 'bgm_port_north' }[r] || 'bgm_port_med';
 }
@@ -58,7 +59,8 @@ function m8RoomBGMName(key) {
 function bgmFor(mode) {
   /* 타이틀도 '대양을 향한 여정' — 시작 화면부터 bgm_ocean 이 흐른다 (2026-12-18) */
   if (mode === 'title') return bgmPlay('bgm_ocean');
-  if (mode === 'sea' || mode === 'battle') return bgmPlay('bgm_ocean');
+  if (mode === 'battle') return bgmPlay('bgm_battle');
+  if (mode === 'sea') return bgmPlay('bgm_ocean');
   if (/^ruin/.test(mode || '')) return bgmPlay('bgm_ruin');
   if (mode && mode.indexOf('m8c_') === 0) { const n = m8RoomBGMName(mode); if (n) return bgmPlay(n); }
   if (mode === 'm8city' && typeof M8C !== 'undefined' && M8C.id) return bgmPlay(m8CityBGM(M8C.id));
@@ -310,7 +312,7 @@ initTitleArt();
   setTimeout(() => {
     hook('port', 'bgm_port');
     hook('sea', 'bgm_ocean');
-    hook('battle', 'bgm_ocean');
+    hook('battle', 'bgm_battle');
     document.querySelectorAll('#acts .med, #extras .chip').forEach(el => {
       el.addEventListener('pointerdown', () => sfx('tap', .22), { passive: true });
     });
