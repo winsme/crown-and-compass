@@ -434,7 +434,8 @@ function m8cArtMask(d) {
     water[k] = ((b > r + 6 && b > 55 && L < 170) || (b > r + 16 && b > 60)) ? 1 : 0;
     /* 2026-12-20 — 기와·테라코타 지붕은 적갈색(r>g)이다. 올리브색 모래·이끼(소팔라 시장 바닥 r≈g)를 지붕으로
        잘못 잡아 보행을 막던 것을 고친다(빨강이 초록보다 확실히 높을 때만 지붕). */
-    roof[k] = (S > 0.52 && r > b + 22 && r > gg + 15 && L > 40 && L < 158) ? 1 : 0;
+    /* 2026-12-20 — 세부 권역 지붕색 보정: CFG.ROOF_OFF(테라코타 벽돌 바닥이 많은 항구)면 지붕 픽셀 판정을 끈다 */
+    roof[k] = CFG.ROOF_OFF ? 0 : ((S > 0.52 && r > b + 22 && r > gg + 15 && L > 40 && L < 158) ? 1 : 0);
   }
   /* 2026-12-20 — 지붕색(적갈색)으로 잘못 잡힌 바닥 자갈·흙·화분·나무 상자 같은 작은 점은 지붕에서 뺀다.
      실제 지붕은 이어진 큰 덩어리(30칸 ≈ 270px² 이상)다. 작은 점이 마스크에 구멍을 내
@@ -973,6 +974,11 @@ function m8cInteract() {
 
 /* 도시 → 실내 권역 (이스탄불·알렉산드리아는 오스만, 이베리아 3곳은 이베리아 실내) */
 function m8cRoomRegion(city) {
+  /* 2026-12-20 — 3부 신규 18항구: 인도·동남아 / 동아시아 전용 실내 */
+  if (city && typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[city]) {
+    const rr = M8CITY_DATA[city].region;
+    if (rr === 'india_sea' || rr === 'east_asia') return rr;
+  }
   /* 2026-12-18 — 1×2 중소·보급항 11곳도 권역별 실내(m8rr_*)로 들어간다 */
   const RR = { istanbul: 'ottoman', alexandria: 'ottoman', seville: 'iberia', lisbon: 'iberia', barcelona: 'iberia',
                amsterdam: 'north', hamburg: 'north', venice: 'med', genoa: 'med', naples: 'med', marseille: 'med',

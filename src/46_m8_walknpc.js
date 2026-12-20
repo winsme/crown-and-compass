@@ -41,7 +41,18 @@ const M8NPCSHEET = {
   np_africa:          { key: 'np_africa', fw: 49, fh: 80 },
   ws_africa_woman:    { key: 'ws_africa_woman', fw: 48, fh: 72, sc: 1.30 },
   ws_swahili_merchant:{ key: 'ws_swahili_merchant', fw: 48, fh: 72, sc: 1.30, dir: 'right' },
-  wp_africa_sailor:   { key: 'wp_africa_sailor', fw: 48, fh: 72, sc: 1.30, dir: 'right' }
+  wp_africa_sailor:   { key: 'wp_africa_sailor', fw: 48, fh: 72, sc: 1.30, dir: 'right' },
+  /* 2026-12-20 — 3부 인도·동남아 / 동아시아 권역 시트 (전부 3행 옆모습 = 왼쪽 보기 → dir 지정 없음) */
+  india_sea:            { key: 'np_india', fw: 52, fh: 80 },
+  east_asia:            { key: 'np_eastasia', fw: 52, fh: 80 },
+  np_india:             { key: 'np_india', fw: 52, fh: 80 },
+  np_eastasia:          { key: 'np_eastasia', fw: 52, fh: 80 },
+  ws_india_woman:       { key: 'ws_india_woman', fw: 48, fh: 72, sc: 1.30 },
+  ws_india_merchant:    { key: 'ws_india_merchant', fw: 48, fh: 72, sc: 1.30 },
+  wp_india_sailor:      { key: 'wp_india_sailor', fw: 48, fh: 72, sc: 1.30 },
+  ws_eastasia_woman:    { key: 'ws_eastasia_woman', fw: 48, fh: 72, sc: 1.30 },
+  ws_eastasia_merchant: { key: 'ws_eastasia_merchant', fw: 48, fh: 72, sc: 1.30 },
+  wp_eastasia_sailor:   { key: 'wp_eastasia_sailor', fw: 48, fh: 72, sc: 1.30 }
 };
 /* 주인공과 같은 1:1 키 — 74px 인물 × 1.22 = 90px (주인공 71×1.27=90px) */
 const M8NPC_SCALE = 1.22;

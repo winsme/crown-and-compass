@@ -374,6 +374,18 @@ const RIDGE_ATTR = [
   [92, 262, 9, 1],     /* 11 스코틀랜드 */
   [190, 300, 15, 0],   /* 12 드라켄즈버그 (2부) */
   [124, 300, 10, 0],   /* 13 케이프 산맥 (2부) */
+  /* ── 3부: 인도·동남아·동아시아 산맥 (2026-12-20) ── */
+  [330, 230, 25, 1],   /* 14 히말라야 */
+  [172, 255, 13, 0],   /* 15 서고츠 */
+  [130, 270, 10, 0],   /* 16 동고츠 */
+  [192, 250, 14, 0],   /* 17 안남 */
+  [162, 260, 13, 0],   /* 18 샨 고원 */
+  [182, 250, 14, 0],   /* 19 바리산 */
+  [214, 240, 15, 1],   /* 20 일본 알프스 */
+  [140, 260, 11, 0],   /* 21 태백산맥 */
+  [202, 230, 13, 1],   /* 22 대만 산맥 */
+  [170, 240, 13, 0],   /* 23 필리핀 산맥 */
+  [262, 200, 19, 1],   /* 24 뉴기니 */
 ];
 
 /* =========================================================================
@@ -1181,6 +1193,10 @@ function _paint(R, G) {
   /* 경도 경계를 픽셀 x 문턱으로 미리 바꿔 둔다(픽셀마다 나눗셈 금지) */
   const lonX4 = (4.0 - P.lon0) * s * P.pxLon - x0;
   const lonXm2 = (-2.0 - P.lon0) * s * P.pxLon - x0;
+  /* 2026-12-20 — 3부 권역 경계(수에즈 동쪽): 인도(63°~92°) · 동남아(92°~110° 남부) · 동아시아(북부·일본) */
+  const lonX63 = (63.0 - P.lon0) * s * P.pxLon - x0;
+  const lonX92 = (92.0 - P.lon0) * s * P.pxLon - x0;
+  const lonX110 = (110.0 - P.lon0) * s * P.pxLon - x0;
 
   /* ---------- 1) 바탕 ---------- */
   for (let y = 0; y < h; y++) {
@@ -1196,6 +1212,8 @@ function _paint(R, G) {
       const v1 = n1[i] * 0.0039216, v2 = n2[i] * 0.0039216;
       const b = _bay(ax, ay);
       let dry = trop * 0.55 + (v1 - 0.5) * 0.62 + (v2 - 0.5) * 0.30 + dd * 0.85;
+      /* 2026-12-20 — 3부 몬순 아시아(인도·동남아·중국·조선·일본)는 기본 바탕을 초록으로 (호주는 제외) */
+      if (x > lonX63 && lat > -11 && lat < 40 && dry > 0.30) dry = 0.30 + (dry - 0.30) * 0.42;
       if (dry < 0) dry = 0; else if (dry > 0.999) dry = 0.999;
       let ramp;
       if (dd) ramp = LP.sand;
@@ -1231,12 +1249,22 @@ function _paint(R, G) {
       }
       /* 지역 16비트 일러스트 — 구획마다 변형·오프셋을 바꿔 깔고 경계에서 섞는다(반복 무늬 제거) */
       if (TEX.artN) {
-        const fam = dd ? 'egypt' : (e > 46 ? 'alps' : (lat < 44.2 ? ((x > lonX4 || (x > lonXm2 && lat < 41.6)) ? 'med' : 'iberia') : 'temp'));
+        let fam;
+        if (dd) fam = 'egypt';
+        else if (e > 46) fam = 'alps';
+        else if (x > lonX63) {
+          /* 3부: 경도·위도로 인도↔동남아↔동아시아 일러스트를 고른다 */
+          if (x > lonX110) fam = (lat > 20 && lat < 46) ? 'eastasia' : 'seasia';
+          else if (x > lonX92) fam = (lat < 22) ? 'seasia' : 'eastasia';
+          else fam = (lat < 32) ? 'india' : 'temp';
+          if (!TEX.art[fam]) fam = 'temp';
+        } else if (lat < 44.2) fam = (x > lonX4 || (x > lonXm2 && lat < 41.6)) ? 'med' : 'iberia';
+        else fam = 'temp';
         const art = (TEX.art[fam] ? _artSample(fam, ax, ay) : _texPick('grass', ax, ay));
         if (art) {
           col = _mixCol(art, col, dd ? 0.30 : 0.14);
-          /* 지중해 — 42~45° 사이에서 서서히 따뜻한 황토빛으로 (경계선 없이) */
-          const warm = clamp((45.2 - lat) / 2.6, 0, 1);
+          /* 지중해 — 42~45° 사이에서 서서히 따뜻한 황토빛으로 (경계선 없이). 3부 동쪽(x>lonX63)은 제외 */
+          const warm = (x < lonX63) ? clamp((45.2 - lat) / 2.6, 0, 1) : 0;
           if (warm > 0.02) col = _mixCol(col, lpack(206, 178, 104), 0.26 * warm);
         } else {
           const tc = dd ? _texPick('sand', ax, ay) : _texPick('grass', ax, ay);

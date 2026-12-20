@@ -67,7 +67,26 @@ const SEA_PORT_META = {
   mombasa:        ['몸바사', 'Mombasa', '스와힐리 산호항', 'Swahili coral port', 'mid', 'africa', 94, 'right'],
   zanzibar:       ['잔지바르', 'Zanzibar', '향료의 섬', 'Isle of cloves', 'mid', 'africa', 94, 'right'],
   st_helena:      ['세인트헬레나', 'St. Helena', '남대서양 화산섬', 'South Atlantic isle', 'supply', 'atlantic', 75, 'left'],
-  noronha:        ['페르난두 지 노로냐', 'Fernando de Noronha', '적도 대서양', 'Equatorial Atlantic', 'supply', 'atlantic', 75, 'right']
+  noronha:        ['페르난두 지 노로냐', 'Fernando de Noronha', '적도 대서양', 'Equatorial Atlantic', 'supply', 'atlantic', 75, 'right'],
+  /* ── 3부 신규 18항구 (2026-12-20) — 인도·동남아 9 + 동아시아 9 ── */
+  goa:        ['고아', 'Goa', '포르투갈령 인도 거점', 'Portuguese India', 'big', 'india_sea', 120, 'left'],
+  malacca:    ['말라카', 'Malacca', '말라카 해협 관문', 'Strait of Malacca', 'big', 'india_sea', 120, 'right'],
+  cochin:     ['코친', 'Cochin', '케랄라 향신료 항', 'Kerala spice coast', 'mid', 'india_sea', 94, 'left'],
+  calicut:    ['캘리컷', 'Calicut', '말라바르 후추 항', 'Malabar pepper road', 'mid', 'india_sea', 94, 'left'],
+  colombo:    ['콜롬보', 'Colombo', '실론 계피 항', 'Ceylon cinnamon isle', 'mid', 'india_sea', 94, 'left'],
+  aceh:       ['아체', 'Aceh', '수마트라 북단 술탄국', 'Sultanate of Aceh', 'mid', 'india_sea', 94, 'up'],
+  makassar:   ['마카사르', 'Makassar', '술라웨시 부기스 항', 'Bugis port of Sulawesi', 'mid', 'india_sea', 94, 'right'],
+  mauritius:  ['모리셔스', 'Mauritius', '인도양 남부 화산섬', 'Volcanic isle of the Indian Ocean', 'supply', 'india_sea', 75, 'right'],
+  maldives:   ['몰디브', 'Maldives', '산호초 환초', 'Coral atoll', 'supply', 'india_sea', 75, 'left'],
+  andaman:    ['안다만', 'Andaman', '인도양 동부 정글섬', 'Andaman jungle isle', 'supply', 'india_sea', 75, 'left'],
+  busanpo:    ['부산포', 'Busanpo', '조선 남해 왜관', 'Joseon southern wenkan', 'big', 'east_asia', 120, 'right'],
+  macau:      ['마카오', 'Macau', '명·포르투갈 중계항', 'Ming-Portuguese entrepôt', 'big', 'east_asia', 120, 'right'],
+  nagasaki:   ['나가사키', 'Nagasaki', '규슈 언덕 항구', 'Kyushu hill port', 'big', 'east_asia', 120, 'right'],
+  quanzhou:   ['천주', 'Quanzhou', '명 복건성 항', 'Fujian port of Ming', 'mid', 'east_asia', 94, 'right'],
+  hirado:     ['히라도', 'Hirado', '히라도 섬 정항', 'Hirado island port', 'mid', 'east_asia', 94, 'right'],
+  hanoi:      ['하노이', 'Hanoi', '대월 홍하 삼각주', 'Red River delta of Dai Viet', 'mid', 'east_asia', 94, 'right'],
+  manila:     ['마닐라', 'Manila', '스페인 마닐라 성시', 'Spanish walled Manila', 'mid', 'east_asia', 94, 'left'],
+  guam:       ['괌', 'Guam', '태평양 서부 보급항', 'Western Pacific supply isle', 'supply', 'east_asia', 75, 'left']
 };
 /* 항구 마을 스프라이트 픽셀 비율(가로:세로) — 2026-12-17 새로 만든 22종 실측값 */
 const SEA_PORT_AR = {
@@ -78,6 +97,11 @@ const SEA_PORT_AR = {
   unknown: 0.930, cove: 0.876,
   kaffa: 0.612, elmina: 0.649, capetown: 0.794, cape_anchorage: 0.795, sofala: 0.536,
   mombasa: 0.657, zanzibar: 0.761, st_helena: 0.853, noronha: 0.735,
+  /* 2026-12-20 — 3부 신규 18항구 실측 AR */
+  goa: 0.820, malacca: 0.616, busanpo: 0.689, macau: 0.757, nagasaki: 0.752,
+  cochin: 0.633, calicut: 0.881, colombo: 0.699, aceh: 0.758, makassar: 0.685,
+  quanzhou: 0.903, hirado: 0.736, hanoi: 0.656, manila: 0.701,
+  mauritius: 0.676, maldives: 0.619, andaman: 0.782, guam: 0.646,
 };(function seaPorts() {
   const G = (typeof SEAGEO !== 'undefined' && SEAGEO) ? SEAGEO : null;
   if (!G) return;

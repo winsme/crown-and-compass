@@ -1,5 +1,5 @@
 /* =========================================================================
-   45 — M8 권역별 실내 룸 (m8rr_{region}_{kind}) · 2026-12-18 전면 개별 정합
+   45 — M8 권역별 실내 룸 (m8rr_{region}_{kind}) · 2026-12-18 전면 개별 정합 · 2026-12-20 3부 india_sea/east_asia 12룸 추가
    · 배경: ASSETS.room.{region}_{kind} 720×960 (24장) — 좌표는 배경 아트 픽셀
    · 방마다 가구(카운터·책상·배 뼈대·제단·옥좌·탁자) 실측 위치로 walk / solid /
      spawn / door / npc / talks 를 개별 지정 (하드코딩 공용 좌표 제거)
@@ -362,7 +362,134 @@ const M8RR_SPEC = {
     keeper: { ko: '술탄 이브라힘', en: 'Sultan Ibrahim', role: '술탄', roleEn: 'Sultan',
       lines: [['{city}의 이름으로 그대를 맞이하노라. 용건을 말하시오.', 'In the name of {city} I receive you. State your business.'],
               ['정향과 금가루가 오가는 바다, 그 바다를 지키는 자가 이 자리에 앉는다.', 'Whoever keeps the sea where cloves and gold dust flow is fit for this seat.']] }
+  },
+  /* ══════════════ 인도·동남아 (india_sea) — 2026-12-20 3부 신규 6룸 ══════════════
+     라테라이트·흰 회벽·티크 기둥·황동 등잔·붉은 대지 타일 — 유럽·아프리카 재탕 금지, 전용 배경 india_sea_* 6장 */
+  india_sea_trade: {
+    walk: [[70, 428, 652, 935], [200, 335, 652, 432]],
+    solid: [[20, 318, 84, 404], [120, 330, 70, 396], [190, 328, 196, 94], [536, 248, 166, 364]],
+    door: [298, 940, 132, 20], spawn: [360, 730],
+    npc: { spr: 'c.in_trade', x: 282, y: 302, z: 1.40, bob: 1 },
+    talk: { at: [282, 486], head: [282, 184], r: 232 },
+    keeper: { ko: '교역상 데브', en: 'Dev the Factor', role: '교역소 주인', roleEn: 'Trade broker',
+      lines: [['{city} 교역소에는 후추와 계피, 면직물까지 다 있습니다. 무엇을 찾으십니까?', 'The {city} trade house keeps pepper, cinnamon and cotton cloth alike. What do you seek?'],
+              ['저울은 정직합니다. 값은 장부와 대화로 정하지요.', 'The scales are honest. The price we settle by ledger and talk.']] }
+  },
+  india_sea_inn: {
+    walk: [[205, 250, 505, 935]],
+    solid: [[45, 298, 177, 154], [45, 520, 177, 160], [45, 720, 177, 142], [498, 298, 177, 154], [498, 520, 177, 160], [498, 720, 177, 142], [0, 0, 720, 232], [0, 232, 208, 68], [500, 232, 220, 68]],
+    door: [250, 940, 190, 20], spawn: [340, 730],
+    npc: { spr: 'c.in_inn', x: 392, y: 292, z: 1.35, bob: 1 },
+    talk: { at: [392, 346], head: [392, 174], r: 225 },
+    keeper: { ko: '여관 주인 미라', en: 'Mira the Innkeeper', role: '여관 주인', roleEn: 'Innkeeper',
+      lines: [['{city} 여관에 오신 걸 환영해요. 야자숲 바람이 시원하지요?', 'Welcome to the {city} inn. The palm breeze is cool tonight, is it not?'],
+              ['모기장 친 침대에 누우면 항해의 피로가 싹 가시지요.', 'A bed under the mosquito net washes a voyage’s weariness away.']] }
+  },
+  india_sea_ship: {
+    walk: [[180, 270, 470, 935], [120, 400, 200, 560], [430, 700, 700, 935]],
+    solid: [[120, 222, 192, 78], [140, 296, 172, 90], [15, 290, 147, 270], [18, 545, 114, 137], [408, 235, 284, 470], [0, 0, 720, 140], [0, 140, 120, 795], [690, 140, 30, 795]],
+    door: [290, 940, 160, 20], spawn: [360, 745],
+    npc: { spr: 'c.in_ship', x: 388, y: 640, z: 1.40, bob: 1 },
+    talk: { at: [388, 700], head: [388, 522], r: 232 },
+    keeper: { ko: '조선공 케샤바', en: 'Keshava the Shipwright', role: '조선소 목수', roleEn: 'Shipwright',
+      lines: [['보세요, 티크 골격에 코이어 밧줄을 감고 있지요.', 'Look — teak ribs lashed with coir cordage.'],
+              ['{city} 조선소의 티크는 물기를 잘 말려야 오래갑니다.', 'Timber at the {city} yard must dry well to last.']] }
+  },
+  india_sea_guild: {
+    walk: [[80, 430, 640, 935]],
+    solid: [[100, 285, 530, 135], [90, 415, 85, 90], [45, 545, 80, 120], [540, 375, 90, 150], [0, 300, 70, 260], [650, 300, 70, 260], [0, 560, 70, 160], [650, 560, 70, 160], [0, 760, 70, 175], [650, 760, 70, 175]],
+    door: [285, 940, 140, 20], spawn: [360, 740],
+    npc: { spr: 'c.in_guild', x: 360, y: 300, z: 1.40, bob: 1 },
+    talk: { at: [360, 480], head: [360, 182], r: 240 },
+    keeper: { ko: '상회장 비크람', en: 'Vikram the Guild Master', role: '상회장', roleEn: 'Guild master',
+      lines: [['{city} 상회의 장부에는 계절풍의 방향까지 적혀 있지요.', 'The ledgers of {city} record even the monsoon winds.'],
+              ['이 탁자에 펼친 해도가 다음 계절의 교역 항로를 정합니다.', 'The chart on this table sets next season’s trading route.']] }
+  },
+  india_sea_throne: {
+    walk: [[72, 280, 648, 935]],
+    solid: [[190, 225, 335, 135], [262, 352, 186, 50], [15, 145, 63, 127], [15, 320, 63, 152], [15, 500, 63, 152], [15, 700, 63, 162], [642, 145, 63, 127], [642, 320, 63, 152], [642, 500, 63, 152], [642, 700, 63, 162], [0, 0, 720, 142]],
+    door: [260, 940, 200, 20], spawn: [360, 750],
+    npc: { spr: 'c.in_throne', x: 356, y: 292, z: 1.43, bob: 1 },
+    talk: { at: [356, 462], head: [356, 174], r: 250 },
+    keeper: { ko: '라자 바스카르', en: 'Raja Bhaskar', role: '라자', roleEn: 'Raja',
+      lines: [['{city}의 이름으로 그대를 맞이하노라. 용건을 말하시오.', 'In the name of {city} I receive you. State your business.'],
+              ['향신료와 진주가 오가는 바다 — 그 바다를 지키는 자가 이 자리에 앉는다.', 'Whoever keeps the sea where spice and pearls flow is fit for this seat.']] }
+  },
+  india_sea_temple: {
+    walk: [[72, 404, 650, 935]],
+    solid: [[225, 112, 257, 293], [148, 348, 68, 68], [504, 348, 72, 68], [15, 108, 67, 444], [640, 108, 65, 444], [15, 630, 67, 202], [640, 630, 65, 202], [212, 818, 60, 74], [452, 818, 60, 74], [84, 838, 68, 64], [568, 838, 72, 64]],
+    door: [260, 940, 200, 20], spawn: [360, 750],
+    npc: { spr: 'c.in_temple', x: 360, y: 446, z: 1.43, bob: 1 },
+    talk: { at: [360, 498], head: [360, 328], r: 242 },
+    keeper: { ko: '사제 슈리', en: 'Shri the Priest', role: '사원 사제', roleEn: 'Temple priest',
+      lines: [['빛은 바다 위에도 내려앉습니다. 잠시 기도하고 가시지요.', 'Light falls upon the sea as well. Stay and pray a while.'],
+              ['{city}의 뱃사람들은 출항 전 이 신전에 마리골드 꽃환을 올립니다.', 'Sailors of {city} offer marigold garlands here before they sail.']] }
+  },
+
+  /* ══════════════ 동아시아 (east_asia) — 2026-12-20 3부 신규 6룸 ══════════════
+     기둥·들보·한지 창호·주홍 기둥·기와 — 유럽·아프리카·인도 재탕 금지, 전용 배경 east_asia_* 6장 */
+  east_asia_trade: {
+    walk: [[40, 400, 682, 896]],
+    solid: [[40, 168, 492, 230], [540, 148, 162, 334], [0, 100, 40, 482], [680, 100, 40, 482]],
+    door: [298, 900, 136, 20], spawn: [360, 750],
+    npc: { spr: 'c.ea_trade', x: 300, y: 286, z: 1.40, bob: 1 },
+    talk: { at: [300, 464], head: [300, 168], r: 236 },
+    keeper: { ko: '객주 주인 왕', en: 'Wang the Shopkeeper', role: '객주 주인', roleEn: 'Shop-house keeper',
+      lines: [['{city} 객주에는 비단과 청화백자, 차 바구니가 다 있지요.', 'The {city} shop-house stocks silk, porcelain and tea chests alike.'],
+              ['주판알이 튀면 장부가 맞아떨어졌다는 뜻입니다.', 'When the abacus clicks, the ledger balances.']] }
+  },
+  east_asia_inn: {
+    walk: [[80, 260, 640, 928]],
+    solid: [[30, 170, 228, 178], [418, 188, 284, 218], [35, 405, 220, 61], [40, 480, 62, 162], [85, 494, 161, 132], [85, 694, 161, 132], [468, 494, 168, 132], [468, 694, 168, 132], [638, 410, 67, 312], [44, 644, 138, 58], [40, 838, 156, 74], [568, 828, 134, 84], [0, 140, 36, 790], [684, 140, 36, 790]],
+    door: [285, 930, 150, 20], spawn: [360, 750],
+    npc: { spr: 'c.ea_inn', x: 490, y: 446, z: 1.35, bob: 1 },
+    talk: { at: [490, 470], head: [490, 328], r: 226 },
+    keeper: { ko: '주막 주인 춘', en: 'Chun the Tavern Keeper', role: '주막 주인', roleEn: 'Tavern keeper',
+      lines: [['{city} 주막에 오신 걸 환영해요. 막걸리 한 사발 올릴까요?', 'Welcome to the {city} tavern. Shall I draw a bowl of rice wine?'],
+              ['아궁이 불은 밤새 꺼지지 않지요. 따뜻하게 쉬다 가세요.', 'The hearth fire never dies overnight. Rest warm here.']] }
+  },
+  east_asia_ship: {
+    walk: [[140, 300, 420, 930], [100, 580, 620, 930]],
+    solid: [[168, 190, 198, 100], [95, 298, 157, 152], [58, 250, 98, 116], [20, 435, 102, 115], [318, 145, 374, 447], [0, 0, 720, 92], [0, 92, 62, 508], [688, 92, 32, 508]],
+    door: [290, 935, 150, 20], spawn: [360, 745],
+    npc: { spr: 'c.ea_ship', x: 292, y: 560, z: 1.40, bob: 1 },
+    talk: { at: [292, 604], head: [292, 442], r: 232 },
+    keeper: { ko: '조선공 고', en: 'Ko the Shipwright', role: '조선소 목수', roleEn: 'Shipwright',
+      lines: [['보세요, 판옥선 골격의 소나무 골이 아주 곧지요.', 'Look — the pine ribs of the panokseon run straight and true.'],
+              ['{city} 조선소의 소나무는 물기를 잘 말려야 파도를 견딥니다.', 'The pine at the {city} yard must cure well to stand the swell.']] }
+  },
+  east_asia_guild: {
+    walk: [[70, 425, 650, 925]],
+    solid: [[40, 318, 90, 114], [120, 325, 260, 99], [325, 340, 83, 82], [455, 194, 147, 142], [594, 294, 111, 232], [50, 254, 112, 102], [0, 120, 40, 480], [680, 120, 40, 480]],
+    door: [268, 920, 170, 20], spawn: [360, 760],
+    npc: { spr: 'c.ea_guild', x: 236, y: 302, z: 1.40, bob: 1 },
+    talk: { at: [240, 486], head: [240, 184], r: 240 },
+    keeper: { ko: '상회장 황', en: 'Hwang the Guild Master', role: '상회장', roleEn: 'Guild master',
+      lines: [['{city} 상회는 신용으로 섭니다. 자네 배도 신용이 있는가?', 'The {city} guild stands on credit. Is your ship good for hers?'],
+              ['은괴 상자와 장부는 늘 이 책상 위에서 대조하지요.', 'Chests of silver and the ledgers are always checked at this desk.']] }
+  },
+  east_asia_throne: {
+    walk: [[70, 412, 650, 935]],
+    solid: [[200, 250, 322, 130], [260, 374, 186, 42], [158, 330, 48, 56], [514, 330, 52, 56], [15, 290, 81, 176], [614, 290, 91, 176], [118, 140, 50, 160], [538, 140, 54, 160], [0, 0, 720, 120], [0, 120, 62, 815], [658, 120, 62, 815]],
+    door: [280, 940, 170, 20], spawn: [360, 760],
+    /* 2026-12-20 — 사또 발끝이 책상 상판(두루마리) 위에 걸치지 않도록 의자 자리(책상 뒤쪽 y 266)로 올림 */
+    npc: { spr: 'c.ea_throne', x: 356, y: 266, z: 1.43, bob: 1 },
+    talk: { at: [356, 472], head: [356, 148], r: 250 },
+    keeper: { ko: '관아 대인 정', en: 'Magistrate Jeong', role: '관아 대인', roleEn: 'Magistrate',
+      lines: [['{city} 관아의 이름으로 그대를 맞이하노라. 용건을 말하시오.', 'In the name of the {city} office I receive you. State your business.'],
+              ['은과 화약이 오가는 바다 — 그 바다를 어지럽히는 자는 이 자리에서 다스린다.', 'Where silver and powder cross the sea, this desk keeps the peace.']] }
+  },
+  east_asia_temple: {
+    walk: [[80, 390, 640, 935]],
+    solid: [[190, 362, 336, 104], [245, 314, 231, 92], [116, 168, 86, 198], [514, 168, 88, 198], [34, 100, 62, 430], [624, 100, 62, 430], [0, 0, 720, 118], [0, 118, 42, 817], [680, 118, 40, 817], [76, 386, 66, 76], [76, 572, 66, 64], [0, 604, 60, 66], [580, 386, 66, 76], [578, 572, 66, 64], [654, 604, 66, 66]],
+    door: [280, 940, 170, 20], spawn: [360, 750],
+    npc: { spr: 'c.ea_temple', x: 360, y: 514, z: 1.43, bob: 1 },
+    talk: { at: [360, 570], head: [360, 396], r: 242 },
+    keeper: { ko: '주지 스님 현', en: 'Monk Hyeon', role: '사찰 주지', roleEn: 'Head monk',
+      lines: [['마음이 무거우면 잠시 앉으시오. 향 한 줄 올리고 가시지요.', 'If your heart is heavy, sit a while. Offer a stick of incense and go in peace.'],
+              ['{city}의 뱃사람들은 출항 전 이 부처님 앞에 촛불을 밝힙니다.', 'Sailors of {city} light a candle before this Buddha ere they sail.']] }
   }
+
 };
 
 function m8rrBuild() {
@@ -375,7 +502,7 @@ function m8rrBuild() {
     temple: { ko: '성전', en: 'Basilica' },
     throne: { ko: '알현실', en: 'Presence chamber' }
   };
-  const REGIONS = ['med', 'ottoman', 'iberia', 'north', 'africa'];
+  const REGIONS = ['med', 'ottoman', 'iberia', 'north', 'africa', 'india_sea', 'east_asia'];
   for (const reg of REGIONS) {
     for (const kind in KIND_META) {
       const key = 'm8rr_' + reg + '_' + kind;

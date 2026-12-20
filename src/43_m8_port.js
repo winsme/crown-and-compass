@@ -881,7 +881,14 @@ const M8_TRADE_LOCAL = {
   /* 2부 아프리카·남대서양 권역 (2026-12-18) */
   africa: ['salt', 'wheat', 'dried_meat', 'gold_dust', 'ivory', 'clove', 'cotton_cloth', 'herb', 'fur',
     'pepper', 'iron', 'gunpowder', 'copper', 'timber', 'tar', 'glassware', 'silk', 'carpet', 'sugar',
-    'linen', 'wool_cloth', 'silver_ingot', 'ironware', 'hemp', 'rope', 'canvas']
+    'linen', 'wool_cloth', 'silver_ingot', 'ironware', 'hemp', 'rope', 'canvas'],
+  /* 2026-12-20 — 3부 인도·동남아 · 동아시아 권역 (교역품 id 기준) */
+  india_sea: ['pepper', 'cinnamon', 'clove', 'cotton_cloth', 'ivory', 'silk', 'gold_dust', 'saffron', 'sugar',
+    'salt', 'wheat', 'timber', 'rope', 'canvas', 'iron', 'gunpowder', 'silver_ingot', 'coral', 'herb', 'glassware',
+    'copper', 'tin', 'ironware', 'hemp', 'linen', 'carpet', 'perfume'],
+  east_asia: ['silk', 'silver_ingot', 'gunpowder', 'cotton_cloth', 'herb', 'saffron', 'sugar', 'ivory', 'pepper',
+    'salt', 'wheat', 'timber', 'rope', 'canvas', 'iron', 'copper', 'tin', 'ironware', 'hemp', 'linen', 'carpet',
+    'clock', 'glassware', 'perfume', 'tobacco']
 };
 const M8_TRADE_HIDDEN = {
   bristol: { 2: 'amber' }, dover: { 2: 'silk' }, seville: { 2: 'saffron' },

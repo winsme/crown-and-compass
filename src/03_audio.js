@@ -40,7 +40,8 @@ function m8CityBGM(pid) {
   /* 이스탄불·알렉산드리아는 오스만 권역으로 소리·NPC를 맞춘다 (도시 데이터는 med) */
   const OVER = { istanbul: 'ottoman', alexandria: 'ottoman', kaffa: 'ottoman' };
   const r = OVER[pid] || ((typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[pid]) ? M8CITY_DATA[pid].region : 'med');
-  return { med: 'bgm_port_med', ottoman: 'bgm_port_ottoman', iberia: 'bgm_port_iberia', northsea: 'bgm_port_north', nordic: 'bgm_port_north', africa: 'bgm_port_island' }[r] || 'bgm_port_med';
+  return { med: 'bgm_port_med', ottoman: 'bgm_port_ottoman', iberia: 'bgm_port_iberia', northsea: 'bgm_port_north', nordic: 'bgm_port_north', africa: 'bgm_port_island',
+           india_sea: 'bgm_port_ottoman', east_asia: 'bgm_port_island' }[r] || 'bgm_port_med';
 }
 function m8RoomBGMName(key) {
   /* m8c_{city}_{n} → 문 종류별 실내 BGM */

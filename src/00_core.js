@@ -421,24 +421,38 @@ function syncHUD() {
   /* 자릿수가 늘어도 아이콘·날짜와 겹치지 않게 — 6자리부터 글자를 줄인다 */
   const u = 'calc(var(--u)*';
   g.style.fontSize = gs.length >= 9 ? u + '17)' : gs.length >= 7 ? u + '21)' : gs.length >= 6 ? u + '24)' : '';
-  /* 2026-12-20 — 식량·물은 '남은 일수'로 보여 준다 (예: 8일 · 9일). 20% 이하면 붉게 */
-  const fd = (typeof foodDays === 'function') ? foodDays() : (S.food / 10);
-  const wd = (typeof waterDays === 'function') ? waterDays() : (S.water / 10);
-  const fs = (typeof daysTxt === 'function') ? daysTxt(fd) : String(Math.round(fd)) + '일';
-  const ws = (typeof daysTxt === 'function') ? daysTxt(wd) : String(Math.round(wd)) + '일';
+  /* 2026-12-20 — 식량·물: 상단 HUD 는 실시간 수량 숫자(72→71) + 얇은 잔량 게이지(초록→노랑→빨강).
+     남은 일수 표시는 출항·보급 시트와 20% 경고 배너가 그대로 맡는다. */
+  const fmt = (v) => String(Math.max(0, Math.floor(v + 1e-6)));
+  const fs = fmt(S.food || 0), ws = fmt(S.water || 0);
   const fe = $('#hudFood'), we = $('#hudWater');
   fe.textContent = fs; we.textContent = ws;
-  const fit = (el, txt, baseRight) => {
+  const fit = (el, txt) => {
     const n = txt.length;
-    if (n >= 4) el.style.fontSize = u + '15)';
-    else if (n >= 3) el.style.fontSize = u + '17)';
-    else el.style.fontSize = '';
+    el.style.fontSize = n >= 4 ? u + '19)' : '';
   };
-  fit(fe, fs, 208); fit(we, ws, 124);
-  const fLow = (typeof foodMax === 'function') && S.food <= foodMax() * 0.2;
-  const wLow = (typeof waterMax === 'function') && S.water <= waterMax() * 0.2;
+  fit(fe, fs); fit(we, ws);
+  const fMax = (typeof foodMax === 'function') ? foodMax() : 100;
+  const wMax = (typeof waterMax === 'function') ? waterMax() : 100;
+  const fR = Math.max(0, Math.min(1, (S.food || 0) / Math.max(1, fMax)));
+  const wR = Math.max(0, Math.min(1, (S.water || 0) / Math.max(1, wMax)));
+  const fb = $('#hudFoodBar'), wb = $('#hudWaterBar'), fg = $('#hudFoodGauge'), wg = $('#hudWaterGauge');
+  const setG = (bar, gauge, r) => {
+    if (bar) bar.style.width = (r * 100).toFixed(1) + '%';
+    if (gauge) { gauge.classList.toggle('mid', r > 0.2 && r <= 0.5); gauge.classList.toggle('low', r <= 0.2); }
+  };
+  setG(fb, fg, fR); setG(wb, wg, wR);
+  const fLow = fR <= 0.2, wLow = wR <= 0.2;
   fe.style.color = fLow ? '#9c1a0a' : '#150a02';
   we.style.color = wLow ? '#9c1a0a' : '#150a02';
+  /* 아이콘(금화·식량·물)을 한 번만 채운다 */
+  if (window.__HUD_ICO && !window.__hudIcoDone) {
+    try {
+      const gi = $('#hudGoldIco'), fi = $('#hudFoodIco'), wi = $('#hudWaterIco');
+      if (gi) gi.src = window.__HUD_ICO.coin; if (fi) fi.src = window.__HUD_ICO.ham; if (wi) wi.src = window.__HUD_ICO.barrel;
+      window.__hudIcoDone = 1;
+    } catch (e) { }
+  }
   /* 바다 화면의 보급 경고 배너(20% 이하 · 0 바닥) 동기화 */
   try { if (typeof seaSupplyUI === 'function') seaSupplyUI(); } catch (e) { }
 }
