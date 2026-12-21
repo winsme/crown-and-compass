@@ -1040,7 +1040,7 @@ window.__whenVoyageReady = function (keys, cb) {
     if (window.__SCRIPTS_READY_DONE) {
       if (!scrAt) scrAt = now;
       if (imagesOk()) return finish();
-      if (now - scrAt > 25000) return finish();        /* 이미지가 멈춘 경우의 안전 상한 */
+      if (now - scrAt > 45000) return finish();        /* 이미지가 멈춘 경우의 안전 상한 (Slow 3G 1.4MB 배경 대기 여유 포함) */
     }
     if (!shown && now - t0 > 120) { shown = true; try { voyageLoadUI(true, T('항해를 준비하는 중…', 'Preparing the voyage…')); } catch (e) { } }
   }, 36);
