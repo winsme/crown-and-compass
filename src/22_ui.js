@@ -422,5 +422,7 @@ function runCheat(raw) {
 /* ---------------- 게임 시작 ---------------- */
 function startGame() {
   $('#title').classList.add('hidden');
-  fadeTo(() => SCENES.port.enter());
+  /* 2026-12-21 — 나머지 모듈(동적 로드)이 아직 실리는 중이면 다 실린 뒤에 런던으로(이미 다 왔으면 즉시) */
+  const go = () => fadeTo(() => SCENES.port.enter());
+  if (typeof window.__whenScriptsReady === 'function') window.__whenScriptsReady(go); else go();
 }

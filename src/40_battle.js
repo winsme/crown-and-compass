@@ -1275,24 +1275,10 @@ layout();
   if (SCENES.plymouth && !SCENES.plymouth._warm) { const e = SCENES.plymouth.enter; SCENES.plymouth.enter = function (o) { if (typeof warm === 'function') warm(['bg.pz1', 'bg.pz2', 'bg.pz3']); return e.call(this, o); }; SCENES.plymouth._warm = 1; }
 })();
 
-/* ---------------- 부트 ---------------- */
-loadAssets().then(() => {
-  layout();
-  buildPatterns();
-  bootTitle();
-  requestAnimationFrame(frame);
-  /* 첫 진입 필수 에셋(플리머스·런던 구역 아트·배 그림)을 타이틀 그림이 뜬 뒤 조용히 선행 프리로드 */
-  try { setTimeout(() => { try { if (typeof prefetchFirstPortAssets === 'function') prefetchFirstPortAssets(); } catch (e) { } }, 140); } catch (e) { }
-  /* 타이틀이 다 뜨기 전에 눌러 둔 시작 요청(셸 선행 클릭 큐)을 지금 실행한다 */
-  try {
-    const _flush = () => {
-      if (!window.__START_REQ) return;
-      if (typeof window.__consumeStartReq === 'function') { try { window.__consumeStartReq(); } catch (e) { } }
-      else setTimeout(_flush, 30);
-    };
-    _flush();
-  } catch (e) { }
-});
+/* ---------------- 부트 ----------------
+   2026-12-21 — 부트는 00_core.js 의 bootStart() (DOMContentLoaded) 로 옮겼다.
+   핵심 모듈만 먼저 defer 로 받고 타이틀을 즉시 띄우므로, 40_battle.js(이 파일)는 나머지 모듈과 함께
+   타이틀 뒤에서 동적으로 받아진다. core 에셋 → buildPatterns() 도 00_core 쪽에서 처리한다. */
 
 /* ---------------- 대양 육지 텍스처(04d·04e) 유휴 선행 로드 ----------------
    타이틀을 벗어나 항구·도시에 들어간 뒤 놀고 있는 시간에 미리 받아 둔다(바다 진입 시 0대기). */

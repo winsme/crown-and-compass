@@ -62,6 +62,9 @@ function assetLoaderUI() {
   } else { _assetEl.className = ''; }
 }
 function lazyRequest(key, quiet) {
+  /* 2026-12-21 — 캐릭터 스프라이트(c.*)는 이제 온디맨드지만 한 장이 작아 도착이 빠르므로,
+     도시를 걸을 때마다 상단 「에셋 불러오는 중…」 배지가 깜박이지 않게 조용히 받는다. */
+  if (typeof key === 'string' && key.indexOf('c.') === 0) quiet = true;
   const e = LAZY[key]; e.st = 1; if (!quiet) LAZY_PENDING++; if (!quiet) assetLoaderUI();
   const im = new Image();
   /* 8방향 선박(s8.*)은 도색·돛 문양 합성에 픽셀 읽기가 필요해 CORS 허용(GitHub Pages ACAO:*)으로 받는다 */
@@ -97,19 +100,28 @@ function prefetch(keys, cb) {
   const tick = () => { if (--left <= 0 && !called) { called = true; if (cb) cb(1); } };
   for (const k of list) {
     const im = lazyRequest(k, true);
+    /* 2026-12-21 — 프리로드한 Image 를 IMG_RAW 에 그대로 넣어, 나중에 IMG[k] 로 읽을 때 다시 요청하지 않게 */
+    try { IMG_RAW[k] = im; } catch (e) { }
     im.addEventListener('load', tick, { once: true });
     im.addEventListener('error', tick, { once: true });
   }
   return list.length;
 }
-/* 첫 화면 필수 에셋 선행 프리로드 — 타이틀 그림이 뜬 직후 조용히 받아 둔다.
+/* 첫 화면 필수 에셋 선행 프리로드 — 매니페스트가 적용되자마자(타이틀 그림과 동시에) 조용히 받아 둔다.
    · 새 항해 첫 화면(플리머스): bg.pz1~3(1.4MB) · 캐러벨 배 그림
-   · 런던(이어하기·입항): bg.z2~z5hero(2.4MB) · 내 배 그림
+   · 런던(이어하기·입항): bg.z1~z5hero(3MB) · 내 배 그림
    플리머스 묶음을 먼저 다 받은 뒤 런던 묶음으로 넘어간다(대역폭을 먼저 필요한 쪽에). */
+let _firstPrefetchOn = false;
 function prefetchFirstPortAssets() {
-  if (typeof LAZY === 'undefined') return;
+  if (typeof LAZY === 'undefined' || _firstPrefetchOn) return;
+  _firstPrefetchOn = true;
   const PLY = ['bg.pz1', 'bg.pz2', 'bg.pz3', 's.caravel'];
-  const LON = ['bg.z2hero', 'bg.z3hero', 'bg.z4hero', 'bg.z5hero', 's.player'];
+  const LON = ['bg.z1hero', 'bg.z2hero', 'bg.z3hero', 'bg.z4hero', 'bg.z5hero', 's.player'];
+  /* 플리머스 첫 화면에 쓰는 주인공·행인 스프라이트(약 240KB) — 배경과 같이 조용히 미리 받아 둔다 */
+  const PLYC = ['c.edward_down', 'c.edward_up', 'c.edward_side', 'c.evelyn_down', 'c.evelyn_up', 'c.evelyn_side',
+    'c.molly', 'c.docker', 'c.official', 'c.carpenter', 'c.merchant', 'c.wp_navy', 'c.wp_sailor', 'c.wp_docker'];
+  for (const pre of ['ew', 'ev']) for (const d of ['down', 'up', 'side']) for (let i = 0; i < 4; i++) PLYC.push('c.' + pre + '_' + d + '_p' + i + '_r');
+  prefetch(PLYC);
   prefetch(PLY, () => prefetch(LON, () => { try { window.__PREFETCH_FIRST_DONE = true; } catch (e) { } }));
 }
 function retryFailedAssets() {
@@ -200,6 +212,8 @@ function applyManifest(M) {
 }
 function loadFromManifest(M) {
   applyManifest(M);
+  /* 경량 셸: 부트보다 늦게 매니페스트가 오면 HUD·타이틀 아트를 지금 반영 */
+  try { if (window.__BOOTED) applyManifestUI(); } catch (e) { }
   const core = {}; (M.core || []).forEach(k => { core[k] = 1; });
   for (const g in M.img) {
     const pre = ASSET_PREFIX[g] || (g + '.');
@@ -208,6 +222,8 @@ function loadFromManifest(M) {
       if (!core[key]) LAZY[key] = { u: assetBaseURL() + ent.u, a: 0, st: 0 };
     }
   }
+  /* 2026-12-21 — 첫 화면(플리머스) 아트 프리로드를 core 이미지보다 먼저 걸어 둔다 */
+  try { prefetchFirstPortAssets(); } catch (e) { }
   const jobs = [];
   const add = (p, uri, meta) => {
     const im = new Image(); IMG_RAW[p] = im; if (meta) MET[p] = meta;
@@ -227,7 +243,13 @@ function loadFromManifest(M) {
     for (const key in IMG_RAW) if (!MET[key] && IMG_RAW[key].naturalWidth) MET[key] = { w: IMG_RAW[key].naturalWidth, h: IMG_RAW[key].naturalHeight };
   });
 }
+let _loadAssetsP = null;
 function loadAssets() {
+  if (_loadAssetsP) return _loadAssetsP;
+  _loadAssetsP = _loadAssetsOnce();
+  return _loadAssetsP;
+}
+function _loadAssetsOnce() {
   if (window.ASSET_MANIFEST) return loadFromManifest(window.ASSET_MANIFEST);
   const B = assetBaseURL();
   if (B) {   /* 경량 셸: 외부 웹의 manifest.js 를 먼저 받는다 */
@@ -776,19 +798,27 @@ function initHudArt() {
   r.setProperty('--hud-bottom', 'url("' + ASSETS_HUD.bottom + '")');
   r.setProperty('--hud-wheel', 'url("' + ASSETS_HUD.wheel + '")');
 }
-function bootTitle() {
+/* 매니페스트에서 오는 아이콘·HUD 아트 반영 (경량 셸은 매니페스트가 부트보다 늦게 올 수 있어 따로 분리) */
+function applyManifestUI() {
   initHudArt();
+  try { if (typeof initTitleArt === 'function') initTitleArt(); } catch (e) { }
+  try {
+    const ts = document.getElementById('titleShip');
+    if (ts && typeof ASSETS !== 'undefined' && ASSETS.ship && ASSETS.ship.player) ts.src = ASSETS.ship.player.img;
+    const cc = document.getElementById('ciCompass');
+    if (cc && typeof ASSETS !== 'undefined' && ASSETS.icon && ASSETS.icon.compass) cc.src = ASSETS.icon.compass;
+    if (typeof ASSETS !== 'undefined' && ASSETS.icon) {
+      if ($('#seaFoodIco') && ASSETS.icon.meat) $('#seaFoodIco').src = ASSETS.icon.meat;
+      if ($('#seaWaterIco') && ASSETS.icon.water) $('#seaWaterIco').src = ASSETS.icon.water;
+    }
+  } catch (e) { }
+}
+function bootTitle() {
   S.mode = 'title';
-  $('#title').classList.remove('hidden');
+  const tt = $('#title'); if (tt) tt.classList.remove('hidden');
   uiMode('title');
   try { initLang(); } catch (e) { }
-  try { if (typeof initTitleArt === 'function') initTitleArt(); } catch (e) { }
-  const ts = document.getElementById('titleShip');
-  if (ts) ts.src = ASSETS.ship.player.img;
-  const cc = document.getElementById('ciCompass');
-  if (cc) cc.src = ASSETS.icon.compass;
-  if ($('#seaFoodIco')) $('#seaFoodIco').src = ASSETS.icon.meat;
-  if ($('#seaWaterIco')) $('#seaWaterIco').src = ASSETS.icon.water;
+  try { applyManifestUI(); } catch (e) { }
   ctx.fillStyle = '#05080e'; ctx.fillRect(0, 0, CW, CH);
   window.__BOOTED = true;
   if (typeof window.__consumeStartReq === 'function') { try { window.__consumeStartReq(); } catch (e) { } }
@@ -909,3 +939,139 @@ function heroWalkKey(dir, fr) {
   const i = (((fr | 0) % 4) + 4) % 4;
   return 'c.' + (heroIsEvelyn() ? 'ev' : 'ew') + '_' + dir + '_p' + i + '_r';
 }
+
+/* =========================================================================
+   2026-12-21 — 부트 경량화 · 새 항해 시작 "즉시" 반응
+   · 예전에는 60여 개 defer 스크립트와 core 이미지 261장(4.3MB)이 전부 도착해야 bootTitle() → __BOOTED →
+     타이틀에서 눌러 둔 「새 항해 시작」(__START_REQ)이 풀려서, 타이틀이 뜨자마자 누르거나 느린 회선에서
+     몇 초~수십 초 멈춘 것처럼 보였다.
+   · 이제 핵심 모듈(00·02·03·05·06·22·50·51)만 defer 로 먼저 받고(DOMContentLoaded 에서 부트 완료),
+     나머지 모듈은 build.py 가 넣은 window.__REST_SRC 순서대로 타이틀 뒤에서 받는다(원래 defer 순서 그대로).
+   · core 이미지도 타일·아이콘·소품·바다 타일만 남겨 첫 화면(플리머스 bg.pz1~3)을 최우선으로 받는다.
+   ========================================================================= */
+window.__SCRIPTS_READY_DONE = false;
+window.__SCRIPTS_READY = null;
+window.__CORE_ASSETS_READY = false;
+
+/* 나머지 모듈을 원래 순서 그대로(동적 삽입 + async=false → 삽입 순서 실행) 받는다 */
+function loadRestScripts() {
+  if (window.__SCRIPTS_READY) return window.__SCRIPTS_READY;
+  const list = Array.isArray(window.__REST_SRC) ? window.__REST_SRC.slice() : [];
+  if (!list.length) { window.__SCRIPTS_READY_DONE = true; window.__SCRIPTS_READY = Promise.resolve(); return window.__SCRIPTS_READY; }
+  window.__SCRIPTS_READY = new Promise((resolve) => {
+    const failed = [];
+    let left = list.length;
+    const done = () => { if (--left <= 0) finish(); };
+    const finish = () => {
+      if (!failed.length) { window.__SCRIPTS_READY_DONE = true; resolve(); return; }
+      /* 실패한 모듈은 순서대로 다시 시도 (순서 유지용) */
+      let i = 0;
+      const retry = () => {
+        if (i >= failed.length) { window.__SCRIPTS_READY_DONE = true; resolve(); return; }
+        const src = failed[i++];
+        const sc = document.createElement('script');
+        sc.async = false;
+        sc.src = src + ((src.indexOf('?') < 0 ? '?' : '&') + 'r=2');
+        sc.onload = retry; sc.onerror = retry;
+        document.head.appendChild(sc);
+      };
+      retry();
+    };
+    for (const src of list) {
+      const sc = document.createElement('script');
+      sc.async = false;                 /* 삽입 순서 = 실행 순서 (원래 defer 목록 순서 보존) */
+      sc.src = src;
+      sc.onload = done;
+      sc.onerror = () => { try { console.warn('[script] load failed: ' + src); } catch (e) { } failed.push(src); done(); };
+      document.head.appendChild(sc);
+    }
+  });
+  return window.__SCRIPTS_READY;
+}
+
+/* 모듈이 다 실린 뒤 실행 (이미 다 왔으면 즉시) */
+window.__whenScriptsReady = function (cb) {
+  if (window.__SCRIPTS_READY_DONE) { try { cb(); } catch (e) { } return; }
+  const p = (window.__SCRIPTS_READY && typeof window.__SCRIPTS_READY.then === 'function') ? window.__SCRIPTS_READY : loadRestScripts();
+  p.then(() => { try { cb(); } catch (e) { } });
+};
+
+/* 항해 준비 표시 (검은 화면 대신 보여 줄 안내) */
+function voyageLoadUI(on, txt) {
+  let el = document.getElementById('voyageLoad');
+  if (!el && on) {
+    try {
+      el = document.createElement('div'); el.id = 'voyageLoad';
+      el.innerHTML = '<i class="sp"></i><span class="tx"></span>';
+      (document.getElementById('stage') || document.body).appendChild(el);
+    } catch (e) { return; }
+  }
+  if (!el) return;
+  if (txt) { const tx = el.querySelector('.tx'); if (tx) tx.textContent = txt; }
+  el.classList.toggle('on', !!on);
+}
+
+/* 씬 진입 전 — 남은 모듈과 첫 화면 이미지(keys)가 올 때까지 기다렸다가 cb().
+   이미 다 왔으면 0ms 로 즉시 cb() 를 부른다(대기 없음). 120ms 넘게 기다리면 준비 안내를 띄운다. */
+window.__whenVoyageReady = function (keys, cb) {
+  const t0 = performance.now();
+  const wire = keys || [];
+  let done = false, iv = 0, shown = false, scrAt = 0;
+  const finish = () => {
+    if (done) return; done = true;
+    if (iv) clearInterval(iv);
+    if (shown) { try { voyageLoadUI(false); } catch (e) { } }
+    try { cb(); } catch (e) { }
+  };
+  const imagesOk = () => {
+    for (const k of wire) {
+      if (typeof LAZY !== 'undefined' && LAZY[k]) {
+        if (LAZY[k].st === 3) continue;               /* 실패한 에셋은 기다리지 않는다(에셋 로더 배지에서 재시도) */
+        const im = IMG[k];
+        if (!(im && im.complete && im.naturalWidth)) return false;
+      }
+    }
+    return true;
+  };
+  for (const k of wire) { try { const im = IMG[k]; void im; } catch (e) { } }
+  if (window.__SCRIPTS_READY_DONE && imagesOk()) return finish();
+  iv = setInterval(() => {
+    const now = performance.now();
+    if (window.__SCRIPTS_READY_DONE) {
+      if (!scrAt) scrAt = now;
+      if (imagesOk()) return finish();
+      if (now - scrAt > 25000) return finish();        /* 이미지가 멈춘 경우의 안전 상한 */
+    }
+    if (!shown && now - t0 > 120) { shown = true; try { voyageLoadUI(true, T('항해를 준비하는 중…', 'Preparing the voyage…')); } catch (e) { } }
+  }, 36);
+};
+
+/* 부트 — DOMContentLoaded(핵심 모듈 실행 완료)에서 바로 타이틀을 띄우고, 나머지는 뒤에서 받는다 */
+let __bootStarted = false;
+function bootStart() {
+  if (__bootStarted) return;
+  __bootStarted = true;
+  window.__BOOT_STARTED = true;
+  try { if (typeof layout === 'function') layout(); } catch (e) { }
+  try { bootTitle(); } catch (e) { }
+  try { requestAnimationFrame(frame); } catch (e) { }
+  /* 나머지 모듈 — 타이틀 뒤에서 순서대로 */
+  const ps = loadRestScripts();
+  ps.then(() => {
+    try { if (typeof window.__bgmHooksApply === 'function') window.__bgmHooksApply(); } catch (e) { }
+  });
+  /* core 에셋(타일·아이콘·소품·바다 타일) 도착 → 타일 패턴 */
+  const pa = loadAssets();
+  if (pa && typeof pa.then === 'function') {
+    pa.then(() => {
+      try { buildPatterns(); } catch (e) { }
+      window.__CORE_ASSETS_READY = true;
+      try { prefetchFirstPortAssets(); } catch (e) { }
+    }).catch((err) => { try { console.warn('[assets] ' + (err && err.message || err)); } catch (e) { } });
+  }
+}
+window.__bootStart = bootStart;
+/* 매니페스트·에셋 로드를 지금 바로 시작 (경량 셸은 manifest.js 네트워크 요청이 먼저 필요) */
+try { loadAssets(); } catch (e) { }
+if (document.readyState === 'complete') setTimeout(bootStart, 0);
+else document.addEventListener('DOMContentLoaded', bootStart, { once: true });

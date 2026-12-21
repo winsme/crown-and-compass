@@ -299,20 +299,25 @@ initTitleArt();
   setTimeout(() => { if (titleUp()) { kick(); arm(); } }, 500);
 })();
 
-/* 화면별 BGM — 씬 진입 훅 */
-(function audioHooks() {
+/* 화면별 BGM — 씬 진입 훅
+   2026-12-21 — 나머지 모듈이 타이틀 뒤에서 동적으로 실리므로(00_core.js), 모듈이 다 실린 뒤에 다시 걸 수 있게
+   window.__bgmHooksApply 로 노출한다 (이미 건 씬은 _audHooked 로 건너뛰어 여러 번 불러도 안전). */
+window.__bgmHooksApply = function () {
   const hook = (id, name) => {
-    const sc = SCENES[id];
+    const sc = (typeof SCENES !== 'undefined') ? SCENES[id] : null;
     if (!sc || sc._audHooked) return;
     const old = sc.enter;
     sc.enter = function (opts) { const r = old.call(this, opts); if (AUD.on) bgmPlay(name); return r; };
     sc._audHooked = 1;
   };
+  hook('port', 'bgm_port');
+  hook('sea', 'bgm_ocean');
+  hook('battle', 'bgm_battle');
+};
+(function audioHooks() {
   /* SCENES 는 다른 모듈에서 뒤늦게 채워지므로 다음 틱에 건다 */
   setTimeout(() => {
-    hook('port', 'bgm_port');
-    hook('sea', 'bgm_ocean');
-    hook('battle', 'bgm_battle');
+    try { window.__bgmHooksApply(); } catch (e) { }
     document.querySelectorAll('#acts .med, #extras .chip').forEach(el => {
       el.addEventListener('pointerdown', () => sfx('tap', .22), { passive: true });
     });

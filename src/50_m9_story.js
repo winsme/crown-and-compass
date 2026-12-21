@@ -417,7 +417,9 @@ function m9Step() {
       const tt = $('#title');
       if (tt) { tt.classList.add('leave'); setTimeout(() => { tt.classList.remove('leave'); tt.classList.add('hidden'); }, 320); }
       M9.si++; m9Finish();
-      setTimeout(() => {
+      /* 2026-12-21 — 160ms 인위 지연 제거 · 1-2 가 바로 뜨도록 대기 짧게(페이드가 걷힐 때 장 제목이 겹친다) */
+      M9.holdUntil = performance.now() + 360;
+      const enter = () => {
         try {
           fadeTo(() => {
             if (to === 'london') SCENES.port.enter();
@@ -425,7 +427,10 @@ function m9Step() {
             else SCENES.plymouth.enter();
           });
         } catch (e) { }
-      }, 160);
+      };
+      /* 남은 모듈 + 플리머스 부두 배경(bg.pz1~3)이 아직이면 검은 화면 대신 준비 안내 후 들어간다(이미 왔으면 0ms) */
+      const need = (to === 'london' || to === 'sea') ? [] : ['bg.pz1', 'bg.pz2', 'bg.pz3'];
+      if (typeof window.__whenVoyageReady === 'function') window.__whenVoyageReady(need, enter); else enter();
       return;
     }
     case 'tut':
@@ -791,6 +796,16 @@ function m9HasSave() { return !!m9SaveInfo(); }
 function m9Continue() {
   const info = m9SaveInfo();
   if (!info) { toast(T('저장된 항해가 없습니다 — 새 항해를 시작합니다', 'No saved voyage — starting anew'), 2200); return m9NewGame(); }
+  /* 2026-12-21 — 나머지 모듈(2·3·4부 시스템 등)이 아직 실리는 중이면 p2Load/p3Load/p4Load 가 빠지지 않도록
+     다 실린 뒤에 복원한다. 누른 직후에는 준비 안내를 바로 내민다. */
+  if (typeof window.__whenScriptsReady === 'function' && !window.__SCRIPTS_READY_DONE) {
+    try {
+      const tt = $('#title'); if (tt) tt.classList.add('await');
+      window.__whenScriptsReady(() => { try { const t2 = $('#title'); if (t2) t2.classList.remove('await'); voyageLoadUI(false); m9Continue(); } catch (e) { } });
+      voyageLoadUI(true, T('항해를 준비하는 중…', 'Preparing the voyage…'));
+    } catch (e) { }
+    return;
+  }
   const d = info.d;
   M9.beat = clamp(d.beat | 0, 0, m9Scenes().length);
   M9.hero = d.hero === 'evelyn' ? 'evelyn' : 'edward';
@@ -826,17 +841,24 @@ function m9Continue() {
   syncHUD();
   const port = d.port || (m9Where().indexOf('port:') === 0 ? m9Where().slice(5) : '');
   const mode = d.mode || '';
-  fadeTo(() => {
-    try {
-      if (mode === 'sea') { SCENES.sea.enter({ depart: port || 'plymouth' }); return; }
-      if (mode === 'plymouth' || mode.indexOf('ply_') === 0) { SCENES.plymouth.enter(); return; }
-      if (mode === 'm8city' && typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[port]) { SCENES.m8city.enter({ port: port }); return; }
-      if ((mode === 'm8port' || mode.indexOf('m8r_') === 0 || mode.indexOf('m8c_') === 0) && port) { SCENES.m8port.enter({ port: port }); return; }
-      if (mode === 'ruin1' || mode === 'ruin2' || mode === 'ruin3') { SCENES.port.enter(); return; }
-      if (M9_LONDON_MODES[mode]) { SCENES.port.enter(); return; }
-      SCENES.plymouth.enter();
-    } catch (e) { try { SCENES.port.enter(); } catch (e2) { } }
-  });
+  const enterScene = () => {
+    fadeTo(() => {
+      try {
+        if (mode === 'sea') { SCENES.sea.enter({ depart: port || 'plymouth' }); return; }
+        if (mode === 'plymouth' || mode.indexOf('ply_') === 0) { SCENES.plymouth.enter(); return; }
+        if (mode === 'm8city' && typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[port]) { SCENES.m8city.enter({ port: port }); return; }
+        if ((mode === 'm8port' || mode.indexOf('m8r_') === 0 || mode.indexOf('m8c_') === 0) && port) { SCENES.m8port.enter({ port: port }); return; }
+        if (mode === 'ruin1' || mode === 'ruin2' || mode === 'ruin3') { SCENES.port.enter(); return; }
+        if (M9_LONDON_MODES[mode]) { SCENES.port.enter(); return; }
+        SCENES.plymouth.enter();
+      } catch (e) { try { SCENES.port.enter(); } catch (e2) { } }
+    });
+  };
+  /* 2026-12-21 — 복귀 첫 화면 배경이 아직 안 왔으면 검은 화면 대신 준비 안내 후 들어간다(이미 왔으면 0ms) */
+  let waitKeys = [];
+  if (mode === 'plymouth' || mode.indexOf('ply_') === 0 || !mode) waitKeys = ['bg.pz1', 'bg.pz2', 'bg.pz3'];
+  else if (mode === 'port') waitKeys = ['bg.z1hero'];
+  if (typeof window.__whenVoyageReady === 'function') window.__whenVoyageReady(waitKeys, enterScene); else enterScene();
   toast(T('항해를 이어갑니다', 'Continuing the voyage'), 1800);
   /* 1부 완료 지점(beat 28)이면 2부 Ch4-1 을 자연스럽게 연다 (52_p2_system.js) */
   setTimeout(() => { try { if (typeof p2OnContinue === 'function') p2OnContinue(); } catch (e) { } }, 900);
@@ -873,7 +895,7 @@ function m9NewGame() {
   m9ResetRun();
   /* 「새 항해 시작」 → 타이틀 글자·버튼은 즉시 걷고 원화만 배경으로 남긴 채 1-1 이름 선택부터 */
   const tt0 = $('#title');
-  if (tt0) { tt0.classList.add('pick'); tt0.classList.remove('leave'); }
+  if (tt0) { tt0.classList.add('pick'); tt0.classList.remove('leave', 'await'); }
   try { M9.seen['1-1'] = 1; } catch (e) { }   /* 1-1 은 이름 선택과 함께 시작된다 */
   /* 인트로는 타이틀 원화 위에 얹는다 — 플리머스로 넘어갈 때 타이틀을 닫는다 */
   $('#m9obj').classList.add('hidden');
@@ -882,8 +904,10 @@ function m9NewGame() {
   M9.on = true;
   M9.lockTap = true;
   m9Open();
-  M9.holdUntil = performance.now() + 400;
-  setTimeout(() => m9Step(), 260);
+  /* 2026-12-21 — 누른 즉시(인위적 260ms 지연 제거) 이름 선택 UI를 같은 프레임에 그린다 */
+  M9.holdUntil = 0;
+  try { window.__M9_NEWGAME_COUNT = (window.__M9_NEWGAME_COUNT || 0) + 1; } catch (e) { }
+  m9Step();
 }
 
 /* ---------------- 진행 감시 ---------------- */

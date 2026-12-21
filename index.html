@@ -675,6 +675,11 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
 #title.await .tbtns .btn.primary::after{content:' …'}
 @keyframes cacAwait{0%,100%{filter:brightness(1.04)}50%{filter:brightness(1.5)}}
 #title.await .tbtns .btn{cursor:progress}
+/* 2026-12-21 — 항해 준비 안내(남은 모듈·첫 화면 배경을 기다리는 동안 검은 화면 대신) */
+#voyageLoad{position:absolute;inset:0;z-index:78;display:none;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*16);background:rgba(3,6,12,.62);color:#ffe9b8;font-family:'Hahmlet','Noto Serif KR',serif;font-size:calc(var(--u)*22);letter-spacing:calc(var(--u)*1);pointer-events:none;text-align:center}
+#voyageLoad.on{display:flex}
+#voyageLoad .sp{width:calc(var(--u)*34);height:calc(var(--u)*34);border-radius:50%;border:calc(var(--u)*3) solid rgba(226,192,126,.30);border-top-color:#ffe08a;animation:cacSpin .9s linear infinite}
+@keyframes cacSpin{to{transform:rotate(360deg)}}
 
 /* 주사위 */
 #diceRow{display:flex;gap:calc(var(--u)*10);justify-content:center;margin:calc(var(--u)*14) 0}
@@ -1428,6 +1433,8 @@ body.desk #desk{display:block}
     </div>
   </div>
 
+  <div id="voyageLoad"><i class="sp"></i><span class="tx"></span></div>
+
   <div id="title">
     <canvas id="titleArt" class="tart"></canvas>
     <div class="tshade"></div>
@@ -1543,62 +1550,14 @@ body.desk #desk{display:block}
 </div>
 
 <script defer src="assets/manifest.js"></script>
-<script defer src="assets/m8_cities_data.js"></script>
 <script defer src="src/00_core.js"></script>
 <script defer src="src/02_i18n.js"></script>
 <script defer src="src/03_audio.js"></script>
-<script defer src="src/04_ports_v3.js"></script>
-<script defer src="src/04b_sea_geo.js"></script>
 <script defer src="src/05_portraits.js"></script>
 <script defer src="src/06_portraits.js"></script>
-<script defer src="src/07_ships8_data.js"></script>
-<script defer src="src/08_ships8.js"></script>
-<script defer src="src/10_port_proto.js"></script>
-<script defer src="src/15_london.js"></script>
-<script defer src="src/16_london_v2.js"></script>
-<script defer src="src/17_london_map_v2.js"></script>
-<script defer src="src/18_london_hero.js"></script>
-<script defer src="src/20_rooms.js"></script>
-<script defer src="src/21_roomacts.js"></script>
 <script defer src="src/22_ui.js"></script>
-<script defer src="src/23_tavern.js"></script>
-<script defer src="src/24_blackjack.js"></script>
-<script defer src="src/25_plymouth.js"></script>
-<script defer src="src/26_rooms_v3.js"></script>
-<script defer src="src/27_london_shops.js"></script>
-<script defer src="src/28_ships.js"></script>
-<script defer src="src/29_trade.js"></script>
-<script defer src="src/29c_sea_land.js"></script>
-<script defer src="src/30_sea.js"></script>
-<script defer src="src/31_lisbon.js"></script>
-<script defer src="src/32_ship_m4.js"></script>
-<script defer src="src/33_fleet.js"></script>
-<script defer src="src/35_temple_throne.js"></script>
-<script defer src="src/36_m6_guild.js"></script>
-<script defer src="src/37_m7_ruin.js"></script>
-<script defer src="src/40_battle.js"></script>
-<script defer src="src/41_m5.js"></script>
-<script defer src="src/43_m8_port.js"></script>
-<script defer src="src/44_m8_city.js"></script>
-<script defer src="src/45_m8_region_rooms.js"></script>
-<script defer src="src/46_m8_walknpc.js"></script>
-<script defer src="src/47_cut_sprites.js"></script>
-<script defer src="src/48_cutscenes.js"></script>
 <script defer src="src/50_m9_story.js"></script>
 <script defer src="src/51_m9_script.js"></script>
-<script defer src="src/52_p2_system.js"></script>
-<script defer src="src/53_p2_ch4.js"></script>
-<script defer src="src/54_p2_ch5.js"></script>
-<script defer src="src/55_p2_ch6.js"></script>
-<script defer src="src/56_p3_system.js"></script>
-<script defer src="src/57_p3_ch7.js"></script>
-<script defer src="src/58_p3_ch8.js"></script>
-<script defer src="src/59_p3_ch9.js"></script>
-<script defer src="src/60_p3_ch10.js"></script>
-<script defer src="src/61_p4_system.js"></script>
-<script defer src="src/62_p4_ch11.js"></script>
-<script defer src="src/63_p4_ch12.js"></script>
-<script defer src="src/64_sea_upgrade.js"></script>
-<script defer src="src/65_regional_ships.js"></script>
+<script>window.__REST_SRC=["assets/m8_cities_data.js", "src/04_ports_v3.js", "src/04b_sea_geo.js", "src/07_ships8_data.js", "src/08_ships8.js", "src/10_port_proto.js", "src/15_london.js", "src/16_london_v2.js", "src/17_london_map_v2.js", "src/18_london_hero.js", "src/20_rooms.js", "src/21_roomacts.js", "src/23_tavern.js", "src/24_blackjack.js", "src/25_plymouth.js", "src/26_rooms_v3.js", "src/27_london_shops.js", "src/28_ships.js", "src/29_trade.js", "src/29c_sea_land.js", "src/30_sea.js", "src/31_lisbon.js", "src/32_ship_m4.js", "src/33_fleet.js", "src/35_temple_throne.js", "src/36_m6_guild.js", "src/37_m7_ruin.js", "src/40_battle.js", "src/41_m5.js", "src/43_m8_port.js", "src/44_m8_city.js", "src/45_m8_region_rooms.js", "src/46_m8_walknpc.js", "src/47_cut_sprites.js", "src/48_cutscenes.js", "src/52_p2_system.js", "src/53_p2_ch4.js", "src/54_p2_ch5.js", "src/55_p2_ch6.js", "src/56_p3_system.js", "src/57_p3_ch7.js", "src/58_p3_ch8.js", "src/59_p3_ch9.js", "src/60_p3_ch10.js", "src/61_p4_system.js", "src/62_p4_ch11.js", "src/63_p4_ch12.js", "src/64_sea_upgrade.js", "src/65_regional_ships.js"];</script>
 </body>
 </html>

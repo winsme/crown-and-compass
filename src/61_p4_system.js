@@ -851,6 +851,14 @@ window.p4QA = {
 
 /* ---------------- 초기화: 뉴게임+ 부팅 · 타이틀 버튼 ---------------- */
 p4NgBoot();
+/* 2026-12-21 — 이 모듈이 늦게 실렸을 때(나머지 모듈 동적 로드) 이미 「새 항해」가 시작됐다면, 그 시작은
+   계승 시작(p4StartNgPlus)일 수 없으므로(계승 시작은 이 모듈 안에만 있다) 남아 있던 NG+ 계승을 지운다. */
+try {
+  if (typeof M9 !== 'undefined' && M9.started && !P4._startingNg && (window.__M9_NEWGAME_COUNT || 0) > 0) {
+    P4.ng = null;
+    try { localStorage.removeItem(P4_NGPLUS_KEY); } catch (e2) { }
+  }
+} catch (e) { }
 try { p4TitleSync(); } catch (e) { }
 setTimeout(() => { try { p4TitleSync(); } catch (e) { } }, 600);
 setTimeout(() => { try { p4TitleSync(); } catch (e) { } }, 2200);
