@@ -64,7 +64,7 @@ function assetLoaderUI() {
 function lazyRequest(key, quiet) {
   /* 2026-12-21 — 캐릭터 스프라이트(c.*)는 이제 온디맨드지만 한 장이 작아 도착이 빠르므로,
      도시를 걸을 때마다 상단 「에셋 불러오는 중…」 배지가 깜박이지 않게 조용히 받는다. */
-  if (typeof key === 'string' && key.indexOf('c.') === 0) quiet = true;
+  if (typeof key === 'string' && (key.indexOf('c.') === 0 || key.indexOf('s8.') === 0)) quiet = true;
   const e = LAZY[key]; e.st = 1; if (!quiet) LAZY_PENDING++; if (!quiet) assetLoaderUI();
   const im = new Image();
   /* 8방향 선박(s8.*)은 도색·돛 문양 합성에 픽셀 읽기가 필요해 CORS 허용(GitHub Pages ACAO:*)으로 받는다 */
@@ -224,6 +224,9 @@ function loadFromManifest(M) {
   }
   /* 2026-12-21 — 첫 화면(플리머스) 아트 프리로드를 core 이미지보다 먼저 걸어 둔다 */
   try { prefetchFirstPortAssets(); } catch (e) { }
+  /* 2026-12-21 — 경량 셸은 manifest.js 가 40_battle.js 보다 늦게 올 수 있어, 매니페스트가 준비된 지금
+     8방향 선박 72프레임 프리로드를 여기서도 보장한다(이미 요청됐으면 prefetch 가 건너뜀) */
+  try { if (typeof ship8AllKeys === 'function' && typeof prefetch === 'function') prefetch(ship8AllKeys()); } catch (e) { }
   const jobs = [];
   const add = (p, uri, meta) => {
     const im = new Image(); IMG_RAW[p] = im; if (meta) MET[p] = meta;
