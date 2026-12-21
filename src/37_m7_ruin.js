@@ -163,7 +163,7 @@ function m7MakeTalks(floor) {
 
 function m7Acts() {
   setActs([
-    { id: 'act', kind: 'act', label: '조사하기', icon: 'compass', fn: m7Interact },
+    { id: 'act', kind: 'act', label: T('조사하기', 'Examine'), icon: 'compass', fn: m7Interact },
     { id: 'map', kind: 'chip', label: T('유적 지도', 'Ruin map'), icon: 'chart', fn: m7MapSheet },
     { id: 'menu', kind: 'chip', label: T('메뉴', 'Menu'), icon: 'chest', fn: openMenu },
   ]);
@@ -235,7 +235,7 @@ function m7Tick(floor, dt) {
   p.nearTalk = best;
   p.near = !!best;
   setActDisabled('act', !p.near);
-  const lbl = best ? (best.label || '조사하기') : T('조사하기', 'Examine');
+  const lbl = best ? (best.label || T('조사하기', 'Examine')) : T('조사하기', 'Examine');
   if (SCENES[k]._lbl !== lbl) { SCENES[k]._lbl = lbl; setActLabel('act', lbl); }
   m7Sync();
 }

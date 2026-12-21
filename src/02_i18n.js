@@ -225,6 +225,10 @@ const DICT = {
   '왕실 해군 부두': 'Royal Navy Quay', '호크 조선소 · 원형 포대': 'Hawk Shipyard & Battery', '시장 광장 · 성벽': 'Market Square & Wall',
   /* 2026-12-21 — 동아시아 한·일·중 현지화: 신규 교역품 5종 */
   '인삼': 'Ginseng', '청자': 'Celadon', '청화백자': 'Blue-and-white porcelain', '차': 'Tea', '칠기': 'Lacquerware',
+  /* 2026-12-21 — EN 전수 검수 보완 */
+  '몰리 페어윈': 'Molly Fairwyn', '체임벌린 윈덤': 'Chamberlain Windham',
+  '이 골목은 바람이 좋아 류트 소리가 잘 퍼집니다.': 'The wind carries a lute well down this lane.',
+  '이야기하기': 'Talk', '통관 신고': 'Clear cargo',
   'FLAG_PLACEHOLDER': 'FLAG_PLACEHOLDER'
 };
 
@@ -243,11 +247,34 @@ function phaseLabel(ph) {
   return LANG === 'en' ? ({ '낮': 'Day', '노을': 'Dusk', '밤': 'Night' }[ph] || ph) : ph;
 }
 
+/* 접근성 라벨(aria-label) — 화면 낭독기용 표기. 언어를 따라간다 */
+function applyAriaLang() {
+  try {
+    const A = LANG === 'en';
+    const set = (id, ko, en) => { const el = document.getElementById(id); if (el) el.setAttribute('aria-label', A ? en : ko); };
+    set('goldHit', '금화', 'Gold'); set('btnSound', '소리', 'Sound');
+    const pm = { up: ['위', 'Up'], left: ['왼쪽', 'Left'], right: ['오른쪽', 'Right'], down: ['아래', 'Down'] };
+    for (const k in pm) document.querySelectorAll('#pad .pb.' + k).forEach(el => el.setAttribute('aria-label', A ? pm[k][1] : pm[k][0]));
+  } catch (e) { }
+}
+
+/* 접근성 라벨(aria-label) — 화면 낭독기용 표기. 언어를 따라간다 */
+function applyAriaLang() {
+  try {
+    const A = LANG === 'en';
+    const set = (id, ko, en) => { const el = document.getElementById(id); if (el) el.setAttribute('aria-label', A ? en : ko); };
+    set('goldHit', '금화', 'Gold'); set('btnSound', '소리', 'Sound');
+    const pm = { up: ['위', 'Up'], left: ['왼쪽', 'Left'], right: ['오른쪽', 'Right'], down: ['아래', 'Down'] };
+    for (const k in pm) document.querySelectorAll('#pad .pb.' + k).forEach(el => el.setAttribute('aria-label', A ? pm[k][1] : pm[k][0]));
+  } catch (e) { }
+}
+
 /* 언어 바꾸기 — 화면에 이미 떠 있는 것까지 즉시 갱신 */
 function setLang(v) {
   LANG = (v === 'en') ? 'en' : 'ko';
   try { localStorage.setItem('cac.lang', LANG); } catch (e) { }
   document.documentElement.lang = LANG;
+  try { applyAriaLang(); } catch (e) { }
   try {
     document.querySelectorAll('[data-i18n]').forEach(el => {
       const ko = el.getAttribute('data-ko') || el.textContent;
@@ -278,6 +305,8 @@ function syncLangButtons() {
 }
 function initLang() {
   document.documentElement.lang = LANG;
+  try { applyAriaLang(); } catch (e) { }
+  try { applyAriaLang(); } catch (e) { }
   document.querySelectorAll('[data-i18n]').forEach(el => {
     if (!el.getAttribute('data-ko')) el.setAttribute('data-ko', el.textContent);
     el.textContent = LANG === 'en' ? (el.getAttribute('data-en') || tr(el.getAttribute('data-ko'))) : el.getAttribute('data-ko');

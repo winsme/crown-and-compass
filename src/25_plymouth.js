@@ -1265,7 +1265,7 @@ for (const k in PLY_ROOMS) {
       if (typeof bgmFor === 'function') bgmFor('port');
       if (!S.flags['ply_' + k]) {
         S.flags['ply_' + k] = 1;
-        toast(T(R.name, R.en) + ' — ‘대화하기’로 안내인에게 말을 겁니다', 2200);
+        toast(T(R.name + ' — ‘대화하기’로 안내인에게 말을 겁니다', R.en + ' — tap Talk to speak with the keeper'), 2200);
       }
     },
     tick(dt) {
@@ -1302,21 +1302,21 @@ function plyRepairSheet() {
     shipStatusHTML() + '<div class="sep"></div><p>' + T('선체와 돛을 완전히 수리합니다. 비용 <b class="gold">' + num(cost) + ' G</b> · 소요 4시간', 'Restores hull and sails. Cost <b class="gold">' + num(cost) + ' G</b> · 4 hours') +
     (cost < 300 ? '<br><span style="font-size:calc(var(--u)*16);color:#8ee39a">' + T('조선공·작위 우대 -' + (300 - cost) + ' G', 'Shipwright/rank discount −' + (300 - cost) + ' G') + '</span>' : '') + '</p>',
     [[full ? '이미 완전합니다' : T('수리하기 (' + num(cost) + ' G)', 'Repair (' + num(cost) + ' G)'), () => {
-      if (full) { toast('선체가 이미 온전합니다'); return; }
-      if (S.gold < cost) { toast('금화가 부족합니다'); return; }
+      if (full) { toast(T('선체가 이미 온전합니다', 'The hull is already sound')); return; }
+      if (S.gold < cost) { toast(T('금화가 부족합니다', 'Not enough gold')); return; }
       S.gold -= cost; S.hull = S.hullMax; S.sailHp = S.sailMax;
-      advanceTime(240); syncHUD(); closeSheet(); toast('선체와 돛을 완전히 수리했습니다');
+      advanceTime(240); syncHUD(); closeSheet(); toast(T('선체와 돛을 완전히 수리했습니다', 'Hull and sails fully repaired'));
     }, 'primary'], [T('닫기', 'Close'), closeSheet, 'ghost']]);
 }
 function plySupplySheet() {
   const buy = (kind, cost, amt) => {
     const cur = kind === 'food' ? S.food : S.water;
     const lim = kind === 'food' ? foodMax() : waterMax();
-    if (cur >= lim) { toast('이미 가득합니다'); return; }
-    if (S.gold < cost) { toast('금화가 부족합니다'); return; }
+    if (cur >= lim) { toast(T('이미 가득합니다', 'Already full')); return; }
+    if (S.gold < cost) { toast(T('금화가 부족합니다', 'Not enough gold')); return; }
     S.gold -= cost;
     if (kind === 'food') S.food = Math.min(lim, S.food + amt); else S.water = Math.min(lim, S.water + amt);
-    syncHUD(); toast((kind === 'food' ? '식량' : '물') + ' +' + amt + ' · ' + cost + ' G · ' + T('남은 ', 'left ') + daysTxt(kind === 'food' ? foodDays() : waterDays()));
+    syncHUD(); toast(T((kind === 'food' ? '식량' : '물') + ' +' + amt + ' · ' + cost + ' G · 남은 ', (kind === 'food' ? 'Food' : 'Water') + ' +' + amt + ' · ' + cost + ' G · left ') + daysTxt(kind === 'food' ? foodDays() : waterDays()));
   };
   const fc = supplyFillCost();
   openSheet(T('교역소 · 보급', 'Trade house · Supplies'),
@@ -1345,7 +1345,7 @@ function plyRoomTalk(k) {
       { label: '함대 현황 보기', icon: 'chart', fn: () => { closeDialog(); openSheet(T('호크의 함선', 'Hawk’s ship'), shipStatusHTML() + '<div class="sep"></div><p>' + T('현재 배', 'Current ship') + ': <b class="gold">' + shipClassName(shipClassNow()) + '</b></p>', [['닫기', closeSheet, 'ghost']]); } },
       { label: T('항구 투자 — 발전도 Lv.' + trLevel('plymouth'), 'Port investment — Lv.' + trLevel('plymouth')), icon: 'coin', fn: () => { closeDialog(); openTradeSheet('plymouth', 'invest'); } },
       { label: '닫기', fn: closeDialog }
-    ], '왕실 해군 본부 · 해군 위원');
+    ], T('왕실 해군 본부 · 해군 위원', 'Royal Navy Board · Navy Commissioner'));
   } else if (k === 'ply_shipyard') {
     say('조선공', '호크 조선소 작업장에 온 걸 환영하네, 선장. 새로 늑재를 올리고 있지. 배를 바꿔 타 보겠는가?', [
       { label: T('배 고르기 · 교체', 'Choose / change ship'), icon: 'compass', fn: () => { closeDialog(); openShipDock(); } },
@@ -1366,11 +1366,11 @@ function plyRoomTalk(k) {
     ], T('주점 「소금과 그물」 · 주모', 'The Salt & Net · keeper'));
   } else if (k === 'ply_customs') {
     trInit();
-    say('세관 관리', '플리머스 세관입니다. 이 항구를 드나드는 화물은 모두 이 장부에 적힙니다. 통행세를 내고 도장을 받아 가십시오.', [
+    say(T('세관 관리', 'Customs officer'), T('플리머스 세관입니다. 이 항구를 드나드는 화물은 모두 이 장부에 적힙니다. 통행세를 내고 도장을 받아 가십시오.', 'Plymouth Customs. Every cargo entering or leaving this harbour is entered in this ledger. Pay the duty and have your stamp.'), [
       { label: T('통관 신고 — 화물 장부 내기', 'Clear cargo — declare the manifest'), icon: 'chart', fn: () => { closeDialog(); plyCustomsSheet(); } },
       { label: T('플리머스 시세 보기', 'Plymouth prices'), icon: 'coin', fn: () => { closeDialog(); openTradeSheet('plymouth', 'prices'); } },
       { label: T('닫기', 'Close'), fn: closeDialog }
-    ], '플리머스 세관 · 세관 관리');
+    ], T('플리머스 세관 · 세관 관리', 'Plymouth Customs · Customs officer'));
   } else if (k === 'ply_trade') {
     trInit();
     say('교역 상관', '교역소 창고는 늘 열려 있지요. 식량과 물, 필요한 것을 챙겨 가십시오.', [

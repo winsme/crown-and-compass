@@ -708,7 +708,7 @@ function seaReveal(x, y, r, strong) {
     if (!p.seen && seaDist(x, y, p.x, p.y) < r * 0.92) {
       p.seen = true; SEA.discovered++;
       S.gold += 50; syncHUD();
-      toast('새 항구 발견! ' + p.name + ' · +50 G');
+      toast(T('새 항구 발견! ' + p.name + ' · +50 G', 'New harbour discovered! ' + (p.en || p.name) + ' · +50 G'));
     }
   }
 }
@@ -957,15 +957,15 @@ function seaSalvage(f) {
   const r = Math.random();
   let msg = '';
   if (f.kind === 'crate') {
-    if (r < .42) { const g = rndi(70, 170); S.gold += g; msg = '표류 상자에서 금화 ' + g + ' G를 건졌습니다'; }
-    else if (r < .72) { const a = rndi(10, 18); S.food = Math.min(foodMax(), S.food + a); msg = '표류 상자에서 식량 +' + a + '을 건졌습니다'; }
-    else if (r < .90) { const a = rndi(10, 18); S.water = Math.min(waterMax(), S.water + a); msg = '표류 상자에서 물 +' + a + '을 건졌습니다'; }
-    else if (r < .96) { S.planks = Math.min(S.planksMax || 5, (S.planks || 0) + 1); msg = '표류 상자에서 쓸 만한 예비 목재 +1을 건졌습니다'; }
+    if (r < .42) { const g = rndi(70, 170); S.gold += g; msg = T('표류 상자에서 금화 ' + g + ' G를 건졌습니다', 'Fished ' + g + ' G in gold from a drifting crate'); }
+    else if (r < .72) { const a = rndi(10, 18); S.food = Math.min(foodMax(), S.food + a); msg = T('표류 상자에서 식량 +' + a + '을 건졌습니다', 'Fished +' + a + ' food from a drifting crate'); }
+    else if (r < .90) { const a = rndi(10, 18); S.water = Math.min(waterMax(), S.water + a); msg = T('표류 상자에서 물 +' + a + '을 건졌습니다', 'Fished +' + a + ' water from a drifting crate'); }
+    else if (r < .96) { S.planks = Math.min(S.planksMax || 5, (S.planks || 0) + 1); msg = T('표류 상자에서 쓸 만한 예비 목재 +1을 건졌습니다', 'Fished a usable spare plank (+1) from a drifting crate'); }
     else if (typeof m6AddRelic === 'function') { m6AddRelic(); msg = T('표류 상자에서 정체를 알 수 없는 유물을 건졌습니다', 'An unidentified relic came up in the crate'); }
   } else {
-    if (r < .45) { const a = rndi(12, 20); S.water = Math.min(waterMax(), S.water + a); msg = '표류 술통에서 물 +' + a + '을 건졌습니다'; }
-    else if (r < .78) { const a = rndi(8, 16); S.food = Math.min(foodMax(), S.food + a); msg = '표류 술통에서 식량 +' + a + '을 건졌습니다'; }
-    else { const g = rndi(40, 95); S.gold += g; msg = '표류 술통에서 금화 ' + g + ' G를 건졌습니다'; }
+    if (r < .45) { const a = rndi(12, 20); S.water = Math.min(waterMax(), S.water + a); msg = T('표류 술통에서 물 +' + a + '을 건졌습니다', 'Scooped +' + a + ' water from a drifting barrel'); }
+    else if (r < .78) { const a = rndi(8, 16); S.food = Math.min(foodMax(), S.food + a); msg = T('표류 술통에서 식량 +' + a + '을 건졌습니다', 'Scooped +' + a + ' food from a drifting barrel'); }
+    else { const g = rndi(40, 95); S.gold += g; msg = T('표류 술통에서 금화 ' + g + ' G를 건졌습니다', 'Scooped ' + g + ' G in gold from a drifting barrel'); }
   }
   syncHUD();
   toast(msg, 2600);
@@ -1210,13 +1210,13 @@ SCENES.sea = {
     syncHUD();
     updateAutoBanner();
     if (typeof bgmFor === 'function') bgmFor('sea');
-    if (!SEA.hinted) { SEA.hinted = true; toast('화면을 누르면 그쪽으로 항해합니다 · 자동항해도 켜 보세요', 2800); }
+    if (!SEA.hinted) { SEA.hinted = true; toast(T('화면을 누르면 그쪽으로 항해합니다 · 자동항해도 켜 보세요', 'Tap the screen to sail that way · try auto-sail too'), 2800); }
   },
   tick(dt) {
     const sh = SEA.ship;
     /* 2026-12-19 — 화면을 살짝 눌러도(TOUCH.on) 자동항해가 풀려 목적지 시트를 닫거나 배속을 누를 때마다
        수동 조타로 떨어지던 문제. 조타륜·D패드·키보드 조타 입력(IN.*)에서만 수동으로 돌아간다. */
-    if (SEA.auto && (IN.left || IN.right || IN.up || IN.down)) seaAutoOff('수동 조타로 복귀');
+    if (SEA.auto && (IN.left || IN.right || IN.up || IN.down)) seaAutoOff(T('수동 조타로 복귀', 'Back to manual steering'));
     const mul = SEA.auto ? SEA.mul : 1;
     const step = dt * mul;
     advanceTime(step * 4);
@@ -1288,7 +1288,7 @@ SCENES.sea = {
           seaSetActs(); updateAutoBanner();
           toast(tg.id === 'serpent'
             ? T('뱀의 계단 도착 — 유적에 상륙할 수 있습니다', 'Arrived at the Serpent’s Stair — you may land')
-            : tg.name + ' 도착 — ⚓ 입항할 수 있습니다', 2600);
+            : T(tg.name + ' 도착 — ⚓ 입항할 수 있습니다', (tg.en || tg.name) + ' reached — ⚓ you may enter port'), 2600);
         }
       }
       sh.sail = Math.min(1, sh.sail + .5 * step);
@@ -1434,9 +1434,9 @@ SCENES.sea = {
     const actKey = (SEA.near ? SEA.near.id : '-') + '|' + (SEA.nearFloat ? 'f' : '-') + '|' + (SEA.nearRuin ? 'r' : '-');
     if (SEA.actKey !== actKey) {
       SEA.actKey = actKey;
-      if (SEA.near) { setActLabel('act', '입항'); setActDisabled('act', false); }
+      if (SEA.near) { setActLabel('act', T('입항', 'Enter port')); setActDisabled('act', false); }
       else if (SEA.nearRuin) { setActLabel('act', T('유적 상륙', 'Land at the ruin')); setActDisabled('act', false); }
-      else if (SEA.nearFloat) { setActLabel('act', '건져 올리기'); setActDisabled('act', false); }
+      else if (SEA.nearFloat) { setActLabel('act', T('건져 올리기', 'Salvage')); setActDisabled('act', false); }
       else { setActDisabled('act', true); }
     }
     if (SEA.near && SEA.auto && (!SEA.target || SEA.near.id === SEA.target.id)) {
@@ -1531,7 +1531,8 @@ SCENES.sea = {
         ctx.fillStyle = lg; ctx.fillRect(px - 130, py - 190, 300, 300);
         ctx.restore();
         /* 이름표 — 항구별 방향 + 겹침 회피 */
-        const bw = Math.max(96, 22 + p.name.length * 19), bh = 30;
+        const pn = T(p.name, p.en || p.name);
+        const bw = Math.max(96, 22 + pn.length * 19), bh = 30;
         const dirs = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
         const pref = dirs[p.lbl] || [0, -1];
         const order = [pref, [0, -1], [1, 0], [-1, 0], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1]];
@@ -1554,7 +1555,7 @@ SCENES.sea = {
             textC('⚓', bx + 12, by + bh / 2, 16, '#ffd980', 'center', 900);
             ctx.restore();
           }
-          textC(p.name, bx + bw / 2 + (p.home ? 6 : 0), by + bh / 2, 18, '#ffe6ab', 'center', 800);
+          textC(pn, bx + bw / 2 + (p.home ? 6 : 0), by + bh / 2, 18, '#ffe6ab', 'center', 800);
         }
         /* 정박지 표식 — 가장 가까운 항구만 */
         if (o === near[0]) {
@@ -1625,7 +1626,7 @@ SCENES.sea = {
       }
       ctx.restore();
       if (seenByFog) {
-        let lbl = '☠ 해적선', lcol = '#ff9d7a';
+        let lbl = T('☠ 해적선', '☠ Pirate ship'), lcol = '#ff9d7a';
         if (p.kind === 'patrol') { lbl = T('⚓ 왕실 순찰대', '⚓ Royal patrol'); lcol = '#ffe6ab'; }
         else if (p.wantedId && typeof m5WantedById === 'function') {
           const w = m5WantedById(p.wantedId);
@@ -1676,7 +1677,7 @@ SCENES.sea = {
         ctx.strokeStyle = 'rgba(235,250,255,.85)'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.ellipse(sx, sy + 26, 26 + k * (80 + i * 30), 10 + k * (22 + i * 8), 0, 0, TAU); ctx.stroke();
       }
-      textC('닻을 올림', sx, sy - 96 - k * 20, 22, 'rgba(255,233,184,' + (1 - k) + ')', 'center', 800);
+      textC(T('닻을 올림', 'Weighing anchor'), sx, sy - 96 - k * 20, 22, 'rgba(255,233,184,' + (1 - k) + ')', 'center', 800);
       ctx.restore();
     }
     /* 시간대 바다 색감 · 반사 → 날씨 화면 효과 */
@@ -1965,8 +1966,9 @@ function drawSeaMini() {
 function windName() {
   const a = ((S.wind.a % TAU) + TAU) % TAU;
   const names = ['동', '남동', '남', '남서', '서', '북서', '북', '북동'];
+  const namesEn = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'];
   const i = Math.round(a / (Math.PI / 4)) % 8;
-  return names[i] + '풍 ' + S.wind.s.toFixed(1) + '노트';
+  return T(names[i] + '풍 ' + S.wind.s.toFixed(1) + '노트', namesEn[i] + ' wind ' + S.wind.s.toFixed(1) + ' kn');
 }
 /* M8 칙령 — 처음 유럽 항구에 닿으면 5척 함대가 열린다 */
 function m8OnArriveFleet(pid) {
@@ -2064,8 +2066,8 @@ function seaDoAct() {
 }
 function seaSetActs() {
   setActs([
-    { id: 'act', kind: 'act', label: SEA.near ? '입항' : (SEA.nearRuin ? T('유적 상륙', 'Land') : '건져 올리기'), icon: 'chest', fn: seaDoAct },
-    { id: 'auto', kind: 'act', label: SEA.auto ? '자동항해 중' : '자동항해', icon: 'compass', on: SEA.auto, brass: true, fn: () => {
+    { id: 'act', kind: 'act', label: SEA.near ? T('입항', 'Enter port') : (SEA.nearRuin ? T('유적 상륙', 'Land') : T('건져 올리기', 'Salvage')), icon: 'chest', fn: seaDoAct },
+    { id: 'auto', kind: 'act', label: SEA.auto ? T('자동항해 중', 'Auto-sailing') : T('자동항해', 'Auto-sail'), icon: 'compass', on: SEA.auto, brass: true, fn: () => {
         if (SEA.auto) {
           SEA.auto = false; SEA.target = null; NAV.path = null;
           seaSetActs(); updateAutoBanner();
@@ -2600,7 +2602,7 @@ function setAutoSail(port) {
   if (port) {
     SEA.auto = true;
     TOUCH.on = false;   /* 목적지를 고른 그 탭이 곧바로 수동 조타로 읽히지 않게 */
-    if (S.mode === 'sea') toast('🧭 자동항해 — ' + port.name + ' 방향으로 키를 잡습니다');
+    if (S.mode === 'sea') toast(T('🧭 자동항해 — ' + port.name + ' 방향으로 키를 잡습니다', '🧭 Auto-sail — course set for ' + (port.en || port.name)));
   } else {
     SEA.auto = false;
   }
@@ -2610,7 +2612,7 @@ function updateAutoBanner() {
   const el = document.getElementById('autobanner'); if (!el) return;
   if (S.mode === 'sea' && SEA.auto) {
     const tg = SEA.target;
-    el.innerHTML = '<span class="k">🧭 자동항해 중</span> → ' + (tg ? (tg.name || tg.ko || '미지항') : '미지항') + ' <span style="opacity:.7;font-size:.85em">(D패드·조타 입력 시 수동 복귀)</span>';
+    el.innerHTML = '<span class="k">' + T('🧭 자동항해 중', '🧭 Auto-sailing') + '</span> → ' + (tg ? T(tg.name || tg.ko || '미지항', tg.en || tg.name || tg.ko || 'Unknown port') : T('미지항', 'Unknown port')) + ' <span style="opacity:.7;font-size:.85em">' + T('(D패드·조타 입력 시 수동 복귀)', '(manual helm input takes over)') + '</span>';
     el.classList.add('show');
   } else el.classList.remove('show');
 }

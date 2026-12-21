@@ -165,7 +165,7 @@ function m5EnsureWantedShip(w) {
   let p = SEA.pirates.find(x => x.wantedId === w.id && x.alive);
   if (p) return p;
   const sp = m5OpenSeaNear(w.spawn[0], w.spawn[1]);
-  p = { x: sp.x, y: sp.y, a: 0, alive: true, wantedId: w.id, kind: w.kind, name: m5WantedPosterName(w, 'ko') };
+  p = { x: sp.x, y: sp.y, a: 0, alive: true, wantedId: w.id, kind: w.kind, name: m5WantedPosterName(w, LANG) };
   SEA.pirates.push(p);
   if (SEA.fog) seaReveal(p.x, p.y, 300, false);
   return p;

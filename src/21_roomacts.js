@@ -1,7 +1,7 @@
 /* ---- room acts — 조선공 하킨·상인 웰스·출항 시트 ---- */
 function shipyardActs() {
   setActs([
-    { id: 'act', kind: 'act', label: '대화하기', icon: 'compass', fn: () => { if (ROOMST.shipyard.near) hakinTalk(); else toast('목수 하킨에게 가까이 가세요'); } },
+    { id: 'act', kind: 'act', label: '대화하기', icon: 'compass', fn: () => { if (ROOMST.shipyard.near) hakinTalk(); else toast(T('목수 하킨에게 가까이 가세요', 'Step closer to Hakin the shipwright')); } },
     { id: 'fix', kind: 'chip', label: '수리', icon: 'hammer', fn: () => hakinRepairSheet() },
     { id: 'mod', kind: 'chip', label: T('선박 개조', 'Ship refit'), icon: 'hammer', fn: () => openShipyardMod('mod') },
     { id: 'look', kind: 'chip', label: T('외형 커스텀', 'Exterior look'), icon: 'compass', fn: () => openShipyardMod('look') },
@@ -22,49 +22,49 @@ function tradeActs() {
 function shipStatusHTML() {
   const hp = Math.round(S.hull / S.hullMax * 100);
   const sp = Math.round((S.sailHp || 0) / (S.sailMax || 200) * 100);
-  return '<p>선체 <b class="gold">' + Math.round(S.hull) + ' / ' + S.hullMax + '</b> (' + hp + '%)</p>' +
-    '<p>돛 <b class="gold">' + Math.round(S.sailHp || 0) + ' / ' + (S.sailMax || 200) + '</b> (' + sp + '%)</p>' +
-    '<p>예비 목재 <b class="gold">' + (S.planks || 0) + ' / ' + (S.planksMax || 5) + '</b></p>' +
-    '<p>금화 <b class="gold">' + num(S.gold) + ' G</b></p>';
+  return '<p>' + T('선체 ', 'Hull ') + '<b class="gold">' + Math.round(S.hull) + ' / ' + S.hullMax + '</b> (' + hp + '%)</p>' +
+    '<p>' + T('돛 ', 'Sails ') + '<b class="gold">' + Math.round(S.sailHp || 0) + ' / ' + (S.sailMax || 200) + '</b> (' + sp + '%)</p>' +
+    '<p>' + T('예비 목재 ', 'Spare timber ') + '<b class="gold">' + (S.planks || 0) + ' / ' + (S.planksMax || 5) + '</b></p>' +
+    '<p>' + T('금화 ', 'Gold ') + '<b class="gold">' + num(S.gold) + ' G</b></p>';
 }
 function hakinTalk() {
-  say('늙은 목수 하킨', '선장, 이 배는 아직 쓸 만하네. 다만 목재는 물처럼 쓰면 안 되지. 해상에서 수리할 때 쓸 예비 목재도 챙겨 두게.', [
-    { label: '선체·돛 수리 (300 G)', icon: 'hammer', fn: hakinRepairSheet },
-    { label: '예비 목재 보충 (150 G)', icon: 'chest', fn: hakinWood },
-    { label: '함선 상태 보기', icon: 'chart', fn: () => openSheet('호크의 캐러벨 · 상태', shipStatusHTML(), [['고맙습니다', () => { closeSheet(); hakinTalk(); }, 'primary']]) },
+  say(T('늙은 목수 하킨', 'Hakin, the old shipwright'), T('선장, 이 배는 아직 쓸 만하네. 다만 목재는 물처럼 쓰면 안 되지. 해상에서 수리할 때 쓸 예비 목재도 챙겨 두게.', 'Captain, this ship still has life in her. Only do not spend timber like water — keep spare planks aboard for repairs at sea.'), [
+    { label: T('선체·돛 수리 (300 G)', 'Repair hull & sails (300 G)'), icon: 'hammer', fn: hakinRepairSheet },
+    { label: T('예비 목재 보충 (150 G)', 'Restock spare timber (150 G)'), icon: 'chest', fn: hakinWood },
+    { label: T('함선 상태 보기', 'Ship condition'), icon: 'chart', fn: () => openSheet(T('호크의 캐러벨 · 상태', 'The Hawk’s caravel · condition'), shipStatusHTML(), [['고맙습니다', () => { closeSheet(); hakinTalk(); }, 'primary']]) },
     { label: T('새 배 고르기 (5클래스)', 'Choose a ship (5 classes)'), icon: 'compass', fn: () => { openShipDock(); } },
     { label: T('함대 편성 · 매도', 'Fleet formation & sell ships'), icon: 'compass', fn: () => { closeDialog(); openFleetSheet(); } },
     { label: T('선박 개조 · 외형 커스텀', 'Ship refit & exterior look'), icon: 'hammer', fn: () => { closeDialog(); openShipyardMod('mod'); } },
     { label: '나가기', fn: closeDialog },
-  ], '조선공 · 하킨');
+  ], T('조선공 · 하킨', 'Shipwright · Hakin'));
 }
 function hakinRepairSheet() {
   const full = S.hull >= S.hullMax && (S.sailHp || 0) >= (S.sailMax || 200);
   const cost = (typeof m6RepairCost === 'function') ? m6RepairCost(300) : 300;
-  openSheet('조선소 · 선체 수리',
-    shipStatusHTML() + '<div class="sep"></div><p>선체와 돛을 <b class="gold">완전히</b> 수리합니다. 비용 <b class="gold">' + num(cost) + ' G</b> · 소요 4시간</p>' +
+  openSheet(T('조선소 · 선체 수리', 'Shipyard · Hull repair'),
+    shipStatusHTML() + '<div class="sep"></div><p>' + T('선체와 돛을 <b class="gold">완전히</b> 수리합니다. 비용 <b class="gold">' + num(cost) + ' G</b> · 소요 4시간', 'Restores hull and sails <b class="gold">completely</b>. Cost <b class="gold">' + num(cost) + ' G</b> · 4 hours') + '</p>' +
     (cost < 300 ? '<p style="font-size:calc(var(--u)*16);color:#8ee39a">' + T('조선공·작위 우대 -' + (300 - cost) + ' G', 'Shipwright/rank discount −' + (300 - cost) + ' G') + '</p>' : ''),
-    [[full ? '이미 완전합니다' : '수리하기 (' + num(cost) + ' G)', () => {
-      if (full) { toast('선체가 이미 온전합니다'); return; }
-      if (S.gold < cost) { toast('금화가 부족합니다'); return; }
+    [[full ? T('이미 완전합니다', 'Already sound') : T('수리하기 (' + num(cost) + ' G)', 'Repair (' + num(cost) + ' G)'), () => {
+      if (full) { toast(T('선체가 이미 온전합니다', 'The hull is already sound')); return; }
+      if (S.gold < cost) { toast(T('금화가 부족합니다', 'Not enough gold')); return; }
       S.gold -= cost; S.hull = S.hullMax; S.sailHp = S.sailMax;
-      advanceTime(240); syncHUD(); closeSheet(); toast('선체와 돛을 완전히 수리했습니다'); hakinTalk();
+      advanceTime(240); syncHUD(); closeSheet(); toast(T('선체와 돛을 완전히 수리했습니다', 'Hull and sails fully repaired')); hakinTalk();
     }, 'primary'], ['닫기', closeSheet, 'ghost']]);
 }
 function hakinWood() {
   const max = S.planksMax || 5;
-  if ((S.planks || 0) >= max) { toast('예비 목재가 이미 가득합니다'); return; }
-  if (S.gold < 150) { toast('금화가 부족합니다'); return; }
+  if ((S.planks || 0) >= max) { toast(T('예비 목재가 이미 가득합니다', 'Spare timber is already full')); return; }
+  if (S.gold < 150) { toast(T('금화가 부족합니다', 'Not enough gold')); return; }
   S.gold -= 150; S.planks = max;
   syncHUD(); closeSheet();
-  toast('예비 목재 ' + max + '개를 실었습니다');
-  say('늙은 목수 하킨', '목재는 다 실어 두었네. 해상에서 수리할 때 한 번에 하나씩 나갈 테니 아껴 쓰게.', [
+  toast(T('예비 목재 ' + max + '개를 실었습니다', 'Loaded ' + max + ' spare planks'));
+  say(T('늙은 목수 하킨', 'Hakin, the old shipwright'), T('목재는 다 실어 두었네. 해상에서 수리할 때 한 번에 하나씩 나갈 테니 아껴 쓰게.', 'Your timber is all stowed. At sea a repair takes one plank at a time, so spend them wisely.'), [
     { label: '고맙습니다', fn: () => { closeDialog(); hakinTalk(); } },
-  ], '조선공 · 하킨');
+  ], T('조선공 · 하킨', 'Shipwright · Hakin'));
 }
 function wellsTalk() {
   trInit();
-  say('상인 웨슬리 웰스', '런던 교역소에 온 걸 환영하네, 호크 선장. 식량과 물, 향신료까지 — 배에 실을 만한 건 다 있지.', [
+  say(T('상인 웨슬리 웰스', 'Wesley Wells, merchant'), T('런던 교역소에 온 걸 환영하네, 호크 선장. 식량과 물, 향신료까지 — 배에 실을 만한 건 다 있지.', 'Welcome to the London trade house, Captain Hawk. Food and water, spice — whatever a ship can carry, I have it.'), [
     { label: T('교역하기 — 매입 · 매도', 'Trade — buy & sell'), icon: 'coin', fn: () => { closeDialog(); openTradeSheet('london', 'buy'); } },
     { label: T('시세표 보기', 'Price board'), icon: 'chart', fn: () => { closeDialog(); openTradeSheet('london', 'prices'); } },
     { label: T('항구 투자 — 발전도 Lv.' + trLevel('london'), 'Port investment — Lv.' + trLevel('london')), icon: 'chest', fn: () => { closeDialog(); openTradeSheet('london', 'invest'); } },
@@ -72,17 +72,17 @@ function wellsTalk() {
     { label: T('식량 보급 +20 (100 G)', 'Food +20 (100 G)'), icon: 'meat', fn: () => wellsBuy('food', 100, 20) },
     { label: T('물 보급 +20 (80 G)', 'Water +20 (80 G)'), icon: 'water', fn: () => wellsBuy('water', 80, 20) },
     { label: T('나가기', 'Leave'), fn: closeDialog },
-  ], '교역소 주인 · 웰스');
+  ], T('교역소 주인 · 웰스', 'Trade house owner · Wells'));
 }
 function wellsBuy(kind, cost, amt) {
   const cur = kind === 'food' ? S.food : S.water;
   const lim = kind === 'food' ? foodMax() : waterMax();
-  if (cur >= lim) { toast('이미 가득합니다'); return; }
-  if (S.gold < cost) { toast('금화가 부족합니다'); return; }
+  if (cur >= lim) { toast(T('이미 가득합니다', 'Already full')); return; }
+  if (S.gold < cost) { toast(T('금화가 부족합니다', 'Not enough gold')); return; }
   S.gold -= cost;
   if (kind === 'food') S.food = Math.min(lim, S.food + amt); else S.water = Math.min(lim, S.water + amt);
   syncHUD();
-  toast((kind === 'food' ? '식량' : '물') + ' +' + amt + ' · ' + cost + ' G · ' + T('남은 ', 'left ') + daysTxt(kind === 'food' ? foodDays() : waterDays()));
+  toast(T((kind === 'food' ? '식량' : '물') + ' +' + amt + ' · ' + cost + ' G · 남은 ', (kind === 'food' ? 'Food' : 'Water') + ' +' + amt + ' · ' + cost + ' G · left ') + daysTxt(kind === 'food' ? foodDays() : waterDays()));
   wellsTalk();
 }
 function wellsPrices() {
@@ -134,7 +134,7 @@ function openDepart() {
   openSheet(T('출항 준비 · 닻을 올리기 전', 'Departure — before weighing anchor'), html,
     [['⚓ 닻을 올리고 출항', departNow, 'primary'],
      [fc ? T('🍗 1탭 가득 보급 (' + fc + ' G)', '🍗 One-tap resupply (' + fc + ' G)') : T('🍗 식량·물 가득', '🍗 Stores full'), () => { if (fc) { if (supplyFillAll()) openDepart(); } else toast(T('식량과 물이 이미 가득 찼습니다', 'Stores and water are already full')); }, 'ghost'],
-     ['조선소에서 정비하기', () => { closeSheet(); fadeTo(() => {
+     [T('조선소에서 정비하기', 'Refit at the shipyard'), () => { closeSheet(); fadeTo(() => {
        if (typeof M8P !== 'undefined' && M8P[DEPART_PORT]) { SCENES.m8port.enter({ port: DEPART_PORT }); return; }
        /* 2026-12-19 — 2부 신규 항구·튀니스·파마구스타도 m8city 항구 화면으로 돌아가 정비(옛 유럽 조선소로 튀지 않게) */
        if (typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[DEPART_PORT] && typeof SCENES.m8port !== 'undefined') { SCENES.m8port.enter({ port: DEPART_PORT }); return; }
@@ -145,7 +145,7 @@ function openDepart() {
 function departNow() {
   closeSheet();
   const from = DEPART_PORT || 'london';
-  toast('닻을 올립니다 — 밧줄이 감기는 소리…', 1500);
+  toast(T('닻을 올립니다 — 밧줄이 감기는 소리…', 'Weighing anchor — the creak of the cable…'), 1500);
   setTimeout(() => {
     fadeTo(() => {
       SCENES.sea.enter({ depart: from });
@@ -154,7 +154,7 @@ function departNow() {
       SEA.ship.a = -Math.PI / 2;
       SEA.immune = performance.now() + 5000;      // 출항 직후 5초 보호
       for (const p of SEA.pirates) { p.cool = Math.max(p.cool || 0, SEA.immune); seaPushPirateOutOfSafe(p); }
-      toast('돛을 펼칩니다 — ' + windName(), 2400);
+      toast(T('돛을 펼칩니다 — ' + windName(), 'Unfurling the sails — ' + windName()), 2400);
     });
   }, 1000);
 }

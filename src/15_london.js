@@ -1561,7 +1561,7 @@ function lonInteract() {
       if (LON.chests[pr.id]) { toast('빈 상자입니다'); return; }
       LON.chests[pr.id] = 1;
       S.gold += 140; syncHUD();
-      toast('낡은 상자에서 은화 140 G를 찾았습니다');
+      toast(T('낡은 상자에서 은화 140 G를 찾았습니다', 'Found 140 silver in an old chest'));
     }
   }
 }
@@ -1572,13 +1572,13 @@ function lonEnterDoor(b) {
   if (typeof sfx === 'function') sfx('door', .45);
   /* 개장 시간이 있는 건물 — 문 앞에서 막는다 (실내로 들어가기 전) */
   if (b.dayOnly && !lonZ4Open()) {
-    say('근위병', '이 문은 낮에만 열립니다. 해가 뜨면 다시 오시오.',
+    say(T('근위병', 'Royal guard'), T('이 문은 낮에만 열립니다. 해가 뜨면 다시 오시오.', 'This door opens only by day. Come back after sunrise.'),
       [{ label: '닫기', fn: closeDialog }]); return;
   }
   if (b.nightOnly) {
     const h = S.min / 60;
     if (h < 21 && h > 3) {
-      say('골목의 사내', '이 문은 밤에만 열리네. 해가 지고 다시 오게.',
+      say(T('골목의 사내', 'Alley man'), T('이 문은 밤에만 열리네. 해가 지고 다시 오게.', 'This door opens only at night. Come back after dark.'),
         [{ label: '닫기', fn: closeDialog }]); return;
     }
   }
@@ -1589,7 +1589,7 @@ function lonEnterDoor(b) {
   }
   if (b.sheet) {
     if (b.sheet === 'marque' && !lonZ4Open()) {
-      say('근위병', '심사소는 낮에만 문을 엽니다. 해가 뜨면 다시 오시오.',
+      say(T('근위병', 'Royal guard'), T('심사소는 낮에만 문을 엽니다. 해가 뜨면 다시 오시오.', 'The marque office opens only by day. Come back after sunrise.'),
         [{ label: '닫기', fn: closeDialog }]); return;
     }
     lonSheet(b.sheet);
@@ -1598,27 +1598,27 @@ function lonEnterDoor(b) {
 function lonSheet(id) {
   const B = (label, fn, kind) => [label, fn, kind];
   if (id === 'customs') {
-    openSheet('세관 · 통행 검문',
-      '<p>세관원이 화물 목록을 훑어봅니다.</p><div class="sep"></div>' +
-      '<p>· 통행세: 화물 가치의 3%</p><p>· 밀수 적발 시 화물 압수 + 벌금 500 G</p>' +
-      '<p style="font-size:calc(var(--u)*17);color:#a99a76">오늘은 검문이 느슨합니다. 배에 실린 것이 많지 않다면 그냥 지나가도 됩니다.</p>',
-      [B('통행 신고 (30 G)', () => { S.gold = Math.max(0, S.gold - 30); syncHUD(); closeSheet(); toast('통행 신고를 마쳤습니다 — 30 G'); }, 'primary'),
+    openSheet(T('세관 · 통행 검문', 'Customs · passage check'),
+      '<p>' + T('세관원이 화물 목록을 훑어봅니다.', 'The customs officer runs an eye over your cargo list.') + '</p><div class="sep"></div>' +
+      '<p>' + T('· 통행세: 화물 가치의 3%', '· Passage duty: 3% of cargo value') + '</p><p>' + T('· 밀수 적발 시 화물 압수 + 벌금 500 G', '· Smuggling found: cargo seized + 500 G fine') + '</p>' +
+      '<p style="font-size:calc(var(--u)*17);color:#a99a76">' + T('오늘은 검문이 느슨합니다. 배에 실린 것이 많지 않다면 그냥 지나가도 됩니다.', 'The watch is light today. If your hold is not heavy, you may simply pass.') + '</p>',
+      [B(T('통행 신고 (30 G)', 'Declare passage (30 G)'), () => { S.gold = Math.max(0, S.gold - 30); syncHUD(); closeSheet(); toast(T('통행 신고를 마쳤습니다 — 30 G', 'Passage declared — 30 G')); }, 'primary'),
        B('닫기', closeSheet, 'ghost')]);
   } else if (id === 'invest') {
     /* M3 — 런던 항구 투자(발전도) 실제 시트 */
     openInvestSheet('london');
   } else if (id === 'insurance') {
-    openSheet('왕실 보험 거래소',
-      '<p>보험 서기가 장부를 펼칩니다.</p><div class="sep"></div>' +
-      '<p>“호크의 다음 항차는 인수 거절입니다.”</p>' +
-      '<p style="font-size:calc(var(--u)*17);color:#a99a76">2장 「청어와 사슬」 — 보험 거래소에서 서류를 확인하십시오.</p>',
-      [B('서류 확인', () => { closeSheet(); toast('단서를 얻었습니다 — 보험 장부의 각주'); }, 'primary'),
+    openSheet(T('왕실 보험 거래소', 'Royal Insurance Exchange'),
+      '<p>' + T('보험 서기가 장부를 펼칩니다.', 'The insurance clerk opens the ledger.') + '</p><div class="sep"></div>' +
+      '<p>' + T('“호크의 다음 항차는 인수 거절입니다.”', '“The Hawk’s next voyage is declined.”') + '</p>' +
+      '<p style="font-size:calc(var(--u)*17);color:#a99a76">' + T('2장 「청어와 사슬」 — 보험 거래소에서 서류를 확인하십시오.', 'Ch2 “Herring and Chain” — check the papers at the insurance exchange.') + '</p>',
+      [B(T('서류 확인', 'Check the papers'), () => { closeSheet(); toast(T('단서를 얻었습니다 — 보험 장부의 각주', 'Clue gained — a footnote in the insurance ledger')); }, 'primary'),
        B('닫기', closeSheet, 'ghost')]);
   } else if (id === 'exchange') {
     /* M3 — 환전상회에서도 런던 시세표·항구 투자로 바로 연결 */
     trInit();
     openSheet(T('환전 · 상회 — 런던 시세', 'Goldsmith & Exchange — London prices'),
-      '<p>금은 세공인이 저울을 듭니다.</p><div class="sep"></div>' +
+      '<p>' + T('금은 세공인이 저울을 듭니다.', 'The goldsmith lifts his scales.') + '</p><div class="sep"></div>' +
       '<p>' + T('· 스페인 은괴 현재 런던 매입가', '· Spanish silver ingot, London buy price') + ' <b class="gold">' + num(trBuyPrice('london', 'silver_ingot')) + ' G</b></p>' +
       '<p>' + T('· 런던 발전도', '· London development') + ' <b class="gold">Lv.' + trLevel('london') + ' ' + trLevelName(trLevel('london')) + '</b></p>' +
       '<p>' + T('· 교역품 ' + TR_GOODS.length + '종 시세는 시세표에서 확인합니다.', '· See the price board for all ' + TR_GOODS.length + ' goods.') + '</p>' +
@@ -1644,49 +1644,49 @@ function lonSheet(id) {
         } else {
           advanceTime(6 * 60); S.food = foodMax(); S.water = waterMax();
           if (typeof m5CrewRestore === 'function') m5CrewRestore();
-          syncHUD(); toast('여관에서 6시간 쉬었습니다 — ' + clockStr());
+          syncHUD(); toast(T('여관에서 6시간 쉬었습니다 — ' + clockStr(), 'Rested six hours at the inn — ' + clockStr()));
         }
       }, 'primary'),
        B(T('🙏 기도하기', '🙏 Pray'), () => { closeSheet(); if (typeof cutInnPray === 'function') cutInnPray('inn'); }, 'ghost'),
        B('닫기', closeSheet, 'ghost')]);
   } else if (id === 'crew') {
-    openSheet('선원 모집소',
-      '<p>모집관이 명부를 넘깁니다.</p><div class="sep"></div>' +
-      '<p>· 선원 1명 — 120 G (숙련 +40 G)</p><p>· 현재 선원 <b class="gold">' + (S.crew || 12) + '명</b></p>' +
-      '<p style="font-size:calc(var(--u)*17);color:#a99a76">해전·나포로 선원을 잃으면 여기서 채웁니다.</p>',
-      [B('선원 3명 고용 (360 G)', () => {
-        if (S.gold < 360) { toast('금화가 부족합니다'); return; }
+    openSheet(T('선원 모집소', 'Crew office'),
+      '<p>' + T('모집관이 명부를 넘깁니다.', 'The recruiter turns the muster roll.') + '</p><div class="sep"></div>' +
+      '<p>' + T('· 선원 1명 — 120 G (숙련 +40 G)', '· One sailor — 120 G (veteran +40 G)') + '</p><p>' + T('· 현재 선원 ', '· Crew aboard ') + '<b class="gold">' + (S.crew || 12) + T('명', ' men') + '</b></p>' +
+      '<p style="font-size:calc(var(--u)*17);color:#a99a76">' + T('해전·나포로 선원을 잃으면 여기서 채웁니다.', 'Lose crew in battle or boarding and you can fill the ranks here.') + '</p>',
+      [B(T('선원 3명 고용 (360 G)', 'Hire 3 sailors (360 G)'), () => {
+        if (S.gold < 360) { toast(T('금화가 부족합니다', 'Not enough gold')); return; }
         S.gold -= 360; S.crew = (S.crew || 12) + 3; syncHUD(); closeSheet();
-        toast('선원 3명을 고용했습니다');
+        toast(T('선원 3명을 고용했습니다', 'Hired 3 sailors'));
       }, 'primary'),
        B('닫기', closeSheet, 'ghost')]);
   } else if (id === 'marque') {
-    openSheet('왕실 사략 심사소',
-      '<p>심사관이 서류 세 통을 요구합니다.</p><div class="sep"></div>' +
-      '<p>· 왕실 평판 10 이상 — 현재 <b class="gold">' + (typeof m6Royal === 'function' ? m6Royal() : 0) + '</b></p><p>· 선박 등록증</p><p>· 보증금 500 G</p>' +
-      '<p style="font-size:calc(var(--u)*17);color:#a99a76">서류가 갖춰지면 화이트홀 궁전 알현실에서 면장이 수여됩니다. (낮에만 개방)</p>',
-      [B('보증금 500 G 예치', () => {
+    openSheet(T('왕실 사략 심사소', 'Royal Marque Office'),
+      '<p>' + T('심사관이 서류 세 통을 요구합니다.', 'The examiner calls for three sets of papers.') + '</p><div class="sep"></div>' +
+      '<p>' + T('· 왕실 평판 10 이상 — 현재 ', '· Royal standing 10 or more — now ') + '<b class="gold">' + (typeof m6Royal === 'function' ? m6Royal() : 0) + '</b></p><p>' + T('· 선박 등록증', '· Ship’s register') + '</p><p>' + T('· 보증금 500 G', '· Deposit of 500 G') + '</p>' +
+      '<p style="font-size:calc(var(--u)*17);color:#a99a76">' + T('서류가 갖춰지면 화이트홀 궁전 알현실에서 면장이 수여됩니다. (낮에만 개방)', 'With the papers in order, the letter of marque is granted at the Whitehall presence chamber. (Open by day only.)') + '</p>',
+      [B(T('보증금 500 G 예치', 'Lodge the 500 G deposit'), () => {
         if (typeof m6Royal === 'function' && m6Royal() < 10) { toast(T('왕실 평판이 모자랍니다 — 10 이상 필요', 'Royal standing short — 10 needed')); return; }
         if (S.marque) { toast(T('이미 보증금을 예치했습니다 — 알현실로 가십시오', 'Deposit already paid — go to the presence chamber')); return; }
-        if (S.gold < 500) { toast('금화가 부족합니다'); return; }
+        if (S.gold < 500) { toast(T('금화가 부족합니다', 'Not enough gold')); return; }
         S.gold -= 500; S.marque = true; syncHUD(); closeSheet();
-        toast('보증금 예치 완료 — 알현실로 가십시오');
+        toast(T('보증금 예치 완료 — 알현실로 가십시오', 'Deposit lodged — go to the presence chamber'));
       }, 'primary'),
        B('닫기', closeSheet, 'ghost')]);
   } else if (id === 'blackmarket') {
     if (S.min / 60 < 21 && S.min / 60 > 3) {
-      say('골목의 사내', '이 문은 밤에만 열리네. 해가 지고 다시 오게.',
+      say(T('골목의 사내', 'Alley man'), T('이 문은 밤에만 열리네. 해가 지고 다시 오게.', 'This door opens only at night. Come back after dark.'),
         [{ label: '닫기', fn: closeDialog }]); return;
     }
-    openSheet('암시장',
-      '<p>등불 아래에서 밀수품이 거래됩니다.</p><div class="sep"></div>' +
-      '<p>· 세관 미신고 화물 매입</p><p>· 해적 선원 영입 (충성 60)</p>',
+    openSheet(T('암시장', 'Black market'),
+      '<p>' + T('등불 아래에서 밀수품이 거래됩니다.', 'Under the lanterns, contraband changes hands.') + '</p><div class="sep"></div>' +
+      '<p>' + T('· 세관 미신고 화물 매입', '· Buy cargo unentered at customs') + '</p><p>' + T('· 해적 선원 영입 (충성 60)', '· Recruit pirate crew (loyalty 60)') + '</p>',
       [B('닫기', closeSheet, 'ghost')]);
   } else if (id === 'tower') {
-    openSheet('런던탑',
-      '<p>흰 성벽이 템스 강을 굽어봅니다.</p><div class="sep"></div>' +
-      '<p>랜드마크 도감 등록 — <b class="gold">런던탑</b></p>' +
-      '<p style="font-size:calc(var(--u)*17);color:#a99a76">1단계 22개 랜드마크 중 1곳.</p>',
+    openSheet(T('런던탑', 'Tower of London'),
+      '<p>' + T('흰 성벽이 템스 강을 굽어봅니다.', 'The white walls look down upon the Thames.') + '</p><div class="sep"></div>' +
+      '<p>' + T('랜드마크 도감 등록 — ', 'Landmark recorded — ') + '<b class="gold">' + T('런던탑', 'Tower of London') + '</b></p>' +
+      '<p style="font-size:calc(var(--u)*17);color:#a99a76">' + T('1단계 22개 랜드마크 중 1곳.', 'One of 22 landmarks in Stage 1.') + '</p>',
       [B('닫기', closeSheet, 'ghost')]);
   }
 }

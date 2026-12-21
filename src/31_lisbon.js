@@ -69,8 +69,8 @@ function lisbonDraw() {
   const lv = trLevel('lisbon');
   const py = 858, ph = 250;
   panelRect(40, py, 640, ph);
-  textC('리스본 항구', 66, py + 44, 34, '#ffe6ab', 'left', 800);
-  textC('LISBOA · 타구스 강어귀', 640, py + 46, 17, '#b9a97f', 'right', 500);
+  textC(T('리스본 항구', 'Port of Lisbon'), 66, py + 44, 34, '#ffe6ab', 'left', 800);
+  textC(T('LISBOA · 타구스 강어귀', 'LISBOA · Tagus estuary'), 640, py + 46, 17, '#b9a97f', 'right', 500);
   textC(T('특산  소금 · 설탕   ｜   수요  목재 · 밀', 'Local  salt · sugar   |   Wanted  timber · wheat'), 66, py + 96, 18, '#dbcdad', 'left', 500);
   textC(T('발전도  Lv.' + lv + ' 「' + trLevelName(lv) + '」', 'Development  Lv.' + lv + ' “' + trLevelName(lv) + '”'), 66, py + 134, 19, '#ffd980', 'left', 600);
   const hot = trHotCat('lisbon');

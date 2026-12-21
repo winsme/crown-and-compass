@@ -330,7 +330,7 @@ function throneTalk() {
         T('바다 너머의 소문이 이 홀까지 닿는구나. 호크의 이름은 아버지 때부터 알고 있었다.',
           'Word from beyond the sea reaches this hall. The Hawks have been known to me since your father’s day.'),
         [{ label: T('물러난다', 'Step back'), icon: null, fn: throneTalk }], T('잉글랜드 여왕', 'Queen of England')) },
-    { label: T('애쉬포드 경과 이야기한다', 'Speak with Lord Ashford'), icon: null, fn: () => say('애쉬포드 경',
+    { label: T('애쉬포드 경과 이야기한다', 'Speak with Lord Ashford'), icon: null, fn: () => say(T('애쉬포드 경', 'Lord Ashford'),
         T('호크… 그 이름의 배가 템스에 정박해 있다더군. 우리는 곧 다시 만나게 될 거야.',
           'Hawk… a ship of that name lies at anchor in the Thames. We shall meet again soon.'),
         [{ label: T('물러난다', 'Step back'), icon: null, fn: throneTalk }], T('왕실 사략선 선장', 'Captain of a royal privateer')) },

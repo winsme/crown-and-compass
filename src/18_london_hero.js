@@ -901,8 +901,8 @@ function lonDraw() {
     ctx.fillStyle = '#8a6632';
     ctx.beginPath(); ctx.roundRect(sx - 56 + sw * .3, sy - 96, 112, 62, 7); ctx.fill();
     ctx.strokeStyle = near ? '#ffe6ab' : '#e8c878'; ctx.lineWidth = near ? 3.5 : 2.5; ctx.stroke();
-    textC('▲ 출항', sx + sw * .3, sy - 78, 24, '#fff1c8', 'center', 900);
-    textC('배 타기', sx + sw * .3, sy - 52, 18, '#f0dcae', 'center', 800);
+    textC(T('▲ 출항', '▲ Sail'), sx + sw * .3, sy - 78, 24, '#fff1c8', 'center', 900);
+    textC(T('배 타기', 'Board ship'), sx + sw * .3, sy - 52, 18, '#f0dcae', 'center', 800);
     ctx.restore();
     if (near) bubble(sx, sy - 112);
   } });
@@ -1091,7 +1091,7 @@ function lonZoneStrip() {
     ctx.beginPath(); ctx.arc(cx - 3, cy - 3, 9, 0, TAU); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(cx + 4.5, cy + 4.5); ctx.lineTo(cx + 12, cy + 12); ctx.stroke();
     ctx.restore();
-    textC(fit ? '전체' : '1:1', x + w / 2, y + h - 16, 17, fit ? '#ffd98a' : '#e8cf9a', 'center', 600);
+    textC(fit ? T('전체', 'Full') : '1:1', x + w / 2, y + h - 16, 17, fit ? '#ffd98a' : '#e8cf9a', 'center', 600);
     ZBTN.zoomHit = { x: x, y: y, w: w, h: h };
   }
   ZBTN.list = LON_ZONES;
@@ -1175,7 +1175,7 @@ function lonHomeChip() {
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 7); ctx.fill();
   ctx.strokeStyle = 'rgba(120,90,40,.95)'; ctx.lineWidth = 1.8; ctx.stroke();
   ctx.restore();
-  textS('◎ 내 위치', x + w / 2, y + h / 2 + 1, 16, '#3a2810', 'center', 600);
+  textS(T('◎ 내 위치', '◎ My spot'), x + w / 2, y + h / 2 + 1, 16, '#3a2810', 'center', 600);
 }
 
 cv.addEventListener('pointerdown', e => {

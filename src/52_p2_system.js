@@ -563,7 +563,7 @@ function m9Journal() {
     const seen = M9.seen[s.id];
     const now = sc === s;
     h += '<div class="m9jsc' + (seen ? ' on' : '') + (now ? ' now' : '') + '">' +
-      '<i>' + (seen ? '✓' : (now ? '▸' : '·')) + '</i><span>' + (s.num || s.id) + ' ' + m9Tokens(m9L(s.title)) + '</span></div>';
+      '<i>' + (seen ? '✓' : (now ? '▸' : '·')) + '</i><span>' + T(s.num || s.id, (s.num || s.id) === '후일담' ? 'Afterword' : (s.num || s.id)) + ' ' + m9Tokens(m9L(s.title)) + '</span></div>';
   }
   h += '<div class="sep"></div>';
   if (M9.obj) h += '<div class="m9jobj"><b>' + T('현재 할 일', 'Now') + '</b><span>' + m9Tokens(m9L(M9.obj)) + '</span></div>';
@@ -847,7 +847,7 @@ function m9ShowCard(kind, title, sub) {
 /* 목표 배지 한 줄 — 2부는 num(4-1 …)을 쓴다 · 2026-12-19 실내 발동 씬은 들어갈 건물 힌트를 붙인다 */
 function m9GoalLine() {
   const sc = m9Scene(M9.beat);
-  if (sc && sc.title) return (sc.num || sc.id) + ' ' + m9Tokens(m9L(sc.title)) + (sc.hint ? ' · ' + m9Tokens(m9L(sc.hint)) : '');
+  if (sc && sc.title) return T(sc.num || sc.id, (sc.num || sc.id) === '후일담' ? 'Afterword' : (sc.num || sc.id)) + ' ' + m9Tokens(m9L(sc.title)) + (sc.hint ? ' · ' + m9Tokens(m9L(sc.hint)) : '');
   return M9.obj ? m9Tokens(m9L(M9.obj)) : '';
 }
 /* 언어를 바꿀 때 그려져 있는 챕터 배너·표지 카드를 새 언어로 다시 그린다 (02_i18n setLang 에서 호출) */

@@ -23,6 +23,12 @@ const ROOMV3_SHEET = { bank: 'invest', customs: 'customs', inn: 'inn', guild: nu
 const ROOMV3_NPC = { bank: '왕립 은행 서기', customs: '세관 관리', inn: '여관 주인',
   guild: '길드 접수원', insurance: '보험 중개인', exchange: '환전상',
   letter: '왕실 사략 심사관', blackmarket: '암시장 상인' };
+const ROOMV3_NAME_EN = { bank: 'Royal Bank', customs: 'Customs House', inn: 'Sailors’ Inn', guild: 'Adventurers’ Guild',
+  insurance: 'Marine Insurance', exchange: 'Money Changer', letter: 'Royal Marque Office', blackmarket: 'Black Market' };
+const ROOMV3_NPC_EN = { bank: 'bank clerk', customs: 'customs officer', inn: 'innkeeper', guild: 'guild clerk',
+  insurance: 'insurance broker', exchange: 'money changer', letter: 'marque examiner', blackmarket: 'fence' };
+const ROOMV3_TALK_EN = { '거래하기': 'Trade', '통관 신고': 'Clear cargo', '방을 잡다': 'Take a room', '길드 접수': 'Guild desk',
+  '보험 들기': 'Marine insurance', '환전하기': 'Change money', '심사 받기': 'Interview' };
 
 for (const k in ROOMV3) {
   const V = ROOMV3[k];
@@ -44,13 +50,14 @@ for (const k in ROOMV3) {
       roomV3Acts(k);
       if (!S.flags['v3_' + k]) {
         S.flags['v3_' + k] = 1;
-        toast(ROOMV3[k].name + ' — 안내인에게 다가가 대화하기', 2200);
+        toast(T(ROOMV3[k].name + ' — 안내인에게 다가가 대화하기', (ROOMV3_NAME_EN[k] || ROOMV3[k].name) + ' — walk up to the keeper to talk'), 2200);
       }
     },
     tick(dt) {
       roomTick(k, dt);
       const st = ROOMST[k];
-      const lbl = st.nearTalk ? (st.nearTalk.label || '대화하기') : '대화하기';
+      const rawLbl = st.nearTalk ? (st.nearTalk.label || '대화하기') : '대화하기';
+      const lbl = T(rawLbl, ROOMV3_TALK_EN[rawLbl] || rawLbl);
       if (SCENES[k]._lbl !== lbl) { SCENES[k]._lbl = lbl; setActLabel('act', lbl); }
     },
     draw() { roomDraw(k, performance.now() / 1000); },
@@ -66,7 +73,7 @@ function roomV3Acts(k) {
 }
 function roomV3Talk(k) {
   const st = ROOMST[k];
-  if (!st.nearTalk) { toast(ROOMV3_NPC[k] + '에게 가까이 가세요'); return; }
+  if (!st.nearTalk) { toast(T(ROOMV3_NPC[k] + '에게 가까이 가세요', 'Step closer to the ' + (ROOMV3_NPC_EN[k] || 'keeper'))); return; }
   const sheet = ROOMV3_SHEET[k];
   if (k === 'guild') { m6GuildOpen('crew'); return; }
   lonSheet(sheet);

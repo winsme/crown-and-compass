@@ -103,14 +103,14 @@ function openMenu() {
   const journalBtn = (typeof m9Journal === 'function')
     ? '<button class="btn journalbig" id="m9openJournal">' + T('📜 항해 일지 열기', '📜 Open ship’s log') + '</button><div class="sep"></div>'
     : '';
-  openSheet('선장의 기록', goalBlock + journalBtn + '<p>' + T('이름', 'Name') + ' <b class="gold">' + heroNm + '</b>' + T(' · 24세', ' · 24') + '</p><p>선박 <b class="gold">' +
+  openSheet('선장의 기록', goalBlock + journalBtn + '<p>' + T('이름', 'Name') + ' <b class="gold">' + heroNm + '</b>' + T(' · 24세', ' · 24') + '</p><p>' + T('선박', 'Ship') + ' <b class="gold">' +
     (LANG === 'en' ? 'the ' + cls : cls) + '</b>' + (LANG === 'en' ? '' : ' (호크 가문)') + ' · ' + T('화물칸 ', 'hold ') + trCargoMax() + '</p>' +
     '<div class="sep"></div>' + cargoLine +
-    '<div class="sep"></div><p>빚 <b style="color:#ff9d7a">1,800 G</b> · 만기 30일</p><p>선원 6명 · 장교 1명(마틴 홀)</p>' +
+    '<div class="sep"></div><p>' + T('빚', 'Debt') + ' <b style="color:#ff9d7a">1,800 G</b> · ' + T('만기 30일', 'due in 30 days') + '</p><p>' + T('선원 6명 · 장교 1명(마틴 홀)', 'Crew 6 · officer 1 (Martin Hall)') + '</p>' +
     '<div class="sep"></div><p>' + T('악명', 'Notoriety') + ' <b class="gold">' + Math.round(S.notoriety || 0) + ' / 100</b> · ' +
     T('내 현상금', 'Your bounty') + ' <b class="gold">' + num(typeof m5OwnBounty === 'function' ? m5OwnBounty() : 0) + ' G</b> · ' +
     T('명성', 'Fame') + ' <b class="gold">' + num(S.fame || 0) + '</b></p>' +
-    '<div class="sep"></div><p>풍향 <b class="gold">' + windName() + '</b>' + (typeof seaWeatherName === 'function' ? ' · 날씨 <b class="gold">' + seaWeatherName() + '</b>' : '') + '</p>' +
+    '<div class="sep"></div><p>' + T('풍향', 'Wind') + ' <b class="gold">' + windName() + '</b>' + (typeof seaWeatherName === 'function' ? T(' · 날씨', ' · Weather') + ' <b class="gold">' + seaWeatherName() + '</b>' : '') + '</p>' +
     '<div class="sep"></div><p style="font-size:calc(var(--u)*15);color:#8d7f5e">© 2026 흑풍동자(wins1983). All rights reserved.</p>',
     [[T('⛵ 선박 5클래스 · 구매·교체', '⛵ Ship classes · buy & board'), () => { openShipDock(); }, 'primary'],
      [T('⚓ 함대 편성 · 매도 — 최대 ' + fleetMax() + '척', '⚓ Fleet formation & sell — up to ' + fleetMax()), () => { openFleetSheet(); }, 'ghost'],
@@ -139,7 +139,23 @@ function bindCheatTap(el) {
 bindCheatTap(document.getElementById('goldHit'));
 bindCheatTap(document.getElementById('seaDateBox'));
 
+function cheatModalLang() {
+  try {
+    const box = document.querySelector('#cheat .sheet'); if (!box) return;
+    const h3 = box.querySelector('h3');
+    if (h3) { const last = h3.lastChild; if (last && last.nodeType === 3) last.nodeValue = T('치트 콘솔', 'Cheat console'); }
+    const ps = box.querySelectorAll('p');
+    if (ps[0]) ps[0].textContent = T('암호를 입력하세요. 한글·영문 모두 됩니다.', 'Enter a code. Korean or English both work.');
+    const inp = $('#cheatInput'); if (inp) inp.setAttribute('placeholder', T('예: 쇼미더머니', 'e.g. show me the money'));
+    const rb = $('#cheatRun'), rc = $('#cheatClose');
+    if (rb) rb.textContent = T('실행', 'Run');
+    if (rc) rc.textContent = T('닫기', 'Close');
+    if (ps[1]) ps[1].innerHTML = T('사용 가능: 쇼미더머니 · 지도열기 · 무적 · 즉시건조<br>(show me the money · black sheep wall · power overwhelming · operation cwal)<br>항구명 입력 → 즉시 입항: 런던 · 플리머스 · 리스본<br>M5: 해전 (해전 브리그 · 해전 상선 · 해전 두목) · 현상범 · 악명 · 해적은신처<br>M6: 주점게임 · 주점 주사위 · 길드 · 성당 · 알현실 · 유물<br>M7: 유적 (1층) · 유적2층 · 유적3층 · 뱀의계단',
+      'Available: show me the money · black sheep wall · power overwhelming · operation cwal<br>Port name → enter at once: London · Plymouth · Lisbon<br>M5: battle (battle brig · battle merchant · battle boss) · wanted · notoriety · pirate cove<br>M6: tavern · dice · guild · temple · audience · relic<br>M7: ruin (floor 1) · ruin floor 2 · ruin floor 3 · serpent');
+  } catch (e) { }
+}
 function openCheat() {
+  try { cheatModalLang(); } catch (e) { }
   $('#cheat').classList.remove('hidden');
   $('#cheatLog').textContent = '';
   setTimeout(() => $('#cheatInput').focus(), 60);
@@ -349,7 +365,7 @@ function runCheat(raw) {
     }
     shipM4Save();
     ok((LANG === 'en' ? 'Fleet ' : '함대 ') + fleetSize() + ' / ' + fleetMax() + (LANG === 'en' ? ' ships' : '척') + (added ? ' (+' + added + ')' : ''));
-    toast((LANG === 'en' ? 'Cheat · fleet ' : '치트 · 함대 ') + fleetSize() + '척', 1800);
+    toast((LANG === 'en' ? 'Cheat · fleet ' : '치트 · 함대 ') + fleetSize() + (LANG === 'en' ? ' ships' : '척'), 1800);
     return;
   }
   /* ---- M6 치트: 주점 테이블 · 길드 · 성당 · 알현실 · 유물 ---- */
@@ -405,18 +421,18 @@ function runCheat(raw) {
     return;
   }
   if (code === '쇼미더머니' || code === 'show me the money') {
-    S.gold += 10000; S.cheat.money = true; syncHUD(); ok('금화 +10,000 G — 지갑이 무거워졌습니다. (현재 ' + num(S.gold) + ' G)'); toast('+10,000 G · 현재 ' + num(S.gold) + ' G');
+    S.gold += 10000; S.cheat.money = true; syncHUD(); ok(T('금화 +10,000 G — 지갑이 무거워졌습니다. (현재 ' + num(S.gold) + ' G)', 'Gold +10,000 G — your purse grows heavy. (now ' + num(S.gold) + ' G)')); toast(T('+10,000 G · 현재 ' + num(S.gold) + ' G', '+10,000 G · now ' + num(S.gold) + ' G'));
   } else if (code === '지도열기' || code === 'black sheep wall') {
     S.cheat.map = true; if (SCENES.sea && SCENES.sea.revealAll) SCENES.sea.revealAll();
-    ok('안개가 걷혔습니다. 모든 해역이 지도에 드러납니다.'); toast('지도 열기');
+    ok(T('안개가 걷혔습니다. 모든 해역이 지도에 드러납니다.', 'The fog lifts. Every sea is laid bare on the chart.')); toast(T('지도 열기', 'Reveal chart'));
   } else if (code === '무적' || code === 'power overwhelming') {
-    S.cheat.inv = true; ok('선체가 빛납니다. 어떤 포탄도 뚫지 못합니다.'); toast('무적 활성');
+    S.cheat.inv = true; ok(T('선체가 빛납니다. 어떤 포탄도 뚫지 못합니다.', 'Your hull shines. No shot can pierce it.')); toast(T('무적 활성', 'Invincible on'));
   } else if (code === '즉시건조' || code === 'operation cwal') {
     S.cheat.build = true;
     if (SCENES.battle && SCENES.battle.repairAll) SCENES.battle.repairAll();
-    ok('즉시 건조 — 선체·돛·선원이 완전히 회복됩니다.'); toast('즉시 건조');
-  } else if (!code) { no('암호를 입력하세요.'); }
-  else { no('알 수 없는 암호입니다. (' + raw + ')'); }
+    ok(T('즉시 건조 — 선체·돛·선원이 완전히 회복됩니다.', 'Instant build — hull, sails and crew fully restored.')); toast(T('즉시 건조', 'Instant build'));
+  } else if (!code) { no(T('암호를 입력하세요.', 'Enter a code.')); }
+  else { no(T('알 수 없는 암호입니다. (' + raw + ')', 'Unknown code. (' + raw + ')')); }
 }
 
 /* ---------------- 게임 시작 ---------------- */

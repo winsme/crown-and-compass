@@ -57,7 +57,7 @@ function mollyRecruit() {
     'Martin Hall is still in port — a first mate from Plymouth, waiting for a captain like you.'),
   [
     { label: T('길드에서 만나 본다', 'Meet him at the guild'), icon: 'swords', fn: () => { closeDialog(); tavOpen('crew', 'talk'); } },
-    { label: '돌아가기', fn: mollyTalk },
+    { label: T('돌아가기', 'Back'), fn: mollyTalk },
   ], T('선술집 간판 아가씨 · 호감도 ', 'Tavern keeper · fondness ') + S.molly);
 }
 

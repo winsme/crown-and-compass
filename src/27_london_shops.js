@@ -141,10 +141,10 @@ const SHOP_RUMORS = [
    'Long fog at the Thames mouth means a gale behind it. Shelter within three days.']
 ];
 function coffeeTalk() {
-  say(SHOPS.coffeehouse.npc, T('어서 오시게, 선장. 오늘 원두는 동방에서 막 들어왔네. 커피 한 잔에 런던의 소문이 한 아름 딸려 오지.',
+  say(T(SHOPS.coffeehouse.npc, SHOPS.coffeehouse.npcEn), T('어서 오시게, 선장. 오늘 원두는 동방에서 막 들어왔네. 커피 한 잔에 런던의 소문이 한 아름 딸려 오지.',
     'Come in, Captain. Today\'s beans are fresh from the East. A cup comes with an armful of London rumour.'),
     [
-      { label: '커피 한 잔 (20 G)', icon: 'grape', fn: coffeeBuy },
+      { label: T('커피 한 잔 (20 G)', 'A cup of coffee (20 G)'), icon: 'grape', fn: coffeeBuy },
       { label: '소문 듣기', icon: 'chart', fn: coffeeRumor },
       { label: '닫기', fn: closeDialog }
     ], T('커피하우스 주인 · 엘리엇', 'Coffee-house keeper · Elliott'));
@@ -179,13 +179,13 @@ function coffeeRumor() {
 /* ───────────────────────── 🧥 양복점 ───────────────────────── */
 function tailorTalk() {
   const dressed = !!S.flags.dressed;
-  say(SHOPS.tailor.npc, dressed
+  say(T(SHOPS.tailor.npc, SHOPS.tailor.npcEn), dressed
     ? T('예복은 잘 맞으신가요, 선장? 알현실에서도 손색이 없을 겁니다.', 'Does the coat fit, Captain? It will do you credit at court.')
     : T('어서 오시오. 왕실 의상실에서 손을 익힌 사람일세. 알현실에 그 차림으로 들어갈 순 없지.',
       'Welcome. I learned my trade in the royal wardrobe. You cannot enter the audience hall dressed like that.'),
     [
-      { label: dressed ? '예복 다시 맞추기 (150 G)' : '예복 맞추기 (300 G)', icon: 'chest', fn: tailorBuy },
-      { label: '복장 보기', icon: 'chest', fn: tailorSheet },
+      { label: dressed ? T('예복 다시 맞추기 (150 G)', 'Refit court suit (150 G)') : T('예복 맞추기 (300 G)', 'Fit court suit (300 G)'), icon: 'chest', fn: tailorBuy },
+      { label: T('복장 보기', 'View dress'), icon: 'chest', fn: tailorSheet },
       { label: '닫기', fn: closeDialog }
     ], T('재단사 · 하웰', 'Tailor · Howell'));
 }
@@ -217,12 +217,12 @@ function tailorSheet() {
 
 /* ───────────────────────── 🧭 항해용품점 ───────────────────────── */
 function chandlerTalk() {
-  say(SHOPS.chandlery.npc, T('갑판장 매튜일세. 30년 바다에 있다가 이제는 닻·밧줄이나 팔고 있지. 배를 성하게 하려면 여기서 다 갖추게.',
+  say(T(SHOPS.chandlery.npc, SHOPS.chandlery.npcEn), T('갑판장 매튜일세. 30년 바다에 있다가 이제는 닻·밧줄이나 팔고 있지. 배를 성하게 하려면 여기서 다 갖추게.',
     'Boatswain Matthew. Thirty years at sea, now I sell anchors and rope. Fit your ship out here.'),
     [
-      { label: '예비 목재 보충 (120 G)', icon: 'chest', fn: chandlerPlanks },
-      { label: '외판 · 닻줄 정비 (200 G)', icon: 'hammer', fn: chandlerRepair },
-      { label: '장비 보기', icon: 'compass', fn: chandlerSheet },
+      { label: T('예비 목재 보충 (120 G)', 'Restock spare timber (120 G)'), icon: 'chest', fn: chandlerPlanks },
+      { label: T('외판 · 닻줄 정비 (200 G)', 'Overhaul planking & anchor cable (200 G)'), icon: 'hammer', fn: chandlerRepair },
+      { label: T('장비 보기', 'View gear'), icon: 'compass', fn: chandlerSheet },
       { label: '닫기', fn: closeDialog }
     ], T('항해용품점 주인 · 매튜', 'Ship chandler · Matthew'));
 }

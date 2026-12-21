@@ -405,7 +405,7 @@ function batPlayerFire() {
       BAT.lastSupport = sup;
       bLog('호위선 ' + sup.ships + '척 지원 사격 — ' + sup.hits + '/' + sup.shots + '발 명중 · 적 선체 -' + sup.dmg,
            'Escorts fire in support — ' + sup.hits + '/' + sup.shots + ' hit · hull -' + sup.dmg);
-      if (sup.dmg) batFxText('호위 -' + sup.dmg, E.x, E.y - 116, '#8cc8ff');
+      if (sup.dmg) batFxText(T('호위 -', 'Escort -') + sup.dmg, E.x, E.y - 116, '#8cc8ff');
     }
   }
   batSetCourse('fire');

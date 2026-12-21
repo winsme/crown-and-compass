@@ -122,7 +122,7 @@ function p4BossNextPhase() {
   p4BossPhaseBanner(B.phase, ph);
   try { batFxText(m9L(ph.short), E.x, E.y - 120, '#ffd980'); } catch (e) { }
   try { bLog('「검은 닻」 ' + ph.ko + ' — ' + ph.line.ko, '“Black Anchor” ' + ph.en + ' — ' + ph.line.en); } catch (e) { }
-  try { toast('⚠ ' + ph.ko, 2400); } catch (e) { }
+  try { toast('⚠ ' + m9L(ph), 2400); } catch (e) { }
   try { batUpdateCmd(); batHUD(); } catch (e) { }
 }
 
@@ -225,7 +225,7 @@ function p4BossNextPhase() {
         const B = BAT.p4Boss;
         if (B && BAT.E && !BAT.over) {
           const ph = P4_BOSS_PHASES[B.phase - 1];
-          p4BossHud(true, '⚔ 「검은 닻」 ' + B.phase + ' / 3 · ' + m9L(ph.short) + (B.polar ? ' · ❄ 나침반 증거' : ''));
+          p4BossHud(true, T('⚔ 「검은 닻」 ', '⚔ “Black Anchor” ') + B.phase + ' / 3 · ' + m9L(ph.short) + (B.polar ? T(' · ❄ 나침반 증거', ' · ❄ compass evidence') : ''));
         } else p4BossHud(false);
       } catch (e) { }
     };

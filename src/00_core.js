@@ -649,7 +649,7 @@ function bindPad() {
       if (S.mode === 'port' && typeof lonPanHome === 'function' && (k === 'up' || k === 'down' || k === 'left' || k === 'right')) {
         if ((LON.pan && (LON.pan.x || LON.pan.y)) || Math.abs((LON.zoom || 1) - 1) > 0.02) lonPanHome();
       }
-      if (typeof SEA !== 'undefined' && SEA.auto) seaAutoOff('수동 조타로 복귀');
+      if (typeof SEA !== 'undefined' && SEA.auto) seaAutoOff(T('수동 조타로 복귀', 'Back to manual steering'));
       if (e && e.pointerId != null && b.setPointerCapture) { try { b.setPointerCapture(e.pointerId); } catch (err) { } }
     };
     const off = e => {
@@ -697,7 +697,7 @@ function bindPadWheel() {
       IN[d] = on ? 1 : 0;
       if (btns[d]) btns[d].classList.toggle('on', on);
     }
-    if (k && typeof SEA !== 'undefined' && SEA.auto) seaAutoOff('수동 조타로 복귀');
+    if (k && typeof SEA !== 'undefined' && SEA.auto) seaAutoOff(T('수동 조타로 복귀', 'Back to manual steering'));
   };
   el._padApply = apply;
   el.addEventListener('pointerdown', e => {
