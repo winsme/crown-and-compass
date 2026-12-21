@@ -984,7 +984,8 @@ function upStartDuel(ctx) {
   if (!w && ctx.def && ctx.def.bountyId) w = upWantedById(ctx.def.bountyId);
   if (!w && ctx.def && ctx.def.wanted) w = ctx.def.wanted;
   DUEL.on = true; DUEL.ctx = ctx; DUEL.w = w; DUEL.boss = !!(ctx.boss || (!w && ctx.def && (ctx.def.kind === 'boss' || ctx.def.p4boss)));
-  DUEL.turn = 1; DUEL.php = 100; DUEL.pmax = 100; DUEL.pmo = 45;
+  DUEL.turn = 1; DUEL.php = 100; DUEL.pmax = 100;
+  DUEL.pmo = 45 + ((typeof regDuelStartMomentum === 'function') ? (+regDuelStartMomentum() || 0) : 0);
   DUEL.emax = w ? (100 + w.tier * 6) : 110; DUEL.ehp = DUEL.emax; DUEL.emo = 35;
   DUEL.phase = 'choose'; DUEL.over = false; DUEL.result = null; DUEL.loot = null; DUEL.busy = false;
   DUEL.dmgIn = 0; DUEL.dmgOut = 0; DUEL.hits = 0;

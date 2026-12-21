@@ -446,6 +446,8 @@ function _shipPaintFlag(g, key, flagId, M) {
 }
 
 function shipLookCanvas(key, look, dir) {
+  /* 2026-12-21 — 권역 전용 4척(거북선·아타케부네·대형 정크선·바글라)은 완성 도트의 고유 외형을 그대로 쓴다 (도색·문양 합성 없음) */
+  if (typeof regNoLook === 'function' && regNoLook(key)) return null;
   /* 2026-12-19 — 8방향 3/4 스프라이트(dir 지정): 방향별 픽셀에서 돛 마스크를 떠 도색·문양·선수상·깃발을 합성 */
   if (dir && typeof ship8Frame === 'function') {
     const r8 = _shipLook8(key, look || shipLookNow(), dir);

@@ -1291,8 +1291,9 @@ SCENES.sea = {
       }
       sh.sail = Math.min(1, sh.sail + .5 * step);
     }
-    // 바람 — 순풍/역풍 차이를 크게
-    const wf = 0.18 + 0.98 * Math.cos(sh.a - S.wind.a);
+    // 바람 — 순풍/역풍 차이를 크게 (2026-12-21 — 바글라: 역풍 페널티 무시 regWindFactor)
+    const wf0 = 0.18 + 0.98 * Math.cos(sh.a - S.wind.a);
+    const wf = (typeof regWindFactor === 'function') ? regWindFactor(wf0) : wf0;
     /* 2026-12-20 — 0 상태(식량·물 0)면 항해 속도 ×0.6 (-40%) 는 seaTargetV 안에서 */
     const targetV = seaTargetV(sh, wf);
     sh.v += (targetV - sh.v) * Math.min(1, step * 1.6);
@@ -1627,6 +1628,9 @@ SCENES.sea = {
         else if (p.wantedId && typeof m5WantedById === 'function') {
           const w = m5WantedById(p.wantedId);
           if (w) lbl = T('☠ 현상수배 「' + w.ko + '」', '☠ Wanted “' + w.en + '”');
+        }
+        else if (p.reg && p.name) {
+          lbl = T('☠ ' + p.name, '☠ ' + (p.nameEn || p.name));
         }
         textC(lbl, px, seaShipLabelY(pcls, p.a, py), 18, lcol, 'center', 800);
       }

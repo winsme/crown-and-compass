@@ -161,6 +161,8 @@ function batInit(target, opt) {
     speedMul: spd, boardMul: cb.board * (1 + (typeof m6BoardBonus === 'function' ? m6BoardBonus() : 0)) * ((typeof storesEmpty === 'function' && storesEmpty()) ? 0.7 : 1), turnMul: cb.turn,
     evadeNext: false, maneuver: false, burn: 0
   };
+  /* 2026-12-21 — 권역 전용 4척 기함 특수기·패시브 초기화 (65_regional_ships.js) */
+  if (typeof regOnBatInit === 'function') { try { regOnBatInit(); } catch (e) { } }
   /* 적선 */
   BAT.E = {
     x: 900, y: 920, a: -Math.PI / 2,
@@ -558,7 +560,8 @@ function batEnemyTurn(counter) {
     for (let i = 0; i < shots; i++) {
       if (batRand() < hitChance) { hits++; dmg += per * batRand(0.86, 1.12); }
     }
-    dmg = Math.round(dmg * (P.evadeNext ? 0.5 : 1));
+    dmg = Math.round(dmg * (P.evadeNext ? (P.evadeMul || 0.5) : 1));
+    if (typeof regIncomingMul === 'function') { try { dmg = Math.round(dmg * regIncomingMul()); } catch (e) { } }
     if (S.cheat && S.cheat.inv) dmg = 0;
     P.hull = Math.max(0, P.hull - dmg);
     E.reload = Math.max(0, (E.def.reloadTurns || 1) - 1);
@@ -569,7 +572,7 @@ function batEnemyTurn(counter) {
     batFxVolley(E, P, shots, hits, 'ball');
     batFxText(dmg ? '-' + dmg : T('빗나감', 'Miss'), P.x, P.y - 84, dmg ? '#ff9d7a' : '#bcd8ee');
     BAT.shake = hits ? (P.evadeNext ? 0.18 : 0.36) : 0.1;
-    P.evadeNext = false; P.maneuver = false;
+    P.evadeNext = false; P.maneuver = false; P.evadeMul = 0;
     if (P.hull <= 0) { batSchedule('defeat', 0.9); batUpdateCmd(); return; }
   }
   if (batEnemySurrenders()) { E.surrendered = true; batSchedule('surrender', 0.85); batUpdateCmd(); return; }
@@ -582,7 +585,8 @@ function batNextTurn() {
   const P = BAT.P; if (!P) return;
   BAT.turn++;
   if (P.reload > 0) P.reload--;
-  P.evadeNext = false; P.maneuver = false;
+  P.evadeNext = false; P.maneuver = false; P.evadeMul = 0;
+  if (typeof regOnNextTurn === 'function') { try { regOnNextTurn(); } catch (e) { } }
   BAT.state = 'choose'; BAT.lock = 0; BAT.pending = null;
   BAT.banner = 1.1;
   batUpdateCmd();
@@ -957,6 +961,8 @@ function batUpdateCmd() {
       b.onclick = () => { if (!b.disabled) batChoose(b.getAttribute('data-bact')); };
     });
   }
+  /* 2026-12-21 — 권역 전용 4척 기함 특수기 행 (지휘 패널의 사격 모드 행과 지휘 5버튼 사이) */
+  if (typeof regUpdateSkillRow === 'function') { try { regUpdateSkillRow(); } catch (e) { } }
 }
 
 /* =========================================================================
@@ -1112,6 +1118,8 @@ SCENES.battle = {
       if (b.kind === 'fire') { ctx.globalAlpha = .5; ctx.fillStyle = '#ff7a1a'; ctx.beginPath(); ctx.arc(b.x, y, 9, 0, TAU); ctx.fill(); }
       ctx.restore();
     }
+    /* 2026-12-21 — 권역 전용 기함 특수기 이펙트(용머리 화포 부채꼴 화염 등) — 피해 숫자·이펙트 글자 위에 깔리도록 먼저 그린다 */
+    if (typeof regDrawBattleFx === 'function') { try { regDrawBattleFx(ctx, t); } catch (e) { } }
     /* 이펙트 */
     for (const f of BAT.fx) {
       const a = 1 - f.t / f.life;
@@ -1144,9 +1152,10 @@ SCENES.battle = {
     /* 턴 배너 (상단 HUD 바로 아래) */
     if (!BAT.over) {
       const rgn = batRangeName();
-      const bannerTxt = (BAT.state === 'choose' ? T('제 ' + BAT.turn + ' 턴 — 명령을 고르세요', 'Turn ' + BAT.turn + ' — choose your order')
+      let bannerTxt = (BAT.state === 'choose' ? T('제 ' + BAT.turn + ' 턴 — 명령을 고르세요', 'Turn ' + BAT.turn + ' — choose your order')
         : T('제 ' + BAT.turn + ' 턴 — 교전 중', 'Turn ' + BAT.turn + ' — action')) +
         '  ·  ' + T('거리 ' + Math.round(BAT.dist) + ' (' + rgn + ')', 'Range ' + Math.round(BAT.dist) + ' (' + rgn + ')');
+      if (BAT.regBanner && performance.now() < BAT.regBanner.until && typeof regBannerText === 'function') { try { bannerTxt = regBannerText(bannerTxt); } catch (e) { } }
       const bw = 560, bx = CW / 2 - bw / 2, by = sf.t + 6;
       ctx.save();
       ctx.fillStyle = 'rgba(8,14,24,.74)'; ctx.strokeStyle = 'rgba(201,163,106,.8)'; ctx.lineWidth = 2;

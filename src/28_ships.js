@@ -134,6 +134,8 @@ function supplyUseFactor() {
   try { if (typeof fleetSupplyMult === 'function') ff = fleetSupplyMult(); } catch (e) { }
   /* 2026-12-20 — 칼렘베(원양 항해사): 아프리카·남대서양 해역에서 식량·물 소모 -15% */
   try { if (typeof m6SupplyFactor === 'function') cf = m6SupplyFactor(); } catch (e) { }
+  /* 2026-12-21 — 권역 전용 4척 패시브(대형 정크선: 식량·물 소모 -25%) */
+  try { if (typeof regSupplyFactor === 'function') cf *= regSupplyFactor(); } catch (e) { }
   return Math.max(0.3, sf * ff * cf);
 }
 function foodPerDay() { return shipStores(shipClassSafe()).fday * supplyUseFactor(); }
@@ -314,6 +316,7 @@ function openShipDock() {
   openSheet(T('조선소 · 함선 5클래스', 'Shipyard · Five ship classes'), html,
     [[T('선박 개조', 'Ship refit'), () => { openShipyardMod('mod'); }, 'primary'],
      [T('외형 커스텀', 'Exterior look'), () => { openShipyardMod('look'); }, 'ghost'],
+     [T('🚢 권역 전용 4척 · 특별 건조', '🚢 4 regional ships · Special build'), () => { openRegionalShipyard(); }, 'ghost'],
      [T('닫기', 'Close'), closeSheet, 'ghost']]);
   if (typeof drawShipPreview === 'function') drawShipPreview();
   document.querySelectorAll('#modalBody [data-ship]').forEach(b => {
