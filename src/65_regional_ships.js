@@ -313,6 +313,8 @@ function regUseSkill() {
     BAT.lastSkill = { cls: 'baghla', id: sDef.id, evade: 0.75, turn: BAT.turn };
     batSchedule('enemy', 0.85);
   }
+  /* 2026-12-21 — 기함 특수기(용머리 화포·일제 접현·화물창 보급·삼각돛 급선회) 햅틱 [28,22,48] */
+  try { if (typeof haptic === 'function') haptic([28, 22, 48]); } catch (e) { }
   try { batUpdateCmd(); batHUD(); } catch (e) { }
   try { if (typeof sfx === 'function') sfx('fire', .5); } catch (e) { }
   return true;

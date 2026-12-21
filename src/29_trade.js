@@ -749,6 +749,8 @@ function trCartCommit(pid, tab) {
   }
   trCartClear(tab);
   syncHUD();
+  /* 2026-12-21 — 대량 교역(매도 확정) 수익 확정: 가볍고 기분 좋은 [12,18,12] */
+  if (done > 0 && tab === 'sell' && gold > 0) { try { if (typeof haptic === 'function') haptic([12, 18, 12]); } catch (e) { } }
   if (done > 0) {
     toast(tab === 'buy'
       ? T(nKinds + '종 ' + done + '개 매입 — ' + num(Math.round(gold)) + ' G', nKinds + ' kinds, ' + done + ' units bought — ' + num(Math.round(gold)) + ' G')

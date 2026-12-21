@@ -845,6 +845,8 @@ function seaWeatherSet(mode, hold, quiet) {
   const wx = SEA.wx;
   wx.cur = mode;
   wx.t = hold == null ? 42 + Math.random() * 26 : hold;
+  /* 2026-12-21 — 스콜(폭풍우) 조우 시 묵직한 충격 36ms */
+  if (!quiet && mode === 'squall') { try { if (typeof haptic === 'function') haptic(36); } catch (e) { } }
   if (!quiet && (S.mode === 'sea' || S.mode === 'battle')) {
     toast((mode === 'fog' ? T('해무가 끼어듭니다 — 앞이 흐려집니다', 'Sea fog rolls in — visibility drops') :
       mode === 'squall' ? T('스콜이 몰아칩니다 — 파도와 바람이 거세집니다', 'A squall strikes — high waves and strong wind') :
@@ -2051,6 +2053,8 @@ function seaDoAct() {
   if (SEA.near) {
     const p = SEA.near;
     SEA.lastPort = p.id;
+    /* 2026-12-21 — 항구 입항(닻 내리기): 가볍고 기분 좋은 [12,18,12] */
+    try { if (typeof haptic === 'function') haptic([12, 18, 12]); } catch (e) { }
     seaEnterPort(p);
   } else if (SEA.nearRuin && typeof m7FromSea === 'function') {
     m7FromSea();

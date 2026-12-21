@@ -393,7 +393,8 @@ function batPlayerFire() {
   if (burn) { sk += ' · 화재!'; se += ' · ablaze!'; }
   bLog(mk + '(' + am.ko + ') — ' + hits + '/' + spec.shots + '발 명중 · 적 선체 -' + hullDmg + sk,
        me + ' (' + am.en + ') — ' + hits + '/' + spec.shots + ' hit · hull -' + hullDmg + se);
-  batFxVolley(P, E, spec.shots, hits, am.id);
+  batFxVolley(P, E, spec.shots, hits, am.id, true);
+  try { if (typeof haptic === 'function') haptic(16); } catch (e) { }   /* 해전 포격 발사 — 짧고 묵직한 16ms (명중은 탄착 24ms) */
   batFxText(hits ? '-' + hullDmg : T('빗나감', 'Miss'), E.x, E.y - 84, hits ? '#ffdf9d' : '#bcd8ee');
   BAT.shake = hits ? 0.32 : 0.12;
   /* M6 — 호위선 지원 사격 */
@@ -436,6 +437,7 @@ function batPlayerBoard() {
     bLog('접현 실패 — 적의 현측 포화에 밀려났습니다 · 내 선체 -' + dmg, 'Grapple failed — driven back by her broadside · our hull -' + dmg);
     BAT.lastBoard = { win: false, approach: false, myCrew: P.crew, enemyCrew: E.crew, hull: P.hull };
     batFxVolley(E, P, 3, 2, 'ball');
+    try { if (typeof haptic === 'function') haptic(36); } catch (e) { }   /* 아군 피격 — 묵직한 충격 36ms */
     batFxText('-' + dmg, P.x, P.y - 84, '#ff9d7a');
     BAT.shake = 0.25;
     if (P.hull <= 0) batSchedule('defeat', 0.9); else batSchedule('enemy', 0.85);
@@ -570,6 +572,7 @@ function batEnemyTurn(counter) {
               'Enemy ' + shots + '-gun broadside — ' + hits + ' hit · our hull -' + dmg + (P.evadeNext ? ' (evaded)' : ''));
     BAT.lastEnemy = { turn: BAT.turn, counter: !!counter, shots: shots, hits: hits, dmg: dmg, evaded: !!P.evadeNext };
     batFxVolley(E, P, shots, hits, 'ball');
+    if (hits > 0 || dmg > 0) { try { if (typeof haptic === 'function') haptic(36); } catch (e) { } }   /* 아군 피격 36ms */
     batFxText(dmg ? '-' + dmg : T('빗나감', 'Miss'), P.x, P.y - 84, dmg ? '#ff9d7a' : '#bcd8ee');
     BAT.shake = hits ? (P.evadeNext ? 0.18 : 0.36) : 0.1;
     P.evadeNext = false; P.maneuver = false; P.evadeMul = 0;
@@ -616,6 +619,7 @@ function batEndCommon() {
 function batWinSunk() {
   if (BAT.over) return;
   BAT.over = true; BAT.result = 'sunk'; BAT.state = 'over'; BAT.pending = null; BAT.lock = 0;
+  try { if (typeof haptic === 'function') haptic([28, 22, 48]); } catch (e) { }   /* 적선 격침 — 강렬한 [28,22,48] */
   const E = BAT.E, def = E.def;
   batEndCommon();
   let gold = Math.round(batRand(def.loot[0], def.loot[1]));
@@ -649,6 +653,7 @@ function batWinSunk() {
 function batCapturePrompt() {
   if (BAT.over) return;
   BAT.over = true; BAT.result = 'capture'; BAT.state = 'over'; BAT.pending = null; BAT.lock = 0;
+  try { if (typeof haptic === 'function') haptic([28, 22, 48]); } catch (e) { }   /* 적선 항복·나포 — 강렬한 [28,22,48] */
   const E = BAT.E, P = BAT.P, def = E.def;
   batEndCommon();
   let lootGold = Math.round(batRand(def.loot[0], def.loot[1]) + def.prize * 0.35);
@@ -807,7 +812,7 @@ function batFxText(txt, x, y, color, opt) {
   BAT.fx.push({ kind: 'txt', text: txt, x: x, y: y, t: 0, life: o.life || 0.95, color: color || '#ffdf9d',
     size: o.size || 24, weight: o.weight || 500 });
 }
-function batFxVolley(from, to, shots, hits, ammo) {
+function batFxVolley(from, to, shots, hits, ammo, mine) {
   const n = Math.max(1, shots | 0);
   const flags = [];
   for (let i = 0; i < n; i++) flags.push(i < hits);
@@ -819,15 +824,19 @@ function batFxVolley(from, to, shots, hits, ammo) {
   for (let i = 0; i < 4; i++) {
     BAT.fx.push({ kind: 'smoke', x: from.x + Math.cos(ang) * 34 + batRand(-16, 16), y: from.y + Math.sin(ang) * 34 + batRand(-16, 16), t: 0, life: 0.95 });
   }
+  let vibMarked = false;
   for (let i = 0; i < n; i++) {
     const hit = flags[i];
     const side = batRand() < 0.5 ? -1 : 1;
     const mx = hit ? to.x + batRand(-28, 28) : to.x + side * batRand(70, 160);
     const my = hit ? to.y + batRand(-24, 24) : to.y + batRand(50, 150);
+    /* 내 포격의 첫 명중탄에만 탄착 햅틱(24ms) 표식 — 한 번 포격에 한 번만 진동한다 */
+    const vib = !!(mine && hit && !vibMarked);
+    if (vib) vibMarked = true;
     BAT.balls.push({
       x0: from.x + Math.cos(ang) * 26 + batRand(-14, 14), y0: from.y + Math.sin(ang) * 26 + batRand(-14, 14),
       tx: mx, ty: my, x: from.x, y: from.y, h: 0, t: -i * 0.055, dur: batRand(0.42, 0.54),
-      arc: batRand(80, 130), water: !hit, kind: ammo || 'ball', done: false
+      arc: batRand(80, 130), water: !hit, kind: ammo || 'ball', done: false, vib: vib
     });
   }
 }
@@ -842,6 +851,7 @@ function batUpdateBalls(dt) {
     if (k >= 1) {
       b.done = true;
       BAT.fx.push({ kind: b.water ? 'splash' : 'hit', x: b.tx, y: b.ty, t: 0, life: b.water ? 0.55 : 0.45, r: b.water ? 30 : 42, fire: b.kind === 'fire' });
+      if (b.vib && !b.water) { try { if (typeof haptic === 'function') haptic(24); } catch (e) { } }   /* 내 포격 명중 — 24ms */
     }
   }
   BAT.balls = BAT.balls.filter(b => !b.done);

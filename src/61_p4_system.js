@@ -192,6 +192,7 @@ function p4BossNextPhase() {
           'Enemy boarding rush — deck melee! crew -' + cl + ' · hull -' + dmg);
         batFxText(T('접현 돌격!', 'Boarding!'), BAT.P.x, BAT.P.y - 92, '#ff9d7a');
         BAT.shake = Math.max(BAT.shake, 0.3);
+        try { if (typeof haptic === 'function') haptic(36); } catch (e) { }   /* 아군 피격 36ms */
         if (BAT.P.hull <= 0) batSchedule('defeat', 0.9);
         batHUD(); batUpdateCmd();
       } else if (B.phase === 3 && BAT.E.hull > 0 && BAT.P.hull > 0) {
@@ -207,6 +208,7 @@ function p4BossNextPhase() {
           batFxVolley(BAT.E, BAT.P, shots, hits, 'fire');
           batFxText('-' + dmg, BAT.P.x, BAT.P.y - 80, '#ff9d7a');
           BAT.shake = Math.max(BAT.shake, 0.34);
+          try { if (typeof haptic === 'function') haptic(36); } catch (e) { }   /* 아군 피격 36ms */
         }
         bLog('탄막 총공세 — 화염탄 ' + shots + '발 · ' + hits + '발 명중 · 내 선체 -' + dmg,
           'Firestorm barrage — ' + shots + ' fire shots · ' + hits + ' hit · our hull -' + dmg);

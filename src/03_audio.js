@@ -12,6 +12,25 @@ const AUD = {
 };
 try { AUD.on = localStorage.getItem('cac.sound') !== 'off'; } catch (e) { }
 
+/* ---- 햅틱(진동) — 2026-12-21 · 안드로이드 크롬/웹뷰 navigator.vibrate ----
+   음소거 상태(AUD.on === false)를 존중하고, 지원하지 않는 기기·웹뷰에서도 예외가 나지 않게 감싼다.
+   패턴: 해전 포격 16 / 명중 24 / 아군 피격·폭풍우 36 / 기함 특수기·나포·격침 [28,22,48] /
+         일기토 검격 합 18 · 크리티컬·승리 [20,15,35] / 입항·대량 교역 확정 [12,18,12] */
+const HAPTIC = {
+  fire: 16, hit: 24, heavy: 36, skill: [28, 22, 48],
+  clash: 18, crit: [20, 15, 35], dock: [12, 18, 12]
+};
+function haptic(pattern) {
+  if (pattern == null) return;
+  if (typeof pattern === 'string') pattern = HAPTIC[pattern] || 0;
+  try {
+    const muted = (typeof AUD !== 'undefined' && AUD) ? !AUD.on : false;
+    if (!muted && typeof navigator !== 'undefined' && navigator && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(pattern);
+    }
+  } catch (e) { }
+}
+
 function setSound(on) {
   AUD.on = !!on;
   try { localStorage.setItem('cac.sound', AUD.on ? 'on' : 'off'); } catch (e) { }

@@ -1111,6 +1111,14 @@ function upDuelAct(act) {
     else { dealt = 22; taken = 12; noteKo = '강타로 베기를 눌렀습니다'; noteEn = 'Your heavy blow overpowers her slash'; }
   }
   dealt = Math.round(dealt * gm);
+  /* 2026-12-21 — 일기토 햅틱: 검격 합 18ms · 크리티컬(완벽 패링/방어 파괴) [20,15,35] */
+  try {
+    if (typeof haptic === 'function') {
+      const crit = (act === 'parry' && intent === 'heavy') || (act === 'heavy' && intent === 'guard');
+      if (crit) haptic([20, 15, 35]);
+      else if (dealt > 0 || taken > 0) haptic(18);
+    }
+  } catch (e) { }
   if (act === 'heavy') DUEL.pmo = clamp(DUEL.pmo - 30, 0, 100);
   DUEL.pmo = clamp(DUEL.pmo + pmoGain, 0, 100);
   DUEL.emo = clamp(DUEL.emo + emoDelta + (taken > 0 ? 5 : 0), 0, 100);
@@ -1136,6 +1144,7 @@ function upDuelAct(act) {
       }
       DUEL.log = upT('<em class="gold">일기토 승리!</em> 적 선장이 갑판에 무릎을 꿇었습니다', '<em class="gold">Duel won!</em> The enemy captain falls to one knee');
       DUEL.busy = false; upDuelRender();
+      try { if (typeof haptic === 'function') haptic([20, 15, 35]); } catch (e) { }   /* 일기토 승리 — [20,15,35] */
       try { if (typeof sfx === 'function') sfx('coin', .5); } catch (e) { }
     } else if (DUEL.php <= 0) {
       DUEL.over = true; DUEL.result = 'lose'; DUEL.phase = 'over'; DUEL.loot = null;
