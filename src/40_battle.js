@@ -802,8 +802,10 @@ function repairAll() {
 /* =========================================================================
    이펙트 — 포탄 포물선 · 물보라 · 명중 폭발 · 포구 연기
    ========================================================================= */
-function batFxText(txt, x, y, color) {
-  BAT.fx.push({ kind: 'txt', text: txt, x: x, y: y, t: 0, life: 0.95, color: color || '#ffdf9d' });
+function batFxText(txt, x, y, color, opt) {
+  const o = opt || {};
+  BAT.fx.push({ kind: 'txt', text: txt, x: x, y: y, t: 0, life: o.life || 0.95, color: color || '#ffdf9d',
+    size: o.size || 24, weight: o.weight || 500 });
 }
 function batFxVolley(from, to, shots, hits, ammo) {
   const n = Math.max(1, shots | 0);
@@ -1142,8 +1144,17 @@ SCENES.battle = {
         ctx.save(); ctx.globalAlpha = a * .45; ctx.fillStyle = '#cfc9be';
         ctx.beginPath(); ctx.arc(f.x, f.y, 10 + (1 - a) * 40, 0, TAU); ctx.fill(); ctx.restore();
       } else if (f.kind === 'txt') {
-        ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.6);
-        textC(f.text, f.x, f.y - (1 - a) * 46, 24, f.color || '#ffdf9d', 'center', 500);
+        /* 2026-12-21 — 해전 피해 숫자 가독성: 굵은 검은 외곽선 + 그림자 + 등장 팝 */
+        const sz = f.size || 24, wt = f.weight || 500;
+        const yy = f.y - (1 - a) * 46;
+        const pop = f.t < 0.10 ? 1 + (1 - f.t / 0.10) * (wt >= 700 ? 0.40 : 0.14) : 1;
+        ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.7);
+        ctx.font = wt + ' ' + Math.round(sz * pop) + 'px "Hahmlet","Noto Serif KR",serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.miterLimit = 2;
+        ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillText(f.text, f.x + 3, yy + 4);
+        ctx.strokeStyle = 'rgba(6,4,2,.96)'; ctx.lineWidth = wt >= 700 ? 8 : 5;
+        ctx.strokeText(f.text, f.x, yy);
+        ctx.fillStyle = f.color || '#ffdf9d'; ctx.fillText(f.text, f.x, yy);
         ctx.restore();
       }
     }

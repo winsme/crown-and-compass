@@ -244,19 +244,24 @@ function regUseSkill() {
   const sDef = REG_SKILLS[cls];
   if (cls === 'turtle') {
     /* 「용머리 화포」 — 정면 부채꼴 화염 · 선체 220% · 화재 2턴 */
-    BAT.tbearing = BAT.bearing; P.ta = BAT.bearing; E.ta = BAT.bearing + Math.PI;
+    BAT.tbearing = BAT.bearing; P.ta = BAT.bearing; P.a = BAT.bearing; E.ta = BAT.bearing + Math.PI;
     BAT.tdist = clamp(BAT.dist, 300, 640);
     const base = 13.5 * P.gun * 6 * 2.2 * rg.dmg;
     const dmg = Math.max(1, Math.round(base * (typeof batRand === 'function' ? batRand(0.94, 1.06) : 1)));
     E.hull = Math.max(0, E.hull - dmg);
     E.sailHp = Math.max(0, E.sailHp - Math.round(E.sailMax * 0.12));
     E.burnTurns = Math.max(E.burnTurns || 0, 2);
-    /* 뱃머리 용머리 입에서 뿜어 나온다 — 선체 중심에서 앞쪽(뱃머리)으로 띄운다 */
-    const bx = P.x + Math.cos(P.a) * 72, by = P.y + Math.sin(P.a) * 72;
-    BAT.regFx.push({ kind: 'cone', t0: now, life: 1250, x0: bx, y0: by, x1: E.x, y1: E.y });
-    BAT.regFx.push({ kind: 'burst', t0: now, life: 760, x: E.x, y: E.y });
-    batFxText('-' + dmg, E.x, E.y - 96, '#ffe6ab');
-    batFxText(T('🔥 화재 2턴', '🔥 Burn 2 turns'), E.x, E.y - 158, '#ffb347');
+    /* 2026-12-21 v2 — 뱃머리 용머리 '입끝'(프레임 실측)에서만 발사. 선체·갑판·선미를 절대 덮지 않는다 */
+    const mo = regTurtleMouthWorld(P);
+    const tp = regEnemyAimPoint(E);
+    const fang = Math.atan2(tp.y - mo.y, tp.x - mo.x);
+    const flen = Math.max(120, Math.hypot(tp.x - mo.x, tp.y - mo.y));
+    const fseed = Math.floor(Math.random() * 9000) + 17;
+    BAT.regFx.push({ kind: 'cone', t0: now, life: 1400, x0: mo.x + Math.cos(fang) * 12, y0: mo.y + Math.sin(fang) * 12,
+      ang: fang, len: flen, seed: fseed });
+    BAT.regFx.push({ kind: 'burst', t0: now + 250, life: 1050, x: tp.x, y: tp.y, seed: fseed + 53 });
+    batFxText('-' + dmg, tp.x, tp.y - 78, '#fff0c4', { size: 32, weight: 700, life: 1.15 });
+    batFxText(T('🔥 화재 2턴', '🔥 Burn 2 turns'), tp.x, tp.y - 134, '#ffc24d', { size: 22, weight: 600, life: 1.15 });
     bLog('「' + sDef.ko + '」 발동! ' + E.def.ko + ' 선체 -' + dmg + ' · 화재 2턴',
          '“' + sDef.en + '”! ' + E.def.en + ' hull −' + dmg + ' · burn 2 turns');
     BAT.regBanner = { ko: '제 ' + BAT.turn + ' 턴 — 기함 특수기 「' + sDef.ko + '」 발동!',
@@ -317,75 +322,297 @@ function regBannerText(bannerTxt) {
   const rgn = (typeof batRangeName === 'function') ? batRangeName() : '';
   return T(b.ko, b.en) + '  ·  ' + T('거리 ' + Math.round(BAT.dist) + ' (' + rgn + ')', 'Range ' + Math.round(BAT.dist) + ' (' + rgn + ')');
 }
-/* 부채꼴 화염 · 폭발 충격 별 — 세계 좌표(전투 월드 변환 안)에서 16비트 불티 픽셀로 그린다 */
+/* =========================================================================
+   전투 이펙트 v2 (2026-12-21) — 거북선 「용머리 화포」 부채꼴 화염 + 착탄 화염구
+   · 발사점: 거북선 스프라이트 프레임의 용머리 입끝(방향별 픽셀 실측, 2× 배율)
+   · 부채꼴 다층 화염(붉은주황 광휘 → 주황 몸통 → 황금·백열 심지) + 불혀 줄기
+     + 자잘한 16비트 불티(2~7px)·연기 입자 — 내 갑판·선미 침범 0
+   · 착탄: 16비트 픽셀 화염구 폭발 + 화염 파동 링 2겹 + 흩어지는 불꽃 파편·연기
+   ========================================================================= */
+const REG_TURTLE_MOUTH_PX = {
+  E: [126, 50], SE: [126, 76], S: [45, 100], SW: [2, 74],
+  W: [2, 44], NW: [3, 34], N: [43, 30], NE: [125, 37]
+};
+function regTurtleMouthWorld(P) {
+  const a = (P && P.a != null) ? P.a : 0;
+  const dir = (typeof ship8DirFromAngle === 'function') ? ship8DirFromAngle(a) : 'NE';
+  const F = (typeof ship8Frame === 'function') ? ship8Frame('turtle', dir) : null;
+  const m = REG_TURTLE_MOUTH_PX[dir] || REG_TURTLE_MOUTH_PX.NE;
+  if (F) return { x: P.x + (m[0] - F.ax) * 2, y: P.y + (m[1] - F.ay) * 2, dir: dir };
+  return { x: P.x + Math.cos(a) * 150, y: P.y + Math.sin(a) * 150, dir: dir };
+}
+/* 적함 선체 중심(스프라이트 프레임 기준) — 착탄·화염 종점 */
+function regEnemyAimPoint(E) {
+  try {
+    const key = (E.def && E.def.capClass) || 'bark';
+    const dir = (typeof ship8DirFromAngle === 'function') ? ship8DirFromAngle(E.a) : 'S';
+    const F = (typeof ship8Frame === 'function') ? ship8Frame(key, dir) : null;
+    if (F) return { x: E.x + (F.w * 0.5 - F.ax) * 2, y: E.y + (F.h * 0.62 - F.ay) * 2 };
+  } catch (e) { }
+  return { x: E.x, y: E.y };
+}
+function regFxHash(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+function regFxEaseOut(k) { k = k < 0 ? 0 : (k > 1 ? 1 : k); return 1 - Math.pow(1 - k, 3); }
+function regFxEmberColor(r) {
+  return r < 0.20 ? '255,250,226' : (r < 0.50 ? '255,214,104' : (r < 0.80 ? '255,150,44' : '236,86,24'));
+}
+/* ---- 부채꼴 화염 ---- */
+function regDrawFlameCone(ctx, f, now, tsec) {
+  const k = clamp((now - f.t0) / f.life, 0, 1);
+  const cs = Math.cos(f.ang), sn = Math.sin(f.ang), px = -sn, py = cs;
+  const len = f.len, tanS = Math.tan(0.36);
+  const head = regFxEaseOut(k / 0.24);
+  const tail = k < 0.60 ? 0 : Math.pow((k - 0.60) / 0.40, 1.7) * 0.90;
+  if (head <= tail) return;
+  const fade = k < 0.04 ? k / 0.04 : (k < 0.72 ? 1 : Math.max(0, 1 - (k - 0.72) / 0.28));
+  const Rof = (u) => (7 + len * u * tanS) * (1 + 0.05 * Math.sin(tsec * 21 + u * 15 + (f.seed || 0) % 7));
+  const U = (q) => tail + (head - tail) * q;
+  const seed = f.seed || 0;
+
+  /* 0) 연기 — 불길 뒤로 피어오르는 따뜻한 회갈색 연기 퍼프 + 16비트 연기 조각 */
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-over';
+  for (let i = 0; i < 16; i++) {
+    const r1 = regFxHash(seed + i * 7.3), r2 = regFxHash(seed + i * 13.7 + 4);
+    const q = (r1 + k * 0.30) % 1;
+    const u = U(0.10 + 0.85 * q);
+    const d = len * u;
+    const lat = (r2 * 2 - 1) * Rof(u) * (0.72 + 0.50 * u) + Math.sin(tsec * 2.2 + i) * 6;
+    const sx = f.x0 + cs * d + px * lat, sy = f.y0 + sn * d + py * lat - k * 34 - i * 0.5;
+    const rr = 10 + 24 * u + k * 18;
+    const al = 0.19 * fade * (0.30 + 0.70 * u) * (1 - k * 0.50);
+    if (al <= 0.012) continue;
+    ctx.fillStyle = 'rgba(44,36,38,' + al.toFixed(3) + ')';
+    ctx.beginPath(); ctx.arc(sx, sy, rr * 0.9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(126,104,92,' + (al * 0.55).toFixed(3) + ')';
+    ctx.beginPath(); ctx.arc(sx - rr * 0.18, sy - rr * 0.24, rr * 0.5, 0, Math.PI * 2); ctx.fill();
+  }
+  /* 16비트 연기 조각 — 자잘한 회갈색 사각 입자(3~8px)가 불길 가장자리에서 피어오른다 */
+  for (let i = 0; i < 36; i++) {
+    const r1 = regFxHash(seed + i * 4.17 + 71), r2 = regFxHash(seed + i * 6.53 + 93), r3 = regFxHash(seed + i * 8.21 + 57);
+    const q = (r1 + k * 0.55) % 1;
+    const u = U(0.05 + 0.90 * q);
+    const lat = (r3 * 2 - 1) * Rof(u) * (0.86 + 0.34 * u);
+    const sz = 3 + Math.floor(r2 * 4) + (r3 > 0.8 ? 2 : 0);
+    const sx = f.x0 + cs * (len * u) + px * lat + Math.sin(tsec * 1.8 + i * 3.1) * 5;
+    const sy = f.y0 + sn * (len * u) + py * lat - k * 46 - r2 * 18;
+    const al = 0.26 * fade * Math.min(1, q * 6) * (1 - q * 0.55);
+    if (al <= 0.02) continue;
+    ctx.fillStyle = (r2 < 0.5 ? 'rgba(58,48,48,' : 'rgba(104,88,80,') + al.toFixed(3) + ')';
+    ctx.fillRect(Math.round(sx - sz / 2), Math.round(sy - sz / 2), sz, sz);
+  }
+  ctx.restore();
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  /* 1) 바깥 붉은주황 광휘 — 부채꼴 전체를 감싸는 넓은 불빛 */
+  const N = 26;
+  for (let i = 0; i < N; i++) {
+    const u = U((i + 0.5) / N);
+    const d = len * u;
+    const cx = f.x0 + cs * d, cy = f.y0 + sn * d;
+    const rr = Rof(u) * 1.30 + 8;
+    const al = (0.34 * fade) * (0.50 + 0.50 * Math.sqrt(u)) * (1 - 0.25 * u);
+    const rg = ctx.createRadialGradient(cx, cy, 1, cx, cy, rr);
+    rg.addColorStop(0, 'rgba(255,98,24,' + al.toFixed(3) + ')');
+    rg.addColorStop(0.6, 'rgba(255,58,12,' + (al * 0.62).toFixed(3) + ')');
+    rg.addColorStop(1, 'rgba(176,22,4,0)');
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.fill();
+  }
+  /* 2) 주황빛 몸통 */
+  for (let i = 0; i < N; i++) {
+    const u = U((i + 0.5) / N);
+    const d = len * u;
+    const cx = f.x0 + cs * d, cy = f.y0 + sn * d;
+    const rr = Rof(u) * 0.80 + 4;
+    const al = (0.30 * fade) * (0.62 + 0.38 * Math.sqrt(u));
+    const rg = ctx.createRadialGradient(cx, cy, 1, cx, cy, rr);
+    rg.addColorStop(0, 'rgba(255,172,54,' + al.toFixed(3) + ')');
+    rg.addColorStop(0.55, 'rgba(255,112,24,' + (al * 0.55).toFixed(3) + ')');
+    rg.addColorStop(1, 'rgba(255,80,16,0)');
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.fill();
+  }
+  /* 3) 황금·백열 심지 줄기 — 입끝에서 뻗는 밝은 불줄기 (입 주변일수록 백열) */
+  for (let i = 0; i < 20; i++) {
+    const u = U((i + 0.5) / 20);
+    const d = len * u;
+    const cx = f.x0 + cs * d, cy = f.y0 + sn * d;
+    const rr = 5 + len * u * tanS * 0.30;
+    const al = Math.min(1, (0.40 * fade) * (1 - 0.48 * u) * (1 + 1.05 * Math.max(0, 1 - u * 3.2)));
+    const rg = ctx.createRadialGradient(cx, cy, 1, cx, cy, rr);
+    rg.addColorStop(0, 'rgba(255,247,212,' + al.toFixed(3) + ')');
+    rg.addColorStop(0.5, 'rgba(255,212,100,' + (al * 0.58).toFixed(3) + ')');
+    rg.addColorStop(1, 'rgba(255,170,40,0)');
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.fill();
+  }
+  /* 4) 타오르는 불혀 — 부채꼴 안을 길게 흐르는 부드러운 황금 불줄기 5줄 */
+  for (let j = 0; j < 5; j++) {
+    const r1 = regFxHash(seed + j * 3.7 + 11), r2 = regFxHash(seed + j * 9.1 + 23);
+    const lane = (j / 4 * 2 - 1) * 0.62 + (r1 - 0.5) * 0.14;
+    const umax = head * (0.46 + 0.34 * r1);
+    if (umax <= tail) continue;
+    const ph = r2 * 6.2832;
+    ctx.strokeStyle = 'rgba(255,226,140,' + (0.17 * fade).toFixed(3) + ')';
+    ctx.lineWidth = 5.0 + r1 * 4.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (let s = 0; s <= 14; s++) {
+      const u = tail + (umax - tail) * (s / 14);
+      const R = Rof(u);
+      const lat = lane * R * 0.80 + Math.sin(u * len * 0.036 + tsec * 8 + ph) * R * 0.14;
+      const sx = f.x0 + cs * (len * u) + px * lat, sy = f.y0 + sn * (len * u) + py * lat;
+      if (s === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    }
+    ctx.stroke();
+  }
+  /* 5) 16비트 불티 — 자잘한 네모 조각(2~7px)이 부채꼴 안을 흐르며 타오른다 */
+  for (let i = 0; i < 230; i++) {
+    const r1 = regFxHash(seed + i * 1.37), r2 = regFxHash(seed + i * 2.91 + 17), r3 = regFxHash(seed + i * 4.73 + 41);
+    const prog = (r1 + k * (1.30 + r2 * 0.85)) % 1;
+    const u = tail + (head - tail) * prog;
+    if (u < 0.015 || u > 0.995) continue;
+    const latMax = Rof(u) * 0.98;
+    const lat = (r3 * 2 - 1) * latMax * (0.30 + 0.72 * Math.sqrt(prog)) + Math.sin(tsec * 11 + i * 1.7) * 3.0 * u;
+    const sx = f.x0 + cs * (len * u) + px * lat, sy = f.y0 + sn * (len * u) + py * lat;
+    let sz = 2 + Math.floor(r2 * 4);                 /* 2~5px */
+    if (r3 > 0.86) sz += 2;                          /* 가끔 6~7px */
+    if (u < 0.14) sz = Math.min(8, sz + 1);
+    if (prog > 0.6 && r1 > 0.7) sz += 1;
+    const al = fade * Math.min(1, prog * 9) * (1 - 0.30 * u) * (0.60 + 0.40 * r1);
+    if (al <= 0.03) continue;
+    const cc = regFxEmberColor(r3);
+    ctx.fillStyle = 'rgba(' + cc + ',' + Math.min(1, al).toFixed(3) + ')';
+    ctx.fillRect(Math.round(sx - sz / 2), Math.round(sy - sz / 2), sz, sz);
+    if (sz >= 5 && r1 > 0.45) {
+      ctx.fillStyle = 'rgba(255,244,196,' + Math.min(1, al * 0.8).toFixed(3) + ')';
+      ctx.fillRect(Math.round(sx - sz / 2), Math.round(sy - sz / 2), sz - 2, sz - 2);
+    }
+  }
+  /* 입끝 청백 섬광 — 발사 직후 0.5초 */
+  if (k < 0.5) {
+    const mf = 1 - k / 0.5;
+    const mr = 24 + 38 * Math.min(1, k / 0.12);
+    const mg = ctx.createRadialGradient(f.x0, f.y0, 1, f.x0, f.y0, mr);
+    mg.addColorStop(0, 'rgba(255,252,230,' + (0.80 * mf).toFixed(3) + ')');
+    mg.addColorStop(0.4, 'rgba(255,206,92,' + (0.50 * mf).toFixed(3) + ')');
+    mg.addColorStop(1, 'rgba(255,120,30,0)');
+    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(f.x0, f.y0, mr, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+/* ---- 착탄 화염구 폭발 ---- */
+function regDrawFireBurst(ctx, f, now, tsec) {
+  if (now < f.t0) return;
+  const k = clamp((now - f.t0) / f.life, 0, 1);
+  const kf = Math.min(1, k / 0.42);
+  const grow = 1 - Math.pow(1 - kf, 3);
+  const fade = k < 0.07 ? k / 0.07 : Math.pow(Math.max(0, 1 - (k - 0.07) / 0.93), 1.25);
+  const cx = f.x, cy = f.y, seed = f.seed || 0;
+
+  /* 0) 검은 연기 기둥 (source-over) */
+  ctx.save();
+  for (let i = 0; i < 14; i++) {
+    const r1 = regFxHash(seed + i * 5.1), r2 = regFxHash(seed + i * 8.7 + 9);
+    const an = r1 * Math.PI * 2;
+    const dist = (0.20 + 0.60 * r2) * grow * 66;
+    const sx = cx + Math.cos(an) * dist, sy = cy + Math.sin(an) * dist * 0.72 - k * (36 + 34 * r1);
+    const rr = (11 + 20 * r2) + k * 26;
+    const al = 0.30 * fade * (0.45 + 0.55 * r2);
+    if (al <= 0.012) continue;
+    ctx.fillStyle = 'rgba(38,30,32,' + al.toFixed(3) + ')';
+    ctx.beginPath(); ctx.arc(sx, sy, rr, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(116,94,84,' + (al * 0.5).toFixed(3) + ')';
+    ctx.beginPath(); ctx.arc(sx - rr * 0.22, sy - rr * 0.28, rr * 0.55, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  /* 1) 화염구 광휘 — 붉은주황 → 황금 → 백열 중심 */
+  const Rg = 26 + 92 * grow;
+  const g1 = ctx.createRadialGradient(cx, cy, 2, cx, cy, Rg);
+  g1.addColorStop(0, 'rgba(255,240,180,' + (0.60 * fade).toFixed(3) + ')');
+  g1.addColorStop(0.24, 'rgba(255,196,72,' + (0.58 * fade).toFixed(3) + ')');
+  g1.addColorStop(0.50, 'rgba(255,112,28,' + (0.44 * fade).toFixed(3) + ')');
+  g1.addColorStop(0.80, 'rgba(208,48,12,' + (0.26 * fade).toFixed(3) + ')');
+  g1.addColorStop(1, 'rgba(140,18,4,0)');
+  ctx.fillStyle = g1; ctx.beginPath(); ctx.arc(cx, cy, Rg, 0, Math.PI * 2); ctx.fill();
+
+  /* 2) 16비트 화염구 — 8px 픽셀 블록 격자로 타오르는 불덩어리 (안→밖: 백열→황금→주황→주홍) */
+  ctx.globalCompositeOperation = 'source-over';      /* 16비트 픽셀 블록은 또렷하게 */
+  const cell = 8, Rf = 14 + 76 * grow;
+  const gx0 = Math.floor((cx - Rf) / cell), gx1 = Math.ceil((cx + Rf) / cell);
+  const gy0 = Math.floor((cy - Rf) / cell), gy1 = Math.ceil((cy + Rf) / cell);
+  for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
+    const ox = gx * cell + cell / 2 - cx, oy = gy * cell + cell / 2 - cy;
+    const d = Math.hypot(ox, oy) / Rf;
+    const ns = regFxHash(gx * 73.1 + gy * 191.3 + seed * 0.37);
+    const lim = 0.70 + ns * 0.36;
+    if (d > lim) continue;
+    const q = d / lim;
+    const al = Math.min(1, fade * (0.92 - q * 0.28));
+    if (al <= 0.02) continue;
+    ctx.fillStyle = q < 0.24 ? 'rgba(255,252,226,' + al.toFixed(3) + ')'
+      : q < 0.48 ? 'rgba(255,224,110,' + al.toFixed(3) + ')'
+      : q < 0.72 ? 'rgba(255,166,52,' + (al * 0.95).toFixed(3) + ')'
+      : q < 0.90 ? 'rgba(240,92,24,' + (al * 0.9).toFixed(3) + ')'
+      : 'rgba(176,38,10,' + (al * 0.85).toFixed(3) + ')';
+    ctx.fillRect(Math.round(gx * cell), Math.round(gy * cell), cell, cell);
+  }
+  ctx.globalCompositeOperation = 'lighter';
+
+  /* 3) 화염 파동 링 — 황금 충격파(점선 16비트) + 주홍 안쪽 링 + 백열 섬광 링 */
+  const ring = (R, lw, rgb, al, dash) => {
+    if (al <= 0.01 || R <= 0) return;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(' + rgb + ',' + Math.min(1, al).toFixed(3) + ')';
+    ctx.lineWidth = Math.max(1.5, lw);
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  };
+  ring(22 + 122 * grow, 9 * (1 - k) + 2, '255,200,96', 0.85 * fade, [16, 7]);
+  ring(16 + 92 * grow, 6 * (1 - k) + 1.5, '255,106,32', 0.62 * fade, null);
+  if (k < 0.45) ring(10 + 60 * grow, 3.2, '255,246,206', 0.85 * (1 - k / 0.45), null);
+
+  /* 4) 흩어지는 불꽃 파편 — 사방으로 튀며 살짝 낙하, 짧은 픽셀 잔상 */
+  for (let i = 0; i < 52; i++) {
+    const r1 = regFxHash(seed + i * 2.13 + 5), r2 = regFxHash(seed + i * 3.71 + 19), r3 = regFxHash(seed + i * 6.37 + 31);
+    const an = r1 * Math.PI * 2;
+    const spd = 44 + 120 * r2;
+    const tt = Math.min(1, k * 1.22);
+    const d = spd * (1 - Math.pow(1 - tt, 2.2));
+    const drop = tt * tt * 44;
+    const sx = cx + Math.cos(an) * d, sy = cy + Math.sin(an) * d * 0.80 + drop;
+    const sz = 2 + Math.floor(r3 * 4) + (r3 > 0.88 ? 2 : 0);
+    const al = Math.pow(1 - k, 1.4) * (0.65 + 0.35 * r1);
+    if (al <= 0.04) continue;
+    const cc = regFxEmberColor(r3 + 0.13);
+    ctx.fillStyle = 'rgba(' + cc + ',' + Math.min(1, al).toFixed(3) + ')';
+    ctx.fillRect(Math.round(sx - sz / 2), Math.round(sy - sz / 2), sz, sz);
+    const ux = Math.cos(an), uy = Math.sin(an) * 0.8 + tt * 0.25, ul = Math.hypot(ux, uy) || 1;
+    ctx.fillStyle = 'rgba(' + cc + ',' + Math.min(1, al * 0.42).toFixed(3) + ')';
+    ctx.fillRect(Math.round(sx - ux / ul * (sz + 2) - 1), Math.round(sy - uy / ul * (sz + 2) - 1), Math.max(2, sz - 1), Math.max(2, sz - 1));
+  }
+  /* 5) 중심 백열 섬광 (초반) */
+  if (k < 0.30) {
+    const ff = 1 - k / 0.30;
+    const R2 = 12 + 34 * Math.min(1, k / 0.10);
+    const g2 = ctx.createRadialGradient(cx, cy, 1, cx, cy, R2);
+    g2.addColorStop(0, 'rgba(255,255,242,' + (0.72 * ff).toFixed(3) + ')');
+    g2.addColorStop(0.55, 'rgba(255,222,118,' + (0.40 * ff).toFixed(3) + ')');
+    g2.addColorStop(1, 'rgba(255,140,40,0)');
+    ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(cx, cy, R2, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
 function regDrawBattleFx(ctx, t) {
   const list = BAT.regFx; if (!list || !list.length) return;
-  const now = performance.now();
+  const now = performance.now(), tsec = now / 1000;
   ctx.save();
   for (const f of list) {
-    const k = (now - f.t0) / f.life; if (k < 0 || k > 1) continue;
-    if (f.kind === 'cone') {
-      const ang = Math.atan2(f.y1 - f.y0, f.x1 - f.x0);
-      const len = Math.hypot(f.x1 - f.x0, f.y1 - f.y0) + 20;
-      const spread = 0.34, a = 1 - k;
-      /* 1) 부채꼴 화염 몸통 — 중심선을 따라 커지는 부드러운 불빛 타원(가장자리 없음) */
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      const N = 16;
-      for (let i = 0; i < N; i++) {
-        const u = (i + 0.5) / N;
-        const cx = f.x0 + Math.cos(ang) * len * u, cy = f.y0 + Math.sin(ang) * len * u;
-        const rr = 14 + len * u * Math.tan(spread) * 1.02;
-        const al = (0.30 * a) * Math.sqrt(u) * (1 - u * 0.55);
-        const rg = ctx.createRadialGradient(cx, cy, 1, cx, cy, rr);
-        rg.addColorStop(0, 'rgba(255,190,80,' + al.toFixed(3) + ')');
-        rg.addColorStop(0.55, 'rgba(255,120,36,' + (al * 0.55).toFixed(3) + ')');
-        rg.addColorStop(1, 'rgba(255,70,14,0)');
-        ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.fill();
-      }
-      /* 2) 밝은 심지 줄기 — 용머리 입에서 뻗는 노란 불줄기 */
-      for (let i = 0; i < 10; i++) {
-        const u = (i + 0.5) / 10;
-        const cx = f.x0 + Math.cos(ang) * len * u, cy = f.y0 + Math.sin(ang) * len * u;
-        const rr = 8 + len * u * Math.tan(spread) * 0.30;
-        const al = 0.55 * a * (1 - u * 0.35);
-        const rg = ctx.createRadialGradient(cx, cy, 1, cx, cy, rr);
-        rg.addColorStop(0, 'rgba(255,246,206,' + al.toFixed(3) + ')');
-        rg.addColorStop(1, 'rgba(255,180,70,0)');
-        ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.fill();
-      }
-      /* 3) 불티 픽셀 — 정면 부채꼴 안을 흐르며 16비트 네모 조각으로 타오른다 */
-      const rnd = (i) => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
-      for (let i = 0; i < 110; i++) {
-        const u = ((rnd(i) + k * (0.75 + rnd(i + 50) * 0.9)) % 1);
-        const off = (rnd(i + 100) * 2 - 1) * spread * (0.22 + u * 0.80);
-        const d = len * u;
-        const px = f.x0 + Math.cos(ang + off) * d, py = f.y0 + Math.sin(ang + off) * d;
-        const sz = 7 + Math.floor(rnd(i + 200) * 4) * 3;      /* 7~16 (화면 2×에서 14~32px) */
-        const al = Math.min(1, (1 - u * 0.80) * a * 1.3);
-        ctx.fillStyle = rnd(i + 300) < 0.42 ? 'rgba(255,246,204,' + al.toFixed(3) + ')'
-          : (rnd(i + 400) < 0.6 ? 'rgba(255,172,62,' + al.toFixed(3) + ')' : 'rgba(255,96,28,' + al.toFixed(3) + ')');
-        ctx.fillRect(Math.round(px - sz / 2), Math.round(py - sz / 2), sz, sz);
-      }
-      ctx.restore();
-    } else if (f.kind === 'burst') {
-      const a = 1 - k;
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      const R = 30 + k * 74;
-      ctx.strokeStyle = 'rgba(255,214,130,' + (a * 0.8).toFixed(3) + ')'; ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.arc(f.x, f.y, R, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,242,196,' + (a * 0.88).toFixed(3) + ')'; ctx.lineWidth = 5;
-      for (let i = 0; i < 12; i++) {
-        const an = i / 12 * Math.PI * 2 + 0.2;
-        const r0 = R * 0.5, r1 = R * (i % 2 ? 1.22 : 1.52);
-        ctx.beginPath(); ctx.moveTo(f.x + Math.cos(an) * r0, f.y + Math.sin(an) * r0);
-        ctx.lineTo(f.x + Math.cos(an) * r1, f.y + Math.sin(an) * r1); ctx.stroke();
-      }
-      const rg = ctx.createRadialGradient(f.x, f.y, 1, f.x, f.y, R * 0.85);
-      rg.addColorStop(0, 'rgba(255,246,196,' + (a * 0.95).toFixed(3) + ')');
-      rg.addColorStop(1, 'rgba(255,140,40,0)');
-      ctx.fillStyle = rg; ctx.fillRect(f.x - R, f.y - R, R * 2, R * 2);
-      ctx.restore();
-    }
+    if (now - f.t0 < 0 || now - f.t0 > f.life) continue;
+    if (f.kind === 'cone') regDrawFlameCone(ctx, f, now, tsec);
+    else if (f.kind === 'burst') regDrawFireBurst(ctx, f, now, tsec);
   }
   ctx.restore();
   BAT.regFx = list.filter(f => now - f.t0 < f.life);
