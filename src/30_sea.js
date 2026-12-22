@@ -1979,15 +1979,18 @@ function drawSeaCompass() {
     const kn = (SEA.ship.v / (26 * (SEA.speedK || 1))).toFixed(1);
     const head = Math.cos(SEA.ship.a - S.wind.a) < -0.2;
     const wxn = (typeof seaWeatherName === 'function' && SEA.wx) ? seaWeatherName() : '';
-    /* 360px 폭에서 왼쪽으로 잘리지 않게 두 줄로 나눈다 — 1줄: 풍향·풍속 / 2줄: 속도·역풍·날씨 */
-    const l2 = kn + 'kn' + (head ? ' · ' + T('역풍', 'head') : '') + (wxn ? ' · ' + wxn : '');
-    sw.textContent = windNameShort() + ' ' + S.wind.s.toFixed(1) + '\n' + l2;
+    /* 2026-12-23 — 나침반 프레임 테두리 겹침 수정: 세 줄로 나눈다
+       1줄: 풍향·풍속 / 2줄: 속도·역풍 / 3줄: 날씨 — 긴 날씨 문구(Sea fog·Heavy storm 등)도 박스 안쪽에 들어온다 */
+    const l1 = windNameShort() + ' ' + S.wind.s.toFixed(1);
+    const l2 = kn + 'kn' + (head ? ' · ' + T('역풍', 'head') : '');
+    const lines = [l1, l2]; if (wxn) lines.push(wxn);
+    sw.textContent = lines.join('\n');
     sw.style.color = head ? '#ffb27a' : (SEA.wx && SEA.wx.rain > .4 ? '#c8d6e8' : '#9fd4ff');
     sw.style.whiteSpace = 'pre-line';
     sw.style.textAlign = 'center';
-    sw.style.lineHeight = '1.25';
-    sw.style.width = 'calc(var(--u)*166)';
-    sw.style.margin = 'calc(var(--u)*16) auto 0';
+    sw.style.lineHeight = '1.24';
+    sw.style.width = '100%';
+    sw.style.margin = 'calc(var(--u)*9) auto calc(var(--u)*5)';
     sw.style.fontSize = 'calc(var(--u)*12.5)';
   }
 }
