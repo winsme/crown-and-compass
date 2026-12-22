@@ -949,7 +949,7 @@ function m9Ending() {
       '<li>' + T('닻의 이름 — 검은 닻 연맹과의 첫 대면', 'The anchor’s name — the first meeting with the Black Anchor League') + '</li>' +
       '</ul></div>' +
       '<div class="cr">' +
-      '<p>' + T('기획 · 시나리오 · 아트 · 프로그램', 'Design · story · art · code') + ' — 흑풍동자</p>' +
+      '<p>' + T('기획 · 시나리오 · 아트 · 프로그램 — 흑풍동자', 'Design · story · art · code — wins1983') + '</p>' +
       '<p>' + T('바다를 건너는 시간 · 1부 「유리 뒤의 바다」', 'Time to Cross the Sea · Part One') + '</p>' +
       '<p class="cp">' + T(M9_COPY, '© 2026 wins1983') + '</p>' +
       '</div>';
@@ -973,7 +973,7 @@ function m9Ending() {
       '<li>' + T('닻의 청산 — 파산하는 항구들, 그리고 일곱 번째 증언', 'The Anchor’s Clearing — the ports going under, and the seventh testimony') + '</li>' +
       '</ul></div>' +
       '<div class="cr">' +
-      '<p>' + T('기획 · 시나리오 · 아트 · 프로그램', 'Design · story · art · code') + ' — 흑풍동자</p>' +
+      '<p>' + T('기획 · 시나리오 · 아트 · 프로그램 — 흑풍동자', 'Design · story · art · code — wins1983') + '</p>' +
       '<p>' + T('바다를 건너는 시간 · 2부 「같은 바다, 다른 거울」', 'Time to Cross the Sea · Part Two') + '</p>' +
       '<p class="cp">' + T(M9_COPY, '© 2026 wins1983') + '</p>' +
       '</div>';
@@ -999,7 +999,7 @@ function m9Ending() {
       '<li>' + T('『검은 닻』 최종 봉쇄전 — 4대 엔딩', 'The final blockade of the “Black Anchor” — four endings') + '</li>' +
       '</ul></div>' +
       '<div class="cr">' +
-      '<p>' + T('기획 · 시나리오 · 아트 · 프로그램', 'Design · story · art · code') + ' — 흑풍동자</p>' +
+      '<p>' + T('기획 · 시나리오 · 아트 · 프로그램 — 흑풍동자', 'Design · story · art · code — wins1983') + '</p>' +
       '<p>' + T('바다를 건너는 시간 · 3부 「은과 화약의 동쪽」', 'Time to Cross the Sea · Part Three') + '</p>' +
       '<p class="cp">' + T(M9_COPY, '© 2026 wins1983') + '</p>' +
       '</div>';

@@ -736,7 +736,7 @@ function p4EndingBodyHTML(id) {
       '<ul style="margin:0">' + fates.map(s => '<li style="font-size:calc(var(--u)*15);color:#a99a76">' + s + '</li>').join('') + '</ul>' +
     '</div>' +
     '<div class="cr">' +
-      '<p>' + T('기획 · 시나리오 · 아트 · 프로그램', 'Design · story · art · code') + ' — 흑풍동자</p>' +
+      '<p>' + T('기획 · 시나리오 · 아트 · 프로그램 — 흑풍동자', 'Design · story · art · code — wins1983') + '</p>' +
       '<p>' + T('바다를 건너는 시간 · 4부 「닻의 계절」', 'Time to Cross the Sea · Part Four') + '</p>' +
       '<p>' + T('4대 멀티 엔딩 · 뉴게임+ 계승 기록 저장 완료', 'Four endings · New Game+ legacy saved') + '</p>' +
       '<p class="cp">' + T(M9_COPY, '© 2026 wins1983') + '</p>' +

@@ -719,7 +719,7 @@ function m9Ending() {
     '<li>' + T('나머지 여섯 개의 거울이 가리키는 곳', 'Where the other six mirrors point') + '</li>' +
     '</ul></div>' +
     '<div class="cr">' +
-    '<p>' + T('기획 · 시나리오 · 아트 · 프로그램', 'Design · story · art · code') + ' — 흑풍동자</p>' +
+    '<p>' + T('기획 · 시나리오 · 아트 · 프로그램 — 흑풍동자', 'Design · story · art · code — wins1983') + '</p>' +
     '<p>' + T('바다를 건너는 시간 · 1부 「유리 뒤의 바다」', 'Time to Cross the Sea · Part One') + '</p>' +
     '<p class="cp">' + T(M9_COPY, '© 2026 wins1983') + '</p>' +
     '</div>';
