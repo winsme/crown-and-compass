@@ -142,9 +142,9 @@ const SEA_PORT_AR = {
       seen: !!m[8], m8: 1, spr: sp, ax: .55, ay: .74
     });
   }
-  /* 처음부터 보이는 항구: 런던·플리머스(본거지) */
-  const lp = SEA.ports.find(p => p.id === 'london');
-  if (lp) { SEA.ship.x = lp.dx + 40; SEA.ship.y = lp.dy + 90; SEA.start.x = SEA.ship.x; SEA.start.y = SEA.ship.y; }
+  /* 처음부터 보이는 항구: 런던·플리머스(본거지) — 시작 항구는 실제 출발지인 플리머스 */
+  const pp = SEA.ports.find(p => p.id === 'plymouth') || SEA.ports.find(p => p.id === 'london');
+  if (pp) { SEA.ship.x = pp.dx + 40; SEA.ship.y = pp.dy + 90; SEA.start.x = SEA.ship.x; SEA.start.y = SEA.ship.y; }
 })();
 
 /* =========================================================================
@@ -2161,6 +2161,18 @@ function chartShipRegion() {
   for (const p of SEA.ports) { if (p.id === 'cove') continue; const d = seaDist(p.x, p.y, SEA.ship.x, SEA.ship.y); if (d < bd) { bd = d; best = p; } }
   return best ? chartRegionOfPort(best) : 'all';
 }
+/* 2026-12-22 — 세계 해도 "현재 위치" 마커: 항구/실내에 있으면 지금 있는 항구의 좌표에 찍는다 (바다에서는 배 위치) */
+function chartYouPos() {
+  try {
+    const m = (typeof S !== 'undefined' && S) ? (S.mode || '') : '';
+    if (m === 'port' || m === 'plymouth' || m === 'm8city' || m === 'm8port' || m === 'lisbon' || (typeof isIndoorMode === 'function' && isIndoorMode())) {
+      const pid = (typeof m9PortId === 'function') ? m9PortId() : '';
+      const p = SEA.ports.find(q => q.id === pid);
+      if (p) return { x: p.x, y: p.y, a: -Math.PI / 2 };
+    }
+  } catch (e) { }
+  return SEA.ship;
+}
 function openSeaMap() {
   openSheet(T('세계 해도 · 크라운 & 컴퍼스', 'World Chart · Crown & Compass'), '<div id="seaMapHost"></div>',
     [['닫기', closeSheet, 'ghost']]);
@@ -2240,10 +2252,11 @@ function chartPortsList() {
   const R = CHART_REGIONS.find(r => r.id === rid) || CHART_REGIONS[0];
   const ports = chartRegionPorts(rid).filter(p => p.seen);
   const pr = (p) => (p.home ? 0 : (p.tier === 'big' ? 1 : (p.tier === 'mid' ? 2 : 3)));
-  ports.sort((a, b) => { const d = pr(a) - pr(b); if (d) return d; return seaDist(a.x, a.y, SEA.ship.x, SEA.ship.y) - seaDist(b.x, b.y, SEA.ship.x, SEA.ship.y); });
+  const you = (typeof chartYouPos === 'function') ? chartYouPos() : SEA.ship;
+  ports.sort((a, b) => { const d = pr(a) - pr(b); if (d) return d; return seaDist(a.x, a.y, you.x, you.y) - seaDist(b.x, b.y, you.x, you.y); });
   let html = '<div style="font-size:calc(var(--u)*13.5);color:#a99a76;margin-bottom:calc(var(--u)*5)">' +
-    T((R.id === 'all' ? '전체' : R.ko + ' 권역') + ' · 발견한 항구 ' + ports.length + '곳 — 항구 버튼을 누르면 바로 자동항해 출발',
-      (R.id === 'all' ? 'All' : R.en) + ' · ' + ports.length + ' discovered harbours — tap a harbour button to sail at once') + '</div>';
+    T((R.id === 'all' ? '전체' : R.ko + ' 권역') + ' · 발견한 항구 ' + ports.length + '곳 — 지도 위의 항구나 아래 항구 버튼을 누르면 그 항구로 자동항해 출발 (파란 표식 = 지금 있는 자리)',
+      (R.id === 'all' ? 'All' : R.en) + ' · ' + ports.length + ' discovered harbours — tap a port on the chart or a port button below to sail there (blue marker = where you are)') + '</div>';
   if (!ports.length) {
     box.innerHTML = html + '<div style="font-size:calc(var(--u)*15);color:#8d7f5e;padding:calc(var(--u)*8) 0">' + T('이 권역에는 아직 발견한 항구가 없습니다. 다른 권역을 골라 보세요.', 'No discovered harbours in this region yet. Pick another region.') + '</div>';
     CHART.lastButtons = [];
@@ -2251,7 +2264,7 @@ function chartPortsList() {
   }
   html += '<div id="chartPortGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*6)">';
   for (const p of ports) {
-    const sd = seaDist(p.x, p.y, SEA.ship.x, SEA.ship.y);
+    const sd = seaDist(p.x, p.y, you.x, you.y);
     const days = sd / (typeof SUPPLY_DAY_PX === 'number' ? SUPPLY_DAY_PX : 2800);
     const dstr = days < 0.05 ? '0.0' : days.toFixed(1);
     const big = (p.tier === 'big' || p.home), sup = (p.tier === 'supply');
@@ -2269,6 +2282,7 @@ function chartPortsList() {
   box.querySelectorAll('[data-chartport]').forEach(b => {
     b.onclick = () => {
       const p = SEA.ports.find(x => x.id === b.getAttribute('data-chartport')); if (!p) return;
+      if (S.mode !== 'sea') { toast(T('지금은 항해 중이 아닙니다 — 바다에서만 자동항해를 시작할 수 있습니다. 먼저 출항하세요.', 'Not at sea — auto-sail works only while sailing. Set sail first.'), 2200); return; }
       CHART.sel = p.id;
       setAutoSail(p);
       drawChart(); chartPortsList();
@@ -2384,7 +2398,7 @@ function drawChart() {
     g.save(); g.strokeStyle = 'rgba(138,106,44,.9)'; g.lineWidth = 2.4; g.strokeRect(mx0, my0, mx1 - mx0, my1 - my0); g.restore();
   }
   // ── 항로 (점선) — 내 배 → 선택/목적 항구
-  const sailFrom = SEA.ship;
+  const sailFrom = (typeof chartYouPos === 'function') ? chartYouPos() : SEA.ship;
   const dest = CHART.sel ? SEA.ports.find(p => p.id === CHART.sel) : (SEA.target || null);
   if (dest) {
     const sx = V.X(sailFrom.x), sy = V.Y(sailFrom.y), dx2 = V.X(dest.x), dy2 = V.Y(dest.y);
@@ -2520,7 +2534,8 @@ function drawChart() {
   }
   /* 내 배 */
   {
-    const x = V.X(sailFrom.x), y = V.Y(sailFrom.y);
+    const yp = (typeof chartYouPos === 'function') ? chartYouPos() : sailFrom;
+    const x = V.X(yp.x), y = V.Y(yp.y);
     if (x > -20 && x < W + 20 && y > -20 && y < H + 20) {
       g.save();
       g.strokeStyle = 'rgba(30,60,110,.9)'; g.lineWidth = 2.2;
@@ -2592,7 +2607,7 @@ function drawChart() {
 window.chartQA = {
   state: () => { const V = chartView(); return { region: CHART.region, sel: CHART.sel, labels: CHART.lastLabels.slice(), overlaps: CHART.lastOverlaps,
       dots: CHART.lastDots, regions: CHART.lastRegionRects.slice(), buttons: CHART.lastButtons.slice(), k: V.k, all: V.all,
-      shipRegion: chartShipRegion(), total: SEA.ports.length, ship: { x: SEA.ship.x, y: SEA.ship.y } }; },
+      shipRegion: chartShipRegion(), total: SEA.ports.length, ship: { x: SEA.ship.x, y: SEA.ship.y }, you: (typeof chartYouPos === 'function') ? { x: chartYouPos().x, y: chartYouPos().y } : null }; },
   setRegion: (id) => chartSetRegion(id), regionOf: (id) => chartRegionOfPort(id), regionPorts: (id) => chartRegionPorts(id).map(p => p.id)
 };
 

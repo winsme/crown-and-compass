@@ -193,6 +193,62 @@ function batInit(target, opt) {
   batHUD();
   toast(T('적선 발견! ' + def.ko, 'Enemy sighted! ' + def.en), 2200);
   if (typeof m6MarqueWarningOnBattleStart === 'function') { try { m6MarqueWarningOnBattleStart(def); } catch (e) { } }
+  /* 2026-12-22 — 해전 상태를 세이브에 남긴다 (새로고침 후 이어하기에서 전투가 사라지지 않게) */
+  try { batSavePoint(); } catch (e) { }
+}
+/* ---------------- 해전 세이브 스냅샷 (2026-12-22) ---------------- */
+function batSnap() {
+  try {
+    if (typeof BAT === 'undefined' || !BAT || !BAT.P || !BAT.E || BAT.over) return null;
+    if (BAT.state !== 'choose' || BAT.pending) return null;
+    const P = BAT.P, E = BAT.E, def = E.def || {};
+    return {
+      v: 1, turn: BAT.turn, fireMode: BAT.fireMode, ammo: BAT.ammo, ammoN: Object.assign({}, BAT.ammoN || {}),
+      seed: BAT.seed, log: (BAT.log || []).slice(-6),
+      dist: BAT.dist, tdist: BAT.tdist, bearing: BAT.bearing, tbearing: BAT.tbearing,
+      P: { x: P.x, y: P.y, a: P.a, ta: P.ta, hull: P.hull, hullMax: P.hullMax, crew: P.crew, crewMax: P.crewMax,
+        sailHp: P.sailHp, sailMax: P.sailMax, reload: P.reload, reloadMax: P.reloadMax, evadeNext: P.evadeNext, evade: P.evade,
+        burn: P.burn, starve: P.starve, gun: P.gun, gunsMod: P.gunsMod, speedMul: P.speedMul, boardMul: P.boardMul, turnMul: P.turnMul, cls: P.cls },
+      E: { x: E.x, y: E.y, a: E.a, hull: E.hull, hullMax: E.hullMax, crew: E.crew, crewMax: E.crewMax,
+        sailHp: E.sailHp, sailMax: E.sailMax, reload: E.reload, burnTurns: E.burnTurns, surrendered: E.surrendered },
+      def: def, enemyName: BAT.enemyName, enemyLabel: BAT.enemyLabel,
+      testKind: (BAT.test && (BAT.test.testKind || BAT.test.kind)) || null,
+      escorts: (BAT.escorts || []).map(s => ({ x: s.x, y: s.y, a: s.a, dx: s.dx, dy: s.dy, cls: s.cls, hull: s.hull }))
+    };
+  } catch (e) { return null; }
+}
+function batSavePoint() {
+  try { if (typeof M9 !== 'undefined' && M9 && M9.started && typeof m9Save === 'function') m9Save(true); } catch (e) { }
+}
+function batResume(snap) {
+  if (!snap || !snap.P || !snap.E || !snap.def) return false;
+  try {
+    if (typeof SCENES !== 'undefined' && SCENES.battle && typeof SCENES.battle.enter === 'function') SCENES.battle.enter(snap.testKind ? { testKind: snap.testKind } : null);
+    BAT.turn = snap.turn || 1; BAT.state = 'choose'; BAT.lock = 0; BAT.pending = null;
+    BAT.over = false; BAT.result = null; BAT.banner = 0.9;
+    BAT.fireMode = snap.fireMode || 'volley'; BAT.ammo = snap.ammo || 'ball';
+    BAT.ammoN = Object.assign({}, snap.ammoN || BAT.ammoN);
+    batSetSeed(snap.seed);
+    BAT.log = (snap.log || []).slice(-6);
+    BAT.dist = snap.dist; BAT.tdist = snap.tdist; BAT.bearing = snap.bearing; BAT.tbearing = snap.tbearing;
+    Object.assign(BAT.P, snap.P);
+    BAT.E = Object.assign({}, BAT.E);
+    Object.assign(BAT.E, snap.E);
+    BAT.E.def = Object.assign({}, snap.def);
+    BAT.enemyDef = BAT.E.def;
+    BAT.enemyName = snap.enemyName || { ko: BAT.E.def.ko || '', en: BAT.E.def.en || '' };
+    BAT.enemyLabel = snap.enemyLabel || '';
+    BAT.test = snap.testKind ? { testKind: snap.testKind } : null;
+    BAT.pirate = null;
+    BAT.escorts = (snap.escorts || []).map(s => Object.assign({}, s));
+    if (BAT.P) { S.hull = Math.max(1, Math.round(BAT.P.hull)); S.sailHp = Math.max(0, Math.round(BAT.P.sailHp)); S.crew = Math.max(1, Math.round(BAT.P.crew)); }
+    BAT.cam.cx = (BAT.P.x + BAT.E.x) / 2; BAT.cam.cy = (BAT.P.y + BAT.E.y) / 2;
+    BAT.cam.s = batFitScale();
+    batCam(); batUpdateCmd(); batHUD(); try { syncHUD(); } catch (e) { }
+    toast(T('해전을 이어갑니다 — 제 ' + BAT.turn + ' 턴', 'Resuming the battle — turn ' + BAT.turn), 1900);
+    batSavePoint();
+    return true;
+  } catch (e) { return false; }
 }
 
 /* =========================================================================
@@ -309,6 +365,8 @@ function batFireSpec(mode, ammo) {
     perHit = 13.5 * P.gun;
   }
   hitChance = clamp(hitChance * (am.hit == null ? 1 : am.hit), 0.08, 0.97);
+  /* 2026-12-22 — 주인공 특기: 에드워드 호크는 포격 명중 +5% */
+  try { if (!(typeof M9 !== 'undefined' && M9 && M9.hero === 'evelyn')) hitChance = clamp(hitChance * 1.05, 0.06, 0.97); } catch (e) { }
   /* M6 — 거리 보정: 가까울수록 잘 맞고 세게 들어간다 */
   const rg = (typeof batRangeInfo === 'function') ? batRangeInfo() : { acc: 1, dmg: 1, ko: '', en: '' };
   hitChance = clamp(hitChance * rg.acc, 0.06, 0.97);
@@ -593,6 +651,7 @@ function batNextTurn() {
   BAT.state = 'choose'; BAT.lock = 0; BAT.pending = null;
   BAT.banner = 1.1;
   batUpdateCmd();
+  try { batSavePoint(); } catch (e) { }
 }
 function batRunPending() {
   const pd = BAT.pending; if (!pd || BAT.over) return;

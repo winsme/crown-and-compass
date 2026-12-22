@@ -29,13 +29,11 @@ function shipStatusHTML() {
 }
 function hakinTalk() {
   say(T('늙은 목수 하킨', 'Hakin, the old shipwright'), T('선장, 이 배는 아직 쓸 만하네. 다만 목재는 물처럼 쓰면 안 되지. 해상에서 수리할 때 쓸 예비 목재도 챙겨 두게.', 'Captain, this ship still has life in her. Only do not spend timber like water — keep spare planks aboard for repairs at sea.'), [
-    { label: T('선체·돛 수리 (300 G)', 'Repair hull & sails (300 G)'), icon: 'hammer', fn: hakinRepairSheet },
     { label: T('예비 목재 보충 (150 G)', 'Restock spare timber (150 G)'), icon: 'chest', fn: hakinWood },
     { label: T('함선 상태 보기', 'Ship condition'), icon: 'chart', fn: () => openSheet(T('호크의 캐러벨 · 상태', 'The Hawk’s caravel · condition'), shipStatusHTML(), [['고맙습니다', () => { closeSheet(); hakinTalk(); }, 'primary']]) },
     { label: T('새 배 고르기 (5클래스)', 'Choose a ship (5 classes)'), icon: 'compass', fn: () => { openShipDock(); } },
     { label: T('함대 편성 · 매도', 'Fleet formation & sell ships'), icon: 'compass', fn: () => { closeDialog(); openFleetSheet(); } },
-    { label: T('선박 개조 · 외형 커스텀', 'Ship refit & exterior look'), icon: 'hammer', fn: () => { closeDialog(); openShipyardMod('mod'); } },
-    { label: '나가기', fn: closeDialog },
+    { label: T('닫기', 'Close'), fn: closeDialog },
   ], T('조선공 · 하킨', 'Shipwright · Hakin'));
 }
 function hakinRepairSheet() {
@@ -65,13 +63,12 @@ function hakinWood() {
 function wellsTalk() {
   trInit();
   say(T('상인 웨슬리 웰스', 'Wesley Wells, merchant'), T('런던 교역소에 온 걸 환영하네, 호크 선장. 식량과 물, 향신료까지 — 배에 실을 만한 건 다 있지.', 'Welcome to the London trade house, Captain Hawk. Food and water, spice — whatever a ship can carry, I have it.'), [
-    { label: T('교역하기 — 매입 · 매도', 'Trade — buy & sell'), icon: 'coin', fn: () => { closeDialog(); openTradeSheet('london', 'buy'); } },
     { label: T('시세표 보기', 'Price board'), icon: 'chart', fn: () => { closeDialog(); openTradeSheet('london', 'prices'); } },
     { label: T('항구 투자 — 발전도 Lv.' + trLevel('london'), 'Port investment — Lv.' + trLevel('london')), icon: 'chest', fn: () => { closeDialog(); openTradeSheet('london', 'invest'); } },
     { label: T('🍗 1탭 가득 보급 (' + supplyFillCost() + ' G)', '🍗 One-tap resupply (' + supplyFillCost() + ' G)'), icon: 'meat', fn: () => { if (supplyFillAll()) wellsSupplySheet(); } },
     { label: T('식량 보급 +20 (100 G)', 'Food +20 (100 G)'), icon: 'meat', fn: () => wellsBuy('food', 100, 20) },
     { label: T('물 보급 +20 (80 G)', 'Water +20 (80 G)'), icon: 'water', fn: () => wellsBuy('water', 80, 20) },
-    { label: T('나가기', 'Leave'), fn: closeDialog },
+    { label: T('닫기', 'Close'), fn: closeDialog },
   ], T('교역소 주인 · 웰스', 'Trade house owner · Wells'));
 }
 function wellsBuy(kind, cost, amt) {
@@ -127,7 +124,7 @@ function openDepart() {
     line(T('물', 'Water'), Math.round(S.water) + ' / ' + Math.round(waterMax()) + ' · ' + T('남은 ', '') + daysTxt(waterDays()), wLow ? '#ff9d7a' : '#8ee39a') +
     line(T('선체', 'Hull'), hp + '%', hp < 50 ? '#ff9d7a' : '#8ee39a') +
     line(T('예비 목재', 'Spare timber'), (S.planks || 0) + ' / ' + (S.planksMax || 5), (S.planks || 0) <= 0 ? '#ff9d7a' : '#ffe6ab') +
-    line(T('적재', 'Cargo'), used + ' / ' + cmax + T('칸', ' load') + (bs ? ' · ' + T('예상 순익 ', 'est. profit ') + (bs.exp >= 0 ? '+' : '') + num(bs.exp) + ' G (' + trPortName(bs.pid) + ')' : '')) +
+    line(T('적재', 'Cargo'), used + ' / ' + cmax + T('칸', ' load') + (bs ? ' · ' + T('예상 순익 ', 'Estimated profit ') + (bs.exp >= 0 ? '+' : '') + num(bs.exp) + ' G (' + trPortName(bs.pid) + ')' : '')) +
     line(T('풍향', 'Wind'), wind) +
     '<div class="sep"></div><p style="font-size:calc(var(--u)*16);color:#8d7f5e">' +
     (hp < 50 || (S.planks || 0) <= 0 ? T('선체가 성하지 않거나 예비 목재가 없습니다. 조선소에서 정비하고 떠나는 편이 좋습니다.', 'Hull is weak or no spare timber. Refit at the shipyard first.') : T('조수가 밀려오는 시간입니다. 닻을 올리면 곧바로 돛이 바람을 받습니다. 식량과 물은 항해하는 동안 실시간으로 줄어듭니다 — 20% 아래로 떨어지면 바다 위에 경고가 뜹니다.', 'The tide is with you. Food and water are used up as you sail — a warning appears at sea below 20%.')) + '</p>';

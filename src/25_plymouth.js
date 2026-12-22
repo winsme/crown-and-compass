@@ -433,7 +433,7 @@ function plyPathFindPt(x0, y0, G, nx, ny, free, st, gl, target) {
 }
 function plyGoTo(tx, ty, label, done) {
   const path = plyPathFind(tx, ty);
-  if (!path || !path.length) { toast(T('그 자리로 가는 길을 찾지 못했습니다', 'No path there'), 1600); return false; }
+  if (!path || !path.length) { toast(T('그 자리로 가는 길을 찾지 못했습니다 — 조타륜·방향키로 직접 걸어가거나 문 앞에서 입장하세요', 'No path there — walk with the D-pad or enter at the door.'), 2400); return false; }
   PLY.path = path; PLY.autoDir = null; PLY.stallT = 0; PLY.stallX = PLY.player.x; PLY.stallY = PLY.player.y;
   /* 2026-12-19 — 도착하면 부를 콜백(문 앞 도착 → 입장 · 배 앞 도착 → 출항 시트) */
   PLY._goto = done ? { done: done } : null;
@@ -675,7 +675,7 @@ function plyZoneStrip() {
     ctx.strokeStyle = 'rgba(120,92,48,.7)'; ctx.lineWidth = 1.4; ctx.stroke();
     ctx.restore();
     textC(z.id.toUpperCase(), x + w / 2, y + h / 2 + 1, 22, on ? '#3a2408' : '#3f2d12', 'center', 900);
-    if (on) textC('NOW', x + w / 2, y + h - 12, 11, '#ffd98a', 'center', 800);
+    if (on) textC(T('현재', 'HERE'), x + w / 2, y + h - 12, 11, '#ffd98a', 'center', 800);
     PLY_ZBTN.hit.push({ x: x, y: y, w: w, h: h, zone: z });
   }
   {
@@ -1008,6 +1008,14 @@ function plyInteract() {
   else if (n.type === 'npc') {
     const lines = n.n.lines;
     const i = Math.floor(Math.random() * lines.length);
+    /* 2026-12-22 — 조선소 목수 루크: "작업장에 들어가 보겠는가?" 물음에 실제 선택지(둘러보기)를 준다 */
+    if (n.n.name === '조선소 목수 루크') {
+      say(n.n.name, '호크 조선소는 아직 썩 괜찮은 배만 짓습니다. 작업장 안으로 들어가 보시겠습니까?', [
+        { label: T('작업장 둘러보기 (안으로 들어간다)', 'Look around the works (go inside)'), icon: 'hammer', fn: () => { closeDialog(); fadeTo(() => SCENES.ply_shipyard.enter({ ret: 'ply_shipyard' })); } },
+        { label: T('그냥 둔다', 'Not now'), icon: null, fn: closeDialog }
+      ]);
+      return;
+    }
     say(n.n.name, lines[i], [{ label: '닫기', icon: null, fn: closeDialog }]);
   } else if (n.type === 'ship') openDepart();
   else if (n.type === 'spot') {
@@ -1123,7 +1131,7 @@ SCENES.plymouth = {
         if (PLY.stallT > 0.9) {
           /* 막혀서 멈추면 자동 도보 취소 (다음 입력을 기다린다) */
           PLY.path = null; PLY.autoDir = null; PLY._goto = null; PLY.stallT = 0;
-          toast(T('길이 막혀 걸어가다 멈췄습니다', 'Path blocked — stopped walking'), 1400);
+          toast(T('길이 막혀 자동 이동을 멈췄습니다 — 조타륜·방향키로 직접 걸어가세요', 'The way is blocked — auto-walk stopped. Walk the rest with the D-pad.'), 2400);
         }
       }
     }
@@ -1281,7 +1289,9 @@ function plyRoomActs(k) {
   const list = [
     { id: 'act', kind: 'act', label: '대화하기', icon: 'compass', fn: () => plyRoomTalk(k) },
     { id: 'map', kind: 'chip', label: '지도', icon: 'chart', fn: () => openPlyMap('port') },
-    { id: 'menu', kind: 'chip', label: '메뉴', icon: 'chest', fn: openMenu }
+    { id: 'menu', kind: 'chip', label: '메뉴', icon: 'chest', fn: openMenu },
+    /* 2026-12-22 — 문까지 걸어가지 않아도 되는 나가기 버튼 */
+    { id: 'out', kind: 'chip', label: T('나가기', 'Leave'), icon: 'chest', brass: true, fn: () => { if (typeof indoorExitNow === 'function') indoorExitNow(); else try { ROOMS[k].exit(); } catch (e) { } } }
   ];
   if (k === 'ply_trade') {
     list.splice(1, 0, { id: 'trade', kind: 'act', label: T('교역하기', 'Trade'), icon: 'coin', fn: () => openTradeSheet('plymouth', 'buy') });
@@ -1350,7 +1360,6 @@ function plyRoomTalk(k) {
     say('조선공', '호크 조선소 작업장에 온 걸 환영하네, 선장. 새로 늑재를 올리고 있지. 배를 바꿔 타 보겠는가?', [
       { label: T('배 고르기 · 교체', 'Choose / change ship'), icon: 'compass', fn: () => { closeDialog(); openShipDock(); } },
       { label: T('함대 편성 · 매도 — 호위선 붙이기', 'Fleet formation & sell ships'), icon: 'compass', fn: () => { closeDialog(); openFleetSheet(); } },
-      { label: T('선박 개조 · 외형 커스텀', 'Ship refit & exterior look'), icon: 'hammer', fn: () => { closeDialog(); openShipyardMod('mod'); } },
       { label: '선체 수리 (300 G)', icon: 'hammer', fn: () => { closeDialog(); plyRepairSheet(); } },
       { label: '닫기', fn: closeDialog }
     ], '호크 조선소 · 조선공');
@@ -1367,14 +1376,12 @@ function plyRoomTalk(k) {
   } else if (k === 'ply_customs') {
     trInit();
     say(T('세관 관리', 'Customs officer'), T('플리머스 세관입니다. 이 항구를 드나드는 화물은 모두 이 장부에 적힙니다. 통행세를 내고 도장을 받아 가십시오.', 'Plymouth Customs. Every cargo entering or leaving this harbour is entered in this ledger. Pay the duty and have your stamp.'), [
-      { label: T('통관 신고 — 화물 장부 내기', 'Clear cargo — declare the manifest'), icon: 'chart', fn: () => { closeDialog(); plyCustomsSheet(); } },
       { label: T('플리머스 시세 보기', 'Plymouth prices'), icon: 'coin', fn: () => { closeDialog(); openTradeSheet('plymouth', 'prices'); } },
       { label: T('닫기', 'Close'), fn: closeDialog }
     ], T('플리머스 세관 · 세관 관리', 'Plymouth Customs · Customs officer'));
   } else if (k === 'ply_trade') {
     trInit();
     say('교역 상관', '교역소 창고는 늘 열려 있지요. 식량과 물, 필요한 것을 챙겨 가십시오.', [
-      { label: T('교역하기 — 매입 · 매도', 'Trade — buy & sell'), icon: 'coin', fn: () => { closeDialog(); openTradeSheet('plymouth', 'buy'); } },
       { label: T('시세표 보기', 'Price board'), icon: 'chart', fn: () => { closeDialog(); openTradeSheet('plymouth', 'prices'); } },
       { label: T('항구 투자 — 발전도 Lv.' + trLevel('plymouth'), 'Port investment — Lv.' + trLevel('plymouth')), icon: 'chest', fn: () => { closeDialog(); openTradeSheet('plymouth', 'invest'); } },
       { label: T('보급 받기', 'Take supplies'), icon: 'meat', fn: () => { closeDialog(); plySupplySheet(); } },
@@ -1488,9 +1495,13 @@ function plyDoorStand(b) {
 function openPlyMap(tab) {
   PLY_MAP.tab = tab || 'port';
   PLY_MAP.sel = null;
+  /* 2026-12-22 — 실내에서 지도를 열면 핀 비활성 + 「밖으로 나가기」 버튼 */
+  const indoor = (typeof isIndoorMode === 'function') && isIndoorMode();
+  const btns = [[T('닫기', 'Close'), closeSheet, 'ghost']];
+  if (indoor) btns.unshift([T('🚪 밖으로 나가기', '🚪 Go outside'), () => { closeSheet(); if (typeof indoorExitNow === 'function') indoorExitNow(); }, 'primary']);
   openSheet(T('지도 · CHART', 'Chart'), '<div id="pmapTabs" style="display:flex;gap:calc(var(--u)*8)"></div>' +
     '<div id="pmapBody2" style="margin-top:calc(var(--u)*10)"></div>',
-    [[T('닫기', 'Close'), closeSheet, 'ghost']]);
+    btns);
   plyMapTabs();
   plyMapBody();
 }
@@ -1523,9 +1534,10 @@ function plyMapBody() {
     '<div style="display:flex;justify-content:center">' +
     '<div class="mpwrap" id="plyMapWrap" style="width:calc(var(--u)*' + PLY_MAP_W + ');max-width:100%">' +
     '<canvas id="plymapcv" width="880" height="1170"></canvas></div></div>' +
+    ((typeof isIndoorMode === 'function' && isIndoorMode()) ? '<div class="indoor-note">🏠 ' + T('실내에서는 지도 핀으로 이동할 수 없습니다 — 「밖으로 나가기」로 나간 뒤 다시 고르세요. (핀은 비활성)', 'Indoors, map pins cannot walk you there — tap “Go outside”, then pick a destination. (Pins disabled)') + '</div>' : '') +
     '<div class="trnote" style="text-align:center">' +
-    T('플리머스 1:1 항구 지도 — 번호 핀 = 건물 문 · ⚓ = 출항 · 금빛 = 나의 위치. 핀을 누르면 걸어 갑니다.',
-      'Plymouth 1:1 chart — numbered pins are doors, ⚓ sets sail, gold is you. Tap a pin to walk there.') + '</div>' +
+    T('플리머스 1:1 항구 지도 — 번호 핀 = 건물 문 · ⚓ = 출항 · 금빛 = 나의 위치 · Z1~Z5 = 구역(오른쪽 띠의 「현재」 = 지금 있는 구역). 핀을 누르면 걸어 갑니다.',
+      'Plymouth 1:1 chart — numbered pins are doors, ⚓ sets sail. The gold marker is you. The quest marker is your destination. Tap a numbered pin or list item to walk there. Z1–Z5 are city zones; “HERE” on the right strip marks the zone you are in.') + '</div>' +
     '<div id="plymapInfo" style="margin-top:calc(var(--u)*2);font-size:calc(var(--u)*19);color:#e6d6b0;line-height:1.4;min-height:calc(var(--u)*44)"></div>' +
     '<div id="plymapLegend" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*5) calc(var(--u)*6);margin-top:calc(var(--u)*6)"></div>';
   PLY_MAP.cv = document.getElementById('plymapcv');
@@ -1581,7 +1593,7 @@ function plyMapBuildPins() {
   const pct = (x, y) => ({ left: (x + PLY_OFF) / PLYW * 100, top: y / PLY_H * 100 });
   const put = (cls, left, top, html, key, onClick, col) => {
     const el = document.createElement('button');
-    el.type = 'button'; el.className = 'mppin ' + cls; el.dataset.key = key;
+    el.type = 'button'; el.className = 'mppin ' + cls + ((typeof isIndoorMode === 'function' && isIndoorMode()) ? ' dis' : ''); el.dataset.key = key;
     el.style.left = left.toFixed(3) + '%'; el.style.top = top.toFixed(3) + '%';
     if (col) el.style.background = col;
     el.innerHTML = html;
@@ -1646,7 +1658,7 @@ function plyMapLegend() {
   box.innerHTML = '';
   const row = (key, col, num, zone, name, tag, onClick) => {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'mpleg' + (PLY_MAP.sel === key ? ' on' : ''); b.dataset.key = key;
+    b.type = 'button'; b.className = 'mpleg' + (PLY_MAP.sel === key ? ' on' : '') + ((typeof isIndoorMode === 'function' && isIndoorMode()) ? ' dis' : ''); b.dataset.key = key;
     b.innerHTML = '<span class="mplegnum" style="background:' + col + '">' + num + '</span>' +
       '<span class="mplegz">' + zone + '</span><span class="mplegnm">' + name + '</span>' +
       (tag ? '<span class="mplegtg">' + tag + '</span>' : '');
@@ -1676,8 +1688,11 @@ function plyMapInfo(sel) {
   }
   const b = PLY_DOORS.find(x => x.id === sel);
   if (!b) {
-    el.innerHTML = T('금빛 표식이 지금 서 있는 자리입니다. 번호 핀을 누르면 그 건물 문 앞까지 걸어갑니다.',
-      'The gold mark is where you stand. Tap a numbered pin to walk to its door.');
+    if (typeof isIndoorMode === 'function' && isIndoorMode()) {
+      el.innerHTML = '<b style="color:#ffd980">' + T('실내입니다 — 지도로는 이동할 수 없습니다. 「밖으로 나가기」를 누르거나 문으로 걸어 나가세요.', 'You are indoors — the map cannot walk you. Tap “Go outside” or walk out the door.') + '</b>';
+      return;
+    }
+    el.innerHTML = '';
     return;
   }
   const z = b._z;
@@ -1690,11 +1705,17 @@ function plyMapInfo(sel) {
 }
 /* 핀·범례 클릭 → 시트를 닫고 문 앞/배 앞까지 자동 도보, 도착하면 입장·출항 시트 */
 function plyMapGo(kind, i) {
+  /* 2026-12-22 — 실내에서 핀을 누르면 이동하지 않고 안내를 띄운다 */
+  if (S.mode !== 'plymouth') {
+    const el = document.getElementById('plymapInfo');
+    if (el) el.innerHTML = '<b style="color:#ffd980">' + T('실내입니다 — 지도로는 이동할 수 없습니다. 「밖으로 나가기」를 누르거나 문으로 걸어 나가세요.', 'You are indoors — the map cannot walk you. Tap “Go outside” or walk out the door.') + '</b>';
+    try { toast(T('실내에서는 지도로 이동할 수 없습니다 — 밖으로 나가세요', 'Indoors: the map cannot walk you — go outside first'), 2000); } catch (e) { }
+    return;
+  }
   const b = (kind === 'door') ? PLY_DOORS[i] : null;
   PLY_MAP.sel = (kind === 'ship') ? 'ship' : (b ? b.id : null);
   plyMapHighlight();
   closeSheet();
-  if (S.mode !== 'plymouth') return;
   setTimeout(() => {
     if (S.mode !== 'plymouth') return;
     if (kind === 'ship') {

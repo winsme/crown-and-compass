@@ -69,6 +69,8 @@ function roomV3Acts(k) {
     { id: 'act', kind: 'act', label: '대화하기', icon: 'compass', fn: () => roomV3Talk(k) },
     { id: 'map', kind: 'chip', label: '지도', icon: 'chart', fn: () => openPortMap('port') },
     { id: 'menu', kind: 'chip', label: '메뉴', icon: 'chest', fn: openMenu },
+    /* 2026-12-22 — 문까지 걸어가지 않아도 되는 나가기 버튼 */
+    { id: 'out', kind: 'chip', label: T('나가기', 'Leave'), icon: 'chest', brass: true, fn: () => { if (typeof indoorExitNow === 'function') indoorExitNow(); else try { ROOMS[k].exit(); } catch (e) { } } }
   ]);
 }
 function roomV3Talk(k) {

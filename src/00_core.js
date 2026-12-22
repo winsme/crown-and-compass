@@ -418,6 +418,12 @@ function dateStr() {
 /* ---------------- UI 모드 ---------------- */
 function uiMode(m) {
   if (m !== 'sea') { const ab = $('#autobanner'); if (ab) ab.classList.remove('show'); }
+  /* 2026-12-22 — 장면이 바뀌면 이전 장소의 안내 토스트는 즉시 지운다 ("주인에게 가까이 가세요" 잔존 방지) */
+  try {
+    const tt = $('#toast');
+    if (tt && tt._mode != null && tt._mode !== S.mode) { clearTimeout(tt._t); tt.classList.remove('show'); tt._mode = null; }
+    const stg = $('#stage'); if (stg) stg.classList.toggle('battle', m === 'battle');
+  } catch (e) { }
   const hud = $('#hud'), seahud = $('#seahud'), bathud = $('#bathud'), bottom = $('#bottom'), pad = $('#pad');
   const batcmd = document.getElementById('batcmd'), extras = document.getElementById('extras');
   const wheelcap = document.getElementById('wheelcap');
@@ -590,13 +596,38 @@ function mainAction() {
   if (!b || b.classList.contains('dis')) return false;
   b.click(); return true;
 }
+function toastClear() {
+  const t = $('#toast'); if (!t) return;
+  clearTimeout(t._t); t.classList.remove('show'); t._mode = null;
+}
 function toast(msg, ms) {
   const t = $('#toast');
+  /* 2026-12-22 — 모달 시트(교역 등)가 열려 있으면 토스트를 화면 맨 위로 올려 "예상 순익" 같은 수치를 가리지 않게 */
+  try { t.classList.toggle('overmodal', !!document.querySelector('.modal:not(.hidden)')); } catch (e) { }
   /* 2026-12-20 — 스토리 중이면 목표 배지(#m9goal) 아래로 내려 겹치지 않게 */
   try { const gb = document.getElementById('m9goal'); if (gb) t.classList.toggle('m9down', !gb.classList.contains('hidden') && !gb.classList.contains('sea') && (typeof S === 'undefined' || S.mode !== 'sea')); } catch (e) { }
   t.textContent = tr(msg); t.classList.add('show');
+  try { t._mode = (typeof S !== 'undefined' && S) ? S.mode : null; } catch (e) { t._mode = null; }
   clearTimeout(t._t);
   t._t = setTimeout(() => t.classList.remove('show'), ms || 1900);
+}
+/* 2026-12-22 — 실내(건물 안)인가 / 지금 건물 밖으로 나가기 */
+function isIndoorMode() {
+  const m = (typeof S !== 'undefined' && S && S.mode) || '';
+  return !(m === 'title' || m === 'port' || m === 'plymouth' || m === 'sea' || m === 'battle' || m === 'm8city' || m === 'm8port' || m === 'lisbon' || /^ruin[123]$/.test(m));
+}
+function indoorExitNow() {
+  const m = (typeof S !== 'undefined' && S && S.mode) || '';
+  try {
+    if (typeof ROOMS !== 'undefined' && ROOMS && ROOMS[m] && typeof ROOMS[m].exit === 'function') {
+      try { closeDialog(); } catch (e) { }
+      try { closeSheet(); } catch (e) { }
+      toastClear();
+      ROOMS[m].exit();
+      return true;
+    }
+  } catch (e) { }
+  return false;
 }
 
 cv.addEventListener('pointerdown', e => {
@@ -832,7 +863,7 @@ function bootTitle() {
 
 /* ---------------- 씬 전환 ---------------- */
 const FADE = { a: 0, dir: 0, cb: null };
-function fadeTo(cb) { FADE.a = 0; FADE.dir = 1; FADE.cb = cb; }
+function fadeTo(cb) { FADE.a = 0; FADE.dir = 1; FADE.cb = cb ? function () { try { toastClear(); } catch (e) { } cb(); } : null; }
 
 let last = 0;
 const FRAME = {};

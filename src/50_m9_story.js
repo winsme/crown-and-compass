@@ -62,7 +62,7 @@ function m9PortId() {
   try { if (m.indexOf('m8r_') === 0 && M8 && M8.id) return M8.id; } catch (e) { }
   if (M9_LONDON_MODES[m]) return 'london';
   if (m === 'plymouth' || m.indexOf('ply_') === 0) return 'plymouth';
-  try { if (m === 'sea' && SEA && SEA.departPort) return SEA.departPort; } catch (e) { }
+  try { if ((m === 'sea' || m === 'battle') && SEA && SEA.departPort) return SEA.departPort; } catch (e) { }
   return '';
 }
 function m9Where() {
@@ -238,9 +238,11 @@ function m9ShowChap(txt) {
   const el = $('#m9chap'); if (!el) return;
   el.querySelector('.tt').textContent = txt;
   el.classList.add('on');
+  const tp = $('#m9cTap'); if (tp) tp.classList.remove('hidden');
 }
 function m9HideChap() {
   const el = $('#m9chap'); if (el) el.classList.remove('on');
+  const tp = $('#m9cTap'); if (tp) tp.classList.add('hidden');
   clearTimeout(M9.chapT);
 }
 function m9ShowCard(kind, title, sub) {
@@ -252,11 +254,13 @@ function m9ShowCard(kind, title, sub) {
     (sub ? '<div class="sb">' + m9Tokens(m9L(sub)) + '</div>' : '') +
     '<div class="ln"></div>';
   $('#m9cBox').classList.add('hidden');
+  const tp = $('#m9cTap'); if (tp) tp.classList.remove('hidden');
   M9.cardT = performance.now();
 }
 function m9HideCard() {
   $('#m9cCard').classList.add('hidden');
   $('#m9cBox').classList.remove('hidden');
+  const tp = $('#m9cTap'); if (tp) tp.classList.add('hidden');
 }
 function m9Open() {
 
@@ -267,6 +271,7 @@ function m9Open() {
   m9Stage(true);
   $('#m9cBox').classList.add('hidden');
   $('#m9cCard').classList.add('hidden');
+  const tp0 = $('#m9cTap'); if (tp0) tp0.classList.add('hidden');
   const sc = m9Scene(M9.beat);
   M9.cur = sc;
   /* 2026-12-19 — 초상화·컷씬 반신 준비(06_portraits.js) */
@@ -279,6 +284,7 @@ function m9Close() {
   M9.typing = false;
   M9.tyDone = null;
   M9.on = false;
+  const tp = $('#m9cTap'); if (tp) tp.classList.add('hidden');
   m9Stage(false);
   if (typeof ptStoryClose === 'function') { try { ptStoryClose(); } catch (e) { } }
 }
@@ -455,6 +461,7 @@ function m9Step() {
 /* ▼ 다음 표시 */
 function m9Mark(noTap) {
   const nx = $('#m9cNx'); if (!nx) return;
+  nx.textContent = T('탭해서 계속 ▼', 'Tap to continue ▼');
   nx.classList.toggle('off', !!noTap);
 }
 function m9Finish() {
@@ -492,11 +499,31 @@ function m9HeroPick() {
   $('#m9cTx').textContent = T('어느 이름으로 바다를 건너시겠습니까.', 'Under which name will you cross the sea?');
   const opts = $('#m9cOpts');
   opts.innerHTML = '';
-  const mk = (key, ko, en, desc) => {
+  /* 2026-12-22 — 주인공 초상화·능력치·특기를 선택 화면에 표시 */
+  const HERO_INFO = {
+    edward: { ko: '에드워드 호크', en: 'Edward Hawk', pt: 'edward_hawk',
+      desc: { ko: '아버지의 항해 일지를 이어받는다', en: 'He takes up his father’s log' },
+      stats: { ko: '항해 4 · 포격 4 · 교역 3', en: 'Navigation 4 · Guns 4 · Trade 3' },
+      spec: { ko: '특기 · 포격 명중 +5%', en: 'Specialty · Cannon accuracy +5%' } },
+    evelyn: { ko: '에블린 호크', en: 'Evelyn Hawk', pt: 'evelyn_hawk',
+      desc: { ko: '아버지의 배를 되찾으러 나선다', en: 'She goes to reclaim her father’s ship' },
+      stats: { ko: '항해 4 · 포격 3 · 교역 4', en: 'Navigation 4 · Guns 3 · Trade 4' },
+      spec: { ko: '특기 · 매입 관세 1%p 절감', en: 'Specialty · Buy duty 1%p lower' } }
+  };
+  const mk = (key) => {
+    const H = HERO_INFO[key];
+    const ko = H.ko, en = H.en;
+    const desc = m9L(H.desc);
     const b = document.createElement('button');
     b.className = 'opt hero' + (M9.hero === key ? ' on' : '');
     b.dataset.hero = key;
-    b.innerHTML = '<span class="sw"></span><b>' + (LANG === 'en' ? en : ko) + '</b><i>' + desc + '</i>';
+    let purl = '';
+    try { if (typeof ptUrl === 'function') purl = ptUrl(H.pt); } catch (e) { purl = ''; }
+    b.innerHTML = '<span class="sw"></span>' +
+      (purl ? '<img class="hpt" src="' + purl + '" alt="" draggable="false">' : '') +
+      '<span class="hinfo"><b>' + (LANG === 'en' ? en : ko) + '</b><i>' + desc + '</i>' +
+      '<em>' + T('능력치 ', 'Stats ') + m9L(H.stats) + '</em>' +
+      '<em><u>' + m9L(H.spec) + '</u></em></span>';
     b.onclick = ev => {
       ev.stopPropagation();
       M9.hero = key; M9.name = LANG === 'en' ? en : ko;
@@ -506,8 +533,8 @@ function m9HeroPick() {
     };
     opts.appendChild(b);
   };
-  mk('edward', '에드워드 호크', 'Edward Hawk', T('아버지의 항해 일지를 이어받는다', 'He takes up his father’s log'));
-  mk('evelyn', '에블린 호크', 'Evelyn Hawk', T('아버지의 배를 되찾으러 나선다', 'She goes to reclaim her father’s ship'));
+  mk('edward');
+  mk('evelyn');
   let ok = $('#m9cOk');
   if (!ok) {
     ok = document.createElement('button');
@@ -587,6 +614,7 @@ function m9TutPaint() {
     dots.appendChild(d);
   }
   el.querySelector('.nx').textContent = c.i >= c.steps.length - 1 ? T('알겠습니다', 'Got it') : T('다음', 'Next');
+  const sk = el.querySelector('.sk'); if (sk) sk.textContent = T('건너뛰기', 'Skip');
 }
 function m9TutNext() {
   const c = M9.tutCur; if (!c) return;
@@ -682,7 +710,7 @@ function m9Ending() {
     '<div class="cr">' +
     '<p>' + T('기획 · 시나리오 · 아트 · 프로그램', 'Design · story · art · code') + ' — 흑풍동자</p>' +
     '<p>' + T('바다를 건너는 시간 · 1부 「유리 뒤의 바다」', 'Time to Cross the Sea · Part One') + '</p>' +
-    '<p class="cp">' + M9_COPY + '</p>' +
+    '<p class="cp">' + T(M9_COPY, '© 2026 wins1983') + '</p>' +
     '</div>';
 }
 function m9EndingClose(toTitle) {
@@ -708,16 +736,22 @@ function m9Journal() {
     h += '<div class="m9jobj"><b>' + T('현재 할 일', 'Now') + '</b><span>' + m9Tokens(m9L(M9.obj)) + '</span></div>';
   }
   let ch = 0;
-  for (const s of m9Scenes()) {
+  const ALL = m9Scenes();
+  const curIdx = sc ? ALL.indexOf(sc) : -1;
+  const grpSeen = {};
+  ALL.forEach((s, i) => { const k = (s.part || 1) + '|' + s.ch; if (M9.seen[s.id] || i === curIdx) grpSeen[k] = 1; });
+  ALL.forEach((s, i) => {
+    const reach = !!grpSeen[(s.part || 1) + '|' + s.ch] || (curIdx >= 0 && i <= curIdx);
     if (s.ch !== ch) {
       ch = s.ch;
-      h += '<div class="m9jch">' + m9L(M9_CHNAME[ch] || { ko: 'Ch' + ch, en: 'Ch' + ch }) + '</div>';
+      /* 2026-12-22 — 도달하지 않은 챕터 제목은 스포일러 방지를 위해 ??? 로 가린다 */
+      h += '<div class="m9jch">' + (reach ? m9L(M9_CHNAME[ch] || { ko: 'Ch' + ch, en: 'Ch' + ch }) : '???') + '</div>';
     }
     const seen = M9.seen[s.id];
-    const now = m9Scene(M9.beat) === s;
+    const now = sc === s;
     h += '<div class="m9jsc' + (seen ? ' on' : '') + (now ? ' now' : '') + '">' +
-      '<i>' + (seen ? '✓' : (now ? '▸' : '·')) + '</i><span>' + s.id + ' ' + m9Tokens(m9L(s.title)) + '</span></div>';
-  }
+      '<i>' + (seen ? '✓' : (now ? '▸' : '·')) + '</i><span>' + (reach ? (s.id + ' ' + m9Tokens(m9L(s.title))) : '???') + '</span></div>';
+  });
   h += '<div class="sep"></div>' +
     '<p style="font-size:calc(var(--u)*21);color:#d3c2a0;line-height:1.6">' +
     T('빚 1,800 G · 만기 30일 · 현재 ' + Math.round(S.gold) + ' G', 'Debt 1,800 G · due in 30 days · now ' + Math.round(S.gold) + ' G') + '</p>';
@@ -731,7 +765,7 @@ function m9Journal() {
 function m9Settings() {
   const s = m9SaveInfo();
   let h = '<div class="m9set"><div class="row"><span>' + T('언어', 'Language') + '</span><span>' +
-    '<button class="btn tiny' + (LANG === 'ko' ? ' primary' : ' ghost') + '" data-lang2="ko">한국어</button> ' +
+    '<button class="btn tiny' + (LANG === 'ko' ? ' primary' : ' ghost') + '" data-lang2="ko">' + T('한국어', 'KOREAN') + '</button> ' +
     '<button class="btn tiny' + (LANG === 'en' ? ' primary' : ' ghost') + '" data-lang2="en">ENGLISH</button></span></div>' +
     '<div class="row"><span>' + T('소리', 'Sound') + '</span><span><button class="btn tiny ghost" id="m9snd">' +
     (AUD.on ? T('켜짐', 'On') : T('꺼짐', 'Off')) + '</button></span></div>' +
@@ -742,7 +776,7 @@ function m9Settings() {
     '<p style="font-size:calc(var(--u)*15);color:#8a7b58;line-height:1.5">' +
     T('저장은 장면이 끝날 때마다 자동으로 됩니다. 아래에서 직접 저장하거나 불러올 수 있습니다.',
       'The story saves itself at the end of every scene. You can also save or load here.') + '</p>' +
-    '<div style="text-align:center;margin-top:calc(var(--u)*10);font-size:calc(var(--u)*14);color:#8a7b58">' + M9_COPY + '</div>';
+    '<div style="text-align:center;margin-top:calc(var(--u)*10);font-size:calc(var(--u)*14);color:#8a7b58">' + T(M9_COPY, '© 2026 wins1983') + '</div>';
   openSheet(T('설정', 'Settings'), h, [
     [T('지금 저장', 'Save now'), () => { m9Save(); toast(T('저장했습니다', 'Saved'), 1400); m9Settings(); }, 'primary'],
     [T('불러오기', 'Load'), () => { closeSheet(); m9Continue(); }, 'ghost'],
@@ -768,6 +802,8 @@ function m9Save(auto) {
     const d = {
       v: 4, t: Date.now(), beat: M9.beat, hero: M9.hero, flags: M9.flags, seen: M9.seen, tut: M9.tut,
       obj: M9.obj, where: m9Where(), mode: S.mode, port: m9PortId(),
+      /* 2026-12-22 — 해전 중 세이브: 선택 대기 중인 전투 상태 스냅샷 (새로고침 후 이어하기에서 전투 복원) */
+      bat: (S.mode === 'battle' && typeof batSnap === 'function') ? batSnap() : null,
       p2: (typeof p2Save === 'function') ? p2Save() : null,
       p3: (typeof p3Save === 'function') ? p3Save() : null,
       p4: (typeof p4Save === 'function') ? p4Save() : null,
@@ -845,6 +881,32 @@ function m9Continue() {
     fadeTo(() => {
       try {
         if (mode === 'sea') { SCENES.sea.enter({ depart: port || 'plymouth' }); return; }
+        if (mode === 'battle') {
+          /* 2026-12-22 — 해전 중 새로고침 후 이어하기: 바다 초기화 후 전투 스냅샷 복원 (없으면 바다로)
+             바다 텍스처(04d·04e)가 아직 안 받아졌으면 SCENES.sea.enter 가 비동기로 미뤄질 수 있어
+             — 바다가 실제로 열린 뒤에 전투를 복원한다 (안 그러면 잠시 뒤 바다 enter 가 전투 화면을 덮었다).
+             바다 초기화 중 생기는 부수 변화(안개 발견 +50 G · 시간·식량 소모)는 되돌려
+             골드·날짜가 저장값 그대로 전투로 이어진다. */
+          const keepS = { gold: S.gold, food: S.food, water: S.water, year: S.year, mon: S.mon, day: S.day, min: S.min };
+          const resumeBat = () => {
+            try {
+              S.gold = keepS.gold; S.food = keepS.food; S.water = keepS.water;
+              S.year = keepS.year; S.mon = keepS.mon; S.day = keepS.day; S.min = keepS.min;
+              toastClear(); syncHUD();
+            } catch (e) { }
+            if (d.bat && typeof batResume === 'function') { try { batResume(d.bat); } catch (e) { } }
+          };
+          SCENES.sea.enter({ depart: port || 'plymouth' });
+          if (S.mode === 'sea') resumeBat();
+          else {
+            let tries = 0;
+            const iv = setInterval(() => {
+              if (S.mode === 'sea') { clearInterval(iv); resumeBat(); }
+              else if (++tries > 300) clearInterval(iv);
+            }, 100);
+          }
+          return;
+        }
         if (mode === 'plymouth' || mode.indexOf('ply_') === 0) { SCENES.plymouth.enter(); return; }
         if (mode === 'm8city' && typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[port]) { SCENES.m8city.enter({ port: port }); return; }
         if ((mode === 'm8port' || mode.indexOf('m8r_') === 0 || mode.indexOf('m8c_') === 0) && port) { SCENES.m8port.enter({ port: port }); return; }
@@ -865,6 +927,23 @@ function m9Continue() {
 }
 
 /* ---------------- 새 항해 ---------------- */
+/* 2026-12-22 — 세이브가 있으면 덮어쓰기 전에 확인 창을 먼저 띄운다 */
+function m9StartNew() {
+  if (typeof P4 !== 'undefined' && P4 && P4._startingNg) return m9NewGame();
+  const info = m9SaveInfo();
+  if (!info) return m9NewGame();
+  const d = info.d || {};
+  const when = info.when;
+  const where = d.beat != null ? T('스토리 진행 ' + ((d.beat | 0) + 1) + '씬', 'Story scene ' + ((d.beat | 0) + 1)) : '';
+  openSheet(T('새 항해', 'New voyage'),
+    '<p>' + T('이미 항해가 저장되어 있습니다.', 'You already have a saved voyage.') + '</p>' +
+    '<p style="font-size:calc(var(--u)*19);color:#c9b78f">' + T('저장 일시', 'Saved') + ' : <b class="gold">' + when + '</b>' + (where ? ' · ' + where : '') + '</p>' +
+    '<div class="sep"></div>' +
+    '<p>' + T('「새 항해」를 시작하면 지금의 저장과 진행 상황을 <b class="bad">덮어씁니다</b>. 되돌릴 수 없습니다.',
+      'Starting a new voyage will <b class="bad">overwrite</b> your current save and progress. This cannot be undone.') + '</p>',
+    [[T('새로 시작 (덮어쓰기)', 'Start new (overwrite)'), () => { closeSheet(); m9NewGame(); }, 'primary'],
+     [T('취소', 'Cancel'), closeSheet, 'ghost']]);
+}
 function m9ResetRun() {
   S.gold = 1200; S.food = 80; S.water = 90;
   S.hull = 520; S.hullMax = 520; S.sailHp = 200; S.sailMax = 200;
@@ -1008,7 +1087,7 @@ setInterval(m9Tick, 150);
   if (et) et.onclick = e => { e.stopPropagation(); m9EndingClose(true); };
   /* 타이틀 버튼 — 새 항해는 1-1 부터, 이어서 하기는 세이브 복원 */
   const bs = $('#btnStart'), bc = $('#btnCont');
-  if (bs) bs.onclick = () => m9NewGame();
+  if (bs) bs.onclick = () => m9StartNew();
   if (bc) bc.onclick = () => m9Continue();
   /* 2026-12-18 — 타이틀이 뜨자마자(스크립트가 다 받아지기 전에) 누른 클릭은 셸 선행 로더가
      __START_REQ 에 담아 둔는다. 부트(bootTitle)가 끝난 뒤 그 요청을 그대로 실행한다. */
@@ -1057,7 +1136,7 @@ function m9ConsumeStartReq() {
   const k = window.__START_REQ; if (!k || !window.__BOOTED) return;
   window.__START_REQ = null;
   try { const tt = $('#title'); if (tt) tt.classList.remove('await'); } catch (e) { }
-  try { if (k === 'cont') m9Continue(); else m9NewGame(); } catch (e) { }
+  try { if (k === 'cont') m9Continue(); else if (typeof m9StartNew === 'function') m9StartNew(); else m9NewGame(); } catch (e) { }
 }
 window.__consumeStartReq = m9ConsumeStartReq;
 window.m9QA = {

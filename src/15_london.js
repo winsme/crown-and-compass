@@ -422,7 +422,7 @@ function lonPathFind(tx, ty) {
 }
 function lonGoTo(tx, ty, label, done) {
   const path = lonPathFind(tx, ty);
-  if (!path || !path.length) { toast(T('그 자리로 가는 길을 찾지 못했습니다', 'No path there'), 1600); return false; }
+  if (!path || !path.length) { toast(T('그 자리로 가는 길을 찾지 못했습니다 — 조타륜·방향키로 직접 걸어가거나 문 앞에서 입장하세요', 'No path there — walk with the D-pad or enter at the door.'), 2400); return false; }
   LON.path = path; LON.autoDir = null; LON.stallT = 0; LON.stallX = LON.player.x; LON.stallY = LON.player.y;
   LON._goto = done ? { done: done } : null;
   if (label) toast(label, 1600);
@@ -1457,7 +1457,7 @@ SCENES.port = {
         if (LON.stallT > 1.2) {
           /* 막혀서 멈추면 자동 도보 취소 (다음 입력을 기다린다) */
           LON.path = null; LON.autoDir = null; LON._goto = null; LON.stallT = 0;
-          toast(T('길이 막혀 걸어가다 멈췄습니다', 'Path blocked — stopped walking'), 1400);
+          toast(T('길이 막혀 자동 이동을 멈췄습니다 — 조타륜·방향키로 직접 걸어가세요', 'The way is blocked — auto-walk stopped. Walk the rest with the D-pad.'), 2400);
         }
       }
     }
@@ -1967,9 +1967,13 @@ const PMAP = { tab: 'port', cv: null, base: null, raf: 0, sel: null, view: null,
 function openPortMap(tab) {
   PMAP.tab = tab || 'port';
   PMAP.sel = null;
+  /* 2026-12-22 — 실내에서 지도를 열면 핀 비활성 + 「밖으로 나가기」 버튼 */
+  const indoor = (typeof isIndoorMode === 'function') && isIndoorMode();
+  const btns = [[T('닫기', 'Close'), closeSheet, 'ghost']];
+  if (indoor) btns.unshift([T('🚪 밖으로 나가기', '🚪 Go outside'), () => { closeSheet(); if (typeof indoorExitNow === 'function') indoorExitNow(); }, 'primary']);
   openSheet(T('지도 · CHART', 'Chart'), '<div id="mapTabs" style="display:flex;gap:calc(var(--u)*8)"></div>' +
     '<div id="mapBody" style="margin-top:calc(var(--u)*10)"></div>',
-    [[T('닫기', 'Close'), closeSheet, 'ghost']]);
+    btns);
   pmapTabs();
   pmapBody();
 }

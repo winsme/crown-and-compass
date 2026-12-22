@@ -52,7 +52,7 @@ if (typeof m8RoomTalk === 'function') {
     if (kind === 'guild') {
       say(nm, body, [
         { label: T('동료 · 의뢰 보기', 'Officers & contracts'), icon: 'compass', fn: () => { closeDialog(); m6GuildOpen('crew'); } },
-        { label: T('나가기', 'Leave'), fn: closeDialog }
+        { label: T('닫기', 'Close'), fn: closeDialog }
       ], rl);
       return;
     }
@@ -61,14 +61,14 @@ if (typeof m8RoomTalk === 'function') {
       say(nm, body, polarOpt.concat([
         { label: T('교역하기 — 매입 · 매도', 'Trade — buy & sell'), icon: 'coin', fn: () => { closeDialog(); openTradeSheet(M8C.id, 'buy'); } },
         { label: T('시세표 보기', 'Price board'), icon: 'chart', fn: () => { closeDialog(); openTradeSheet(M8C.id, 'prices'); } },
-        { label: T('나가기', 'Leave'), fn: closeDialog }
+        { label: T('닫기', 'Close'), fn: closeDialog }
       ]), rl);
       return;
     }
     if (kind === 'inn') {
       say(nm, body, polarOpt.concat([
         { label: T('객실 잡기 · 하룻밤 (24 G)', 'Room for the night (24 G)'), icon: 'chest', fn: () => { closeDialog(); m8RestSheet(); } },
-        { label: T('나가기', 'Leave'), fn: closeDialog }
+        { label: T('닫기', 'Close'), fn: closeDialog }
       ]), rl);
       return;
     }
@@ -1081,18 +1081,25 @@ function openM8CityMap() {
   pins += '<div class="m8cp me" style="left:' + (M8C.px / d.w * 100).toFixed(2) + '%;top:' + (M8C.py / d.h * 100).toFixed(2) + '%"></div>';
   const zones = (d.zones || []).map(z => '<div class="m8cz" style="left:' + (z.rect[0] * 100).toFixed(1) + '%;top:' + (z.rect[1] * 100).toFixed(1) +
     '%;width:' + ((z.rect[2] - z.rect[0]) * 100).toFixed(1) + '%;height:' + ((z.rect[3] - z.rect[1]) * 100).toFixed(1) + '%"><span>' + z.id + ' ' + T(z.ko, z.en) + '</span></div>').join('');
+  const indoor = (typeof isIndoorMode === 'function') && isIndoorMode();
   const h = '<div class="m8cmap">' +
     (uri ? '<img class="m8cimg" src="' + uri + '" alt="">' : '<div class="m8cimg" style="background:#0c1727"></div>') +
     zones + pins + '</div>' +
-    '<div class="trnote">' + T('1:1 도시 지도 — 번호 핀 = 건물 문 · ⦿ = 나의 위치. 핀을 누르면 걸어 갑니다.',
-      '1:1 city chart — numbered pins are doors, the ring is you. Tap a pin to walk there.') + '</div>';
-  openSheet(T(M8C.d.ko + ' 도시 지도', M8C.d.en + ' City Chart'), h, [[T('닫기', 'Close'), closeSheet, 'ghost']]);
+    (indoor ? '<div class="indoor-note">🏠 ' + T('실내에서는 지도로 이동할 수 없습니다 — 「밖으로 나가기」로 나간 뒤 다시 고르세요. (핀은 비활성)', 'Indoors, the map cannot walk you there — tap “Go outside”, then pick a destination. (Pins disabled)') + '</div>' : '') +
+    '<div class="trnote">' + (indoor ? T('지금 실내입니다. 지도는 참고용입니다.', 'You are indoors. This chart is for reference only.') :
+      T('1:1 도시 지도 — 번호 핀 = 건물 문 · ⦿ = 나의 위치. 핀을 누르면 걸어 갑니다.',
+      'City 1:1 chart — numbered pins are doors. The gold marker is you. The quest marker is your destination. Tap a numbered pin to walk there.')) + '</div>';
+  const btns = [[T('닫기', 'Close'), closeSheet, 'ghost']];
+  if (indoor) btns.unshift([T('🚪 밖으로 나가기', '🚪 Go outside'), () => { closeSheet(); if (typeof indoorExitNow === 'function') indoorExitNow(); }, 'primary']);
+  openSheet(T(M8C.d.ko + ' 도시 지도', M8C.d.en + ' City Chart'), h, btns);
   setTimeout(() => {
     const sheet = document.querySelector('#modal .sheet');
     if (!sheet) return;
     const els = sheet.querySelectorAll('.m8cp:not(.sp):not(.me)');
     els.forEach((el, i) => {
+      if (indoor) el.classList.add('dis');
       el.addEventListener('click', () => {
+        if (indoor) { try { toast(T('실내에서는 지도로 이동할 수 없습니다 — 밖으로 나가세요', 'Indoors: the map cannot walk you — go outside first'), 2000); } catch (e) { } return; }
         const dd = d.doors[i];
         closeSheet();
         m8cWalkTo(dd.x * d.w, (dd.ap != null ? dd.ap : dd.y * d.h + 34), () => m8cEnterDoor(dd));
@@ -1108,37 +1115,13 @@ function m8cBuildGrid() {
   const d = M8C.d;
   const cols = Math.ceil(d.w / M8C_GRID_CELL), rows = Math.ceil(d.h / M8C_GRID_CELL);
   const g = new Uint8Array(cols * rows);
-  if (d._am) {
-    /* 마스크가 있으면 그리드도 마스크에서 — 지붕 위로 길을 찾지 않는다 */
-    const A = d._am;
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      const cx = (c + .5) * M8C_GRID_CELL, cy = (r + .5) * M8C_GRID_CELL;
-      if (cx < 12 || cy < 12 || cx > d.w - 12 || cy > d.h - 12) continue;
-      const i = Math.floor(cx / M8C_AMS), j = Math.floor(cy / M8C_AMS);
-      if (i < 1 || j < 1 || i >= A.w - 1 || j >= A.h - 1) continue;
-      /* 셀 중심과 상하좌우 6px가 모두 열려 있어야 길로 본다 */
-      /* 2026-12-18 — 몸이 지나갈 수 있는 폭(3칸=9px)만 길로 본다.
-         마스크가 벽 틈으로 1칸 새어 열린 곳을 길로 잡으면 방향키가 그 앞에서 딱 막힌다. */
-      /* 셀 중심이 길이면 통과 가능 — 몸 폭(스치기)은 이동 코드(m8cClampMove)가 처리한다 */
-      /* 2026-12-18 — 중심 1칸이 아니라 3×3 마스크 중 하나라도 열려 있으면 길로 본다
-         (판자 이음매·밧줄·그림자로 생기는 1~2칸 점구멍에서 격자길이 끊기지 않게) */
-      let ok = false;
-      for (let dj = -1; dj <= 1 && !ok; dj++) for (let di = -1; di <= 1; di++) {
-        if (A.m[(j + dj) * A.w + i + di]) { ok = true; break; }
-      }
-      g[r * cols + c] = ok ? 1 : 0;
-    }
-    M8C.grid = { g: g, cols: cols, rows: rows };
-    return;
-  }
-  for (const rc of d.walk) {
-    const c0 = Math.max(0, Math.floor((rc[0] * d.w + 10) / M8C_GRID_CELL)), r0 = Math.max(0, Math.floor((rc[1] * d.h + 10) / M8C_GRID_CELL));
-    const c1l = Math.ceil((rc[2] * d.w - 10) / M8C_GRID_CELL) - 1, r1l = Math.ceil((rc[3] * d.h - 10) / M8C_GRID_CELL) - 1;
-    const c1 = Math.min(cols - 1, c1l), r1 = Math.min(rows - 1, r1l);
-    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
-      const cx = (c + .5) * M8C_GRID_CELL, cy = (r + .5) * M8C_GRID_CELL;
-      if (cx >= rc[0] * d.w && cx <= rc[2] * d.w && cy >= rc[1] * d.h && cy <= rc[3] * d.h) g[r * cols + c] = 1;
-    }
+  /* 2026-12-22 — 격자 통행 판정을 "실제로 걸을 수 있는가(m8cCanWalk 중심점)"와 똑같이 맞춘다.
+     예전에는 3×3 마스크 중 하나만 열려 있어도 길로 잡아, 실제 몸(±1px)이 못 지나는 칸을 지나는
+     경로가 나와 구역 경계에서 자동 이동이 멈췄다(리스본 성전·알현실 핀). */
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const cx = (c + .5) * M8C_GRID_CELL, cy = (r + .5) * M8C_GRID_CELL;
+    if (cx < 10 || cy < 10 || cx > d.w - 10 || cy > d.h - 10) continue;
+    if (m8cCanWalk(cx, cy, 0)) g[r * cols + c] = 1;
   }
   M8C.grid = { g: g, cols: cols, rows: rows };
 }
@@ -1162,19 +1145,12 @@ function m8cNearestCell(c, r) {
 /* 이웃 칸 사이가 실제로 뚫려 있는지 — 12px 격자 두 칸 중심 사이를 4점으로 검사.
    벽 1~2칸(3~6px)은 격자에 보이지 않아, 이 검사 없이는 벽을 가로지르는 길이 나온다. */
 function m8cCellEdge(c1, r1, c2, r2) {
-  const A = M8C.d && M8C.d._am;
-  if (!A) return true;
+  /* 이웃 칸 중심 사이를 5점으로 검사 — 실제 걷기 판정(m8cCanWalk 중심점)과 같은 기준 */
   const x1 = (c1 + .5) * M8C_GRID_CELL, y1 = (r1 + .5) * M8C_GRID_CELL;
   const x2 = (c2 + .5) * M8C_GRID_CELL, y2 = (r2 + .5) * M8C_GRID_CELL;
-  for (const t of [0.34, 0.5, 0.66]) {
+  for (const t of [0.2, 0.4, 0.5, 0.6, 0.8]) {
     const x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t;
-    const i = Math.floor(x / M8C_AMS), j = Math.floor(y / M8C_AMS);
-    if (i < 0 || j < 0 || i >= A.w || j >= A.h) return false;
-    let ok = false;
-    for (let dj = -1; dj <= 1 && !ok; dj++) for (let di = -1; di <= 1; di++) {
-      if (i + di >= 0 && j + dj >= 0 && i + di < A.w && j + dj < A.h && A.m[(j + dj) * A.w + i + di]) { ok = true; break; }
-    }
-    if (!ok) return false;
+    if (!m8cCanWalk(x, y, 0)) return false;
   }
   return true;
 }
@@ -1209,25 +1185,36 @@ function m8cWalkTo(tx, ty, done) {
   if (!M8C.grid) m8cBuildGrid();
   let t = m8cCellOf(tx, ty);
   const nt = m8cNearestCell(t.c, t.r);
-  if (!nt) { toast(T('그곳으로는 걸어 갈 수 없습니다', 'Cannot walk there'), 1300); return; }
+  if (!nt) {
+    toast(T('그곳까지 자동으로 갈 길이 없습니다 — 조타륜·방향키로 직접 걸어가세요', 'No auto-walk route there — walk with the D-pad.'), 2200);
+    return;
+  }
   tx = (nt.c + .5) * M8C_GRID_CELL; ty = (nt.r + .5) * M8C_GRID_CELL;
   const s = m8cCellOf(M8C.px, M8C.py);
   const ns = m8cNearestCell(s.c, s.r);
+  if (!ns) {
+    toast(T('지금 자리에서 길을 찾지 못했습니다 — 조타륜·방향키로 직접 걸어가세요', 'Cannot find a path from here — walk with the D-pad.'), 2200);
+    return;
+  }
   let path = m8cBFS(ns.c, ns.r, nt.c, nt.r);
-  if (!path) { toast(T('길이 막혀 있어 걷지 못합니다', 'The way is blocked'), 1300); return; }
+  if (!path) {
+    toast(T('길이 막혀 자동으로 갈 수 없습니다 — 조타륜·방향키로 직접 걸어가세요', 'The way is blocked — auto-walk cannot get there. Walk with the D-pad.'), 2400);
+    return;
+  }
   path.push({ x: tx, y: ty });
   M8C._path = path; M8C._pi = 0; M8C._goto = { x: tx, y: ty, done: done || null };
+  M8C._stallT = 0; M8C._bestD = 1e9;
 }
 
 function m8cTickWalk(dt) {
   if (!M8C._path || !M8C._goto) return false;
   const spd = 232 * dt * (M8C._speedMul || 1);
   let guard = 0;
-  while (guard++ < 6) {
+  while (guard++ < 8) {
     if (M8C._pi >= M8C._path.length) {
       const g = M8C._goto; M8C._path = null;
       const dist = Math.hypot(g.x - M8C.px, g.y - M8C.py);
-      if (dist > 60 && (M8C._retry || 0) < 2) {
+      if (dist > 14 && (M8C._retry || 0) < 2) {
         /* 경로가 끊겨 목표에 못 미치면 현재 위치에서 다시 길을 찾는다 */
         M8C._retry = (M8C._retry || 0) + 1;
         M8C._goto = null;
@@ -1235,12 +1222,10 @@ function m8cTickWalk(dt) {
         return false;
       }
       M8C._retry = 0; M8C._goto = null; M8C.mv = false;
-      /* 최후 폴백도 벽을 뚫지 않는다 — 직선 위 세 점이 모두 보행 가능할 때만 스냅 */
-      if (dist > 8) {
-        const mx = (M8C.px + g.x) / 2, my = (M8C.py + g.y) / 2;
-        if (m8cCanWalk(g.x, g.y, 1) && m8cCanWalk(M8C.px, M8C.py, 1) && m8cCanWalk(mx, my, 1)) {
-          M8C._snaps = (M8C._snaps || 0) + 1; M8C.px = g.x; M8C.py = g.y;
-        }
+      if (dist > 14) {
+        /* 도착하지 못했으면 입장 콜백을 부르지 않고 이유 + 수동 이동 안내를 띄운다 */
+        toast(T('길이 막혀 자동 이동을 멈췄습니다 — 조타륜·방향키로 직접 걸어가세요', 'The way is blocked — auto-walk stopped. Walk the rest with the D-pad.'), 2400);
+        return false;
       }
       if (g.done) g.done();
       return false;
@@ -1248,26 +1233,36 @@ function m8cTickWalk(dt) {
     const wp = M8C._path[M8C._pi];
     const dx = wp.x - M8C.px, dy = wp.y - M8C.py;
     const dist = Math.hypot(dx, dy);
-    /* 12px 격자에서는 5px 이내로 붙어야 다음 칸으로 — 9px 로 넘기면 벽을 가로지른다 */
-    if (dist < 5) { M8C._pi++; continue; }
+    if (dist < 4.5) { M8C._pi++; M8C._stallT = 0; M8C._bestD = 1e9; continue; }
     const step = Math.max(Math.min(spd, dist), Math.min(1.6, dist));
     const nx = M8C.px + dx / dist * step, ny = M8C.py + dy / dist * step;
-    /* 경로는 보행 그리드 위 — 중심점이 rect 합집합 안이면 전진 (좁은 연결 통로도 통과) */
-    /* 한 걸음도 벽을 뚫지 않게 — 중간점까지 확인 */
-    if (m8cCanWalk(nx, ny, 1) && m8cCanWalk((M8C.px + nx) / 2, (M8C.py + ny) / 2, 1)) { M8C.px = nx; M8C.py = ny; }
+    const px0 = M8C.px, py0 = M8C.py;
+    let moved = false;
+    if (m8cCanWalk(nx, ny, 1) && m8cCanWalk((px0 + nx) / 2, (py0 + ny) / 2, 1)) { M8C.px = nx; M8C.py = ny; moved = true; }
     else {
-      /* 2026-12-18 — 방향키로 걷는 것과 같은 '벽 타고 미끄러지기'(m8cClampMove 1~5px 비켜서기)를 자동이동에도 쓴다.
-         mask 1~3px 구멍 앞에서 자동이동만 딱 막히던 문제(함부르크 교역소) 해결. */
+      /* 방향키로 걷는 것과 같은 '벽 타고 미끄러지기'(m8cClampMove) — 좁은 길·모서리에서도 뚫고 지나간다 */
       const r = m8cClampMove(nx, ny);
-      if (Math.abs(r[0] - M8C.px) + Math.abs(r[1] - M8C.py) > 0.01) { M8C.px = r[0]; M8C.py = r[1]; }
-      else { M8C._pi++; continue; }
+      if (Math.abs(r[0] - px0) + Math.abs(r[1] - py0) > 0.01) { M8C.px = r[0]; M8C.py = r[1]; moved = true; }
     }
-    if (Math.abs(dx) > Math.abs(dy)) M8C.dir = dx > 0 ? 'right' : 'left';
-    else M8C.dir = dy > 0 ? 'down' : 'up';
-    M8C.mv = true; M8C.walkT += dt * 9;
-    M8C.bob = Math.abs(Math.sin(M8C.walkT)) * -1.6;
-    if (typeof stepSfx === 'function') stepSfx();
-    return true;
+    if (moved) {
+      const nd = Math.hypot(wp.x - M8C.px, wp.y - M8C.py);
+      if (nd < (M8C._bestD == null ? 1e9 : M8C._bestD) - 0.25) { M8C._bestD = nd; M8C._stallT = 0; }
+      else {
+        /* 2026-12-22 — 같은 웨이포인트에서 제자리를 맴돌면(진행 없음) 잠시 뒤 다음 칸으로 넘어간다 */
+        M8C._stallT = (M8C._stallT || 0) + dt;
+        if (M8C._stallT > 0.35) { M8C._stallT = 0; M8C._bestD = 1e9; M8C._pi++; continue; }
+      }
+      if (Math.abs(dx) > Math.abs(dy)) M8C.dir = dx > 0 ? 'right' : 'left';
+      else M8C.dir = dy > 0 ? 'down' : 'up';
+      M8C.mv = true; M8C.walkT += dt * 9;
+      M8C.bob = Math.abs(Math.sin(M8C.walkT)) * -1.6;
+      if (typeof stepSfx === 'function') stepSfx();
+      return true;
+    }
+    /* 한 걸음도 못 나갔다 — 0.4초 이상 막히면 다음 칸으로 넘어가 본다 */
+    M8C._stallT = (M8C._stallT || 0) + dt;
+    if (M8C._stallT > 0.4) { M8C._stallT = 0; M8C._bestD = 1e9; M8C._pi++; continue; }
+    return false;
   }
   return true;
 }

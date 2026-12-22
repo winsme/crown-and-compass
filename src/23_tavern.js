@@ -34,7 +34,7 @@ function mollyTalk() {
     { label: T('선원을 구한다', 'Look for hands'), icon: 'swords', fn: () => { closeDialog(); tavOpen('crew', 'talk'); } },
     { label: T('현상수배 수배서를 본다', 'Read the wanted posters'), icon: 'chart', fn: () => { closeDialog(); if (typeof openBountyBoard === 'function') openBountyBoard(); } },
     { label: T('🙏 기도하기', '🙏 Pray'), icon: null, fn: () => { closeDialog(); if (typeof cutInnPray === 'function') cutInnPray(S.mode); } },
-    { label: '나가기', fn: closeDialog },
+    { label: T('닫기', 'Close'), fn: closeDialog },
   ], T('선술집 간판 아가씨 · 호감도 ', 'Tavern keeper · fondness ') + S.molly);
 }
 const RUMORS = [

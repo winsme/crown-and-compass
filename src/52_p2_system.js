@@ -543,14 +543,25 @@ function m9Journal() {
   let h = '';
   let curPart = 0;
   let chKey = '';
-  for (const s of m9Scenes()) {
+  /* 2026-12-22 — 항해 일지 스포일러 방지: 도달하지 않은 챕터·장면 제목·부 제목은 ??? */
+  const ALL = m9Scenes();
+  const curIdx = sc ? ALL.indexOf(sc) : -1;
+  const grpSeen = {}, partSeen = {};
+  ALL.forEach((s, i) => {
+    const part = s.part || 1, k = part + '|' + s.ch;
+    if (M9.seen[s.id] || i === curIdx) { grpSeen[k] = 1; partSeen[part] = 1; }
+    if (curIdx >= 0 && i <= curIdx) { grpSeen[k] = 1; partSeen[part] = 1; }
+  });
+  for (let si = 0; si < ALL.length; si++) {
+    const s = ALL[si];
     const part = s.part || 1;
     const key = part + '|' + s.ch;
+    const reach = !!grpSeen[key];
     if (part !== curPart) {
       curPart = part;
       h += '<p style="font-size:calc(var(--u)*21);color:#c2ad83;font-weight:600;margin-top:calc(var(--u)*8)">' +
-        T(part === 4 ? '4부 「닻의 계절」' : (part === 3 ? '3부 「은과 화약의 동쪽」' : (part === 2 ? '2부 「같은 바다, 다른 거울」' : '1부 「유리 뒤의 바다」')),
-          part === 4 ? 'Part Four · The Season of the Anchor' : (part === 3 ? 'Part Three · Silver and Powder in the East' : (part === 2 ? 'Part Two · The Same Sea, Other Mirrors' : 'Part One · The Sea Behind Glass'))) + '</p>';
+        (partSeen[part] ? T(part === 4 ? '4부 「닻의 계절」' : (part === 3 ? '3부 「은과 화약의 동쪽」' : (part === 2 ? '2부 「같은 바다, 다른 거울」' : '1부 「유리 뒤의 바다」')),
+          part === 4 ? 'Part Four · The Season of the Anchor' : (part === 3 ? 'Part Three · Silver and Powder in the East' : (part === 2 ? 'Part Two · The Same Sea, Other Mirrors' : 'Part One · The Sea Behind Glass'))) : '???') + '</p>';
     }
     if (key !== chKey) {
       chKey = key;
@@ -558,12 +569,12 @@ function m9Journal() {
         : (part === 3 ? ((typeof P3_CHNAME !== 'undefined' && P3_CHNAME[s.ch]) || { ko: 'Ch' + s.ch, en: 'Ch' + s.ch })
         : (part === 2 ? (P2_CHNAME[s.ch] || { ko: 'Ch' + s.ch, en: 'Ch' + s.ch })
           : (M9_CHNAME[s.ch] || { ko: 'Ch' + s.ch, en: 'Ch' + s.ch })));
-      h += '<div class="m9jch">' + m9L(nm) + '</div>';
+      h += '<div class="m9jch">' + (reach ? m9L(nm) : '???') + '</div>';
     }
     const seen = M9.seen[s.id];
     const now = sc === s;
     h += '<div class="m9jsc' + (seen ? ' on' : '') + (now ? ' now' : '') + '">' +
-      '<i>' + (seen ? '✓' : (now ? '▸' : '·')) + '</i><span>' + T(s.num || s.id, (s.num || s.id) === '후일담' ? 'Afterword' : (s.num || s.id)) + ' ' + m9Tokens(m9L(s.title)) + '</span></div>';
+      '<i>' + (seen ? '✓' : (now ? '▸' : '·')) + '</i><span>' + (reach ? (T(s.num || s.id, (s.num || s.id) === '후일담' ? 'Afterword' : (s.num || s.id)) + ' ' + m9Tokens(m9L(s.title))) : '???') + '</span></div>';
   }
   h += '<div class="sep"></div>';
   if (M9.obj) h += '<div class="m9jobj"><b>' + T('현재 할 일', 'Now') + '</b><span>' + m9Tokens(m9L(M9.obj)) + '</span></div>';
@@ -929,7 +940,7 @@ function m9Ending() {
       '<div class="cr">' +
       '<p>' + T('기획 · 시나리오 · 아트 · 프로그램', 'Design · story · art · code') + ' — 흑풍동자</p>' +
       '<p>' + T('바다를 건너는 시간 · 1부 「유리 뒤의 바다」', 'Time to Cross the Sea · Part One') + '</p>' +
-      '<p class="cp">' + M9_COPY + '</p>' +
+      '<p class="cp">' + T(M9_COPY, '© 2026 wins1983') + '</p>' +
       '</div>';
     if (eb) eb.textContent = T('2부 · 같은 바다, 다른 거울 시작', 'Begin Part Two · The Same Sea, Other Mirrors');
     if (et) et.textContent = T('타이틀로', 'To title');
@@ -953,7 +964,7 @@ function m9Ending() {
       '<div class="cr">' +
       '<p>' + T('기획 · 시나리오 · 아트 · 프로그램', 'Design · story · art · code') + ' — 흑풍동자</p>' +
       '<p>' + T('바다를 건너는 시간 · 2부 「같은 바다, 다른 거울」', 'Time to Cross the Sea · Part Two') + '</p>' +
-      '<p class="cp">' + M9_COPY + '</p>' +
+      '<p class="cp">' + T(M9_COPY, '© 2026 wins1983') + '</p>' +
       '</div>';
     if (eb) eb.textContent = (M9.beat === p3s) ? T('3부 · 은과 화약의 동쪽 시작', 'Begin Part Three · Silver and Powder in the East') : T('계속 항해하기', 'Sail on');
     if (et) et.textContent = T('타이틀로', 'To title');
@@ -979,7 +990,7 @@ function m9Ending() {
       '<div class="cr">' +
       '<p>' + T('기획 · 시나리오 · 아트 · 프로그램', 'Design · story · art · code') + ' — 흑풍동자</p>' +
       '<p>' + T('바다를 건너는 시간 · 3부 「은과 화약의 동쪽」', 'Time to Cross the Sea · Part Three') + '</p>' +
-      '<p class="cp">' + M9_COPY + '</p>' +
+      '<p class="cp">' + T(M9_COPY, '© 2026 wins1983') + '</p>' +
       '</div>';
     /* 2026-12-20 — 4부 시작 연결: 3부 완료 지점(beat == P4_START)이면 버튼이 「4부 · 닻의 계절 시작」 */
     if (window.P4_START && M9.beat === window.P4_START && !M9.seen['c11-1']) {

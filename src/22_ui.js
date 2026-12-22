@@ -3,6 +3,7 @@ const dlgState = { typing: null, opts: [] };
 function say(name, text, opts, role) {
   const d = $('#dlg');
   d.classList.remove('hidden');
+  try { const stg = $('#stage'); if (stg) stg.classList.add('dlg-open'); } catch (e) { }
   $('#dlgName').textContent = tr(name);
   $('#dlgRole').textContent = tr(role || '');
   $('#dlgRole').style.display = role ? 'block' : 'none';
@@ -39,8 +40,22 @@ function renderOpts(opts) {
 function closeDialog() {
   clearInterval(dlgState.typing);
   $('#dlg').classList.add('hidden');
+  try { const stg = $('#stage'); if (stg) stg.classList.remove('dlg-open'); } catch (e) { }
   if (S.mode === 'port') lonSetActs();
   if (S.mode === 'tavern') tavernSetActs();
+  /* 플리머스·기타 실내 — 대화를 닫으면 원래 버튼 줄로 되돌린다 */
+  try {
+    if (typeof SCENES !== 'undefined' && SCENES[S.mode]) {
+      if (S.mode === 'plymouth') plySetActs();
+      else if (S.mode.indexOf('ply_') === 0 && typeof plyRoomActs === 'function') plyRoomActs(S.mode);
+      else if (typeof ROOMV3 !== 'undefined' && ROOMV3[S.mode] && typeof roomV3Acts === 'function') roomV3Acts(S.mode);
+      else if (typeof SHOPS !== 'undefined' && SHOPS[S.mode] && typeof shopActs === 'function') shopActs(S.mode);
+      else if (S.mode === 'temple' && typeof templeActs === 'function') templeActs();
+      else if (S.mode === 'throne' && typeof throneActs === 'function') throneActs();
+      else if (S.mode === 'shipyard' && typeof shipyardActs === 'function') shipyardActs();
+      else if (S.mode === 'trade' && typeof tradeActs === 'function') tradeActs();
+    }
+  } catch (e) { }
   /* M8 — 유럽 항구·항구 실내 */
   if (S.mode === 'm8port' && typeof m8SetActs === 'function') m8SetActs();
   else if (typeof S.mode === 'string' && S.mode.indexOf('m8r_') === 0 && typeof T !== 'undefined') {
@@ -49,7 +64,8 @@ function closeDialog() {
     setActs([
       { id: 'act', kind: 'act', label: T(nm.label_ko, nm.label_en), svg: SVG_TALK, fn: () => m8RoomTalk(key, kind) },
       { id: 'map', kind: 'chip', label: '지도', icon: 'chart', fn: openM8Map },
-      { id: 'menu', kind: 'chip', label: '메뉴', icon: 'chest', fn: openMenu }
+      { id: 'menu', kind: 'chip', label: '메뉴', icon: 'chest', fn: openMenu },
+      { id: 'out', kind: 'chip', label: T('나가기', 'Leave'), icon: 'chest', brass: true, fn: () => { if (typeof indoorExitNow === 'function') indoorExitNow(); } }
     ]);
   }
 }
@@ -69,7 +85,7 @@ function openSheet(title, html, buttons) {
   }
   m.classList.remove('hidden');
 }
-function closeSheet() { $('#modal').classList.add('hidden'); const b = $('#modalBody'); if (b) { b.classList.remove('m7parch'); b.classList.remove('shmod'); } }
+function closeSheet() { $('#modal').classList.add('hidden'); const b = $('#modalBody'); if (b) { b.classList.remove('m7parch'); b.classList.remove('shmod'); b.classList.remove('trsheet'); } }
 
 function openMap() {
   const rows = [
@@ -87,11 +103,11 @@ function openMenu() {
   const used = trCargoUsed(), cmax = trCargoMax(), cnt = trCargoCount();
   const avg = trAvgBuyAll();
   let cargoLine = '<p>' + T('화물', 'Cargo') + ' <b class="gold">' + used + ' / ' + cmax + T('칸', ' load') + '</b>' +
-    (cnt ? ' · ' + T('평균 매입가 ', 'avg. buy ') + '<b class="gold">' + Math.round(avg) + ' G</b>' : '') + '</p>';
+    (cnt ? ' · ' + T('평균 매입가 ', 'Average buy price ') + '<b class="gold">' + Math.round(avg) + ' G</b>' : '') + '</p>';
   if (cnt) {
     const bs = trBestSell();
     const exp = bs.exp;
-    cargoLine += '<p style="margin-top:calc(var(--u)*2)">' + T('예상 순익', 'Est. profit') + ' <b style="color:' + (exp >= 0 ? '#8ee39a' : '#ff9d7a') + '">' +
+    cargoLine += '<p style="margin-top:calc(var(--u)*2)">' + T('예상 순익', 'Estimated profit') + ' <b style="color:' + (exp >= 0 ? '#8ee39a' : '#ff9d7a') + '">' +
       (exp >= 0 ? '+' : '') + num(exp) + ' G</b> <span style="font-size:calc(var(--u)*14);color:#8d7f5e">(' + trPortName(bs.pid) + ' ' + T('시세 기준', 'prices') + ')</span></p>';
   }
   const heroNm = (typeof m9HeroName === 'function') ? m9HeroName() : T('에드워드 호크', 'Edward Hawk');
@@ -111,7 +127,7 @@ function openMenu() {
     T('내 현상금', 'Your bounty') + ' <b class="gold">' + num(typeof m5OwnBounty === 'function' ? m5OwnBounty() : 0) + ' G</b> · ' +
     T('명성', 'Fame') + ' <b class="gold">' + num(S.fame || 0) + '</b></p>' +
     '<div class="sep"></div><p>' + T('풍향', 'Wind') + ' <b class="gold">' + windName() + '</b>' + (typeof seaWeatherName === 'function' ? T(' · 날씨', ' · Weather') + ' <b class="gold">' + seaWeatherName() + '</b>' : '') + '</p>' +
-    '<div class="sep"></div><p style="font-size:calc(var(--u)*15);color:#8d7f5e">© 2026 흑풍동자(wins1983). All rights reserved.</p>',
+    '<div class="sep"></div><p style="font-size:calc(var(--u)*15);color:#8d7f5e">' + T('© 2026 흑풍동자(wins1983). All rights reserved.', '© 2026 wins1983') + '</p>',
     [[T('⛵ 선박 5클래스 · 구매·교체', '⛵ Ship classes · buy & board'), () => { openShipDock(); }, 'primary'],
      [T('⚓ 함대 편성 · 매도 — 최대 ' + fleetMax() + '척', '⚓ Fleet formation & sell — up to ' + fleetMax()), () => { openFleetSheet(); }, 'ghost'],
      [T('📜 현상수배 수배서', '📜 Wanted posters'), () => { openBountyBoard(); }, 'ghost'],

@@ -699,7 +699,9 @@ function m8MakeRoom(key, srcKey, kind) {
       setActs([
         { id: 'act', kind: 'act', label: T(nm.label_ko, nm.label_en), svg: SVG_TALK, fn: () => m8RoomTalk(key, kind) },
         { id: 'map', kind: 'chip', label: '지도', icon: 'chart', fn: () => openM8Map() },
-        { id: 'menu', kind: 'chip', label: '메뉴', icon: 'chest', fn: openMenu }
+        { id: 'menu', kind: 'chip', label: '메뉴', icon: 'chest', fn: openMenu },
+        /* 2026-12-22 — 문까지 걸어가지 않아도 되는 나가기 버튼 */
+        { id: 'out', kind: 'chip', label: T('나가기', 'Leave'), icon: 'chest', brass: true, fn: () => { if (typeof indoorExitNow === 'function') indoorExitNow(); else try { R.exit(); } catch (e) { } } }
       ]);
       if (!S.flags['m8r_' + key]) {
         S.flags['m8r_' + key] = 1;
@@ -758,11 +760,17 @@ function m8BackToPort() {
 function openM8Map() {
   if (typeof openSheet !== 'function') return;
   const P = M8.p;
+  /* 2026-12-22 — 실내에서 지도를 열면 안내 + 「밖으로 나가기」 버튼 */
+  const indoor = (typeof isIndoorMode === 'function') && isIndoorMode();
+  const btns = [[T('닫기', 'Close'), closeSheet, 'ghost']];
+  if (indoor) btns.unshift([T('🚪 밖으로 나가기', '🚪 Go outside'), () => { closeSheet(); if (typeof indoorExitNow === 'function') indoorExitNow(); }, 'primary']);
   openSheet(T('지도 · ' + P.ko, 'Chart · ' + P.en),
     '<canvas id="m8mapcv" width="620" height="' + Math.round(620 * 761 / P.w + 150) + '" style="width:100%;height:auto;display:block"></canvas>' +
+    (indoor ? '<div class="indoor-note">🏠 ' + T('실내에서는 지도로 이동할 수 없습니다 — 「밖으로 나가기」로 나간 뒤 걸어가세요.', 'Indoors, the map cannot walk you there — tap “Go outside”, then walk with the D-pad.') + '</div>' : '') +
     '<div id="m8mapInfo" style="margin-top:calc(var(--u)*8);font-size:calc(var(--u)*19);color:#a99a76;line-height:1.45;min-height:calc(var(--u)*46)">' +
-    T('금빛 표식이 지금 서 있는 자리입니다. 구역 띠와 건물 표식을 눌러 보세요.', 'The gold marker is you. Tap a zone band or a building pin.') + '</div>',
-    [[T('닫기', 'Close'), closeSheet, 'ghost']]);
+    (indoor ? T('지금 실내입니다. 지도는 참고용이며, 밖으로 나가면 걸어 다닐 수 있습니다.', 'You are indoors. This chart is for reference only; go outside to walk.') :
+      T('금빛 표식이 지금 서 있는 자리입니다. 구역 띠와 건물 표식으로 도시 구조를 확인하세요.', 'The gold marker is you. The quest marker is your destination. Use this chart for reference; walk with the D-pad.')) + '</div>',
+    btns);
   const cv = document.getElementById('m8mapcv'); if (!cv) return;
   const g = cv.getContext('2d'), W = cv.width, H = cv.height;
   /* 마호가니 액자 */

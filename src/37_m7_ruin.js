@@ -428,7 +428,7 @@ function m7AltarSheet(extra) {
     '<div class="m7relic"><div class="ic"><img src="' + eye + '" alt=""></div><div class="m7rmain">' +
       '<div class="m7rnm">' + T('뱀눈 인장', 'Serpent-eye seal') + '<i>' + T('미감정', 'unappraised') + '</i></div>' +
       '<div class="m7rmt">' + T('고대 유물 · 감정 <b>200 G</b>', 'Ancient relic · appraisal <b>200 G</b>') + '</div>' +
-      '<div class="m7rmt">' + T('추정가 <b>900 G</b> · 뱀의 계단 제단함', 'Est. <b>900 G</b> · the altar vault of the stair') + '</div>' +
+      '<div class="m7rmt">' + T('추정가 <b>900 G</b> · 뱀의 계단 제단함', 'Estimated <b>900 G</b> · the altar vault of the stair') + '</div>' +
     '</div></div>' +
     '<div class="m7foot"><span>' + T('석판을 짚으면 제단이 답한다', 'Touch a slab — it answers') + '</span>' +
     '<span>' + T('남은 횃불 <b>' + st.torch + '</b>', 'torches left <b>' + st.torch + '</b>') + '</span></div>' +

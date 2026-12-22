@@ -89,6 +89,7 @@ function templeActs() {
     { id: 'act', kind: 'act', label: '대화하기', icon: 'compass', fn: templeInteract },
     { id: 'map', kind: 'chip', label: '지도', icon: 'chart', fn: openSeaMap },
     { id: 'menu', kind: 'chip', label: '메뉴', icon: 'chest', fn: openMenu },
+    { id: 'out', kind: 'chip', label: T('나가기', 'Leave'), icon: 'chest', brass: true, fn: () => { if (typeof indoorExitNow === 'function') indoorExitNow(); } }
   ]);
 }
 function templeInteract() {
@@ -316,6 +317,7 @@ function throneActs() {
     { id: 'act', kind: 'act', label: '알현하기', icon: 'compass', fn: throneAudienceStart },
     { id: 'map', kind: 'chip', label: '지도', icon: 'chart', fn: openSeaMap },
     { id: 'menu', kind: 'chip', label: '메뉴', icon: 'chest', fn: openMenu },
+    { id: 'out', kind: 'chip', label: T('나가기', 'Leave'), icon: 'chest', brass: true, fn: () => { if (typeof indoorExitNow === 'function') indoorExitNow(); } }
   ]);
 }
 /* 알현하기 — 한쪽 무릎 꿇고 예를 갖춘 뒤(48_cutscenes) 알현 대사·시트로 이어진다 */
@@ -334,7 +336,7 @@ function throneTalk() {
         T('호크… 그 이름의 배가 템스에 정박해 있다더군. 우리는 곧 다시 만나게 될 거야.',
           'Hawk… a ship of that name lies at anchor in the Thames. We shall meet again soon.'),
         [{ label: T('물러난다', 'Step back'), icon: null, fn: throneTalk }], T('왕실 사략선 선장', 'Captain of a royal privateer')) },
-    { label: '나가기', icon: null, fn: closeDialog },
+    { label: T('닫기', 'Close'), icon: null, fn: closeDialog },
   ];
   say('체임벌린 윈덤', m6MarqueState() === 'granted'
     ? T('면장은 이미 그대의 손에 있소. 바다에서 이름을 남기시오.', 'The letter is already in your hand. Make your name at sea.')

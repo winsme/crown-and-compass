@@ -1067,7 +1067,7 @@ function lonZoneStrip() {
     ctx.beginPath(); ctx.moveTo(x + 8, y - 4); ctx.quadraticCurveTo(x + w / 2, y - 12, x + w - 8, y - 4); ctx.stroke();
     ctx.restore();
     textC(z.id, x + w / 2, y + h / 2 + 1, 24, on ? '#3a2408' : '#3f2d12', 'center', 900);
-    if (on) textC('NOW', x + w / 2, y + h - 12, 11, '#ffd98a', 'center', 800);
+    if (on) textC(T('현재', 'HERE'), x + w / 2, y + h - 12, 11, '#ffd98a', 'center', 800);
     ZBTN.hit.push({ x: x, y: y, w: w, h: h, zone: z });
   }
   /* 🔍 전체 / 1:1 — 도시 전체를 한눈에 보는 토글 */

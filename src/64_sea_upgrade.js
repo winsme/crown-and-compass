@@ -15,7 +15,7 @@ function upBase() { return (typeof assetBaseURL === 'function') ? assetBaseURL()
 function upImg(name) { return upBase() + 'assets/img/upgrade/' + name + '.webp'; }
 function upT(ko, en) { return (typeof LANG !== 'undefined' && LANG === 'en') ? en : ko; }
 function upPad2(n) { return String(n).padStart(2, '0'); }
-function upCopy() { return (typeof M9_COPY !== 'undefined') ? M9_COPY : '© 2026 흑풍동자(wins1983). All rights reserved.'; }
+function upCopy() { return (typeof M9_COPY !== 'undefined') ? T(M9_COPY, '© 2026 wins1983') : T('© 2026 흑풍동자(wins1983). All rights reserved.', '© 2026 wins1983'); }
 
 /* 0-1. 투자 지분(%) — Lv.1 0% → Lv.5 40% */
 const UP_SHARE = [0, 5, 10, 25, 40];
@@ -1434,7 +1434,7 @@ function upM9Settings() {
   const savedChip = s ? upT('자동 저장됨', 'Auto-saved') : upT('아직 저장 전', 'Not saved yet');
   let h = '<div class="m9set mk-set">' +
     '<div class="row"><span>' + upT('언어', 'Language') + '</span><span>' +
-      '<button class="btn tiny' + (LANG === 'ko' ? ' primary' : ' ghost') + '" data-lang2="ko">한국어</button> ' +
+      '<button class="btn tiny' + (LANG === 'ko' ? ' primary' : ' ghost') + '" data-lang2="ko">' + T('한국어', 'KOREAN') + '</button> ' +
       '<button class="btn tiny' + (LANG === 'en' ? ' primary' : ' ghost') + '" data-lang2="en">ENGLISH</button></span></div>' +
     '<div class="row"><span>' + upT('소리', 'Sound') + '</span><span><button class="btn tiny ghost" id="m9snd">' +
       ((typeof AUD !== 'undefined' && AUD.on) ? upT('켜짐', 'On') : upT('꺼짐', 'Off')) + '</button></span></div>' +

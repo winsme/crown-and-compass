@@ -145,7 +145,6 @@ function coffeeTalk() {
     'Come in, Captain. Today\'s beans are fresh from the East. A cup comes with an armful of London rumour.'),
     [
       { label: T('커피 한 잔 (20 G)', 'A cup of coffee (20 G)'), icon: 'grape', fn: coffeeBuy },
-      { label: '소문 듣기', icon: 'chart', fn: coffeeRumor },
       { label: '닫기', fn: closeDialog }
     ], T('커피하우스 주인 · 엘리엇', 'Coffee-house keeper · Elliott'));
 }
@@ -185,7 +184,6 @@ function tailorTalk() {
       'Welcome. I learned my trade in the royal wardrobe. You cannot enter the audience hall dressed like that.'),
     [
       { label: dressed ? T('예복 다시 맞추기 (150 G)', 'Refit court suit (150 G)') : T('예복 맞추기 (300 G)', 'Fit court suit (300 G)'), icon: 'chest', fn: tailorBuy },
-      { label: T('복장 보기', 'View dress'), icon: 'chest', fn: tailorSheet },
       { label: '닫기', fn: closeDialog }
     ], T('재단사 · 하웰', 'Tailor · Howell'));
 }
@@ -222,7 +220,6 @@ function chandlerTalk() {
     [
       { label: T('예비 목재 보충 (120 G)', 'Restock spare timber (120 G)'), icon: 'chest', fn: chandlerPlanks },
       { label: T('외판 · 닻줄 정비 (200 G)', 'Overhaul planking & anchor cable (200 G)'), icon: 'hammer', fn: chandlerRepair },
-      { label: T('장비 보기', 'View gear'), icon: 'compass', fn: chandlerSheet },
       { label: '닫기', fn: closeDialog }
     ], T('항해용품점 주인 · 매튜', 'Ship chandler · Matthew'));
 }

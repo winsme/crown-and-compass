@@ -60,7 +60,8 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
   text-shadow:0 0 calc(var(--u)*1.6) rgba(255,250,232,.6);}
 #hud .hudline #hudDate{font-size:calc(var(--u)*23);letter-spacing:0}
 /* 위상(낮/노을/새벽) 고정폭 — 1자·2자가 바뀌어도 시계 위치가 흘들리지 않게 (2026-12-16) */
-#hud .hudline #hudPhase{display:inline-block;width:calc(var(--u)*41);text-align:center;font-size:calc(var(--u)*20);color:#241304;letter-spacing:0}
+#hud .hudline #hudPhase{display:inline-block;min-width:calc(var(--u)*41);width:auto;padding:0 calc(var(--u)*2);text-align:center;font-size:calc(var(--u)*20);color:#241304;letter-spacing:0;white-space:nowrap}
+html[lang="en"] #hud .hudline{gap:calc(var(--u)*6)}
 #hud .hudline .sep{width:calc(var(--u)*1.8);height:calc(var(--u)*26);background:rgba(94,68,28,.42);border-radius:calc(var(--u)*1)}
 #hud .hudline #hudClock{font-size:calc(var(--u)*23.5);color:#160c02;font-variant-numeric:tabular-nums;letter-spacing:0}
 #hud .st{position:absolute;top:calc(var(--u)*141);height:calc(var(--u)*36);text-align:right;line-height:calc(var(--u)*36);
@@ -478,6 +479,17 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
   font-size:calc(var(--u)*19);font-weight:600;letter-spacing:calc(var(--u)*.2);color:var(--ink);box-shadow:0 calc(var(--u)*6) calc(var(--u)*18) rgba(0,0,0,.6)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #toast.sea{top:calc(var(--u)*330)}
+/* 2026-12-22 — 모달 시트가 열려 있으면 토스트를 타이틀 바 위(화면 맨 위)로 — 수치·버튼을 가리지 않게 */
+#toast.overmodal{top:calc(var(--u)*4);padding:calc(var(--u)*5) calc(var(--u)*14);font-size:calc(var(--u)*17);z-index:90}
+/* 2026-12-22 — 해전 중 튜토리얼·퀘스트 배너는 전투 로그를 가리지 않도록 숨긴다 / 대사창이 열려 있으면 튜토리얼 배너를 숨긴다 */
+#stage.battle #m9tut,#stage.battle #m9goal,#stage.battle #m9toast,#stage.battle #autobanner{display:none!important}
+#stage.dlg-open #m9tut{display:none!important}
+.sheet #mbtns:empty{display:none}
+#modalBody.trsheet,#modalBody.trsheet.up-sheet{padding-bottom:calc(var(--u)*6)!important}
+#modalBody.trsheet .trfoot{margin-top:calc(var(--u)*4)}
+/* 2026-12-22 — 실내 지도: 핀 비활성 안내 */
+.indoor-note{font-size:calc(var(--u)*19);line-height:1.45;color:#ffe1a6;background:rgba(96,60,22,.55);border:calc(var(--u)*1.2) solid rgba(255,209,128,.55);border-radius:calc(var(--u)*6);padding:calc(var(--u)*7) calc(var(--u)*10);margin:calc(var(--u)*6) 0;text-align:center}
+.m8cp.dis,.mpleg.dis{opacity:.4;filter:grayscale(.7)}
 /* 2026-12-20 — 스토리 목표 배지(#m9goal)·목표 알림(#m9toast)이 떠 있으면 토스트를 그 아래로 내려 겹치지 않게 */
 #toast.m9down{top:calc(var(--u)*326)}
 /* 2026-12-20 — 바다 보급 경고 배너 (20% 이하 · 0 바닥) */
@@ -1038,17 +1050,24 @@ body.desk #desk{display:block}
 #m9cOpts .opt b{font-weight:500}
 #m9cOpts .opt:active{background:rgba(255,240,200,.12)}
 #m9cOpts .opt.on{border-color:#ffd98a;background:rgba(255,217,138,.14);box-shadow:0 0 calc(var(--u)*10) rgba(255,214,120,.25)}
-#m9cOpts .opt.hero{flex-wrap:wrap;padding:calc(var(--u)*11) calc(var(--u)*12)}
-#m9cOpts .opt.hero .sw{width:calc(var(--u)*18);height:calc(var(--u)*18);border-radius:50%;
+#m9cOpts .opt.hero{flex-wrap:nowrap;align-items:center;gap:calc(var(--u)*9);padding:calc(var(--u)*9) calc(var(--u)*11)}
+#m9cOpts .opt.hero .sw{flex:0 0 auto;width:calc(var(--u)*18);height:calc(var(--u)*18);border-radius:50%;
   border:calc(var(--u)*1.6) solid #c9a353;background:rgba(0,0,0,.35)}
 #m9cOpts .opt.hero.on .sw{background:radial-gradient(circle,#ffe6ab 0 38%,#c9a353 40% 100%)}
-#m9cOpts .opt.hero i{flex-basis:100%;font-style:normal;font-size:calc(var(--u)*15);color:#b6a37b;padding-left:calc(var(--u)*26)}
+#m9cOpts .opt.hero img.hpt{flex:0 0 auto;width:calc(var(--u)*57);height:calc(var(--u)*76);border:calc(var(--u)*1.5) solid #c9a353;border-radius:calc(var(--u)*4);background:#0b1220;image-rendering:pixelated;object-fit:cover;display:block}
+#m9cOpts .opt.hero .hinfo{display:flex;flex-direction:column;gap:calc(var(--u)*2);flex:1 1 auto;min-width:0;text-align:left}
+#m9cOpts .opt.hero .hinfo b{font-family:'Hahmlet',serif;font-weight:700;font-size:calc(var(--u)*25);color:#ffe6ab;line-height:1.2}
+#m9cOpts .opt.hero .hinfo i{font-style:normal;font-size:calc(var(--u)*15);color:#c9b78f;line-height:1.3}
+#m9cOpts .opt.hero .hinfo em{font-style:normal;font-size:calc(var(--u)*15);color:#9fd8a6;line-height:1.3;white-space:normal}
+#m9cOpts .opt.hero .hinfo em u{text-decoration:none;color:#ffd980;font-weight:700}
 #m9cOk{margin-top:calc(var(--u)*9);width:100%;padding:calc(var(--u)*11);border-radius:calc(var(--u)*6);
   border:calc(var(--u)*1.4) solid #f0d79a;background:linear-gradient(180deg,#e8c977,#b58c3c);color:#241606;
   font-family:'Hahmlet',serif;font-weight:700;font-size:calc(var(--u)*21);letter-spacing:calc(var(--u)*.4);height:calc(var(--u)*54)}
 #m9cOk.hidden{display:none}
 #m9cCard{position:absolute;left:0;right:0;top:38%;transform:translateY(-50%);text-align:center;padding:0 calc(var(--u)*24)}
 #m9cCard.hidden{display:none}
+#m9cTap{position:absolute;left:0;right:0;top:calc(38% + calc(var(--u)*132));text-align:center;font-family:'Hahmlet',serif;font-weight:600;font-size:calc(var(--u)*20);color:#ffe6ab;letter-spacing:calc(var(--u)*.5);text-shadow:0 calc(var(--u)*2) calc(var(--u)*6) rgba(0,0,0,.95);pointer-events:none;animation:m9bob 1.1s ease-in-out infinite;z-index:5}
+#m9cTap.hidden{display:none}
 #m9cCard .ov{font-size:calc(var(--u)*16);letter-spacing:calc(var(--u)*3);color:#d8b06a;margin-bottom:calc(var(--u)*10)}
 #m9cCard .tt{font-family:'Hahmlet',serif;font-weight:700;font-size:calc(var(--u)*44);color:#ffe6ab;
   text-shadow:0 calc(var(--u)*3) calc(var(--u)*12) rgba(0,0,0,.85)}
@@ -1384,6 +1403,7 @@ body.desk #desk{display:block}
     <div class="lb b"></div>
     <div id="m9cCutTitle" class="hidden"><span class="a"></span><span class="b"></span></div>
     <div id="m9cCard" class="ti hidden"></div>
+    <div id="m9cTap" class="hidden">탭해서 계속</div>
     <div id="m9cBustWrap" class="hidden"><div class="glow"></div><img id="m9cBust" alt="" draggable="false"></div>
     <div id="m9cBox" class="hidden">
       <div id="m9cRow">
@@ -1402,7 +1422,7 @@ body.desk #desk{display:block}
     <div class="hd"><i></i><span class="tt"></span><span class="dots"></span></div>
     <div class="tx"></div>
     <div class="bt">
-      <button class="sk" id="m9tutSkip">건너뛰기</button>
+      <button class="sk" id="m9tutSkip" data-i18n data-ko="건너뛰기" data-en="Skip">건너뛰기</button>
       <button class="nx" id="m9tutNext">다음</button>
     </div>
   </div>
@@ -1440,7 +1460,7 @@ body.desk #desk{display:block}
     <div class="tshade"></div>
     <div class="thead">
       <div class="logo" data-i18n data-ko="바다를 건너는 시간" data-en="TIME TO CROSS THE SEA">바다를 건너는 시간</div>
-      <div class="sub" data-i18n data-ko="런던 · 1588" data-en="LONDON · 1588">런던 · 1588</div>
+      <div class="sub" data-i18n data-ko="플리머스 · 1588" data-en="PLYMOUTH · 1588">플리머스 · 1588</div>
       <div class="rule"></div>
     </div>
     <div class="tbtns">
@@ -1449,12 +1469,12 @@ body.desk #desk{display:block}
     </div>
     <div class="trow">
       <div class="tlang">
-        <button data-lang="ko">한국어</button>
+        <button data-lang="ko" data-i18n data-ko="한국어" data-en="KOREAN">한국어</button>
         <button data-lang="en">ENGLISH</button>
       </div>
       <button class="tsnd" id="btnSound" aria-label="소리">♪</button>
     </div>
-    <div class="cpr">© 2026 흑풍동자(wins1983). All rights reserved.</div>
+    <div class="cpr" data-i18n data-ko="© 2026 흑풍동자(wins1983). All rights reserved." data-en="© 2026 wins1983">© 2026 흑풍동자(wins1983). All rights reserved.</div>
   </div>
 </div>
 
@@ -1542,11 +1562,11 @@ body.desk #desk{display:block}
 })();</script>
 
 <div id="desk">
-  <div class="dt">바다를 건너는 시간</div>
+  <div class="dt" data-i18n data-ko="바다를 건너는 시간" data-en="Time to Cross the Sea">바다를 건너는 시간</div>
   <div class="ds">TIME TO CROSS THE SEA</div>
-  <div class="dk">1차 버티컬 슬라이스 프로토타입</div>
-  <div class="dk">방향키 / WASD 이동 · Space 상호작용 · Esc 닫기</div>
-  <div class="dc">© 2026 흑풍동자(wins1983). All rights reserved.</div>
+  <div class="dk" data-i18n data-ko="1차 버티컬 슬라이스 프로토타입" data-en="Vertical slice prototype">1차 버티컬 슬라이스 프로토타입</div>
+  <div class="dk" data-i18n data-ko="방향키 / WASD 이동 · Space 상호작용 · Esc 닫기" data-en="Arrow keys / WASD move · Space interact · Esc close">방향키 / WASD 이동 · Space 상호작용 · Esc 닫기</div>
+  <div class="dc" data-i18n data-ko="© 2026 흑풍동자(wins1983). All rights reserved." data-en="© 2026 wins1983">© 2026 흑풍동자(wins1983). All rights reserved.</div>
 </div>
 
 <script defer src="assets/manifest.js"></script>
