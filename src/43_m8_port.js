@@ -769,7 +769,7 @@ function openM8Map() {
     (indoor ? '<div class="indoor-note">🏠 ' + T('실내에서는 지도로 이동할 수 없습니다 — 「밖으로 나가기」로 나간 뒤 걸어가세요.', 'Indoors, the map cannot walk you there — tap “Go outside”, then walk with the D-pad.') + '</div>' : '') +
     '<div id="m8mapInfo" style="margin-top:calc(var(--u)*8);font-size:calc(var(--u)*19);color:#a99a76;line-height:1.45;min-height:calc(var(--u)*46)">' +
     (indoor ? T('지금 실내입니다. 지도는 참고용이며, 밖으로 나가면 걸어 다닐 수 있습니다.', 'You are indoors. This chart is for reference only; go outside to walk.') :
-      T('금빛 표식이 지금 서 있는 자리입니다. 구역 띠와 건물 표식으로 도시 구조를 확인하세요.', 'The gold marker is you. The quest marker is your destination. Use this chart for reference; walk with the D-pad.')) + '</div>',
+      T('금빛 표식이 지금 서 있는 자리입니다. 구역 띠와 건물 표식으로 도시 구조를 확인하세요.', 'Your ship is marked in gold; follow the quest marker. Use this chart for reference; walk with the D-pad.')) + '</div>',
     btns);
   const cv = document.getElementById('m8mapcv'); if (!cv) return;
   const g = cv.getContext('2d'), W = cv.width, H = cv.height;
