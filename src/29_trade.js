@@ -240,7 +240,7 @@ function trIsSpec(pid, gid) {
 function trFeeBuy(pid) {
   let f = 0.03 - 0.005 * (trLevel(pid) - 1);
   if (typeof m6TradeFeeCut === 'function') { try { f -= m6TradeFeeCut() + m6RelicBonus('trade'); } catch (e) { } }
-  /* 2026-12-22 — 주인공 특기: 에블린 호크는 매입 관세 1%p 절감 */
+  /* 2026-12-22 — 주인공 특기: 에블린 호크는 매입 관세 1% 절감 */
   try { if (typeof M9 !== 'undefined' && M9 && M9.hero === 'evelyn') f -= 0.01; } catch (e) { }
   return Math.max(0.004, f);
 }
@@ -941,9 +941,9 @@ function openTradeSheet(pid, tab) {
     html += '<div class="trnote trchg" style="color:#ffd980">' +
       (tab === 'buy'
         ? T('📈 방금 매입으로 수요가 늘어 가격이 바뀌었습니다 — ' + its + ' (1개 살 때마다 수급 +0.6%p)',
-            '📈 Your purchase raised demand, so the price changed — ' + its + ' (+0.6%p supply per unit bought)')
+            '📈 Your purchase raised demand, so the price changed — ' + its + ' (+0.6% supply per unit bought)')
         : T('📉 방금 매도로 공급이 늘어 가격이 바뀌었습니다 — ' + its + ' (1개 팔 때마다 수급 −0.6%p)',
-            '📉 Your sale raised supply, so the price changed — ' + its + ' (−0.6%p supply per unit sold)')) +
+            '📉 Your sale raised supply, so the price changed — ' + its + ' (−0.6% supply per unit sold)')) +
       '</div>';
   }
   if (tab === 'buy') {

@@ -436,7 +436,7 @@ function plyGoTo(tx, ty, label, done) {
   if (!path || !path.length) { toast(T('그 자리로 가는 길을 찾지 못했습니다 — 조타륜·방향키로 직접 걸어가거나 문 앞에서 입장하세요', 'No path there — walk with the D-pad or enter at the door.'), 2400); return false; }
   PLY.path = path; PLY.autoDir = null; PLY.stallT = 0; PLY.stallX = PLY.player.x; PLY.stallY = PLY.player.y;
   /* 2026-12-19 — 도착하면 부를 콜백(문 앞 도착 → 입장 · 배 앞 도착 → 출항 시트) */
-  PLY._goto = done ? { done: done } : null;
+  PLY._goto = done ? { done: done, tx: tx, ty: ty, retry: 0 } : null;
   if (label) toast(label, 1600);
   return true;
 }
@@ -472,12 +472,46 @@ function plyNpcH(n) {
   if (n.walker && n.wt) return 72 * PLY_CS;
   const m = MET['c.' + n.k]; return m ? m.h : 76;
 }
+/* 2026-12-23 — 문 앞(진입) 타일 금지 + 플레이어 접근 시 비켜주기 (선술집 문 막힘 방지) */
+function plyDoorFrontNear(x, y, rad) {
+  for (const b of PLY_DOORS) {
+    const dx = b._door.x, dy = b._door.y + 22;
+    if (Math.hypot(x - dx, y - dy) < (rad || 62)) return { x: dx, y: dy };
+  }
+  return null;
+}
+function plyNpcYieldStep(n, dt) {
+  const px = n.x * 48, py = n.y * 48;
+  const tryAway = (rx, ry, minD) => {
+    const dx0 = px - rx, dy0 = py - ry, dist = Math.hypot(dx0, dy0);
+    if (dist >= minD) return false;
+    const st = 78 * dt;
+    /* 정확히 그 자리(dist=0)면 아래·좌우 등 열린 쪽으로 한 걸음 */
+    const dirs = dist < 1 ? [[0, 1], [0, -1], [1, 0], [-1, 0], [.7, .7], [-.7, .7]] : [[dx0 / dist, dy0 / dist]];
+    for (const d of dirs) {
+      const nx = px + d[0] * st, ny = py + d[1] * st;
+      if (!plyCanWalk(nx, ny, 13)) continue;
+      n.x = nx / 48; n.y = ny / 48; return true;
+    }
+    return false;
+  };
+  const df = plyDoorFrontNear(px, py, 58);
+  if (df && tryAway(df.x, df.y, 64)) return true;
+  if (Math.hypot(PLY.player.x - px, PLY.player.y - py) < 52) return tryAway(PLY.player.x, PLY.player.y, 56);
+  return false;
+}
 function plyTickWalkers(dt) {
   const p = PLY.player;
+  /* 고정 NPC — 문 앞에 서 있거나 플레이어가 막히면 비켜선다 */
+  for (const n of PLY_NPCS) {
+    if (n.walker) continue;
+    plyNpcYieldStep(n, dt);
+  }
   for (const w of PLY_WALKERS) {
     const n = w.npc;
     const px = n.x * 48, py = n.y * 48;
     const dP = Math.hypot(p.x - px, p.y - py);
+    if (!(w.wait > 0) && plyNpcYieldStep(n, dt)) { w.wait = Math.min(w.wait || 0, .1); continue; }
     const talking = PLY.near && PLY.near.type === 'npc' && PLY.near.n === n;
     const dlgOn = !(document.getElementById('dlg') || { classList: { contains: () => true } }).classList.contains('hidden');
     if (talking) n.face = plyFaceToPlayer(px, py, p.x, p.y);
@@ -795,19 +829,34 @@ function plyStairSign() {
 }
 function plyDoorSigns() {
   const cam = PLY.cam;
+  const placed = [];
+  /* 가까운 문부터 놓고, 겹치면 아래로 한 줄씩 비켜 이름표가 서로 가리지 않게 한다 (MERCHANT HOUSE ↔ HAWK SHIPYARD) */
+  const cand = [];
   for (const b of PLY_DOORS) {
-    const sx = b._door.x - cam.x;
-    if (sx < -170 || sx > CW + 170) continue;
-    const sy = b._door.y - 74 - cam.y;
-    if (sy < -60 || sy > CH + 60) continue;
     const near = PLY.near && PLY.near.type === 'door' && PLY.near.b === b;
     const d = Math.hypot(PLY.player.x - b._door.x, PLY.player.y - b._door.y);
     if (!near && d > 190) continue;
+    cand.push({ b, near, d });
+  }
+  cand.sort((a, c) => a.d - c.d);
+  for (const cd of cand) {
+    const b = cd.b, near = cd.near;
+    const sx = b._door.x - cam.x;
+    if (sx < -170 || sx > CW + 170) continue;
+    const sy0 = b._door.y - 74 - cam.y;
+    if (sy0 < -60 || sy0 > CH + 60) continue;
     const nm = bName(b);
     const fs = 19;
     const w = Math.max(112, nm.length * (LANG === 'en' ? 12 : 20) + 26);
     const hh = 32;
     const lx = clamp(sx - w / 2 + (b._door.labelDx || 0), 8, CW - w - 8);
+    let sy = sy0;
+    for (let k = 0; k < 4; k++) {
+      const hit = placed.some(r => !(lx + w < r.x - 4 || r.x + r.w + 4 < lx || sy + hh < r.y - 4 || r.y + r.h + 4 < sy));
+      if (!hit) break;
+      sy -= hh + 8;   /* 위로 비켜 올린다 — 문 그림은 아래에 그대로 */
+    }
+    placed.push({ x: lx, y: sy, w: w, h: hh });
     ctx.save();
     const g = ctx.createLinearGradient(0, sy, 0, sy + hh);
     g.addColorStop(0, near ? '#4a3218' : '#33240f'); g.addColorStop(1, '#150e04');
@@ -891,7 +940,7 @@ function plyDraw() {
             ctx.restore();
           }
         }
-        if (PLY.near && PLY.near.type === 'npc' && PLY.near.n === n) bubble(nx - cam.x, ny - cam.y - plyNpcH(n) - 18 + bobY);
+        if (PLY.near && PLY.near.type === 'npc' && PLY.near.n === n) bubble(nx - cam.x, ny - cam.y - plyNpcH(n) - 44 + bobY);
       }
     });
   }
@@ -1002,7 +1051,23 @@ function plySetActs() {
   ]);
 }
 function plyInteract() {
-  const n = PLY.near;
+  /* 2026-12-23 — 누른 그 순간의 자리에서 가장 가까운 대상을 다시 찾는다 (라벨과 실제 대상이 어긋나던 문제) */
+  let n = PLY.near;
+  try {
+    const p = PLY.player; let bd = 104, best = null;
+    for (const b of PLY_DOORS) {
+      if (b._door.dir === 'left') {
+        if (Math.abs(p.y - b._door.y) > 46) continue;
+        const rx = p.x - b._door.x; if (rx < 2 || rx > 66) continue;
+      } else if (!doorFrontHit(p.x, p.y, b._door.x, b._door.y, 44, 2, 62)) continue;
+      const d = dist(p.x, p.y, b._door.x, b._door.y + 22);
+      if (d < bd) { bd = d; best = { type: 'door', b: b }; }
+    }
+    for (const q of PLY_NPCS) { const d = dist(p.x, p.y, q.x * 48, q.y * 48); if (d < bd) { bd = d; best = { type: 'npc', n: q }; } }
+    for (const sp of PLY_SPOTS) { const d = dist(p.x, p.y, sp.x * 48 + PLYZ[0].ox, sp.y * 48); if (d < 86 && d < bd) { bd = d; best = { type: 'spot', sp: sp }; } }
+    if (dist(p.x, p.y, PLY_SHIP.near * 48 + PLYZ[0].ox, PLY_SHIP.nearY * 48 + 40) < 130) best = { type: 'ship' };
+    if (best) { n = best; PLY.near = best; }
+  } catch (e) { }
   if (!n) { toast('주변이 조용합니다 — 문 앞에서 ▲를 누르면 들어갑니다'); return; }
   if (n.type === 'door') plyEnterDoor(n.b);
   else if (n.type === 'npc') {
@@ -1129,7 +1194,16 @@ SCENES.plymouth = {
       } else {
         PLY.stallT = (PLY.stallT || 0) + dt;
         if (PLY.stallT > 0.9) {
-          /* 막혀서 멈추면 자동 도보 취소 (다음 입력을 기다린다) */
+          /* 2026-12-23 — 막히면(NPC 등) 현재 자리에서 경로를 다시 찾아 우회한다 */
+          const g = PLY._goto;
+          if (g && g.tx != null && (g.retry || 0) < 4) {
+            g.retry = (g.retry || 0) + 1;
+            const np = plyPathFind(g.tx, g.ty);
+            if (np && np.length) {
+              PLY.path = np; PLY.autoDir = null; PLY.stallT = 0; PLY.stallX = p.x; PLY.stallY = p.y;
+              return;
+            }
+          }
           PLY.path = null; PLY.autoDir = null; PLY._goto = null; PLY.stallT = 0;
           toast(T('길이 막혀 자동 이동을 멈췄습니다 — 조타륜·방향키로 직접 걸어가세요', 'The way is blocked — auto-walk stopped. Walk the rest with the D-pad.'), 2400);
         }
@@ -1537,7 +1611,7 @@ function plyMapBody() {
     ((typeof isIndoorMode === 'function' && isIndoorMode()) ? '<div class="indoor-note">🏠 ' + T('실내에서는 지도 핀으로 이동할 수 없습니다 — 「밖으로 나가기」로 나간 뒤 다시 고르세요. (핀은 비활성)', 'Indoors, map pins cannot walk you there — tap “Go outside”, then pick a destination. (Pins disabled)') + '</div>' : '') +
     '<div class="trnote" style="text-align:center">' +
     T('플리머스 1:1 항구 지도 — 번호 핀 = 건물 문 · ⚓ = 출항 · 금빛 = 나의 위치 · Z1~Z5 = 구역(오른쪽 띠의 「현재」 = 지금 있는 구역). 핀을 누르면 걸어 갑니다.',
-      'Plymouth 1:1 chart — numbered pins are doors, ⚓ sets sail. The gold marker is you. The quest marker is your destination. Tap a numbered pin or list item to walk there. Z1–Z5 are city zones; “HERE” on the right strip marks the zone you are in.') + '</div>' +
+      'Plymouth 1:1 chart — numbered pins are doors, ⚓ sets sail. Your ship is marked in gold; follow the quest marker. Tap a numbered pin or list item to walk there. Z1–Z5 are city zones; “HERE” on the right strip marks the zone you are in.') + '</div>' +
     '<div id="plymapInfo" style="margin-top:calc(var(--u)*2);font-size:calc(var(--u)*19);color:#e6d6b0;line-height:1.4;min-height:calc(var(--u)*44)"></div>' +
     '<div id="plymapLegend" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*5) calc(var(--u)*6);margin-top:calc(var(--u)*6)"></div>';
   PLY_MAP.cv = document.getElementById('plymapcv');

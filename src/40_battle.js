@@ -838,7 +838,7 @@ function batFinishFlee() {
   const P = BAT.P;
   BAT.over = true; BAT.result = 'flee'; BAT.state = 'over'; BAT.pending = null; BAT.lock = 0;
   batEndCommon();
-  const until = performance.now() + 7000;
+  const until = performance.now() + 18000;
   SEA.immune = until; SEA.auto = false; NAV.path = null;
   if (BAT.pirate && BAT.pirate.x != null) {
     BAT.pirate.cool = until;
@@ -846,7 +846,7 @@ function batFinishFlee() {
     BAT.pirate.x += Math.cos(a) * 300; BAT.pirate.y += Math.sin(a) * 300;
     try { seaPushOut(BAT.pirate, 42); } catch (e) { }
   }
-  toast(T('도주 성공 — 7초간 적이 접근하지 않습니다', 'Escaped — the enemy holds off for 7 seconds'), 2600);
+  toast(T('도주 성공 — 18초간 적이 접근하지 않습니다', 'Escaped — the enemy holds off for 18 seconds'), 2600);
   setTimeout(() => { fadeTo(() => SCENES.sea.enter({ keep: true })); }, 420);
 }
 function batEscapeNoLoot() {

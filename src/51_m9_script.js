@@ -34,7 +34,7 @@ window.M9_SCENES = [
         en: 'At the end of the quay, where rope and salt hang in the air, the creditor Martins waits with two clerks behind him.' },
       { t: 's', w: '마틴스', we: 'Martins', r: '채권자', re: 'Creditor',
         ko: '호크 선장. 아버지가 남긴 어음이 아직 살아 있소. 1,800 G, 만기 30일.',
-        en: 'Captain Hawk. Your father’s note is still alive. Eighteen hundred gold, thirty days.' },
+        en: 'Captain Hawk. Your father’s debt still stands. Eighteen hundred gold, thirty days.' },
       { t: 's', w: '마틴스', we: 'Martins', r: '채권자', re: 'Creditor',
         ko: '못 갚으면 이 배는 경매에 붙소. 배 이름까지 함께 팔리겠지.',
         en: 'Fail, and this ship goes to auction. The name on her stern goes with her.' },
@@ -100,7 +100,7 @@ window.M9_SCENES = [
         en: 'The shipyard still smells of your father: sawdust, tar, and old pine.' },
       { t: 's', w: '톰 애스크', we: 'Tom Aske', r: '조선공', re: 'Shipwright',
         ko: '용골이 두 뼘쯤 상했어. 돛대는 아직 버텨. 예비 목재 다섯이면 이번 항차는 나갈 만해.',
-        en: 'The keel is hurt by two spans. The mast still holds. Five spare timbers and she will make this voyage.' },
+        en: 'The keel is damaged by two spans. The mast still holds. Five spare timbers and she will make this voyage.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '값은 얼마입니까.',
         en: 'What do I owe you?' },
@@ -122,8 +122,8 @@ window.M9_SCENES = [
       { t: 'n', ko: '닻이 바닥에서 떨어지는 소리. 돛이 부풀고 플리머스의 지붕들이 뒤로 흐른다.',
         en: 'The anchor leaves the seabed. The sail fills, and the roofs of Plymouth slide astern.' },
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
-        ko: '바람은 북서, 물결은 잔잔합니다. 템스까지 하루면 닿아요.',
-        en: 'Wind north-west, swell easy. A day to the Thames.' },
+        ko: '바람은 {wind}, 물결은 잔잔합니다. 템스까지 하루면 닿아요.',
+        en: '{wind} wind, swell easy. A day to the Thames.' },
       { t: 'n', ko: '바다가 배를 들어 올린다. 아버지가 매일 보았던 것이 이것이었을까.',
         en: 'The sea lifts the hull. Is this what your father saw every day?' }
     ]

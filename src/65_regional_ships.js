@@ -669,6 +669,9 @@ function regPirateTick(dt) {
   REG.pirT = (REG.pirT || 0) + dt;
   if (REG.pirT < 1.5) return;
   REG.pirT = 0;
+  /* 2026-12-23 — 1부(유럽 항해)에서는 권역 해적을 띄우지 않는다 (조우 빈도 대폭 하향 · 완만한 곡선) */
+  const _beat = (typeof M9 !== 'undefined' && M9 && M9.started) ? (M9.beat | 0) : 99;
+  if (_beat < 28) return;
   const grp = regNearestPortGroup(sh.x, sh.y);
   if (!grp) return;
   if (SEA.pirates.some(p => p.alive && p.reg === grp)) return;

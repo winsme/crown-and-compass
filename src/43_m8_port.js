@@ -613,7 +613,7 @@ function m8Tick(dt) {
     if (!IN.up) M8._upGhost = false;
     else if (!M8._upGhost) { M8._upGhost = true; try { m8EnterDoor(best.d); } catch (e) { } return; }
   } else { M8._upGhost = !!IN.up; }
-  const lbl = best ? (best.type === 'door' ? T('입장', 'Enter') : '대화하기') : '대화하기';
+  const lbl = best ? (best.type === 'door' ? T('입장', 'Enter') : (best.type === 'spot' ? T('살펴보기', 'Look') : T('대화하기', 'Talk'))) : '대화하기';
   if (M8._lbl !== lbl) { M8._lbl = lbl; setActLabel('act', lbl); }
   setActDisabled('act', !best);
 }

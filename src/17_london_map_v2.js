@@ -158,7 +158,7 @@ function pmapBody() {
     ((typeof isIndoorMode === 'function' && isIndoorMode()) ? '<div class="indoor-note">🏠 ' + T('실내에서는 지도 핀으로 이동할 수 없습니다 — 「밖으로 나가기」로 나간 뒤 다시 고르세요. (핀은 비활성)', 'Indoors, map pins cannot walk you there — tap “Go outside”, then pick a destination. (Pins disabled)') + '</div>' : '') +
     '<div class="trnote" style="text-align:center">' +
     T('런던 1:1 항구 지도 — 번호 핀 = 건물 문 · ⚓ = 출항 · 금빛 = 나의 위치 · Z1~Z5 = 구역(오른쪽 띠의 「현재」 = 지금 있는 구역). 핀을 누르면 걸어 갑니다. 위아래로 밀면 도시 전체가 보입니다.',
-      'London 1:1 chart — numbered pins are doors, ⚓ sets sail. The gold marker is you. The quest marker is your destination. Tap a numbered pin or list item to walk there. Z1–Z5 are city zones; “HERE” on the right strip marks the zone you are in. Scroll to see all of London.') + '</div>' +
+      'London 1:1 chart — numbered pins are doors, ⚓ sets sail. Your ship is marked in gold; follow the quest marker. Tap a numbered pin or list item to walk there. Z1–Z5 are city zones; “HERE” on the right strip marks the zone you are in. Scroll to see all of London.') + '</div>' +
     '<div id="pmapInfo" style="margin-top:calc(var(--u)*2);font-size:calc(var(--u)*20);color:#e6d6b0;line-height:1.4;min-height:calc(var(--u)*44)"></div>' +
     '<div id="pmapZones" style="margin-top:calc(var(--u)*2);font-size:calc(var(--u)*18);color:#c3ab7c;line-height:1.45"></div>' +
     '<div id="pmapLegend" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*5) calc(var(--u)*6);margin-top:calc(var(--u)*6)"></div>';

@@ -112,7 +112,7 @@ const M6_RELICS = [
     eff: { speed: 0.02 }, effKo: '항해 속도 +2%', effEn: '+2% sailing speed',
     clueKo: '청동 테두리에 별자리가 새겨져 있습니다.', clueEn: 'Constellations are etched around its bronze rim.' },
   { id: 'chart', ko: '젖은 해도 조각', en: 'Sodden chart fragment', fee: 120, value: 260,
-    eff: { trade: 0.006 }, effKo: '교역 수수료 -0.6%p', effEn: '−0.6%p trade fee',
+    eff: { trade: 0.006 }, effKo: '교역 수수료 -0.6%p', effEn: '−0.6% trade fee',
     clueKo: '잉크가 번져 절반만 남았습니다.', clueEn: 'Half the ink has run.' },
   { id: 'reliquary', ko: '은 성물함', en: 'Silver reliquary', fee: 200, value: 640,
     eff: { bless: 1 }, effKo: '축복 지속 +1일', effEn: '+1 day of blessing',
@@ -121,11 +121,11 @@ const M6_RELICS = [
     eff: { gun: 0.03 }, effKo: '포격 명중 +3%', effEn: '+3% gunnery accuracy',
     clueKo: '한쪽 면이 닳아 누구인지 알 수 없습니다.', clueEn: 'One face is worn smooth.' },
   { id: 'coin', ko: '낯선 금화', en: 'Alien gold coin', fee: 180, value: 520,
-    eff: { trade: 0.004, speed: 0.01 }, effKo: '교역 수수료 -0.4%p · 항해 +1%', effEn: '−0.4%p trade fee · +1% sailing',
+    eff: { trade: 0.004, speed: 0.01 }, effKo: '교역 수수료 -0.4%p · 항해 +1%', effEn: '−0.4% trade fee · +1% sailing',
     clueKo: '글자가 이베리아 반도 것과 닮았습니다.', clueEn: 'The lettering looks Iberian.' },
   /* M7 — 유적 「뱀의 계단」 3층 제단함에서 나오는 유물 (감정 200 G · 추정 900 G) */
   { id: 'serpent_seal', ko: '뱀눈 인장', en: 'Serpent-eye seal', fee: 200, value: 900,
-    eff: { trade: 0.004, gun: 0.02 }, effKo: '교역 수수료 -0.4%p · 포격 명중 +2%', effEn: '−0.4%p trade fee · +2% gunnery',
+    eff: { trade: 0.004, gun: 0.02 }, effKo: '교역 수수료 -0.4%p · 포격 명중 +2%', effEn: '−0.4% trade fee · +2% gunnery',
     clueKo: '청동 테두리 안에서 옥빛 눈이 흔들립니다.', clueEn: 'A jade eye shifts inside its bronze rim.' },
 ];
 const M6_RELIC_BY_ID = {};

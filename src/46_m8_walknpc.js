@@ -167,10 +167,45 @@ function m8cBuildWalkers(d) {
   return list;
 }
 
+/* 2026-12-23 — 문 앞(진입) 타일 금지 · 플레이어 접근 시 비켜주기.
+   NPC 가 문 앞에 서서 입구를 막던 문제(선술집 8분 진입 불가)를 막는다. */
+function m8cDoorApronNear(x, y, rad) {
+  const d = (typeof M8C !== 'undefined') ? M8C.d : null;
+  if (!d || !d.doors) return null;
+  for (const dd of d.doors) {
+    const px = dd.x * d.w, py = (dd.ap != null ? dd.ap : dd.y * d.h + 26);
+    if (Math.hypot(x - px, y - py) < (rad || 62)) return { x: px, y: py, d: dd };
+  }
+  return null;
+}
+function m8cNpcYield(n, dt) {
+  /* 문 앞이면 문에서, 플레이어가 가까우면 플레이어에서 멀어지는 쪽으로 한 걸음 비킨다 */
+  const tryAway = (rx, ry, minD) => {
+    const dx0 = n.x - rx, dy0 = n.y - ry, dist = Math.hypot(dx0, dy0);
+    if (dist >= minD) return false;
+    const st = 64 * dt;
+    const dirs = dist < 1 ? [[0, 1], [0, -1], [1, 0], [-1, 0], [.7, .7], [-.7, .7]] : [[dx0 / dist, dy0 / dist]];
+    for (const d of dirs) {
+      const nx = n.x + d[0] * st, ny = n.y + d[1] * st;
+      if (typeof m8cOnWater === 'function' && m8cOnWater(nx, ny)) continue;
+      if (typeof m8cCanWalk === 'function' && !m8cCanWalk(nx, ny, 5)) continue;
+      n.x = nx; n.y = ny; n.moving = true;
+      n.walkFr = (n.walkFr + dt * 6.4) % 4;
+      n.bob = Math.abs(Math.sin(n.walkFr * Math.PI / 2)) * -1.2;
+      return true;
+    }
+    return false;
+  };
+  const dp = m8cDoorApronNear(n.x, n.y, 58);
+  if (dp && tryAway(dp.x, dp.y, 62)) return true;
+  if (Math.hypot(M8C.px - n.x, M8C.py - n.y) < 52) return tryAway(M8C.px, M8C.py, 56);
+  return false;
+}
 function m8cTickWalkers(dt) {
   const list = M8C.npcs || [];
   for (const n of list) {
-    if (n.fixed) { n.moving = false; n.walkFr = 0; continue; }
+    if (n.fixed) { n.moving = false; n.walkFr = 0; if (m8cNpcYield(n, dt)) { /* 비켜섬 */ } continue; }
+    if (m8cNpcYield(n, dt)) { if (n.wait > 0) n.wait = Math.min(n.wait, .2); continue; }
     if (n.wait > 0) { n.wait -= dt; n.moving = false; n.walkFr = 0; continue; }
     if (n.legacy) {
       const nx = n.x + n.dir * 20 * dt;
@@ -196,7 +231,7 @@ function m8cTickWalkers(dt) {
       n.moving = false;
       continue;
     }
-    /* 주인공과 겹치지 않게 — 가까우면 잠깐 멈춘다 */
+    /* 주인공과 겹치지 않게 — 가까우면 멈추지 않고 비켜서 지나가게 한다 */
     if (Math.hypot(M8C.px - n.x, M8C.py - n.y) < 46) { n.moving = false; continue; }
     const nx = n.x + dx / d * n.sp * dt, ny = n.y + dy / d * n.sp * dt;
     if (typeof m8cOnWater === 'function' && m8cOnWater(nx, ny)) { n.step = -n.step; n.wait = .3; continue; }

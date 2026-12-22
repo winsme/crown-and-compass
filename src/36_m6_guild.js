@@ -71,7 +71,7 @@ const M6_COMPS = [
     eff: { repair: 0.12 }, perk: '수리비 -12% · 응급 방수', perkEn: '−12% repair cost · emergency patching' },
   { id: 'beatrice', name: '베아트리스 콜', en: 'Beatrice Cole', role: '회계사', roleEn: 'Quartermaster',
     stat: 58, statLabel: '상술', statEn: 'Commerce', fee: 560, wage: 24, spr: 'npc_fortune', guild: 'amsterdam',
-    eff: { trade: 0.012, sell: 0.02 }, perk: '교역 수수료 -1.2%p · 매도가 +2%', perkEn: '−1.2%p trade fee · +2% sale price' },
+    eff: { trade: 0.012, sell: 0.02 }, perk: '교역 수수료 -1.2%p · 매도가 +2%', perkEn: '−1.2% trade fee · +2% sale price' },
   { id: 'hale', name: '에드먼드 헤일', en: 'Edmund Hale', role: '외과의', roleEn: 'Surgeon',
     stat: 44, statLabel: '의술', statEn: 'Surgery', fee: 320, wage: 16, spr: 'npc_tailor', guild: 'venice',
     eff: { crew: 0.30 }, perk: '백병전 선원 손실 -30% · 질병 억제', perkEn: '−30% boarding crew losses' },

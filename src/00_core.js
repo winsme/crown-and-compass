@@ -407,6 +407,25 @@ function advanceTime(dtMin) {
     if (typeof m6OnDayChange === 'function') { try { m6OnDayChange(); } catch (e) { } }
   }
 }
+/* 2026-12-23 — 야간에 상인이 없거나 낮에만 여는 문(화이트홀·암시장)을 기다리는 시간 빨리감기·취침 */
+function waitHours(h, quiet) {
+  const mins = Math.max(1, Math.round((h || 1) * 60));
+  advanceTime(mins);
+  try { syncHUD(); } catch (e) { }
+  if (!quiet) try { toast(T('⏳ ' + (h || 1) + '시간을 기다렸습니다 — ' + clockStr(), '⏳ Waited ' + (h || 1) + ' hour(s) — ' + clockStr()), 1900); } catch (e) { }
+  return S.min;
+}
+function sleepUntilMorning() {
+  const h = S.min / 60;
+  /* 04:00~07:00 사이면 오늘 07:00, 그 밖이면 다음 날 07:00 */
+  let mins = (7 * 60 - S.min + 1440) % 1440;
+  if (mins < 15) mins = 1440;
+  advanceTime(mins);
+  try { if (typeof m5CrewRestore === 'function') m5CrewRestore(); } catch (e) { }
+  try { syncHUD(); } catch (e) { }
+  try { toast(T('🌅 아침 07:00까지 잤습니다 — ' + dateStr() + ' ' + clockStr(), '🌅 Slept until 07:00 — ' + dateStr() + ' ' + clockStr()), 2400); } catch (e) { }
+  return S.min;
+}
 function clockStr() {
   const h = Math.floor(S.min / 60), m = Math.floor(S.min % 60);
   return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
@@ -566,16 +585,34 @@ function setActs(list) {
       ACTS[a.id] = btn;
     }
     ex.classList.toggle('hidden', rest.length === 0);
+    try { fitChipLabels(ex); requestAnimationFrame(() => fitChipLabels(ex)); } catch (e) { }
   }
 }
 function fitMedLabel(lb) {
-  requestAnimationFrame(() => {
-    const box = lb.parentElement.clientWidth - 2;
-    const w = lb.scrollWidth;
-    if (w > box && w > 0) {
-      const cur = parseFloat(getComputedStyle(lb).fontSize) || 8;
-      lb.style.fontSize = Math.max(7, cur * box / w) + 'px';
-    }
+  /* 2026-12-23 — 넘침 측정(scrollWidth)이 잘린 폭을 '맞음'으로 읽어 마지막 글자가 잘리던 것(CREW→CREV):
+     실제 글자 폭을 재서 박스 안에 들어올 때까지 글자를 줄인다 */
+  const fit = () => {
+    const par = lb.parentElement; if (!par) return;
+    const box = (par.clientWidth || 0) - 4; if (box <= 0) return;
+    lb.style.fontSize = '';
+    const cur = parseFloat(getComputedStyle(lb).fontSize) || 8;
+    let w = 0;
+    try { const r = document.createRange(); r.selectNodeContents(lb); w = r.getBoundingClientRect().width; } catch (e) { w = lb.scrollWidth; }
+    if (w > box && w > 0) lb.style.fontSize = Math.max(6, Math.floor(cur * box / w * 10) / 10) + 'px';
+  };
+  requestAnimationFrame(fit);
+  setTimeout(fit, 60);
+}
+function fitChipLabels(root) {
+  if (!root) return;
+  root.querySelectorAll('.chip .t, .chip .label').forEach(t => {
+    const b = t.parentElement; if (!b) return;
+    t.style.fontSize = '';
+    const cur = parseFloat(getComputedStyle(t).fontSize) || 12;
+    let w = 0;
+    try { const r = document.createRange(); r.selectNodeContents(t); w = r.getBoundingClientRect().width; } catch (e) { w = t.scrollWidth; }
+    const box = b.clientWidth - 10;
+    if (w > box && w > 0 && box > 0) t.style.fontSize = Math.max(9, Math.floor(cur * box / w * 10) / 10) + 'px';
   });
 }
 function setActProg(id, frac) {

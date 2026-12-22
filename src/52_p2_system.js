@@ -546,22 +546,32 @@ function m9Journal() {
   /* 2026-12-22 — 항해 일지 스포일러 방지: 도달하지 않은 챕터·장면 제목·부 제목은 ??? */
   const ALL = m9Scenes();
   const curIdx = sc ? ALL.indexOf(sc) : -1;
+  /* 2026-12-23 — 스포일러 차단 강화: 실제로 본(seen) 장면이 있는 챕터만 이름을 열고,
+     같은 챕터라도 아직 보지 않은 장면은 ???, 도달하지 않은 다음 챕터·다음 부는 한 줄 ??? 로만 남긴다. */
   const grpSeen = {}, partSeen = {};
-  ALL.forEach((s, i) => {
+  ALL.forEach((s) => {
     const part = s.part || 1, k = part + '|' + s.ch;
-    if (M9.seen[s.id] || i === curIdx) { grpSeen[k] = 1; partSeen[part] = 1; }
-    if (curIdx >= 0 && i <= curIdx) { grpSeen[k] = 1; partSeen[part] = 1; }
+    if (M9.seen[s.id]) { grpSeen[k] = 1; partSeen[part] = 1; }
   });
+  if (sc && !partSeen[sc.part || 1]) { grpSeen[(sc.part || 1) + '|' + sc.ch] = 1; partSeen[sc.part || 1] = 1; }
+  let maskedTail = false;
   for (let si = 0; si < ALL.length; si++) {
     const s = ALL[si];
     const part = s.part || 1;
     const key = part + '|' + s.ch;
     const reach = !!grpSeen[key];
+    if (!reach) {
+      if (!maskedTail) {
+        maskedTail = true;
+        h += '<div class="m9jch" style="margin-top:calc(var(--u)*14)">???</div><div class="m9jsc"><i>·</i><span>???</span></div>';
+      }
+      continue;
+    }
     if (part !== curPart) {
       curPart = part;
       h += '<p style="font-size:calc(var(--u)*21);color:#c2ad83;font-weight:600;margin-top:calc(var(--u)*8)">' +
-        (partSeen[part] ? T(part === 4 ? '4부 「닻의 계절」' : (part === 3 ? '3부 「은과 화약의 동쪽」' : (part === 2 ? '2부 「같은 바다, 다른 거울」' : '1부 「유리 뒤의 바다」')),
-          part === 4 ? 'Part Four · The Season of the Anchor' : (part === 3 ? 'Part Three · Silver and Powder in the East' : (part === 2 ? 'Part Two · The Same Sea, Other Mirrors' : 'Part One · The Sea Behind Glass'))) : '???') + '</p>';
+        T(part === 4 ? '4부 「닻의 계절」' : (part === 3 ? '3부 「은과 화약의 동쪽」' : (part === 2 ? '2부 「같은 바다, 다른 거울」' : '1부 「유리 뒤의 바다」')),
+          part === 4 ? 'Part Four · The Season of the Anchor' : (part === 3 ? 'Part Three · Silver and Powder in the East' : (part === 2 ? 'Part Two · The Same Sea, Other Mirrors' : 'Part One · The Sea Behind Glass'))) + '</p>';
     }
     if (key !== chKey) {
       chKey = key;
@@ -569,13 +579,14 @@ function m9Journal() {
         : (part === 3 ? ((typeof P3_CHNAME !== 'undefined' && P3_CHNAME[s.ch]) || { ko: 'Ch' + s.ch, en: 'Ch' + s.ch })
         : (part === 2 ? (P2_CHNAME[s.ch] || { ko: 'Ch' + s.ch, en: 'Ch' + s.ch })
           : (M9_CHNAME[s.ch] || { ko: 'Ch' + s.ch, en: 'Ch' + s.ch })));
-      h += '<div class="m9jch">' + (reach ? m9L(nm) : '???') + '</div>';
+      h += '<div class="m9jch">' + m9L(nm) + '</div>';
     }
-    const seen = M9.seen[s.id];
+    const seen = !!M9.seen[s.id];
     const now = sc === s;
     h += '<div class="m9jsc' + (seen ? ' on' : '') + (now ? ' now' : '') + '">' +
-      '<i>' + (seen ? '✓' : (now ? '▸' : '·')) + '</i><span>' + (reach ? (T(s.num || s.id, (s.num || s.id) === '후일담' ? 'Afterword' : (s.num || s.id)) + ' ' + m9Tokens(m9L(s.title))) : '???') + '</span></div>';
+      '<i>' + (seen ? '✓' : (now ? '▸' : '·')) + '</i><span>' + ((seen || now) ? (T(s.num || s.id, (s.num || s.id) === '후일담' ? 'Afterword' : (s.num || s.id)) + ' ' + m9Tokens(m9L(s.title))) : '???') + '</span></div>';
   }
+  h += '<div class="m9jend"></div>';
   h += '<div class="sep"></div>';
   if (M9.obj) h += '<div class="m9jobj"><b>' + T('현재 할 일', 'Now') + '</b><span>' + m9Tokens(m9L(M9.obj)) + '</span></div>';
   h += '<p style="font-size:calc(var(--u)*20);color:#d3c2a0;line-height:1.6">' +

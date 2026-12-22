@@ -324,7 +324,7 @@ const P4_ENDING_META = {
     epilogue: { ko: '플리머스 제독부 — 새긴 황금 닻 아래, 일곱 가문의 배가 왕실의 기수 아래 나란히 서 있다.',
       en: 'The Admiralty at Plymouth — beneath a new golden anchor, the ships of seven houses lie side by side under the royal ensign.' },
     world: { ko: '왕실이 해상보험을 관장한다 — 다음 회차: 봉쇄는 사라지지만 세율이 오른다 (거래 수수료 +2%p · 해상보험 수리비 -25%)',
-      en: 'The Crown keeps sea insurance — next run: blockades are gone, but taxes rise (trade fees +2%p · insurance repair −25%)' },
+      en: 'The Crown keeps sea insurance — next run: blockades are gone, but taxes rise (trade fees +2% · insurance repair −25%)' },
     short: { ko: '세율↑ · 해상보험', en: 'Tax up · Sea insurance' },
     wf: { taxUp: 0.02, insurance: 0.75, blockadeOff: true, branch: false, riskPlus: 0, smuggleBonus: 0, pricesOpen: false },
     color: '#e8c878'
@@ -338,7 +338,7 @@ const P4_ENDING_META = {
     epilogue: { ko: '세계 최초의 공동 상회 — 리스본의 옛 청산소에 「내 상회」의 깃이 걸리고, 항구마다 지부의 등불이 켜진다.',
       en: 'The world’s first common company — the flag of “My House” hangs over Lisbon’s old clearing house, and a branch lamp burns in every port.' },
     world: { ko: '연맹의 장부가 내 것이 된다 — 다음 회차: 전 항구에 「내 상회」 지부가 있어 교역 수수료 -1%p · 매도가 +3%',
-      en: 'The League’s ledger becomes mine — next run: a “My House” branch in every port: trade fees −1%p · sale prices +3%' },
+      en: 'The League’s ledger becomes mine — next run: a “My House” branch in every port: trade fees −1% · sale prices +3%' },
     short: { ko: '내 상회 지부', en: 'My House branches' },
     wf: { taxUp: 0, insurance: 1, blockadeOff: false, branch: true, riskPlus: 0, smuggleBonus: 0, pricesOpen: false },
     color: '#8ee39a'

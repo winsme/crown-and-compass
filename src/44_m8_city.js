@@ -1088,7 +1088,7 @@ function openM8CityMap() {
     (indoor ? '<div class="indoor-note">🏠 ' + T('실내에서는 지도로 이동할 수 없습니다 — 「밖으로 나가기」로 나간 뒤 다시 고르세요. (핀은 비활성)', 'Indoors, the map cannot walk you there — tap “Go outside”, then pick a destination. (Pins disabled)') + '</div>' : '') +
     '<div class="trnote">' + (indoor ? T('지금 실내입니다. 지도는 참고용입니다.', 'You are indoors. This chart is for reference only.') :
       T('1:1 도시 지도 — 번호 핀 = 건물 문 · ⦿ = 나의 위치. 핀을 누르면 걸어 갑니다.',
-      'City 1:1 chart — numbered pins are doors. The gold marker is you. The quest marker is your destination. Tap a numbered pin to walk there.')) + '</div>';
+      'City 1:1 chart — numbered pins are doors. Your ship is marked in gold; follow the quest marker. Tap a numbered pin to walk there.')) + '</div>';
   const btns = [[T('닫기', 'Close'), closeSheet, 'ghost']];
   if (indoor) btns.unshift([T('🚪 밖으로 나가기', '🚪 Go outside'), () => { closeSheet(); if (typeof indoorExitNow === 'function') indoorExitNow(); }, 'primary']);
   openSheet(T(M8C.d.ko + ' 도시 지도', M8C.d.en + ' City Chart'), h, btns);
@@ -1364,7 +1364,7 @@ SCENES.m8city = {
       }
       if (!IN.up) M8C._upGhost = false;
     } else { M8C._upGhost = !!IN.up; }
-    const lbl = n ? (n.type === 'door' ? T('입장', 'Enter') : (n.type === 'dock' ? T('출항', 'Set sail') : '대화하기')) : '대화하기';
+    const lbl = n ? (n.type === 'door' ? T('입장', 'Enter') : (n.type === 'dock' ? T('출항', 'Set sail') : (n.type === 'spot' ? T('살펴보기', 'Look') : T('대화하기', 'Talk')))) : '대화하기';
     if (M8C._lbl !== lbl) { M8C._lbl = lbl; if (typeof setActLabel === 'function') setActLabel('act', lbl); }
     if (typeof setActDisabled === 'function') setActDisabled('act', !n);
     /* 구역 배너 */

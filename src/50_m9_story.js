@@ -32,8 +32,13 @@ function m9HeroName() {
 }
 function m9Tokens(s) {
   if (s == null) return '';
+  let wnd = '';
+  try { wnd = (typeof windName === 'function') ? windName() : ''; } catch (e) { }
+  if (LANG === 'en' && wnd) wnd = wnd.replace(/\s*wind.*$/i, '');      /* 'NE wind 6.2 kn' → 'NE' */
+  if (LANG !== 'en' && wnd) wnd = wnd.replace(/(풍)\s*[\d.]+\s*노트.*$/, '$1');  /* '북동풍 6.2노트' → '북동풍' */
   return String(s).replace(/\{hero\}/g, LANG === 'en' ? (M9.hero === 'evelyn' ? 'Evelyn' : 'Edward') : (M9.hero === 'evelyn' ? '에블린' : '에드워드'))
-    .replace(/\{ship\}/g, LANG === 'en' ? M9_SHIP.en : M9_SHIP.ko);
+    .replace(/\{ship\}/g, LANG === 'en' ? M9_SHIP.en : M9_SHIP.ko)
+    .replace(/\{wind\}/g, wnd || (LANG === 'en' ? 'Fair' : '순풍'));
 }
 function m9Scenes() { return window.M9_SCENES || []; }
 function m9Scene(i) { return m9Scenes()[i] || null; }
@@ -106,6 +111,7 @@ function m9Buy(gid, qty, cost) {
   if (!need) return;
   const pay = Math.round(cost * need / qty);
   S.gold = Math.max(0, S.gold - pay);
+  try { toast(T(trGoodName(TR_GOOD_BY_ID[gid]) + ' ' + need + '개 매입 — −' + num(pay) + ' G', 'Bought ' + need + ' ' + trGoodName(TR_GOOD_BY_ID[gid]) + ' — −' + num(pay) + ' G'), 2000); } catch (e) { }
   const tot = c.qty + need;
   c.avg = Math.round((c.avg * c.qty + pay) / Math.max(1, tot));
   c.qty = tot;
@@ -129,7 +135,8 @@ function m9Fx(str) {
     const k = a[0];
     try {
       switch (k) {
-        case 'gold': S.gold = Math.max(0, S.gold + parseInt(a[1], 10)); break;
+        case 'gold': { const dv = parseInt(a[1], 10); S.gold = Math.max(0, S.gold + dv);
+          try { toast(dv >= 0 ? T('보상 +' + num(Math.abs(dv)) + ' G', 'Reward +' + num(Math.abs(dv)) + ' G') : T('지불 −' + num(Math.abs(dv)) + ' G', 'Paid −' + num(Math.abs(dv)) + ' G'), 2200); } catch (e) { } break; }
         case 'royal': S.royal = clamp((S.royal || 0) + parseInt(a[1], 10), 0, 100); break;
         case 'fame': S.fame = Math.max(0, (S.fame || 0) + parseInt(a[1], 10)); break;
         case 'crew': S.crew = Math.max(1, parseInt(a[1], 10)); break;
@@ -139,11 +146,15 @@ function m9Fx(str) {
         case 'sell': m9Sell(a[1], +a[2]); break;
         case 'marque': S.marque = a[1]; break;
         case 'paydebt':
-          if (S.gold >= 1800) { S.gold -= 1800; M9.flags.debt_paid = 1; S.flags.m9_debtPaid = 1; }
-          else { M9.flags.debt_ext = 1; S.gold = Math.max(0, S.gold - 240); }
+          if (S.gold >= 1800) { S.gold -= 1800; M9.flags.debt_paid = 1; S.flags.m9_debtPaid = 1;
+            try { toast(T('빚 상환 — −1,800 G', 'Debt paid — −1,800 G'), 2400); } catch (e) { } }
+          else { M9.flags.debt_ext = 1; S.gold = Math.max(0, S.gold - 240);
+            try { toast(T('만기 연장 — −240 G', 'Extension — −240 G'), 2400); } catch (e) { } }
           break;
         case 'extend':
-          M9.flags.debt_ext = 1; S.gold = Math.max(0, S.gold - 240); S.flags.m9_debtExt = 1; break;
+          M9.flags.debt_ext = 1; S.gold = Math.max(0, S.gold - 240); S.flags.m9_debtExt = 1;
+          try { toast(T('만기 연장 — −240 G', 'Extension — −240 G'), 2400); } catch (e) { }
+          break;
         case 'ruin':
           if (typeof M7_RUIN !== 'undefined') M7_RUIN.seen = true;
           S.flags.m9_ruinChart = 1; M9.flags.ruinChart = 1;
@@ -238,7 +249,7 @@ function m9ShowChap(txt) {
   const el = $('#m9chap'); if (!el) return;
   el.querySelector('.tt').textContent = txt;
   el.classList.add('on');
-  const tp = $('#m9cTap'); if (tp) tp.classList.remove('hidden');
+  const tp = $('#m9cTap'); if (tp) { tp.textContent = T('탭해서 계속', 'Tap to continue'); tp.classList.remove('hidden'); }
 }
 function m9HideChap() {
   const el = $('#m9chap'); if (el) el.classList.remove('on');
@@ -254,7 +265,7 @@ function m9ShowCard(kind, title, sub) {
     (sub ? '<div class="sb">' + m9Tokens(m9L(sub)) + '</div>' : '') +
     '<div class="ln"></div>';
   $('#m9cBox').classList.add('hidden');
-  const tp = $('#m9cTap'); if (tp) tp.classList.remove('hidden');
+  const tp = $('#m9cTap'); if (tp) { tp.textContent = T('탭해서 계속', 'Tap to continue'); tp.classList.remove('hidden'); }
   M9.cardT = performance.now();
 }
 function m9HideCard() {
@@ -508,7 +519,7 @@ function m9HeroPick() {
     evelyn: { ko: '에블린 호크', en: 'Evelyn Hawk', pt: 'evelyn_hawk',
       desc: { ko: '아버지의 배를 되찾으러 나선다', en: 'She goes to reclaim her father’s ship' },
       stats: { ko: '항해 4 · 포격 3 · 교역 4', en: 'Navigation 4 · Guns 3 · Trade 4' },
-      spec: { ko: '특기 · 매입 관세 1%p 절감', en: 'Specialty · Buy duty 1%p lower' } }
+      spec: { ko: '특기 · 매입 관세 1% 절감', en: 'Specialty · Buy tax 1% lower' } }
   };
   const mk = (key) => {
     const H = HERO_INFO[key];
@@ -735,23 +746,38 @@ function m9Journal() {
   if (M9.obj) {
     h += '<div class="m9jobj"><b>' + T('현재 할 일', 'Now') + '</b><span>' + m9Tokens(m9L(M9.obj)) + '</span></div>';
   }
-  let ch = 0;
+  /* 2026-12-23 — 스포일러 차단: 실제로 밟은(seen) 챕터만 보여주고, 같은 챕터라도 아직 보지 않은 장면 제목은 ???,
+     도달하지 않은 다음 챕터는 이름조차 ??? 로 숨긴다. (1부 4장과 2부 4장이 ch 번호를 공유하던 문제도 함께 해결) */
   const ALL = m9Scenes();
   const curIdx = sc ? ALL.indexOf(sc) : -1;
-  const grpSeen = {};
-  ALL.forEach((s, i) => { const k = (s.part || 1) + '|' + s.ch; if (M9.seen[s.id] || i === curIdx) grpSeen[k] = 1; });
+  const chKey = (s) => (/^c/.test(s.id) ? 'P' : '1') + ':' + s.ch;
+  const seenCh = {};
+  ALL.forEach((s, i) => { if (M9.seen[s.id] || i === curIdx) seenCh[chKey(s)] = 1; });
+  let chK = null, shownNextMask = false;
+  const CH_NAME_OF_KEY = (k, ch) => {
+    const part = k.slice(0, 1);
+    if (part === 'P') return { ko: 'Ch' + ch, en: 'Ch' + ch };
+    return M9_CHNAME[ch] || { ko: 'Ch' + ch, en: 'Ch' + ch };
+  };
   ALL.forEach((s, i) => {
-    const reach = !!grpSeen[(s.part || 1) + '|' + s.ch] || (curIdx >= 0 && i <= curIdx);
-    if (s.ch !== ch) {
-      ch = s.ch;
-      /* 2026-12-22 — 도달하지 않은 챕터 제목은 스포일러 방지를 위해 ??? 로 가린다 */
-      h += '<div class="m9jch">' + (reach ? m9L(M9_CHNAME[ch] || { ko: 'Ch' + ch, en: 'Ch' + ch }) : '???') + '</div>';
+    const k = chKey(s);
+    if (!seenCh[k]) {
+      if (!shownNextMask) {
+        shownNextMask = true;
+        h += '<div class="m9jch">???</div><div class="m9jsc"><i>·</i><span>???</span></div>';
+      }
+      return;
     }
-    const seen = M9.seen[s.id];
+    if (k !== chK) {
+      chK = k;
+      h += '<div class="m9jch">' + m9L(CH_NAME_OF_KEY(k, s.ch)) + '</div>';
+    }
+    const seen = !!M9.seen[s.id];
     const now = sc === s;
     h += '<div class="m9jsc' + (seen ? ' on' : '') + (now ? ' now' : '') + '">' +
-      '<i>' + (seen ? '✓' : (now ? '▸' : '·')) + '</i><span>' + (reach ? (s.id + ' ' + m9Tokens(m9L(s.title))) : '???') + '</span></div>';
+      '<i>' + (seen ? '✓' : (now ? '▸' : '·')) + '</i><span>' + ((seen || now) ? (s.id + ' ' + m9Tokens(m9L(s.title))) : '???') + '</span></div>';
   });
+  h += '<div class="m9jend"></div>';
   h += '<div class="sep"></div>' +
     '<p style="font-size:calc(var(--u)*21);color:#d3c2a0;line-height:1.6">' +
     T('빚 1,800 G · 만기 30일 · 현재 ' + Math.round(S.gold) + ' G', 'Debt 1,800 G · due in 30 days · now ' + Math.round(S.gold) + ' G') + '</p>';
@@ -788,13 +814,19 @@ function m9Settings() {
   const sb = document.getElementById('m9snd');
   if (sb) sb.onclick = ev => { ev.stopPropagation(); try { toggleSound(); } catch (e) { } closeSheet(); setTimeout(m9Settings, 160); };
 }
+function m9WhenFmt(dt) {
+  /* 2026-12-23 — 영문판은 en-US 로케일(Dec 23, 2026, 1:34 AM), 한국어는 기존 표기 */
+  const p2 = n => String(n).padStart(2, '0');
+  if (LANG === 'en') {
+    try { return dt.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }); } catch (e) { }
+  }
+  return dt.getFullYear() + '.' + p2(dt.getMonth() + 1) + '.' + p2(dt.getDate()) + ' ' + p2(dt.getHours()) + ':' + p2(dt.getMinutes());
+}
 function m9SaveInfo() {
   try {
     const d = JSON.parse(localStorage.getItem('cac.m9save') || 'null');
     if (!d) return null;
-    const dt = new Date(d.t || 0);
-    const p2 = n => String(n).padStart(2, '0');
-    return { d: d, when: dt.getFullYear() + '.' + p2(dt.getMonth() + 1) + '.' + p2(dt.getDate()) + ' ' + p2(dt.getHours()) + ':' + p2(dt.getMinutes()) };
+    return { d: d, when: m9WhenFmt(new Date(d.t || 0)) };
   } catch (e) { return null; }
 }
 function m9Save(auto) {
@@ -937,7 +969,7 @@ function m9StartNew() {
   const where = d.beat != null ? T('스토리 진행 ' + ((d.beat | 0) + 1) + '씬', 'Story scene ' + ((d.beat | 0) + 1)) : '';
   openSheet(T('새 항해', 'New voyage'),
     '<p>' + T('이미 항해가 저장되어 있습니다.', 'You already have a saved voyage.') + '</p>' +
-    '<p style="font-size:calc(var(--u)*19);color:#c9b78f">' + T('저장 일시', 'Saved') + ' : <b class="gold">' + when + '</b>' + (where ? ' · ' + where : '') + '</p>' +
+    '<p style="font-size:calc(var(--u)*19);color:#c9b78f">' + T('저장 일시', 'Saved') + ': <b class="gold">' + when + '</b>' + (where ? ' · ' + where : '') + '</p>' +
     '<div class="sep"></div>' +
     '<p>' + T('「새 항해」를 시작하면 지금의 저장과 진행 상황을 <b class="bad">덮어씁니다</b>. 되돌릴 수 없습니다.',
       'Starting a new voyage will <b class="bad">overwrite</b> your current save and progress. This cannot be undone.') + '</p>',

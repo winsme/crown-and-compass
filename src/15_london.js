@@ -424,7 +424,7 @@ function lonGoTo(tx, ty, label, done) {
   const path = lonPathFind(tx, ty);
   if (!path || !path.length) { toast(T('그 자리로 가는 길을 찾지 못했습니다 — 조타륜·방향키로 직접 걸어가거나 문 앞에서 입장하세요', 'No path there — walk with the D-pad or enter at the door.'), 2400); return false; }
   LON.path = path; LON.autoDir = null; LON.stallT = 0; LON.stallX = LON.player.x; LON.stallY = LON.player.y;
-  LON._goto = done ? { done: done } : null;
+  LON._goto = done ? { done: done, tx: tx, ty: ty, retry: 0 } : null;
   if (label) toast(label, 1600);
   return true;
 }
@@ -1454,8 +1454,17 @@ SCENES.port = {
         LON.stallX = p.x; LON.stallY = p.y; LON.stallT = 0;
       } else {
         LON.stallT = (LON.stallT || 0) + dt;
-        if (LON.stallT > 1.2) {
-          /* 막혀서 멈추면 자동 도보 취소 (다음 입력을 기다린다) */
+        if (LON.stallT > 1.0) {
+          /* 2026-12-23 — 막히면(NPC 등) 바로 포기하지 않고 현재 자리에서 경로를 다시 찾아 우회한다 */
+          const g = LON._goto;
+          if (g && g.tx != null && (g.retry || 0) < 4) {
+            g.retry = (g.retry || 0) + 1;
+            const np = lonPathFind(g.tx, g.ty);
+            if (np && np.length) {
+              LON.path = np; LON.autoDir = null; LON.stallT = 0; LON.stallX = p.x; LON.stallY = p.y;
+              return;
+            }
+          }
           LON.path = null; LON.autoDir = null; LON._goto = null; LON.stallT = 0;
           toast(T('길이 막혀 자동 이동을 멈췄습니다 — 조타륜·방향키로 직접 걸어가세요', 'The way is blocked — auto-walk stopped. Walk the rest with the D-pad.'), 2400);
         }
@@ -1537,7 +1546,27 @@ function lonSetActs() {
 
 /* ---------------- 상호작용 ---------------- */
 function lonInteract() {
-  const n = LON.near;
+  /* 2026-12-23 — 버튼을 누른 그 순간의 자리에서 가장 가까운 대상을 다시 찾는다 (틱 사이에 남은 먼 NPC를 잡던 문제) */
+  let n = LON.near;
+  try {
+    const p = LON.player, cv = [];
+    let bd = 104, best = null;
+    for (const b of LON_BLDS) {
+      if (b.noDoor) continue;
+      const relL = p.y - b._door.y;
+      const frontL = b.enterAtTop ? (relL <= -2 && relL >= -70) : (relL >= 2 && relL <= 70);
+      if (Math.abs(p.x - b._door.x) > 46 || !frontL) continue;
+      const d = dist(p.x, p.y, b._door.x, b._door.y + 22);
+      if (d < bd) { bd = d; best = { type: 'door', b: b }; }
+    }
+    for (const q of LON_NPCS) { const d = dist(p.x, p.y, q.x * LT, q.y * LT); if (d < bd) { bd = d; best = { type: 'npc', n: q }; } }
+    for (const pr of LON_PROPS) { if (!pr.act) continue; const d = dist(p.x, p.y, pr.x, pr.y); if (d < 96 && d < bd) { bd = d; best = { type: 'prop', pr: pr }; } }
+    if (typeof LON_SPOTS !== 'undefined') for (const sp of LON_SPOTS) { const d = dist(p.x, p.y, sp.x * LT, sp.y * LT); if (d < 86 && d < bd) { bd = d; best = { type: 'spot', sp: sp }; } }
+    if (LON.tower) { const t = LON.tower, d = dist(p.x, p.y, t.x + t.w / 2, t.y + t.h + 6); if (d < 150 && d < bd) { bd = d; best = { type: 'tower' }; } }
+    if (dist(p.x, p.y, LON_PIERHEAD.x, LON_PIERHEAD.y + 40) < 150) best = { type: 'ship' };
+    if (dist(p.x, p.y, LON_ST.ship.x, LON_ST.ship.y + 60) < 150) best = { type: 'ship' };
+    if (best) { n = best; LON.near = best; }
+  } catch (e) { }
   if (!n) { toast('주변이 조용합니다 — 문 앞에서 ▲를 누르면 들어갑니다'); return; }
   if (n.type === 'door') lonEnterDoor(n.b);
   else if (n.type === 'npc') {

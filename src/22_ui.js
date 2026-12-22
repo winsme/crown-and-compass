@@ -119,8 +119,8 @@ function openMenu() {
   const journalBtn = (typeof m9Journal === 'function')
     ? '<button class="btn journalbig" id="m9openJournal">' + T('📜 항해 일지 열기', '📜 Open ship’s log') + '</button><div class="sep"></div>'
     : '';
-  openSheet('선장의 기록', goalBlock + journalBtn + '<p>' + T('이름', 'Name') + ' <b class="gold">' + heroNm + '</b>' + T(' · 24세', ' · 24') + '</p><p>' + T('선박', 'Ship') + ' <b class="gold">' +
-    (LANG === 'en' ? 'the ' + cls : cls) + '</b>' + (LANG === 'en' ? '' : ' (호크 가문)') + ' · ' + T('화물칸 ', 'hold ') + trCargoMax() + '</p>' +
+  openSheet('선장의 기록', goalBlock + journalBtn + '<p>' + T('이름', 'Name') + ' <b class="gold">' + heroNm + '</b>' + T(' · 24세', ' · 24') + '</p><p>' + T('선박', 'Vessel') + (LANG === 'en' ? ': ' : ' ') + '<b class="gold">' +
+    cls + '</b>' + (LANG === 'en' ? '' : ' (호크 가문)') + ' · ' + T('화물칸 ', 'hold ') + trCargoMax() + '</p>' +
     '<div class="sep"></div>' + cargoLine +
     '<div class="sep"></div><p>' + T('빚', 'Debt') + ' <b style="color:#ff9d7a">1,800 G</b> · ' + T('만기 30일', 'due in 30 days') + '</p><p>' + T('선원 6명 · 장교 1명(마틴 홀)', 'Crew 6 · officer 1 (Martin Hall)') + '</p>' +
     '<div class="sep"></div><p>' + T('악명', 'Notoriety') + ' <b class="gold">' + Math.round(S.notoriety || 0) + ' / 100</b> · ' +
@@ -134,6 +134,8 @@ function openMenu() {
      [T('🛠 선박 개조 · 5슬롯', '🛠 Ship refit · 5 slots'), () => { openShipyardMod('mod'); }, 'ghost'],
      [T('🎨 외형 커스텀', '🎨 Exterior look'), () => { openShipyardMod('look'); }, 'ghost'],
      [T('화물 장부 보기', 'Cargo ledger'), () => { openCargoSheet(); }, 'ghost'],
+     [T('⏳ 한 시간 기다리기', '⏳ Wait one hour'), () => { waitHours(1); closeSheet(); }, 'ghost'],
+     [T('🌅 다음 날 아침까지 잠자기 (07:00)', '🌅 Sleep until morning (07:00)'), () => { sleepUntilMorning(); closeSheet(); }, 'ghost'],
      [T('닫기', 'Close'), closeSheet, 'ghost']]);
   const jb = $('#m9openJournal');
   if (jb) jb.onclick = () => { closeSheet(); setTimeout(() => { try { m9Journal(); } catch (e) { } }, 160); };
