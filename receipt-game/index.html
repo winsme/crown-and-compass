@@ -829,9 +829,178 @@ button{font-family:inherit; color:inherit}
 .bItem .bEv .bCard{color:#4a4332; font-weight:600}
 .bItem .bNote{font-size:11px}
 
+/* ================= 12-23 QA fixes (#1 #3 #7 #9 + title compaction) ================= */
+/* title: compact so buttons + night select + save row + receipt fit on 390x844 */
+.titleWrap{padding:calc(8px + env(safe-area-inset-top)) 16px calc(10px + env(safe-area-inset-bottom))}
+.titleMain{padding-top:8px}
+.logo{font-size:clamp(46px,14.2vw,80px)}
+.tagline{font-size:13.5px; line-height:1.5; margin:0 0 10px}
+.titleBtns{gap:6px; margin-bottom:8px}
+.act.big{min-height:52px; font-size:17px}
+.receipt{line-height:1.42; padding:10px 13px 8px; font-size:11.5px}
+.receipt .rcRule{margin:4px 0}
+.nightSelect{margin:0 0 6px}
+.titleSave{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:0 0 8px}
+.titleSave .saveRow{display:flex; gap:5px; flex:0 0 auto}
+.titleSave .sbtn{display:inline-flex; align-items:center; justify-content:center; min-height:32px; padding:0 9px; border-radius:8px; cursor:pointer; font-family:var(--f-cond); font-size:12px; font-weight:700; letter-spacing:.04em; color:#d7efe2; background:rgba(18,30,26,.86); border:1px solid rgba(141,240,194,.28)}
+.titleSave .sbtn:active{transform:scale(.96); background:rgba(30,52,44,.95)}
+.titleSave .saveNote{flex:1 1 150px; margin:0; font-size:10px; line-height:1.3; color:var(--dim); word-break:keep-all}
+
+/* receipt overlay: tonight's pocket count + cumulative evidence */
+.rcPocketInfo{margin:0; text-align:center; font-size:11.5px; font-weight:700; line-height:1.35; color:#ffe3b8; background:rgba(58,37,8,.55); border:1px solid rgba(241,197,109,.38); border-radius:8px; padding:4px 8px; letter-spacing:.01em}
+
+/* save export / import overlay (above .full screens) */
+#ovSave{z-index:99}
+.saveSheet{max-width:420px; background:#0a110f; border:1px solid #1f3029; border-radius:16px; padding:10px 12px 10px; gap:6px; box-shadow:0 24px 60px rgba(0,0,0,.85)}
+.saveHint{margin:0; font-size:11.5px; line-height:1.45; color:var(--dim); word-break:keep-all}
+.saveText{width:100%; min-height:132px; max-height:34dvh; resize:none; padding:9px 10px; border-radius:9px; border:1px solid rgba(141,240,194,.24); background:rgba(4,10,8,.85); color:#d7efe2; font-family:var(--f-mono); font-size:10.5px; line-height:1.45; word-break:break-all; user-select:text; -webkit-user-select:text; outline:none}
+.saveText:focus{border-color:var(--green)}
+.saveMsg{margin:0; min-height:14px; font-size:11.5px; line-height:1.4; color:var(--dim); word-break:keep-all}
+.saveMsg.good{color:var(--green)}
+.saveMsg.err{color:#ff8f86}
+.saveBtns{display:flex; flex-wrap:wrap; gap:6px}
+.saveBtns .act{flex:1 1 44%; width:auto; min-width:0; min-height:44px; padding:8px 10px; font-size:13.5px; justify-content:center; text-align:center; text-decoration:none}
+.saveBtns .act[hidden]{display:none !important}
+.saveLink{display:flex}
+.saveSheet .posBtns{padding:2px 0 0}
+
+/* ending screen: compact + sticky buttons + scroll hint (390x844) */
+#scrEnding .endWrap{overflow-y:auto; -webkit-overflow-scrolling:touch; scrollbar-width:thin}
+.endBottom{position:sticky; bottom:0; z-index:4; display:flex; flex-direction:column; gap:3px; margin:0 -16px; padding:8px 16px calc(6px + env(safe-area-inset-bottom)); background:linear-gradient(180deg, rgba(3,6,5,0) 0%, rgba(3,6,5,.9) 30%, rgba(3,6,5,.98) 100%)}
+.endScrollHint{text-align:center; font-family:var(--f-cond); font-size:11.5px; font-weight:700; letter-spacing:.06em; color:var(--amber); text-shadow:0 1px 4px rgba(0,0,0,.85); padding-bottom:2px}
+.endWrap.fullEnd{justify-content:flex-start; gap:7px; padding:calc(10px + env(safe-area-inset-top)) 16px 0}
+.endWrap.fullEnd .endBrand{font-size:15px; margin-bottom:-2px}
+.endWrap.fullEnd .kicker{font-size:12px}
+.endWrap.fullEnd #endTitle{font-size:clamp(26px, 7.8vw, 38px)}
+.endWrap.fullEnd .endPaper{font-size:11.8px; line-height:1.56; padding:11px 13px 10px}
+.endWrap.fullEnd #endText{margin-bottom:6px}
+.endWrap.fullEnd #endStats{font-size:11px; gap:1px 10px; padding-top:6px}
+.endWrap.fullEnd .settleWrap{gap:3px}
+.endWrap.fullEnd .settleBar{font-size:11.5px}
+.endWrap.fullEnd .settleReceipt{max-height:23dvh; font-size:11px; line-height:1.45; padding:9px 11px 12px}
+.endWrap.fullEnd .teaserCard{display:none}
+.endWrap.fullEnd .endCredit{font-size:9px}
+.endWrap.fullEnd .menuBtns{flex-direction:row; gap:8px; margin-top:0}
+.endWrap.fullEnd .menuBtns .act{flex:1 1 0; min-height:48px; font-size:16px; padding:8px 10px}
+
+/* ================= 12-23 FUN4: sanity tiers / HQ warning / POS hazards / binder compare / rule change ================= */
+.sTier{font-style:normal; font-family:var(--f-cond); font-size:9.5px; font-weight:800; letter-spacing:.08em; color:#ffc46b; margin-left:1px}
+#app.san1 .sTier{color:#ffc46b}
+#app.san2 .sTier{color:#ff7d74; text-shadow:0 0 8px rgba(234,90,82,.65)}
+.cWarn{font-style:normal; font-family:var(--f-cond); font-size:9.5px; font-weight:800; letter-spacing:.02em; color:#ffc46b; margin-left:2px}
+.cWarn.w2{color:#ff9c6b}
+.cWarn.w3{color:#ff7d74; text-shadow:0 0 8px rgba(234,90,82,.65)}
+
+/* sanity tier screen effects */
+.fx.san{opacity:0; transition:opacity .8s ease;
+  background:repeating-linear-gradient(0deg, rgba(210,255,235,.05) 0 1px, rgba(0,0,0,0) 1px 3px);}
+#app.san1 .fx.grain{opacity:.17}
+#app.san1 #sceneImg{filter:saturate(.84) contrast(1.06) brightness(.95)}
+#app.san1 .fx.vig{opacity:calc(.62 + var(--dread,0) * .45)}
+#app.san2 .fx.grain{opacity:.26; animation-duration:.32s}
+#app.san2 .fx.san{opacity:.55; animation:sanStatic .9s steps(4) infinite}
+#app.san2 #sceneImg{filter:saturate(.7) contrast(1.12) brightness(.9)}
+#app.san2 .fx.vig{opacity:calc(.78 + var(--dread,0) * .35)}
+#app.san2 #stage .sceneBox{animation:sanTremor 5.5s linear infinite}
+#app.san2 #line{animation:sanJitter 3.6s steps(2) infinite}
+#app.san2 .camera, #app.san2 .vf .cf{border-color:rgba(255,150,140,.6)}
+@keyframes sanStatic{0%{background-position:0 0} 25%{background-position:3px 6px} 50%{background-position:-4px 2px} 75%{background-position:2px -5px} 100%{background-position:0 0}}
+@keyframes sanTremor{0%,100%{transform:translate(0,0)} 17%{transform:translate(.6px,-.4px)} 34%{transform:translate(-.5px,.5px)} 51%{transform:translate(.4px,.4px)} 68%{transform:translate(-.6px,-.3px)} 85%{transform:translate(.3px,.2px)}}
+@keyframes sanJitter{0%,100%{transform:none} 46%{transform:translate(.4px,0)} 48%{transform:translate(-.5px,0)} 50%{transform:none}}
+@media (prefers-reduced-motion: reduce){
+  #app.san2 .fx.san, #app.san2 #stage .sceneBox, #app.san2 #line{animation:none}
+}
+
+/* HQ complaint warning banner */
+#hqWarn{position:fixed; left:50%; top:12%; transform:translate(-50%,-12px); z-index:88; max-width:88vw;
+  padding:9px 14px; border-radius:10px; background:rgba(20,8,6,.94); border:1px solid rgba(234,90,82,.55);
+  box-shadow:0 12px 30px rgba(0,0,0,.7); text-align:center; pointer-events:none; opacity:0; transition:opacity .22s, transform .22s}
+#hqWarn[hidden]{display:none}
+#hqWarn.on{opacity:1; transform:translate(-50%,0)}
+#hqWarn b{font-family:var(--f-cond); font-size:14px; letter-spacing:.06em; font-weight:800; color:#ffd9d6}
+#hqWarn.w2{border-color:rgba(255,150,90,.7)} #hqWarn.w2 b{color:#ffd0a8}
+#hqWarn.w3{border-color:#ff5a50; background:rgba(40,8,6,.96)} #hqWarn.w3 b{color:#fff}
+
+/* alibi statement bar (panel) */
+#alibiBar{display:flex; gap:6px; align-items:baseline; padding:5px 9px; border-radius:8px;
+  background:rgba(241,197,109,.09); border:1px solid rgba(241,197,109,.3); font-size:12px; line-height:1.45; color:#ffe7b8; word-break:keep-all}
+#alibiBar[hidden]{display:none}
+#alibiBar .aK{flex:none; font-family:var(--f-cond); font-size:10px; letter-spacing:.1em; font-weight:800; color:#f1c56d}
+#alibiBar .aT{flex:1 1 auto; min-width:0}
+
+/* POS hazard UI */
+.posAlibi{margin:0 12px 6px; padding:5px 9px; border-radius:8px; background:rgba(241,197,109,.08);
+  border:1px dashed rgba(241,197,109,.3); font-size:11.5px; line-height:1.45; color:#ffe7b8; word-break:keep-all}
+.posAlibi[hidden]{display:none}
+.posAlibi b{font-family:var(--f-cond); font-size:10px; letter-spacing:.1em; color:#f1c56d; margin-right:4px}
+.posEdge{margin:0 12px 6px; padding:7px 10px; border-radius:8px; text-align:left; cursor:pointer;
+  background:rgba(58,37,8,.5); border:1px solid rgba(241,197,109,.5); color:#ffe3b8; font-size:12px; font-weight:700; line-height:1.35}
+.posEdge[hidden]{display:none}
+.posEdge:active{transform:scale(.98)}
+.posMini{margin:0 12px 8px; padding:9px 10px; border-radius:11px; background:#0c1613; border:1px solid rgba(234,90,82,.55);
+  box-shadow:0 0 0 1px rgba(234,90,82,.08) inset; display:flex; flex-direction:column; gap:6px; max-height:46dvh; overflow-y:auto}
+.posMini[hidden]{display:none}
+.pmHead{display:flex; align-items:center; gap:7px; flex-wrap:wrap; font-size:13px}
+.pmHead .pmK{font-family:var(--f-cond); font-size:10.5px; letter-spacing:.1em; font-weight:800; color:#ff9a92}
+.pmHead b{font-weight:800; color:#fff}
+.pmMsg{font-size:12.5px; line-height:1.5; color:#ffe3df; word-break:keep-all}
+.pmBarcode{display:flex; justify-content:center; align-items:baseline; gap:6px; padding:6px 8px; border-radius:8px;
+  background:rgba(255,255,255,.06); font-family:var(--f-mono); font-size:15px; letter-spacing:.12em; color:#d7efe2}
+.pmBarcode b{font-size:20px; color:#fff; letter-spacing:.18em}
+.pmRow{display:flex; gap:6px}
+.pmRow.col{flex-direction:column}
+.pmBtn{flex:1 1 0; min-width:0; min-height:46px; padding:6px 8px; font-size:13px; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:1px; white-space:normal; text-align:center}
+.pmBtn small{font-size:10.5px; font-weight:600; opacity:.78; line-height:1.25}
+.pmCodeLbl{font-size:12px; color:#ffe7b8; line-height:1.45}
+.pmCodeLbl b{font-family:var(--f-mono); letter-spacing:.1em; color:#fff}
+.pmDisp{display:flex; gap:6px; justify-content:center}
+.pmDisp i{font-style:normal; width:34px; height:40px; display:flex; align-items:center; justify-content:center; border-radius:8px;
+  background:rgba(255,255,255,.07); border:1px solid rgba(141,240,194,.25); font-family:var(--f-mono); font-size:20px; color:#8fae9f}
+.pmDisp i.on{color:#fff; border-color:var(--green); background:rgba(30,62,49,.9)}
+.pmPad{display:grid; grid-template-columns:repeat(3,1fr); gap:5px}
+.pmKey{min-height:44px; border-radius:8px; border:1px solid rgba(141,240,194,.24); background:rgba(20,33,28,.92);
+  color:#e4f2ea; font-family:var(--f-mono); font-size:17px; font-weight:700; cursor:pointer}
+.pmKey.wide{font-size:12.5px; font-family:var(--f-sans); font-weight:700}
+.pmKey:active{transform:scale(.96); background:rgba(34,58,48,.95)}
+.pItem.hz{border-color:rgba(241,197,109,.65)}
+.pItem .promo.bad{background:rgba(234,90,82,.2); color:#ffb0aa; border-color:rgba(234,90,82,.5)}
+.rcRow.mod span:last-child{color:#0d6b4f}
+.rcRow .pmod{font-style:normal; font-family:var(--f-cond); font-size:10px; font-weight:800; letter-spacing:.04em; padding:0 3px;
+  border-radius:3px; background:rgba(0,128,90,.12); color:#0d6b4f; border:1px solid rgba(0,128,90,.35)}
+.posOrder .p1.added{color:var(--green); border-color:rgba(141,240,194,.45)}
+
+/* evidence binder: pick two receipts and compare */
+.binderSheet .binderList{max-height:46dvh}
+.bItem{position:relative; cursor:pointer}
+.bItem.sel{outline:2px solid var(--amber); outline-offset:1px}
+.bItem:active{transform:scale(.995)}
+.bItem .bSelTag{position:absolute; right:7px; bottom:5px; font-size:11px; font-weight:800; color:#8a5200; opacity:.45}
+.bItem.sel .bSelTag{opacity:1; color:#0d6b4f}
+.bAlibi{margin-top:3px; padding-top:3px; border-top:1px dashed rgba(37,34,26,.35); font-size:11px; line-height:1.45; color:#4a4332; word-break:keep-all}
+.bAlibi b{font-family:var(--f-cond); letter-spacing:.08em; font-size:9.5px; color:#8a5200; margin-right:4px}
+.binderCmp{display:flex; flex-direction:column; gap:5px; padding:5px 0 0; border-top:1px dashed rgba(141,240,194,.18)}
+.binderCmp .cmpTop{display:flex; justify-content:space-between; gap:8px; font-size:10.5px; color:var(--dim); line-height:1.35}
+.binderCmp .cmpTop #binderPick{color:#ffe3b8}
+.binderCmp .cmpTop #binderProgress{color:var(--green); font-weight:700; text-align:right}
+.binderCmp .cmpBtns{display:flex; gap:6px}
+.binderCmp .cmpBtns .act{flex:1 1 0; width:auto; min-width:0; min-height:44px; padding:6px 8px; font-size:13.5px; justify-content:center}
+.binderCmp .cmpBtns .act[disabled]{opacity:.4}
+
+/* rules overlay: today's rule change */
+.ruleChange{margin:0 0 8px; padding:8px 10px; border-radius:9px; background:rgba(241,197,109,.16); border:1px solid rgba(241,197,109,.55)}
+.ruleChange .rcK{font-family:var(--f-cond); font-size:10px; letter-spacing:.12em; font-weight:800; color:#8a5200}
+.ruleChange .rcT{font-family:var(--f-disp); font-size:17px; font-weight:800; color:#2a2416; line-height:1.2; margin:1px 0 2px}
+.ruleChange p{margin:0; font-size:12.5px; line-height:1.5; color:#3a3324; word-break:keep-all}
+
+/* fun4: while a POS hazard mini panel is open, give it the room of the item grid */
+.posSheet.haz .posGrid{display:none}
+.posSheet.haz .posMini{max-height:64dvh}
+
 </style>
 </head>
 <body>
+<div id="hqWarn" hidden role="status" aria-live="assertive"><b id="hqWarnT"></b></div>
 <div id="app">
   <header id="hud">
     <div class="hud-top">
@@ -850,8 +1019,8 @@ button{font-family:inherit; color:inherit}
     </div>
     <div class="hud-stats">
       <span class="stat"><i class="sl" data-i18n="hudSales">매출</i><b id="sales">0원</b></span>
-      <span class="stat"><i class="sl" data-i18n="hudSanity">정신력</i><span class="sbar"><span id="sanityBar"></span></span><b id="sanityNum">100</b></span>
-      <span class="stat"><i class="sl" data-i18n="hudComplaints">컴플레인</i><b id="complaints" class="lamps"><i></i><i></i><i></i></b></span>
+      <span class="stat"><i class="sl" data-i18n="hudSanity">정신력</i><span class="sbar"><span id="sanityBar"></span></span><b id="sanityNum">100</b><em id="sanityState" class="sTier"></em></span>
+      <span class="stat"><i class="sl" data-i18n="hudComplaints">컴플레인</i><b id="complaints" class="lamps"><i></i><i></i><i></i></b><em id="complaintWarn" class="cWarn"></em></span>
       <span class="stat" id="marksWrap" hidden><i class="sl" data-i18n="hudMarks">표식</i><b id="marks" class="dots markdots"></b></span>
       <span class="stat salt" id="saltWrap" hidden><i class="sl" data-i18n="hudSalt">맛소금</i><b>½</b></span>
     </div>
@@ -863,6 +1032,7 @@ button{font-family:inherit; color:inherit}
       <img id="sceneImg" alt="">
       <div class="fx vig"></div>
       <div class="fx grain"></div>
+      <div class="fx san" id="fxSan" aria-hidden="true"></div>
       <div class="fx flick" id="fxFlick"></div>
       <div class="vf" aria-hidden="true">
         <i class="cf tl"></i><i class="cf tr"></i><i class="cf bl"></i><i class="cf br"></i>
@@ -881,6 +1051,7 @@ button{font-family:inherit; color:inherit}
       <p id="line"></p>
       <span id="nextHint">▼</span>
     </div>
+    <div id="alibiBar" hidden></div>
     <p id="hint"></p>
     <div id="actions"></div>
   </section>
@@ -918,6 +1089,9 @@ button{font-family:inherit; color:inherit}
   <div class="sheet posSheet" role="dialog" aria-modal="true">
     <div class="posHead"><span id="posTitle">계산대 · POS</span><button id="posX" class="xBtn" type="button" aria-label="Close">✕</button></div>
     <div class="posOrder" id="posOrder"></div>
+    <div class="posAlibi" id="posAlibi" hidden></div>
+    <button type="button" class="posEdge" id="posEdgeWrap" hidden><span id="posEdgeBtn"></span></button>
+    <div class="posMini" id="posMini" hidden></div>
     <div class="posGrid" id="posGrid"></div>
     <div class="posReceipt">
       <div class="rcHead" id="rcHead">영수증</div>
@@ -1004,6 +1178,7 @@ button{font-family:inherit; color:inherit}
         <div class="rcPaper" id="rcPaper"></div>
       </div>
     </div>
+    <div class="rcPocketInfo" id="rcPocketInfo"></div>
     <div class="rcBtns">
       <button class="act primary rcBtn" id="rcGive" type="button"><span class="rcArrow" aria-hidden="true">↑</span><span class="lbl" id="rcGiveLbl"></span><span class="rcSub" id="rcGiveSub"></span></button>
       <button class="act ghost rcBtn" id="rcTrash" type="button"><span class="rcArrow" aria-hidden="true">←→</span><span class="lbl" id="rcTrashLbl"></span><span class="rcSub" id="rcTrashSub"></span></button>
@@ -1018,6 +1193,10 @@ button{font-family:inherit; color:inherit}
     <div class="binderHead"><span id="binderTitle"></span><button class="xBtn" id="binderX" type="button" aria-label="Close">✕</button></div>
     <p class="binderSub" id="binderSub"></p>
     <div class="binderList" id="binderList"></div>
+    <div class="binderCmp" id="binderCmp">
+      <div class="cmpTop"><span id="binderPick"></span><span id="binderProgress"></span></div>
+      <div class="cmpBtns"><button class="act ghost" id="binderClear" type="button"></button><button class="act primary" id="binderCompare" type="button" disabled></button></div>
+    </div>
     <div class="posBtns"><button class="act primary" id="binderClose" type="button">닫기</button></div>
   </div>
 </div>
@@ -1028,6 +1207,24 @@ button{font-family:inherit; color:inherit}
     <div class="binderHead"><span id="archiveTitle"></span><span class="archiveCnt" id="archiveCnt"></span></div>
     <div class="archiveList" id="archiveList"></div>
     <div class="posBtns"><button class="act primary" id="archiveClose" type="button">닫기</button></div>
+  </div>
+</div>
+
+<!-- ===== Save export / import (full) ===== -->
+<div class="ov" id="ovSave" hidden>
+  <div class="sheet saveSheet" role="dialog" aria-modal="true">
+    <div class="binderHead"><span id="saveTitle"></span><button class="xBtn" id="saveX" type="button" aria-label="Close">✕</button></div>
+    <p class="saveHint" id="saveHint"></p>
+    <textarea id="saveText" class="saveText" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="soft"></textarea>
+    <input id="saveFile" type="file" accept=".json,.txt,application/json,text/plain" hidden>
+    <p class="saveMsg" id="saveMsg"></p>
+    <div class="saveBtns">
+      <button class="act ghost" id="btnSaveCopy" type="button"></button>
+      <a class="act ghost saveLink" id="btnSaveDownload" href="#" download="receipt-save.json" role="button"></a>
+      <button class="act ghost" id="btnSavePick" type="button"></button>
+      <button class="act primary" id="btnSaveApply" type="button"></button>
+    </div>
+    <div class="posBtns"><button class="act ghost" id="saveClose" type="button"></button></div>
   </div>
 </div>
 
@@ -1053,6 +1250,13 @@ button{font-family:inherit; color:inherit}
         <button id="btnTRules" class="act ghost big" type="button" data-i18n="titleRules"></button>
       </div>
       <div class="nightSelect" id="nightSelect" hidden></div>
+      <div class="titleSave" id="titleSave" hidden>
+        <div class="saveRow">
+          <button id="btnSaveExport" class="sbtn" type="button"></button>
+          <button id="btnSaveImport" class="sbtn" type="button"></button>
+        </div>
+        <p class="saveNote" id="saveNote"></p>
+      </div>
     </div>
     <div class="receipt" id="titleReceipt"></div>
     <div class="titleCredit" id="titleCredit">Rain audio: Mijesty (CC BY-SA 4.0)</div>
@@ -1100,9 +1304,12 @@ button{font-family:inherit; color:inherit}
     </div>
     <div class="teaserCard" id="teaserCard"></div>
     <div class="endCredit" id="endCredit">Rain audio: Mijesty (CC BY-SA 4.0)</div>
-    <div class="menuBtns">
-      <button id="btnAgain" class="act primary big" type="button" data-i18n="again"></button>
-      <button id="btnToTitle" class="act ghost big" type="button" data-i18n="toTitle"></button>
+    <div class="endBottom" id="endBottom">
+      <div class="endScrollHint" id="endScrollHint" hidden></div>
+      <div class="menuBtns">
+        <button id="btnAgain" class="act primary big" type="button" data-i18n="again"></button>
+        <button id="btnToTitle" class="act ghost big" type="button" data-i18n="toTitle"></button>
+      </div>
     </div>
   </div>
 </div>
@@ -1822,9 +2029,24 @@ FULL.UI = {
   startNewAgain: L('처음부터 (새 근무)', 'Start over (new shift)'),
   continueN: L('이어하기', 'Continue'),
   nightSelectL: L('밤 선택', 'Night Select'),
-  unlockAll: L('전체 해금 (테스터)', 'Unlock all (tester)'),
-  unlocked: L('전체 해금됨', 'All unlocked'),
   lockedN: L('잠김', 'Locked'),
+  saveExport: L('세이브 내보내기', 'Export save'),
+  saveImport: L('세이브 불러오기', 'Import save'),
+  saveNote: L('저장은 이 브라우저에만 · 기기를 옮기려면 내보내기/불러오기', 'Saves stay in this browser only · use Export/Import to move devices'),
+  saveTitle: L('세이브 내보내기 · 불러오기', 'EXPORT / IMPORT SAVE'),
+  saveExportHint: L('이 코드를 복사해 다른 브라우저에서 불러오거나, 파일로 저장하세요.', 'Copy this code and import it in another browser, or save it as a file.'),
+  saveImportHint: L('다른 브라우저에서 내보낸 세이브 코드를 붙여넣거나 파일을 선택하세요.', 'Paste a save code exported from another browser, or choose a file.'),
+  saveCopy: L('코드 복사', 'Copy code'),
+  saveCopied: L('복사됨', 'Copied'),
+  saveCopyFail: L('코드를 선택했습니다. 길게 눌러 복사하세요.', 'Code selected. Long-press to copy it.'),
+  saveDownload: L('파일로 저장', 'Save as file'),
+  saveFile: L('파일 선택', 'Choose file'),
+  saveFileLoaded: L('파일을 읽었습니다. 「이 세이브 불러오기」를 누르세요.', 'File loaded. Tap “Load this save”.'),
+  saveApply: L('이 세이브 불러오기', 'Load this save'),
+  saveClose: L('닫기', 'Close'),
+  saveImportOk: L('세이브를 불러왔습니다.', 'Save loaded.'),
+  saveImportBad: L('세이브 코드가 올바르지 않습니다.', 'Invalid save code.'),
+  saveSummary: L('NIGHT {n} · 도달 NIGHT {r} · 엔딩 {e}/{m}', 'NIGHT {n} · Reached NIGHT {r} · Endings {e}/{m}'),
   hudBinder: L('보관함', 'Evidence'),
   hudObjective: L('목표', 'GOAL'),
   binderTitle: L('경찰 증거 보관함', 'POLICE EVIDENCE BINDER'),
@@ -1841,6 +2063,7 @@ FULL.UI = {
   archiveBtn: L('엔딩 도감 보기', 'View ending archive'),
   archiveClose: L('닫기', 'Close'),
   undiscoveredF: L('??? — 아직 보지 못한 결말', '??? — ending not yet seen'),
+  endScrollHint: L('▼ 아래로 스크롤 — 정산 영수증 전체 보기', '▼ Scroll down — full settlement receipt'),
   rcSubFull: L('은하24시 · 5박 5일 야간 근무 기록', 'EUNHA 24H · 5-NIGHT SHIFT LOG'),
   rcTagFull: L('5박 5일 · 엔딩 12종 · 한 판 약 40분', '5 nights · 12 endings · ~40 min'),
   rcNightLineF: L('NIGHT {n} · 영수증', 'NIGHT {n} · RECEIPT'),
@@ -1854,7 +2077,7 @@ FULL.UI = {
   settleFinalAll: L('NIGHT 1–5 · 최종 정산', 'NIGHT 1–5 · FINAL SETTLEMENT'),
   rewindBtn: L('◀◀ 10초 되감기', '◀◀ Rewind 10s'),
   rewindDone: L('되감기 완료', 'Rewound'),
-  rewindToast: L('◀◀ 10초 되감기 · 정신력 −3 · 시계 +1분', '◀◀ Rewound 10s · Sanity −3 · Clock +1 min'),
+  rewindToast: L('◀◀ 10초 되감기 · 정신력 −5 · 시계 +1분', '◀◀ Rewound 10s · Sanity −5 · Clock +1 min'),
   rewindLocked: L('CCTV 10초 되감기는 NIGHT 3부터 열립니다.', 'CCTV 10-second rewind unlocks from NIGHT 3.'),
   auditShow: L('앞치마 주머니를 보여준다', 'Show the apron pocket'),
   auditHide: L('아무것도 없다고 말한다', 'Say there is nothing'),
@@ -1892,14 +2115,15 @@ FULL.UI = {
   rcTrash: L('파기하기', 'TRASH'),
   rcTrashSub: L('거래 흔적 삭제', 'trace erased'),
   rcPocket: L('빼돌리기', 'POCKET'),
-  rcPocketSub: L('경찰 증거로 보관 · −4', 'police evidence · −4'),
+  rcPocketSub: L('경찰 증거로 보관 · −5', 'police evidence · −5'),
   rcPocketFull: L('앞치마 한도 2장', 'apron limit: 2'),
+  rcPocketInfo: L('오늘 밤 빼돌리기 {n}/2 · 누적 증거 {m}장', 'Tonight {n}/2 · Total evidence {m}'),
   rcAimGive: L('건넴 = 알리바이', 'GIVE = alibi'),
   rcAimTrash: L('파기 = 흔적 삭제', 'TRASH = erase'),
   rcAimPocket: L('빼돌림 = 경찰 증거', 'POCKET = evidence'),
   toastGave: L('🧾 건넴 · 알리바이 제공', '🧾 Given · alibi provided'),
   toastTrash: L('🗑 파기 · 거래 흔적 삭제', '🗑 Trashed · trace erased'),
-  toastPocket: L('🧺 빼돌림 · 경찰 증거 ({n}/2) · 정신력 −4', '🧺 Pocketed · police evidence ({n}/2) · Sanity −4'),
+  toastPocket: L('🧺 빼돌림 · 경찰 증거 ({n}/2 · 누적 {m}장) · 정신력 −5', '🧺 Pocketed · police evidence ({n}/2 · total {m}) · Sanity −5'),
   rcGiveTag: L('건넴', 'GAVE'),
   rcTrashTag: L('파기', 'TRASHED'),
   rcPocketTag: L('빼돌림', 'POCKETED'),
@@ -1928,6 +2152,63 @@ FULL.UI = {
   btnCctv: L('CCTV', 'CCTV'),
   btnId: L('신분증', 'ID'),
   posTitleL: L('계산대 · POS', 'COUNTER · POS'),
+  // ===== 12-23 FUN4: sanity tiers / complaint warning / POS hazards / binder compare / night rules =====
+  sanityTense: L('긴장', 'TENSE'),
+  sanityUnstable: L('불안정', 'UNSTABLE'),
+  complaintWarn1: L('본사 주의 1/3', 'HQ NOTICE 1/3'),
+  complaintWarn2: L('최종 경고 2/3', 'FINAL WARNING 2/3'),
+  complaintWarn3: L('해고 3/3', 'DISMISSED 3/3'),
+  hqWarn1: L('본사 경고 1/3 · 주의', 'HQ WARNING 1/3 · NOTICE'),
+  hqWarn2: L('본사 경고 2/3 · 최종 경고 — 다음 컴플레인은 해고다', 'HQ WARNING 2/3 · FINAL WARNING — one more complaint and you are fired'),
+  hqWarn3: L('본사 경고 3/3 · 해고', 'HQ WARNING 3/3 · DISMISSED'),
+  posBadTitle: L('바코드 인식 실패', 'BARCODE READ FAILED'),
+  posBadMsg: L('바코드가 손상되어 읽히지 않습니다. 다시 시도하거나 번호를 직접 입력하세요.', 'The barcode is damaged and won’t read. Try again, or enter the number by hand.'),
+  posBadMsg2: L('아직 읽히지 않습니다. 한 번 더 시도하거나 번호를 직접 입력하세요.', 'Still not reading. Try once more, or enter the number by hand.'),
+  posBadRetry: L('다시 스캔', 'Scan again'),
+  posBadManual: L('수동 코드 입력', 'Enter code'),
+  posBadCodeLbl: L('바코드 끝 4자리 입력', 'Type the last 4 digits of the barcode'),
+  posBadCodeWrong: L('코드가 맞지 않습니다', 'Wrong code'),
+  posBadCodeDel: L('지움', 'Del'),
+  posBadOk: L('스캔 성공', 'Scanned'),
+  posBadTag: L('불량', 'BAD'),
+  posBadNumberLbl: L('바코드', 'CODE'),
+  posMismatchTitle: L('가격 불일치', 'PRICE MISMATCH'),
+  posMismatchMsg: L('진열대 가격표는 {label}인데 POS에는 {pos}으로 등록되어 있습니다. 어떻게 처리할까요?', 'The shelf label says {label}, but the POS lists {pos}. How do you handle it?'),
+  posMismatchFix: L('진열대 가격으로 수정', 'Match the shelf price'),
+  posMismatchFixSub: L('{label}으로 계산 — 정확한 응대', 'Charge {label} — correct handling'),
+  posMismatchKeep: L('POS 가격 그대로 받는다', 'Charge the POS price'),
+  posMismatchKeepSub: L('{pos} 결제 — 손님이 항의할 수 있다', 'Charge {pos} — the customer may object'),
+  posMismatchFixedToast: L('가격을 진열대 가격으로 수정 · 정신력 +1', 'Price fixed to the shelf label · Sanity +1'),
+  posMismatchKeepToast: L('손님이 항의한다 — 가격표와 다르다며 컴플레인', 'The customer objects — complaint about the mismatched price'),
+  posMismatchMod: L('수정', 'FIXED'),
+  posSneakTitle: L('주문에 없는 물건', 'UNORDERED ITEM'),
+  posSneakMsg: L('손님이 계산대 끝에 {item}을(를) 몰래 올려놓았다. 주문 목록에 없다. 어떻게 할까?', 'The customer has secretly set down {item} on the counter. It isn’t on the order. What do you do?'),
+  posSneakAsk: L('손님에게 확인한다', 'Ask the customer'),
+  posSneakAskSub: L('같이 계산할지 묻는다', 'Ask whether to ring it up too'),
+  posSneakRemove: L('빼고 계산한다', 'Set it aside'),
+  posSneakRemoveSub: L('계산대에서 치운다 — 올바른 처리', 'Remove it — correct handling'),
+  posSneakIgnore: L('그대로 계산한다', 'Ignore and charge as is'),
+  posSneakIgnoreSub: L('못 본 척 넘어간다', 'Look away and let it pass'),
+  posSneakAdded: L('손님: “아, 그거 같이 계산해 주세요.” 주문에 추가됐다.', 'Customer: “Oh, ring that up too.” Added to the order.'),
+  posSneakRemoved: L('물건을 계산대에서 치웠다. 손님은 아무 말 없이 문 쪽을 봤다.', 'You set the item aside. The customer silently glances at the door.'),
+  posSneakIgnored: L('못 본 척 넘어갔다. 계산대 위 물건이 시야 가장자리에 남는다. 정신력 −5', 'You look away. The item lingers at the edge of your vision. Sanity −5'),
+  posSneakChip: L('계산대 끝: 주문에 없는 물건이 있다', 'Counter edge: an item not on the order'),
+  posSneakBadge: L('몰래 놓음', 'PLANTED'),
+  binderPick: L('영수증 두 장을 골라 대조하세요', 'Tap two receipts to compare'),
+  binderPicked: L('대조 선택 {n}/2', 'Selected {n}/2'),
+  binderCompare: L('두 장 대조하기', 'Compare the two'),
+  binderClear: L('선택 해제', 'Clear'),
+  binderNoMatch: L('대조 결과 — 모순점이 없다. 진술과 영수증이 일치한다.', 'Compared — no contradiction. Statement and receipt agree.'),
+  binderContraNew: L('모순 발견! 단서 등록 · 정신력 +5', 'Contradiction found! Clue saved · Sanity +5'),
+  binderContraOld: L('이미 기록해 둔 모순이다', 'Already recorded'),
+  binderProgress: L('대조로 찾은 모순 {n} / {m}', 'Contradictions found: {n} / {m}'),
+  binderAlibi: L('진술', 'SAYS'),
+  alibiHead: L('진술', 'SAYS'),
+  contraAdded: L('모순을 단서에 기록했다', 'Contradiction noted'),
+  ruleChangeK: L('오늘의 규칙 변화', 'TODAY’S RULE CHANGE'),
+  ruleChangeSub: L('밤이 시작되며 규칙 하나가 바뀌었다', 'One rule changes as the night begins'),
+  cctvOffTag: L('CCTV 꺼짐', 'CCTV OFF'),
+  cctvOffCap: L('CCTV 전원이 꺼져 있다. 이 시간대의 화면은 기록되지 않았다.', 'The CCTV is powered off. Nothing was recorded at this hour.'),
   night1Done: L('첫 번째 밤을 넘겼다', 'Night 1 survived'),
 };
 
@@ -2057,6 +2338,8 @@ FULL.CUSTOMERS = {
   office: {
     id: 'office', idKey: 'office', time: '00:58', img: 'cust_office_worker', bell: true, monster: false,
     order: { coffee: 1, onigiri: 1 }, card: '4831',
+    alibi: L('00:58에 여기서 캔커피와 삼각김밥만 샀어요. 골목엔 가지 않았습니다.', 'At 00:58 I only bought canned coffee and kimbap here. I never went into the alley.'),
+    haz: { mismatch: { id: 'onigiri', label: 1000 } },
     enterClues: ['kim_n1'],
     lines: [
       { ko: '자동문 벨이 울린다. 넥타이를 느슨하게 푼 회사원이 들어온다. 두 손에 검은 장갑을 끼고 있다.', en: 'The door chimes. An office worker with a loosened tie walks in. Black gloves on both hands.' },
@@ -2077,18 +2360,21 @@ FULL.CUSTOMERS = {
       { who: 'kim', ko: '…네? 계산 안 해 주시는 겁니까?', en: '…What? You won’t ring me up?' },
       { ko: '그는 장갑 낀 손을 주머니에 넣고 나갔다. 컴플레인이 한 건 접수됐다.', en: 'He shoves his gloved hands into his pockets and leaves. A complaint is filed.' },
     ],
-    refuseFx: { complaints: 1, sanity: -3 },
+    refuseFx: { complaints: 1, sanity: -6 },
   },
 
   wet: {
     id: 'wet', idKey: 'wet', time: '00:24', img: 'cust_wet_woman', bell: true, monster: false,
     order: { water: 1, wipes: 1, band: 1 }, card: '7391',
+    alibi: L('골목에서 넘어졌어요. 아무도 못 봤어요.', 'I fell in the alley. Nobody saw a thing.'),
+    haz: { bad: { id: 'wipes', code: '4512' } },
     enterClues: ['wet_n1'],
     lines: [
       { ko: '자동문 벨이 울린다. 비에 흠뻑 젖은 여자가 들어온다. 머리카락 끝에서 물이 똑똑 떨어진다.', en: 'The door chimes. A woman soaked through walks in. Water drips from her hair.' },
       { who: 'wet', ko: '…생수 하나요. 물티슈랑, 반창고도요.', en: '…One bottle of water. Wet wipes, and a bandage too.' },
       { ko: '오른손등이 붉다. 물티슈를 집자 손가락 사이로 물이—아니, 핏물이 번진다.', en: 'The back of her right hand is red. As she picks up the wipes, water—no, blood, seeps between her fingers.' },
-      { who: 'wet', ko: '…넘어졌어요. 골목에서. 비 오는 날은 미끄러워서.', en: '…I fell. In the alley. Rainy nights are slippery.' },
+      { who: 'wet', ko: '…넘어졌어요. 골목에서. 비 오는 날은 미끄러워서.', en: '…I fell. In the alley. Rainy nights are slippery.',
+        s40: { ko: '…넘어졌어요. 골목에서. …당신도, 거기 있었죠?', en: '…I fell. In the alley. …You were there too, weren’t you?' } },
       { ko: '그녀가 고개를 숙인다. 젖은 앞머리 사이로 눈이 보인다. 그 눈이, 두 번이나 골목 쪽을 본다.', en: 'She lowers her head. Through wet bangs, her eyes show. Twice, they flick toward the alley.' },
     ],
     cctv: { mode: 'normal', img: 'cust_wet_woman', clue: null,
@@ -2103,12 +2389,14 @@ FULL.CUSTOMERS = {
       { who: 'wet', ko: '…그래요. 괜찮아요.', en: '…Right. It’s fine.' },
       { ko: '그녀는 고개를 숙인 채 나갔다. 반창고도, 물티슈도 없이.', en: 'She leaves with her head bowed. Without the bandage, without the wipes.' },
     ],
-    refuseFx: { complaints: 1, sanity: -3 },
+    refuseFx: { complaints: 1, sanity: -6 },
   },
 
   rider: {
     id: 'rider', idKey: 'rider', time: '01:35', img: 'cust_rider', bell: true, monster: false,
     order: { energy: 1, ramen: 1 }, card: '2057',
+    alibi: L('골목은 사각지대예요. 우비 입은 사람이 뛰어나가는 건 봤어요.', 'The alley is a blind spot. I did see a man in a raincoat run out.'),
+    haz: { sneak: { id: 'choco' } },
     enterClues: ['rider_n1'],
     lines: [
       { ko: '벨이 울리고, 헬멧을 쓴 라이더가 들어온다. 비옷에서 빗물이 뚝뚝 떨어진다.', en: 'The chime rings and a rider in a helmet walks in. Rainwater drips from his raincoat.' },
@@ -2124,17 +2412,18 @@ FULL.CUSTOMERS = {
       { who: 'rider', ko: '고생하세요. …오늘 6시 교대자, 꼭 확인하고 나가요.', en: 'Take care. …Check who comes at six before you leave.' },
       { ko: '오토바이 소리가 비에 젖어 멀어지고, 매장이 다시 조용해진다.', en: 'The motorbike sputters away into the rain. The store goes quiet again.' },
     ],
-    sellFx: { sanity: 3 },
+    sellFx: { sanity: 2 },
     refuseLines: [
       { who: 'rider', ko: '…장사 안 하세요? 이거 다 급한 거라고요.', en: '…Not selling tonight? I’m in a hurry here.' },
       { ko: '라이더는 고개를 갸웃하며 돌아섰다. 컴플레인이 한 건 접수됐다.', en: 'The rider tilts his head and leaves. A complaint is filed.' },
     ],
-    refuseFx: { complaints: 1, sanity: -3 },
+    refuseFx: { complaints: 1, sanity: -6 },
   },
 
   suit: {
     id: 'suit', idKey: 'suit', time: '02:10', img: 'cust_suit_man', bell: true, monster: false,
     order: { water: 1, gum: 1 }, card: '0911',
+    alibi: L('서부경찰서 강력1팀 장현수 형사입니다. 어젯밤 11시 50분 이 골목을 수사하고 있었습니다.', 'Detective Jang Hyeon-su, Seobu Police Major Crimes Team 1. I was working this alley around 11:50 last night.'),
     enterClues: ['suit_n1'],
     lines: [
       { ko: '자동문 벨이 울린다. 검은 정장을 입은 남자가 들어온다. 구두에 물기가 한 점도 없다.', en: 'The door chimes. A man in a black suit walks in. Not a drop of water on his shoes.' },
@@ -2156,14 +2445,14 @@ FULL.CUSTOMERS = {
       { who: 'suit', ko: '…영수증 원본, 나중에 봅시다.', en: '…We’ll talk about those original receipts later.' },
       { ko: '그는 명함만 남기고 나갔다. 컴플레인이 한 건 접수됐다.', en: 'He leaves only his card behind. A complaint is filed.' },
     ],
-    refuseFx: { complaints: 1, sanity: -4 },
+    refuseFx: { complaints: 1, sanity: -7 },
   },
 };
 
 /* ---------- Night 1 events ---------- */
 FULL.EVENTS = {
   call333: {
-    time: '03:33', img: 'bg_store_empty', heart: 1, clue: 'call333_n1', fx: { sanity: -4 },
+    time: '03:33', img: 'bg_store_empty', heart: 1, clue: 'call333_n1', fx: { sanity: -6 },
     lines: [
       { ko: '03:33. 매장에 손님이 없다. 빗소리만 들린다. 그때, 카운터 위 유선 전화가 울린다.', en: '03:33. No customers. Only rain. Then the landline on the counter rings.' },
       { ko: '수화기를 든다. 지지직—. 누군가 숨을 내쉬는 소리.', en: 'You pick up. Static—. Someone breathing.' },
@@ -2205,9 +2494,11 @@ FULL.MORNING = {
 FULL.NIGHTS = {
   1: {
     intro: [
-      { ko: '자정. 비가 내리는 골목 끝, 편의점 은하24시만 불이 켜져 있다.', en: 'Midnight. At the end of a rain-soaked alley, only Eunha 24H is lit.' },
+      { ko: '자정. 비가 내리는 골목 끝, 편의점 은하24시만 불이 켜져 있다.', en: 'Midnight. At the end of a rain-soaked alley, only Eunha 24H is lit.',
+        s40: { ko: '자정. 비가 내리는 골목 끝, 편의점 은하24시만 불이 켜져 있다. …불이, 꺼졌다 켜졌다 한다.', en: 'Midnight. At the end of a rain-soaked alley, only Eunha 24H is lit. …The light is flickering off and on.' } },
       { ko: '오늘부터 이 가게의 야간 근무를 맡았다. 밤 12시부터 새벽 6시까지, 혼자.', en: 'Starting tonight, you work this store’s night shift. Midnight to six. Alone.' },
-      { ko: '카운터 위에 점장이 남긴 수칙 메모가 있다. 잉크가 군데군데 번져 있다.', en: 'A rules note from the manager sits on the counter. The ink has bled in places.' },
+      { ko: '카운터 위에 점장이 남긴 수칙 메모가 있다. 잉크가 군데군데 번져 있다.', en: 'A rules note from the manager sits on the counter. The ink has bled in places.',
+        s70: { ko: '카운터 위에 점장이 남긴 수칙 메모가 있다. 잉크가 군데군데 번져 있다. …내 손도 조금 떨린다.', en: 'A rules note from the manager sits on the counter. The ink has bled in places. …My hands are shaking a little too.' } },
     ],
     script: [
       { type: 'nintro', n: 1 },
@@ -2252,7 +2543,11 @@ const Sound = (function(){
   'use strict';
   let ctx=null, master=null, comp=null, analyser=null, buses=null, noiseBuf=null;
   let ambNodes=null, dreadNodes=null, bgm=null, voiceEl=null;
-  let on=true, dread=0, heartLevel=0, heartTimer=0, flickTimer=0, bgmTarget=0.45, duckTimer=0, doorBusyUntil=0, dry=false;
+  let on=true, dread=0, heartLevel=0, heartTimer=0, flickTimer=0, bgmTarget=0, duckTimer=0, doorBusyUntil=0, dry=false;
+  /* fun4: sanity tiers + BGM policy + diagnostics */
+  let tier=0, sanityNow=100, tierNodes=null, tHeartTimer=0, tStaticTimer=0, duckUntil=0;
+  let manualBgm=null, cueLevel=0, bgmRampTimer=0;
+  let voiceCalls=0, lastVoice=null, lastCut=null, rainDecode=null, tierLog=[], staticCalls=0, pulseCalls=0, doorTierTimer=0;
   const S = { onFlicker:null, allowFlicker:false };
 
   /* Indoor ambience: rain is outside, heard through the glass front door -> heavily muffled.
@@ -2260,6 +2555,12 @@ const Sound = (function(){
   const RAIN_IN   = { gain:0.14, lp:650,  hp:280 };
   const RAIN_OPEN = { gain:0.55, lp:8000, hp:300, ramp:0.30, tail:0.55 };
   const HUM_BASE = 0.22, BUZZ_BASE = 0.008;
+  /* sanity tier tuning (smooth, low-frequency only — no high buzz) */
+  const TIER_LP_DROP = [0, 80, 170];        // extra indoor-rain lowpass drop (Hz)
+  const TIER_DRONE   = [0, 0.05, 0.085];    // low tension drone gain (41.2 / 44.0 / 82.4 Hz -> LP 130 Hz)
+  const TIER_HEART_MS = 1700, TIER_STATIC_MS = 4300;
+  const BGM_TIER = [0, 0.21, 0.32];         // 71+ silent / <=70 0.21 / <=40 0.32
+  const BGM_CUE  = [0, 0.21, 0.33];         // event/audit tension 0.21 / 05:59 final choice 0.33
 
   const clamp=(v,a,b)=> v<a?a:(v>b?b:v);
 
@@ -2306,10 +2607,11 @@ const Sound = (function(){
     if(rainUri){
       try{
         ctx.decodeAudioData(dataUriToBuf(rainUri), function(buf){
+          rainDecode={ok:true, dur:Math.round(buf.duration*100)/100, ch:buf.numberOfChannels, sr:buf.sampleRate};
           const rs=ctx.createBufferSource(); rs.buffer=buf; rs.loop=true;
           rs.connect(rHP); rs.start(0);
-        }, function(){});
-      }catch(e){}
+        }, function(e){ rainDecode={ok:false, err:String(e)}; });
+      }catch(e){ rainDecode={ok:false, err:String(e)}; }
     }
 
     // 2) Refrigerator / cooler compressor hum
@@ -2356,6 +2658,15 @@ const Sound = (function(){
     const tinO=ctx.createOscillator(); tinO.type='sine'; tinO.frequency.value=6400;
     const tinG=ctx.createGain(); tinG.gain.value=0; tinO.connect(tinG); tinG.connect(buses.dread); tinO.start();
     dreadNodes={dg:dg,padLP:padLP,tinG:tinG};
+
+    /* 5) Sanity-tier low tension drone (<=70) — sits on the amb bus so voices duck it */
+    const tDG=ctx.createGain(); tDG.gain.value=0; tDG.connect(buses.amb);
+    const tDLP=ctx.createBiquadFilter(); tDLP.type='lowpass'; tDLP.frequency.value=130; tDLP.Q.value=0.6; tDLP.connect(tDG);
+    [[41.2,0.6],[44.0,0.45],[82.4,0.18]].forEach(function(a){
+      const o=ctx.createOscillator(); o.type='sine'; o.frequency.value=a[0];
+      const g=ctx.createGain(); g.gain.value=a[1]; o.connect(g); g.connect(tDLP); o.start();
+    });
+    tierNodes={dg:tDG, lp:tDLP};
   }
 
   function setDread(d){
@@ -2364,19 +2675,85 @@ const Sound = (function(){
     const t=ctx.currentTime;
     dreadNodes.dg.gain.setTargetAtTime(dread*0.30,t,0.8);
     dreadNodes.padLP.frequency.setTargetAtTime(300+dread*260,t,0.8);
-    dreadNodes.tinG.gain.setTargetAtTime(dread>0.42 ? (dread-0.42)*0.022 : 0, t, 1.0);
+    dreadNodes.tinG.gain.setTargetAtTime(0, t, 1.0);   /* 6.4k tinnitus removed — no harsh high-frequency buzz */
+  }
+  function rainLpTarget(){
+    const d=clamp((62-sanityNow)/62,0,1);
+    return RAIN_IN.lp - d*70 - TIER_LP_DROP[tier];
+  }
+  function applyRainTargets(){
+    if(!ctx || !ambNodes) return;
+    const t=ctx.currentTime, d=clamp((62-sanityNow)/62,0,1);
+    ambNodes.rLP.frequency.setTargetAtTime(RAIN_IN.lp - d*70 - TIER_LP_DROP[tier], t, 1.2);
+    ambNodes.rG.gain.setTargetAtTime(dry?0:RAIN_IN.gain, t, 1.2);
+  }
+  function setTierTimers(){
+    if(tHeartTimer){ clearInterval(tHeartTimer); tHeartTimer=0; }
+    if(tStaticTimer){ clearInterval(tStaticTimer); tStaticTimer=0; }
+    if(tier>=2 && ctx){
+      tHeartTimer=setInterval(tierPulse, TIER_HEART_MS);
+      tStaticTimer=setInterval(tierStatic, TIER_STATIC_MS);
+    }
+  }
+  /* <=40: slow, heavy low heartbeat pulse (66 -> 48 Hz sine) — skipped while a voice/duck or event heartbeat is active */
+  function tierPulse(){
+    if(!ctx || !on || tier<2) return;
+    if(performance.now() < duckUntil) return;
+    if(heartLevel>0) return;
+    pulseCalls++;
+    const t=ctx.currentTime+0.01;
+    [[0,66,0.11],[0.22,48,0.07]].forEach(function(a){
+      const o=ctx.createOscillator(); o.type='sine';
+      o.frequency.setValueAtTime(a[1]*1.35,t+a[0]);
+      o.frequency.exponentialRampToValueAtTime(a[1]*0.72,t+a[0]+0.16);
+      const g=ctx.createGain();
+      g.gain.setValueAtTime(0.0001,t+a[0]);
+      g.gain.exponentialRampToValueAtTime(a[2],t+a[0]+0.018);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+a[0]+0.30);
+      o.connect(g); g.connect(buses.amb); o.start(t+a[0]); o.stop(t+a[0]+0.36);
+    });
+  }
+  /* <=40: faint intermittent low static (noise through LP 520 / HP 120) — skipped while a voice/duck is active */
+  function tierStatic(){
+    if(!ctx || !on || tier<2) return;
+    if(performance.now() < duckUntil) return;
+    staticCalls++;
+    const t=ctx.currentTime+0.01, dur=0.16+Math.random()*0.08;
+    const src=ctx.createBufferSource(); src.buffer=noiseBuf; src.loop=true;
+    const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=520; lp.Q.value=0.7;
+    const hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=120;
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.014,t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(buses.amb); src.start(t,Math.random()); src.stop(t+dur+0.02);
   }
   function setSanity(s){
     const d=clamp((62-s)/62,0,1);
+    const nt = s<=40 ? 2 : (s<=70 ? 1 : 0);
+    sanityNow=s;
+    if(nt!==tier){
+      tier=nt;
+      setTierTimers();
+      if(tierLog.length===0 || tierLog[tierLog.length-1].tier!==tier){
+        tierLog.push({t:Math.round(performance.now()), s:Math.round(s), tier:tier, rainLp:Math.round(rainLpTarget()), drone:TIER_DRONE[tier], bgm:bgmMixTarget()});
+        if(tierLog.length>60) tierLog.shift();
+      }
+      applyMix(2200);
+    }
     if(ctx && ambNodes){
       const t=ctx.currentTime;
       ambNodes.hLP.frequency.setTargetAtTime(230-d*95,t,1.2);
       ambNodes.hG.gain.setTargetAtTime(HUM_BASE+d*0.20,t,1.2);
       ambNodes.bG.gain.setTargetAtTime(BUZZ_BASE*(1+d*0.8),t,1.2);
       if(t>doorBusyUntil){
-        ambNodes.rLP.frequency.setTargetAtTime(RAIN_IN.lp-d*70,t,1.2);
+        ambNodes.rLP.frequency.setTargetAtTime(RAIN_IN.lp - d*70 - TIER_LP_DROP[tier],t,1.2);
         ambNodes.rG.gain.setTargetAtTime(dry?0:RAIN_IN.gain,t,1.2);
+      } else {
+        /* door swell is in progress: apply the tier rain targets right after it seals shut */
+        clearTimeout(doorTierTimer);
+        doorTierTimer=setTimeout(applyRainTargets, Math.max(60, Math.round((doorBusyUntil-t)*1000)+90));
       }
+      if(tierNodes) tierNodes.dg.gain.setTargetAtTime(TIER_DRONE[tier], t, 1.6);
     }
     setDread(d);
   }
@@ -2400,7 +2777,7 @@ const Sound = (function(){
     const dur=clamp(ms||1700, 900, 3200)/1000;   // ms -> seconds
     const d=clamp(dread,0,1);
     const holdEnd=Math.max(t+RAIN_OPEN.ramp+0.05, t+dur-RAIN_OPEN.tail);
-    const lpIn=RAIN_IN.lp-d*70;
+    const lpIn=RAIN_IN.lp-d*70-TIER_LP_DROP[tier];
     const g=p.rG.gain, f=p.rLP.frequency, h=p.rHP.frequency;
     holdParam(g,t); holdParam(f,t); holdParam(h,t);
     g.linearRampToValueAtTime(RAIN_OPEN.gain, t+RAIN_OPEN.ramp);
@@ -2415,6 +2792,7 @@ const Sound = (function(){
     doorBusyUntil=t+dur;
   }
   function duckAmb(level,ms){
+    duckUntil=performance.now()+(ms||600);
     if(!ctx) return;
     const t=ctx.currentTime;
     buses.amb.gain.cancelScheduledValues(t);
@@ -2736,23 +3114,103 @@ const Sound = (function(){
     if(bgm || !A || !A.bgm_night_loop) return;
     try{
       bgm=new Audio(A.bgm_night_loop); bgm.loop=true; bgm.preload='auto';
-      bgm.volume = on ? bgmTarget : 0;
+      bgm.volume = on ? (manualBgm!=null ? manualBgm : (bgmTarget||0)) : 0;
       const p=bgm.play(); if(p && p.catch) p.catch(function(){});
     }catch(e){}
   }
-  function bgmVol(v){
-    bgmTarget=clamp(v,0,1);
-    if(bgm) bgm.volume = on ? bgmTarget : 0;
+  function fadeBgmTo(v, ms){
+    v=clamp(v,0,1);
+    bgmTarget=v;
+    clearInterval(bgmRampTimer); bgmRampTimer=0;
+    if(!bgm) return;
+    const from=(typeof bgm.volume==='number') ? bgm.volume : 0;
+    const dur=Math.max(1, ms||1800), t0=performance.now();
+    if(Math.abs(from-v)<0.004){ bgm.volume = on ? v : 0; return; }
+    bgmRampTimer=setInterval(function(){
+      const k=clamp((performance.now()-t0)/dur,0,1);
+      const cur=from+(v-from)*k;
+      bgmTarget=cur;
+      if(bgm) bgm.volume = on ? cur : 0;
+      if(k>=1){ clearInterval(bgmRampTimer); bgmRampTimer=0; }
+    }, 50);
   }
+  /* fun4 BGM policy: normal (sanity>=71, no cue) = 0 (quiet store);
+     <=70 / event·audit = 0.21; <=40 / 05:59 final = 0.32-0.33; recovery -> fade out to 0 */
+  function bgmMixTarget(){
+    const tent=BGM_TIER[tier]||0, cue=BGM_CUE[cueLevel]||0;
+    return Math.max(tent, cue);
+  }
+  function applyMix(ramp){
+    if(manualBgm!=null) return;
+    fadeBgmTo(bgmMixTarget(), ramp||2200);
+  }
+  function bgmVol(v){ manualBgm=clamp(v,0,1); fadeBgmTo(manualBgm, 1800); }
+  function bgmAuto(){ manualBgm=null; applyMix(1800); }
+  function cue(level){ cueLevel=clamp(level||0,0,2); applyMix(cueLevel?1800:2400); }
   function voice(key, vol){
     const A=audMap();
     if(!on || !A) return;
     const src=A[key]; if(!src) return;
+    voiceCalls++; lastVoice={key:key, at:Math.round(performance.now())};
+    /* voices duck the ambience bus (rain/hum/drone/heart are on it) so the line stays clear */
+    duckAmb(0.26, 2400);
     try{
       if(voiceEl){ voiceEl.pause(); }
       voiceEl=new Audio(src); voiceEl.volume=(vol==null?0.95:vol);
       const p=voiceEl.play(); if(p && p.catch) p.catch(function(){});
     }catch(e){}
+  }
+  /* sanity 0 (breakdown): instant cut to silence, back after ms */
+  function cutStatic(ms){
+    lastCut={at:Math.round(performance.now()), ms:ms||1200};
+    if(tier){ tier=0; setTierTimers(); }
+    if(!ctx || !master) return;
+    const t=ctx.currentTime;
+    try{ master.gain.cancelScheduledValues(t); }catch(e){}
+    master.gain.setValueAtTime(master.gain.value,t);
+    master.gain.linearRampToValueAtTime(0.0001,t+0.02);
+    setTimeout(function(){
+      if(ctx && master && on){
+        try{ master.gain.cancelScheduledValues(ctx.currentTime); }catch(e){}
+        master.gain.setValueAtTime(0.0001, ctx.currentTime);
+        master.gain.linearRampToValueAtTime(0.9, ctx.currentTime+0.9);
+      }
+    }, ms||1200);
+  }
+  function dbg(){
+    const d={};
+    if(tierNodes){ d.droneGain=+tierNodes.dg.gain.value.toFixed(4); d.droneLpFreq=Math.round(tierNodes.lp.frequency.value); }
+    if(ambNodes){ d.rainLp=Math.round(ambNodes.rLP.frequency.value); d.rainGain=+ambNodes.rG.gain.value.toFixed(4); d.humLp=Math.round(ambNodes.hLP.frequency.value); d.humGain=+ambNodes.hG.gain.value.toFixed(4); d.buzzGain=+ambNodes.bG.gain.value.toFixed(5); }
+    if(buses){ d.ambBus=+buses.amb.gain.value.toFixed(4); }
+    if(master){ d.master=+master.gain.value.toFixed(4); }
+    if(dreadNodes){ d.dreadGain=+dreadNodes.dg.gain.value.toFixed(4); d.tinGain=+dreadNodes.tinG.gain.value.toFixed(5); }
+    return {
+      ctxState: ctx?ctx.state:'none', on:on, tier:tier, sanityNow:Math.round(sanityNow), cueLevel:cueLevel,
+      manualBgm:manualBgm, bgmTarget:+bgmTarget.toFixed(3),
+      heartTimer:!!heartTimer, heartLevel:heartLevel, tierHeartTimer:!!tHeartTimer, tierStaticTimer:!!tStaticTimer,
+      pulseCalls:pulseCalls, staticCalls:staticCalls, voiceCalls:voiceCalls, lastVoice:lastVoice, lastCut:lastCut,
+      rainDecode:rainDecode, dry:dry, duckUntil:duckUntil,
+      bgm: bgm ? {paused:bgm.paused, currentTime:+bgm.currentTime.toFixed(2), volume:+bgm.volume.toFixed(3), readyState:bgm.readyState, loop:bgm.loop} : null,
+      voiceEl: voiceEl ? {paused:voiceEl.paused, currentTime:+voiceEl.currentTime.toFixed(2), volume:+voiceEl.volume.toFixed(2)} : null,
+      nodes:d, tierLog:tierLog.slice()
+    };
+  }
+  function audioSelfCheck(){
+    return new Promise(function(resolve){
+      const A=audMap();
+      if(!A || !ctx){ resolve({ok:false, reason:'no ctx/assets'}); return; }
+      const keys=Object.keys(A), out={}; let left=keys.length;
+      if(!left){ resolve({ok:true, items:out}); return; }
+      keys.forEach(function(k){
+        function done(v){ out[k]=v; if(--left===0) resolve({ok:true, items:out}); }
+        try{
+          const buf=dataUriToBuf(A[k]).slice(0);
+          const p=ctx.decodeAudioData(buf, function(d){ done({ok:true, dur:Math.round(d.duration*100)/100, ch:d.numberOfChannels, sr:d.sampleRate}); },
+            function(e){ done({ok:false, err:String(e)}); });
+          if(p && p.catch) p.catch(function(){});
+        }catch(e){ done({ok:false, err:String(e)}); }
+      });
+    });
   }
   function stopVoice(){ try{ if(voiceEl){ voiceEl.pause(); voiceEl.currentTime=0; } }catch(e){} }
 
@@ -2780,7 +3238,10 @@ const Sound = (function(){
     buses.amb.connect(master); buses.sfx.connect(master); buses.dread.connect(master);
     noiseBuf=makeNoise(2);
     buildAmbient();
-    if(ctx.state==='suspended'){ try{ctx.resume();}catch(e){} }
+    tier = sanityNow<=40 ? 2 : (sanityNow<=70 ? 1 : 0);
+    setTierTimers();
+    setSanity(sanityNow);
+    if(ctx.state==='suspended'){ try{ ctx.resume(); }catch(e){} }
     startBgmLoop();
     scheduleFlick();
     return true;
@@ -2808,9 +3269,117 @@ const Sound = (function(){
     });
   }
 
+
+  /* ---------- offline preview render (uses the exact same constants/voices as the live graph) ---------- */
+  function offlinePreview(sanity, seconds){
+    return new Promise(function(resolve){
+      try{
+        const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+        if(!OAC){ resolve({ok:false, reason:'no OfflineAudioContext'}); return; }
+        const sr=44100, len=Math.round(sr*(seconds||12));
+        const oc=new OAC(2, len, sr);
+        const ocomp=oc.createDynamicsCompressor();
+        ocomp.threshold.value=-16; ocomp.knee.value=20; ocomp.ratio.value=3.5; ocomp.attack.value=0.005; ocomp.release.value=0.25;
+        const omaster=oc.createGain(); omaster.gain.value=0.9;
+        omaster.connect(ocomp); ocomp.connect(oc.destination);
+        const oamb=oc.createGain(); oamb.gain.value=0.95; oamb.connect(omaster);
+        const oa=audMap();
+        if(!oa || !oa.rain_loop){ resolve({ok:false, reason:'no rain_loop'}); return; }
+        const tr = sanity<=40 ? 2 : (sanity<=70 ? 1 : 0);
+        const tdread = clamp((62-sanity)/62,0,1);
+        const tlp = RAIN_IN.lp - tdread*70 - TIER_LP_DROP[tr];
+        const rHP=oc.createBiquadFilter(); rHP.type='highpass'; rHP.frequency.value=RAIN_IN.hp;
+        const rLP=oc.createBiquadFilter(); rLP.type='lowpass'; rLP.frequency.value=tlp; rLP.Q.value=0.5;
+        const rG=oc.createGain(); rG.gain.value=RAIN_IN.gain;
+        rHP.connect(rLP); rLP.connect(rG); rG.connect(oamb);
+        oc.decodeAudioData(dataUriToBuf(oa.rain_loop).slice(0), function(rbuf){
+          const rs=oc.createBufferSource(); rs.buffer=rbuf; rs.loop=true; rs.connect(rHP); rs.start(0);
+          // cooler hum (same partials as live)
+          const hLP=oc.createBiquadFilter(); hLP.type='lowpass'; hLP.frequency.value=230; hLP.Q.value=0.8;
+          const hG=oc.createGain(); hG.gain.value=HUM_BASE + tdread*0.20; hLP.connect(hG); hG.connect(oamb);
+          [[58,0.8,'sine'],[116,0.32,'triangle'],[174,0.14,'triangle']].forEach(function(a){
+            const o=oc.createOscillator(); o.type=a[2]; o.frequency.value=a[0];
+            const g=oc.createGain(); g.gain.value=a[1]; o.connect(g); g.connect(hLP); o.start(0);
+          });
+          // fluorescent buzz (same as live)
+          const bO=oc.createOscillator(); bO.type='sawtooth'; bO.frequency.value=100;
+          const bBP=oc.createBiquadFilter(); bBP.type='bandpass'; bBP.frequency.value=1100; bBP.Q.value=1.2;
+          const bHP=oc.createBiquadFilter(); bHP.type='highpass'; bHP.frequency.value=600;
+          const bG=oc.createGain(); bG.gain.value=BUZZ_BASE*(1+tdread*0.8);
+          bO.connect(bBP); bBP.connect(bHP); bHP.connect(bG); bG.connect(oamb); bO.start(0);
+          // sanity-tier low drone
+          if(tr>=1){
+            const tDG=oc.createGain(); tDG.gain.value=TIER_DRONE[tr]; tDG.connect(oamb);
+            const tDLP=oc.createBiquadFilter(); tDLP.type='lowpass'; tDLP.frequency.value=130; tDLP.Q.value=0.6; tDLP.connect(tDG);
+            [[41.2,0.6],[44.0,0.45],[82.4,0.18]].forEach(function(a){
+              const o=oc.createOscillator(); o.type='sine'; o.frequency.value=a[0];
+              const g=oc.createGain(); g.gain.value=a[1]; o.connect(g); g.connect(tDLP); o.start(0);
+            });
+          }
+          // <=40: slow heavy heartbeat pulses (identical synth to tierPulse)
+          if(tr>=2){
+            const n=Math.floor((seconds-0.6)/1.7);
+            for(let k=0;k<n;k++){
+              const tt=0.5+k*1.7;
+              [[0,66,0.11],[0.22,48,0.07]].forEach(function(a){
+                const o=oc.createOscillator(); o.type='sine';
+                o.frequency.setValueAtTime(a[1]*1.35, tt+a[0]);
+                o.frequency.exponentialRampToValueAtTime(a[1]*0.72, tt+a[0]+0.16);
+                const g=oc.createGain();
+                g.gain.setValueAtTime(0.0001, tt+a[0]);
+                g.gain.exponentialRampToValueAtTime(a[2], tt+a[0]+0.018);
+                g.gain.exponentialRampToValueAtTime(0.0001, tt+a[0]+0.30);
+                o.connect(g); g.connect(oamb); o.start(tt+a[0]); o.stop(tt+a[0]+0.36);
+              });
+            }
+          }
+          // BGM night loop at the tier mix volume, 2.5s fade-in (same as live fade)
+          const bgmMix=BGM_TIER[tr]||0;
+          const go=function(){
+            if(!oa.bgm_night_loop || bgmMix<=0){ renderNow(); return; }
+            try{
+              oc.decodeAudioData(dataUriToBuf(oa.bgm_night_loop).slice(0), function(bbuf){
+                const bs=oc.createBufferSource(); bs.buffer=bbuf; bs.loop=true;
+                const bg=oc.createGain(); bg.gain.setValueAtTime(0.0001, 0);
+                bg.gain.linearRampToValueAtTime(bgmMix, 2.5);
+                bs.connect(bg); bg.connect(omaster);   // bgm bypasses the amb bus (as HTMLAudio does in live)
+                bs.start(0); renderNow();
+              }, function(){ renderNow(); });
+            }catch(e){ renderNow(); }
+          };
+          function renderNow(){
+            oc.startRendering().then(function(rendered){
+              const L=rendered.getChannelData(0), R=rendered.numberOfChannels>1?rendered.getChannelData(1):L;
+              const n=rendered.length, out=new Int16Array(n*2);
+              let peak=0, sum=0;
+              for(let i=0;i<n;i++){
+                let l=clamp(L[i],-1,1), r=clamp(R[i],-1,1);
+                const al=Math.abs(l), ar=Math.abs(r); if(al>peak) peak=al; if(ar>peak) peak=ar;
+                sum+=l*l; out[i*2]=Math.round(l*32767); out[i*2+1]=Math.round(r*32767);
+              }
+              const u8=new Uint8Array(out.buffer); let bin=''; const CH=0x8000;
+              for(let i=0;i<u8.length;i+=CH) bin+=String.fromCharCode.apply(null, u8.subarray(i, i+CH));
+              resolve({ok:true, sr:sr, frames:n, ch:2, peak:+peak.toFixed(4), rms:+Math.sqrt(sum/n).toFixed(5), b64:btoa(bin)});
+            }).catch(function(e){ resolve({ok:false, reason:String(e)}); });
+          }
+          go();
+        }, function(e){ resolve({ok:false, reason:'rain decode '+String(e)}); });
+      }catch(e){ resolve({ok:false, reason:String(e)}); }
+    });
+  }
+
+  /* graceful teardown on page hide/reload: close the AudioContext & stop mp3 elements cleanly */
+  if(typeof window!=='undefined' && window.addEventListener){
+    window.addEventListener('pagehide', function(){
+      try{ if(bgm){ bgm.pause(); } }catch(e){}
+      try{ if(voiceEl){ voiceEl.pause(); } }catch(e){}
+      try{ if(ctx && ctx.state!=='closed'){ var cp=ctx.close(); if(cp && cp.catch) cp.catch(function(){}); } }catch(e){}
+    });
+  }
   return {
     init:init, sfx:sfx, voice:voice, stopVoice:stopVoice, bgmVol:bgmVol, setSanity:setSanity, setDread:setDread,
     heart:heart, setOn:setOn, probe:probe, duckAmb:duckAmb, doorOpen:doorOpen, setDry:setDry, S:S,
+    bgmAuto:bgmAuto, cue:cue, cutStatic:cutStatic, dbg:dbg, audioSelfCheck:audioSelfCheck, offlinePreview:offlinePreview,
     isOn:function(){ return on; },
     isDry:function(){ return dry; },
     ctxState:function(){ return ctx ? ctx.state : 'none'; }
@@ -2885,6 +3454,10 @@ let promoGlitchTimer=0;
 /* full version */
 let camp=null, pendingEnd=null, camRewindView=false, binderCb=null;
 let alertCb=null, curAlert=null;
+/* fun4: binder compare + hq warning + sanity tier */
+let binderSel=[];
+let hqWarnTimer=0;
+let sanityTierNow=0;
 
 const SCRIPT = [
   {type:'intro'},
@@ -2967,12 +3540,18 @@ function renderHud(){
   $('#sales').textContent=won(state.sales);
   $('#sanityNum').textContent=Math.max(0, Math.round(state.sanity));
   $('#sanityBar').style.width=clamp(state.sanity,0,100)+'%';
-  $('#sanityBar').parentElement.classList.toggle('low', state.sanity<=35);
+  $('#sanityBar').parentElement.classList.toggle('low', state.sanity<=40);
   let c=''; for(let i=0;i<3;i++) c += '<i'+(i<state.complaints?' class="on"':'')+'></i>';
   $('#complaints').innerHTML=c;
-  $('#marksWrap').hidden = state.marks<=0;
-  let m=''; for(let i=0;i<state.marks;i++) m+='●';
-  $('#marks').textContent=m;
+  const cwEl=$('#complaintWarn');
+  if(cwEl){
+    const cp=state.complaints||0;
+    cwEl.textContent = cp>=3 ? tx(UI.complaintWarn3) : (cp===2 ? tx(UI.complaintWarn2) : (cp===1 ? tx(UI.complaintWarn1) : ''));
+    cwEl.className = 'cWarn'+(cp>=3?' w3':(cp===2?' w2':(cp===1?' w1':'')));
+  }
+  const tm = IS_FULL ? totalMarksNow() : state.marks;
+  $('#marksWrap').hidden = tm<=0;
+  $('#marks').textContent = tm>0 ? ('●'.repeat(Math.min(tm,6))+' '+tm) : '';
   $('#saltWrap').hidden = !state.salt;
   if($('#objBar')){
     const o = (IS_FULL && FULL_D.OBJECTIVES) ? FULL_D.OBJECTIVES[state.night||1] : null;
@@ -2981,16 +3560,63 @@ function renderHud(){
     if(o) $('#objTxt').title = tx(o);
   }
   $('#stage').style.setProperty('--dread', clamp((62-state.sanity)/62,0,1));
+  applySanityTier();
+}
+/* fun4: sanity tier (71+ normal / <=70 tense / <=40 unstable) drives CSS fx + audio tier */
+function applySanityTier(){
+  if(!state) return;
+  const s=state.sanity;
+  const tier = s<=40 ? 2 : (s<=70 ? 1 : 0);
+  sanityTierNow=tier;
+  const app=$('#app'), st=$('#stage');
+  if(app){ app.classList.toggle('san1', tier===1); app.classList.toggle('san2', tier===2); app.dataset.sanityTier=String(tier); }
+  if(st) st.dataset.tier=String(tier);
+  const ss=$('#sanityState');
+  if(ss) ss.textContent = tier===2 ? tx(UI.sanityUnstable) : (tier===1 ? tx(UI.sanityTense) : '');
+  if(typeof Sound!=='undefined' && Sound && Sound.setSanity) Sound.setSanity(s);
+}
+/* 상단 토스트가 본사 경고 배너와 겹치지 않도록, 배너가 떠 있으면 그 아래로 내린다 (겹침 0px 보장) */
+function layoutToast(){
+  const t=$('#toast'); if(!t) return;
+  let top=32;
+  const h=$('#hqWarn');
+  if(h && !h.hidden && h.offsetHeight>0){
+    const hTop=parseFloat(getComputedStyle(h).top)||0;
+    const ref=t.offsetParent || t.parentElement;
+    const refTop=ref ? ref.getBoundingClientRect().top : 0;
+    /* 16px: 배너(아래로 12px 진입)와 토스트(위에서 14px 내려옴) 진입 애니메이션 중에도 0px 겹침 유지 */
+    top=Math.max(32, Math.ceil(hTop + h.offsetHeight - refTop + 16));
+  }
+  t.style.top=top+'px';
+}
+window.addEventListener('resize', layoutToast);
+function showHqWarn(level){
+  if(!IS_FULL) return;
+  const el=$('#hqWarn'); if(!el) return;
+  const lv=Math.min(3, Math.max(1, level||1));
+  const t=$('#hqWarnT'); if(t) t.textContent = tx(lv>=3 ? UI.hqWarn3 : (lv===2 ? UI.hqWarn2 : UI.hqWarn1));
+  el.className='on w'+lv;
+  el.hidden=false;
+  layoutToast();
+  clearTimeout(hqWarnTimer);
+  hqWarnTimer=setTimeout(()=>{ el.className=''; el.hidden=true; layoutToast(); }, 3200);
+}
+function setAlibi(c){
+  const el=$('#alibiBar'); if(!el) return;
+  if(IS_FULL && c && c.alibi){
+    el.hidden=false;
+    el.innerHTML='<span class="aK">'+tx(UI.alibiHead)+'</span><span class="aT">'+tx(c.alibi)+'</span>';
+  } else { el.hidden=true; el.innerHTML=''; }
 }
 function toast(msg, bad){
-  const t=$('#toast'); t.textContent=msg; t.className='show'+(bad?' bad':'');
+  const t=$('#toast'); t.textContent=msg; layoutToast(); t.className='show'+(bad?' bad':'');
   clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>{ t.className=''; }, 2800);
 }
 
 /* ---------- clues ---------- */
 function addClues(ids){
-  if(!ids) return;
+  if(!ids) return [];
   let added=[];
   (Array.isArray(ids)?ids:[ids]).forEach(id=>{
     if(id && CLUES[id] && state && !state.clueSet[id]){ state.clueSet[id]=true; state.clues.push(id); added.push(id); }
@@ -2999,23 +3625,32 @@ function addClues(ids){
     Sound.sfx('clue');
     toast('📝 '+tx(UI.clueSaved), false);
   }
+  return added;
 }
 
 /* ---------- fx ---------- */
 function applyFx(fx, silent){
-  if(!fx) return;
+  if(!fx) return false;
   const parts=[]; let bad=false;
   if(fx.sales){ state.sales+=fx.sales; parts.push(tx(UI.hudSales)+' +'+won(fx.sales)); }
   if(fx.sanity){
-    state.sanity=clamp(state.sanity+fx.sanity,0,100);
-    Sound.setSanity(state.sanity);
-    parts.push(tx(UI.hudSanity)+' '+(fx.sanity>0?'+':'−')+Math.abs(fx.sanity));
-    if(fx.sanity<0) bad=true;
+    /* 정신력 0에서는 회복 보너스를 적용하지 않는다 */
+    const blockedRecover = IS_FULL && state.sanity<=0 && fx.sanity>0;
+    if(!blockedRecover){
+      state.sanity=clamp(state.sanity+fx.sanity,0,100);
+      parts.push(tx(UI.hudSanity)+' '+(fx.sanity>0?'+':'−')+Math.abs(fx.sanity));
+      if(fx.sanity<0) bad=true;
+    }
   }
-  if(fx.complaints){ state.complaints+=fx.complaints; parts.push(tx(UI.hudComplaints)+' +'+fx.complaints); bad=true; Sound.sfx('complaint'); }
+  if(fx.complaints){ state.complaints+=fx.complaints; parts.push(tx(UI.hudComplaints)+' +'+fx.complaints); bad=true; Sound.sfx('complaint'); if(IS_FULL) showHqWarn(state.complaints); }
   if(fx.marks){ state.marks+=fx.marks; parts.push(tx(UI.hudMarks)+' +'+fx.marks); bad=true; }
   renderHud();
   if(!silent && parts.length) toast(parts.join(' · '), bad);
+  /* 컴플레인 3/3 — 본사 경고 마지막 단계: 즉시 해고 */
+  if(IS_FULL && state && state.complaints>=3 && phase!=='ending'){ finish('fired'); return true; }
+  /* 정신력 0 도달 즉시 정신 붕괴 엔딩 */
+  if(IS_FULL && state && state.sanity<=0 && phase!=='ending'){ finish('broken'); return true; }
+  return false;
 }
 function setImg(key){
   const img=$('#sceneImg');
@@ -3062,10 +3697,26 @@ function playLineVoice(ln){
   const key='vo_'+v+'_'+(lang==='en' ? 'en' : 'ko');
   if(AUD[key]){ Sound.duckAmb(0.35, 4200); Sound.voice(key, 0.95); }
 }
+function lineTextOf(ln){
+  if(!IS_FULL || !state || !ln) return tx(ln);
+  const s=state.sanity;
+  if(s<=40 && ln.s40) return tx(ln.s40);
+  if(s<=70 && ln.s70) return tx(ln.s70);
+  return tx(ln);
+}
+function injectWhispers(lines){
+  if(!IS_FULL || !state || state.sanity>40 || !FULL_D.SANITY_WHISPER || !FULL_D.SANITY_WHISPER.length) return lines;
+  const out=[]; let n=0;
+  (lines||[]).forEach(ln=>{
+    out.push(ln);
+    if(ln && !ln.who){ n++; if(n%3===0){ const w=FULL_D.SANITY_WHISPER[(state.whisperIdx||0)%FULL_D.SANITY_WHISPER.length]; state.whisperIdx=(state.whisperIdx||0)+1; out.push(w); } }
+  });
+  return out;
+}
 function showLines(lines, cb){
   phase='lines'; renderChoice=null;
   if(typeof lines==='function') lines=lines(lineCtx());
-  lineQueue=(lines||[]).slice(); lineCb=cb||null; curLine=null;
+  lineQueue=injectWhispers((lines||[]).slice()); lineCb=cb||null; curLine=null;
   renderActions(curCust ? quickActions(curCust) : []);
   $('#hint').textContent='';
   nextLine();
@@ -3083,7 +3734,7 @@ function nextLine(){
   if(spk){ spkEl.style.display=''; spkEl.textContent=tx(spk); spkEl.className=ln.voice ? 'voice' : ''; }
   else { spkEl.style.display='none'; spkEl.className=''; }
   playLineVoice(ln);
-  typeText(tx(ln));
+  typeText(lineTextOf(ln));
 }
 function typeText(text){
   fullText=text; typing=true;
@@ -3113,7 +3764,7 @@ function refreshLineForLang(){
     playLineVoice(curLine);
   } else { spkEl.style.display='none'; }
   clearInterval(typeTimer); typing=false;
-  fullText=tx(curLine); $('#line').textContent=fullText;
+  fullText=lineTextOf(curLine); $('#line').textContent=fullText;
   const dlg=$('#dlg'); dlg.classList.add('ready'); dlg.scrollTop=dlg.scrollHeight;
 }
 
@@ -3146,7 +3797,7 @@ function pushOv(n){ if(ovStack.indexOf(n)<0) ovStack.push(n); syncOv(); }
 function popOv(n){ ovStack=ovStack.filter(x=>x!==n); syncOv(); }
 function closeAllOverlays(){
   ovStack=[]; syncOv();
-  ['#ovRules','#ovCctv','#ovPos','#ovId','#ovDisp','#ovParcel','#ovReceipt','#ovBinder','#ovArchive','#ovAlert'].forEach(s=>{ if($(s)) $(s).hidden=true; });
+  ['#ovRules','#ovCctv','#ovPos','#ovId','#ovDisp','#ovParcel','#ovReceipt','#ovBinder','#ovArchive','#ovAlert','#ovSave'].forEach(s=>{ if($(s)) $(s).hidden=true; });
   clearInterval(camTimer); clearInterval(camNoiseTimer); clearInterval(mwTimer);
   clearTimeout(camBeatTimer); clearTimeout(dispTimer); clearTimeout(rcDecideTimer); clearTimeout(promoGlitchTimer);
   camBeat=null; dispOpen=false; dispStep=0; rcBusy=false; rcDrag=null; rcCtx=null; parcelCb=null; parcelVariant='n1'; binderCb=null; camRewindView=false; alertCb=null;
@@ -3173,8 +3824,14 @@ function renderRules(){
   if(state && state.clues.length){ clues = state.clues.map(id=>'<li>'+tx(CLUES[id])+'</li>').join(''); }
   else clues = '<li class="empty">'+tx(UI.memoEmpty)+'</li>';
   const sheet=$('#rulesSheet');
+  let chg='';
+  const nr = (IS_FULL && state && FULL_D.NIGHT_RULES) ? FULL_D.NIGHT_RULES[state.night||1] : null;
+  if(nr){
+    chg = '<div class="ruleChange"><div class="rcK">'+tx(UI.ruleChangeK)+' · NIGHT '+(state.night||1)+'</div><div class="rcT">'+tx(nr.title)+'</div><p>'+tx(nr.rule)+'</p></div>';
+  }
   sheet.innerHTML =
     '<h2>'+tx(UI.rulesTitle)+'</h2>'+
+    chg+
     '<ol>'+li+'</ol>'+
     '<p class="sign">'+tx(UI.rulesSign)+'</p>'+
     '<div class="memoHead">— '+tx(UI.memoHead)+' —</div>'+
@@ -3191,7 +3848,9 @@ function startAlert(id){
   curAlert=A;
   renderAlert(A);
   $('#ovAlert').hidden=false; pushOv('alert');
+  if(IS_FULL && Sound.cue) Sound.cue(1);
   alertCb = function(){
+    if(IS_FULL && Sound.cue) Sound.cue(0);
     if(A.afterLines && A.afterLines.length) showLines(A.afterLines, ()=> nextScene());
     else nextScene();
   };
@@ -3222,6 +3881,7 @@ function openCctv(){
   if(!c || !c.cctv){ toast(tx(UI.hintInteract)); return; }
   Sound.sfx('camOn');
   addClues(c.cctv.clue);
+  if(IS_FULL && c.cctvOff) addClues('cctv_off');
   camRewindView=false;
   renderCctv();
   $('#ovCctv').hidden=false; pushOv('cctv');
@@ -3232,6 +3892,19 @@ function openCctv(){
 function renderCctv(){
   if(camBeat){ renderCamBeat(); return; }
   const c=curCust; if(!c||!c.cctv) return;
+  if(IS_FULL && c.cctvOff){
+    const scr0=$('#camScreen'); scr0.className='camScreen noise';
+    $('#camImg').src=IMG.bg_store_empty;
+    $('#camTitle').textContent=tx(UI.camTitle);
+    $('#camCh').textContent=tx(UI.cctvOffTag);
+    $('#camCap').textContent=tx(UI.cctvOffCap);
+    $('#camClose').textContent=tx(UI.camOff);
+    $('#camFace').hidden=true;
+    const rt0=$('#camRwTag'); if(rt0) rt0.hidden=true;
+    const rb0=$('#camRewind'); if(rb0) rb0.hidden=true;
+    updateCamTime();
+    return;
+  }
   const d=c.cctv; const scr=$('#camScreen');
   const rw=camRewindView ? cctvRewindData() : null;
   const v=rw||d;
@@ -3266,7 +3939,7 @@ function doRewind(){
   state.rewindUsed[c.id]=true;
   camRewindView=true;
   Sound.sfx('rewind'); Sound.sfx('glitch');
-  applyFx({sanity:-3}, true);
+  if(applyFx({sanity:-3}, true)) return;
   advanceClock(1);
   addClues(rw.clue);
   renderCctv();
@@ -3352,38 +4025,74 @@ function closePos(){
   popOv('pos'); $('#ovPos').hidden=true; Sound.sfx('click');
 }
 function setPosMsg(text, cls){ const m=$('#posMsg'); m.textContent=text||''; m.className='posMsg'+(cls?' '+cls:''); }
+function posHaz(c){ return (IS_FULL && c && c.haz) ? c.haz : null; }
+function posOrderIds(c){
+  const ids=Object.keys(c.order);
+  const h=posHaz(c);
+  if(h && h.sneak && state.sneakAdded && ids.indexOf(h.sneak.id)<0) ids.push(h.sneak.id);
+  return ids;
+}
+function posNeed(c, id){
+  let n = c.order[id]||0;
+  const h=posHaz(c);
+  if(h && h.sneak && state.sneakAdded && h.sneak.id===id) n+=1;
+  return n;
+}
+function posLinePrice(id){
+  if(state && state.posPriceOverride && state.posPriceOverride[id]!=null) return state.posPriceOverride[id];
+  return ITEM_BY_ID[id] ? ITEM_BY_ID[id].price : 0;
+}
+function closePosMini(){ if(state){ state.posMini=null; state.posCodeOpen=false; state.posCodeBuf=''; } const m=$('#posMini'); if(m){ m.hidden=true; m.innerHTML=''; } const psh=$('#ovPos .posSheet'); if(psh) psh.classList.remove('haz'); }
+function openPosMini(o){ state.posMini=o; const psh=$('#ovPos .posSheet'); if(psh) psh.classList.add('haz'); renderPosMini(); const m=$('#posMini'); if(m && m.scrollIntoView){ try{ m.scrollIntoView({block:'nearest'}); }catch(e){} } }
 function renderPos(){
   const c=curCust; if(!c) return;
+  const psh=$('#ovPos .posSheet'); if(psh) psh.classList.toggle('haz', !!state.posMini);
   const minor = !!state.minor[c.id];
-  const orderIds=Object.keys(c.order);
+  const cigOrdered = !!c.order.cig;
+  const minorCig = minor && cigOrdered;
+  const hz = posHaz(c);
+  const orderIds=posOrderIds(c);
   // order list
   let oHtml='<b>'+tx(UI.posOrderL)+'</b> · ';
   oHtml += orderIds.map(id=>{
-    const blocked = id==='cig' && minor;
+    const blocked = id==='cig' && minorCig;
     const it=ITEM_BY_ID[id];
     const pg = state.promoGlitch && state.promoGlitch.id===id;
-    const qtyTxt = pg ? ' <span class="glitchTxt">× 3</span>' : (c.order[id]>1?' ×'+c.order[id]:'');
+    const nd = posNeed(c,id);
+    const qtyTxt = pg ? ' <span class="glitchTxt">× 3</span>' : (nd>1?' ×'+nd:'');
     let s='<span class="'+(blocked?'blocked':'')+'">'+tx(it.name)+qtyTxt+'</span>';
     if(it.promo) s+='<em class="p1">1+1</em>';
+    if(hz && hz.sneak && hz.sneak.id===id && state.sneakAdded) s+='<em class="p1 added">+</em>';
     if(blocked) s+=' <span class="blocked">('+tx(UI.posBlockedTag)+')</span>';
     return s;
   }).join(' · ');
-  if(minor) oHtml += '<br><span class="okTag">✓ '+tx(UI.posMsgMinor)+'</span>';
-  else if(c.order.cig && state.idChecked[c.id]) oHtml += '<br><span class="okTag">✓ '+tx(UI.posMsgAdult)+'</span>';
+  if(minorCig) oHtml += '<br><span class="okTag">✓ '+tx(UI.posMsgMinor)+'</span>';
+  else if(cigOrdered && state.idChecked[c.id]) oHtml += '<br><span class="okTag">✓ '+tx(UI.posMsgAdult)+'</span>';
   $('#posOrder').innerHTML=oHtml;
   // grid
   const grid=$('#posGrid'); grid.innerHTML='';
   ITEMS.forEach(it=>{
-    const need=c.order[it.id]||0, have=state.pos[it.id]||0;
-    const blocked = it.id==='cig' && minor;
+    const need=posNeed(c,it.id), have=state.pos[it.id]||0;
+    const blocked = it.id==='cig' && minorCig;
     const done = need>0 && have>=need && !blocked;
+    const badHz = !!(hz && hz.bad && hz.bad.id===it.id && need>0 && !state.posHaxDone[it.id]);
     const b=document.createElement('button'); b.type='button';
-    b.className='pItem'+(done?' done':'')+(blocked?' block':'');
+    b.className='pItem'+(done?' done':'')+(blocked?' block':'')+((badHz&&!done)?' hz':'');
     b.dataset.id=it.id;
-    b.innerHTML='<b>'+tx(it.name)+'</b><i>'+won(it.price)+'</i>'+(it.promo?'<em class="promo">1+1</em>':'');
+    b.innerHTML='<b>'+tx(it.name)+'</b><i>'+won(it.price)+'</i>'+(it.promo?'<em class="promo">1+1</em>':'')+((badHz&&!done)?'<em class="promo bad">'+tx(UI.posBadTag)+'</em>':'');
     b.addEventListener('click', ()=> onScan(it.id, b));
     grid.appendChild(b);
   });
+  // sneak item chip on the counter edge
+  const ew=$('#posEdgeWrap');
+  if(ew){
+    if(hz && hz.sneak && !state.sneakDone){
+      ew.hidden=false;
+      const b=$('#posEdgeBtn');
+      b.textContent='👀 '+tx(UI.posSneakChip)+' — '+tx(ITEM_BY_ID[hz.sneak.id].name)+' '+won(ITEM_BY_ID[hz.sneak.id].price);
+      b.onclick=()=>{ Sound.sfx('click'); state.posCodeOpen=false; state.posCodeBuf=''; openPosMini({kind:'sneak'}); };
+    } else { ew.hidden=true; }
+  }
   // receipt lines
   const lines=$('#rcLines'); lines.innerHTML='';
   let total=0, any=false;
@@ -3396,10 +4105,11 @@ function renderPos(){
       lines.appendChild(row);
       return;
     }
+    const lp=posLinePrice(id), mod=!!(state.posPriceOverride && state.posPriceOverride[id]!=null);
     for(let i=0;i<have;i++){
-      any=true; total+=ITEM_BY_ID[id].price;
-      const row=document.createElement('div'); row.className='rcRow';
-      row.innerHTML='<span>'+tx(ITEM_BY_ID[id].name)+'</span><span>'+won(ITEM_BY_ID[id].price)+'</span>';
+      any=true; total+=lp;
+      const row=document.createElement('div'); row.className='rcRow'+(mod?' mod':'');
+      row.innerHTML='<span>'+tx(ITEM_BY_ID[id].name)+(mod?' <em class="pmod">'+tx(UI.posMismatchMod)+'</em>':'')+'</span><span>'+won(lp)+'</span>';
       lines.appendChild(row);
     }
   });
@@ -3407,8 +4117,8 @@ function renderPos(){
   $('#rcHead').textContent=tx(UI.posReceiptHead);
   $('#rcTotalL').textContent=tx(UI.posTotal);
   $('#rcTotal').textContent=won(total);
-  const required=orderIds.filter(id=> !(id==='cig' && minor));
-  const complete = required.every(id=> (state.pos[id]||0) >= c.order[id]);
+  const required=orderIds.filter(id=> !(id==='cig' && minorCig));
+  const complete = required.every(id=> (state.pos[id]||0) >= posNeed(c,id));
   const payBtn=$('#posPayBtn');
   payBtn.disabled = !complete;
   payBtn.textContent = complete ? tx(UI.posPayCard)+' '+won(total) : tx(UI.posPay);
@@ -3416,25 +4126,179 @@ function renderPos(){
   $('#posIdBtn').textContent=tx(UI.posId);
   payBtn.onclick = ()=>{ if(payBtn.disabled) return; doPay(total); };
   $('#posIdBtn').onclick = ()=>{ openId(c); };
+  const pal=$('#posAlibi');
+  if(pal){
+    if(IS_FULL && c.alibi){ pal.hidden=false; pal.innerHTML='<b>'+tx(UI.alibiHead)+'</b> '+tx(c.alibi); }
+    else { pal.hidden=true; pal.innerHTML=''; }
+  }
   const msg=$('#posMsg');
-  if(minor){ msg.textContent=tx(UI.posMsgMinor); msg.className='posMsg err'; }
+  if(minorCig){ msg.textContent=tx(UI.posMsgMinor); msg.className='posMsg err'; }
   else if(complete){ msg.textContent=tx(UI.posMsgComplete); msg.className='posMsg good'; }
   else { msg.textContent=''; msg.className='posMsg'; }
+  if(state.posMini) renderPosMini(); else { const m=$('#posMini'); if(m){ m.hidden=true; m.innerHTML=''; } }
+}
+function renderPosMini(){
+  const m=$('#posMini'); if(!m) return;
+  const mini=state.posMini; if(!mini || !curCust){ m.hidden=true; m.innerHTML=''; return; }
+  m.hidden=false;
+  const c=curCust, hz=posHaz(c)||{};
+  if(mini.kind==='bad'){
+    const id=mini.id, it=ITEM_BY_ID[id], code=(hz.bad&&hz.bad.code)||'0000';
+    if(state.posCodeOpen){
+      const buf=state.posCodeBuf||'';
+      let keys='';
+      for(let i=1;i<=9;i++) keys+='<button type="button" class="pmKey" data-k="'+i+'">'+i+'</button>';
+      keys+='<button type="button" class="pmKey wide" id="pmDel">'+tx(UI.posBadCodeDel)+'</button>';
+      keys+='<button type="button" class="pmKey" data-k="0">0</button>';
+      keys+='<button type="button" class="pmKey wide" id="pmBack">✕</button>';
+      m.innerHTML =
+        '<div class="pmHead"><span class="pmK">⌨ '+tx(UI.posBadManual)+'</span><b>'+tx(it.name)+'</b></div>'+
+        '<div class="pmCodeLbl">'+tx(UI.posBadCodeLbl)+' — <b>'+tx(UI.posBadNumberLbl)+' 8801237 '+code+'</b></div>'+
+        '<div class="pmDisp" id="pmDisp">'+[0,1,2,3].map(i=>'<i'+(i<buf.length?' class="on"':'')+'>'+(buf[i]||'·')+'</i>').join('')+'</div>'+
+        '<div class="pmPad">'+keys+'</div>';
+      m.querySelectorAll('.pmKey[data-k]').forEach(b=> b.addEventListener('click', ()=>{ Sound.sfx('click'); posCodeKey(b.dataset.k); }));
+      const dl=$('#pmDel'); if(dl) dl.addEventListener('click', ()=>{ Sound.sfx('click'); state.posCodeBuf=(state.posCodeBuf||'').slice(0,-1); renderPosMini(); });
+      const bk=$('#pmBack'); if(bk) bk.addEventListener('click', ()=>{ Sound.sfx('click'); state.posCodeOpen=false; state.posCodeBuf=''; renderPosMini(); });
+      return;
+    }
+    const msg = (state.posBadN||0)>=1 ? tx(UI.posBadMsg2) : tx(UI.posBadMsg);
+    m.innerHTML =
+      '<div class="pmHead"><span class="pmK">⚠ '+tx(UI.posBadTitle)+'</span><b>'+tx(it.name)+'</b></div>'+
+      '<div class="pmMsg">'+msg+'</div>'+
+      '<div class="pmBarcode"><span>8801237</span><b>'+code+'</b></div>'+
+      '<div class="pmRow">'+
+        '<button type="button" class="act ghost pmBtn" id="pmRetry">🔁 '+tx(UI.posBadRetry)+'</button>'+
+        '<button type="button" class="act ghost pmBtn" id="pmManual">⌨ '+tx(UI.posBadManual)+'</button>'+
+      '</div>';
+    $('#pmRetry').addEventListener('click', ()=>{ Sound.sfx('click'); posBadRetry(); });
+    $('#pmManual').addEventListener('click', ()=>{ Sound.sfx('click'); state.posCodeOpen=true; state.posCodeBuf=''; renderPosMini(); });
+    return;
+  }
+  if(mini.kind==='mismatch'){
+    const id=mini.id, it=ITEM_BY_ID[id], mm=hz.mismatch||{label:it.price}, label=mm.label, pos=it.price;
+    m.innerHTML =
+      '<div class="pmHead"><span class="pmK">⚠ '+tx(UI.posMismatchTitle)+'</span><b>'+tx(it.name)+'</b></div>'+
+      '<div class="pmMsg">'+tx(UI.posMismatchMsg).replace('{label}', won(label)).replace('{pos}', won(pos))+'</div>'+
+      '<div class="pmRow">'+
+        '<button type="button" class="act primary pmBtn" id="pmFix">'+tx(UI.posMismatchFix)+'<small>'+tx(UI.posMismatchFixSub).replace('{label}', won(label))+'</small></button>'+
+        '<button type="button" class="act ghost pmBtn" id="pmKeep">'+tx(UI.posMismatchKeep)+'<small>'+tx(UI.posMismatchKeepSub).replace('{pos}', won(pos))+'</small></button>'+
+      '</div>';
+    $('#pmFix').addEventListener('click', ()=>{ Sound.sfx('click'); posMismatchChoose('fix'); });
+    $('#pmKeep').addEventListener('click', ()=>{ Sound.sfx('click'); posMismatchChoose('keep'); });
+    return;
+  }
+  if(mini.kind==='sneak'){
+    const it=ITEM_BY_ID[hz.sneak.id];
+    m.innerHTML =
+      '<div class="pmHead"><span class="pmK">👀 '+tx(UI.posSneakTitle)+'</span><b>'+tx(it.name)+' '+won(it.price)+'</b></div>'+
+      '<div class="pmMsg">'+tx(UI.posSneakMsg).replace('{item}', tx(it.name))+'</div>'+
+      '<div class="pmRow col">'+
+        '<button type="button" class="act ghost pmBtn" id="pmAsk">'+tx(UI.posSneakAsk)+'<small>'+tx(UI.posSneakAskSub)+'</small></button>'+
+        '<button type="button" class="act primary pmBtn" id="pmRemove">'+tx(UI.posSneakRemove)+'<small>'+tx(UI.posSneakRemoveSub)+'</small></button>'+
+        '<button type="button" class="act ghost pmBtn" id="pmIgnore">'+tx(UI.posSneakIgnore)+'<small>'+tx(UI.posSneakIgnoreSub)+'</small></button>'+
+      '</div>';
+    $('#pmAsk').addEventListener('click', ()=>{ Sound.sfx('click'); posSneakChoose('ask'); });
+    $('#pmRemove').addEventListener('click', ()=>{ Sound.sfx('click'); posSneakChoose('remove'); });
+    $('#pmIgnore').addEventListener('click', ()=>{ Sound.sfx('click'); posSneakChoose('ignore'); });
+    return;
+  }
+  m.hidden=true; m.innerHTML='';
+}
+function posBadRetry(){
+  const mini=state.posMini; if(!mini || mini.kind!=='bad') return;
+  state.posBadN=(state.posBadN||0)+1;
+  if(state.posBadN>=2){ posBadSuccess(mini.id); return; }
+  Sound.sfx('scanErr');
+  setPosMsg(tx(UI.posBadMsg2),'err');
+  renderPosMini();
+}
+function posBadSuccess(id){
+  const c=curCust; if(!c) return;
+  const have=state.pos[id]||0, need=posNeed(c,id);
+  state.posHaxDone[id]=true; state.posCodeOpen=false; state.posCodeBuf=''; state.posBadN=0;
+  if(have<need) state.pos[id]=have+1;
+  closePosMini();
+  Sound.sfx('scan'); setPosMsg('✓ '+tx(UI.posBadOk),'good');
+  renderPos();
+  toast('✓ '+tx(ITEM_BY_ID[id].name)+' · '+tx(UI.posBadOk), false);
+}
+function posCodeKey(k){
+  const mini=state.posMini; if(!mini || mini.kind!=='bad' || !state.posCodeOpen) return;
+  const hz=posHaz(curCust), code=(hz && hz.bad && hz.bad.code)||'';
+  state.posCodeBuf=(state.posCodeBuf||'')+k;
+  if((state.posCodeBuf||'').length>=4){
+    if(state.posCodeBuf===code){ posBadSuccess(mini.id); return; }
+    state.posCodeBuf='';
+    Sound.sfx('scanErr');
+    setPosMsg(tx(UI.posBadCodeWrong),'err');
+  }
+  renderPosMini();
+}
+function posMismatchChoose(kind){
+  const mini=state.posMini; if(!mini || mini.kind!=='mismatch') return;
+  const c=curCust, id=mini.id, hz=posHaz(c), mm=(hz&&hz.mismatch)||{};
+  const have=state.pos[id]||0, need=posNeed(c,id);
+  state.posHaxDone[id]=true;
+  if(kind==='fix'){
+    state.posPriceOverride[id]=mm.label;
+    if(have<need) state.pos[id]=have+1;
+    closePosMini(); Sound.sfx('scan'); renderPos();
+    applyFx({sanity:1}, true);
+    toast(tx(UI.posMismatchFixedToast), false);
+  } else {
+    if(have<need) state.pos[id]=have+1;
+    closePosMini(); Sound.sfx('scan'); renderPos();
+    applyFx({sanity:-6, complaints:1}, true);
+    toast(tx(UI.posMismatchKeepToast), true);
+  }
+}
+function posSneakChoose(kind){
+  const mini=state.posMini; if(!mini || mini.kind!=='sneak') return;
+  const c=curCust, hz=posHaz(c);
+  closePosMini();
+  if(kind==='ask'){
+    state.sneakAdded=true; state.sneakDone=true;
+    Sound.sfx('scan'); renderPos();
+    setPosMsg(tx(UI.posSneakAdded),'');
+    toast(tx(UI.posSneakAdded), false);
+  } else if(kind==='remove'){
+    state.sneakDone=true; Sound.sfx('paper'); renderPos();
+    applyFx({sanity:1}, true);
+    toast(tx(UI.posSneakRemoved), false);
+  } else {
+    state.sneakDone=true; Sound.sfx('thud',0.5); renderPos();
+    applyFx({sanity:-5}, true);
+    toast(tx(UI.posSneakIgnored), true);
+  }
 }
 function onScan(id, btn){
   if(phase==='paying') return;
   const c=curCust; if(!c) return;
   const minor = !!state.minor[c.id];
-  const need=c.order[id]||0, have=state.pos[id]||0;
+  const need=posNeed(c,id), have=state.pos[id]||0;
   if(id==='cig' && !state.idChecked[c.id]){
     Sound.sfx('scanErr'); setPosMsg(tx(UI.posMsgNeedId),'err'); openId(c); return;
   }
-  if(id==='cig' && minor){ Sound.sfx('scanErr'); setPosMsg(tx(UI.posMsgMinor),'err'); return; }
+  if(id==='cig' && minor && c.order.cig){ Sound.sfx('scanErr'); setPosMsg(tx(UI.posMsgMinor),'err'); return; }
+  const hz=posHaz(c);
+  if(IS_FULL && hz && hz.bad && hz.bad.id===id && need>0 && have<need && !state.posHaxDone[id]){
+    Sound.sfx('scanErr');
+    if(!state.posMini || state.posMini.kind!=='bad' || state.posMini.id!==id){ state.posBadN=0; state.posCodeOpen=false; state.posCodeBuf=''; openPosMini({kind:'bad', id:id}); }
+    setPosMsg(tx(UI.posBadTitle),'err');
+    return;
+  }
+  if(IS_FULL && hz && hz.mismatch && hz.mismatch.id===id && need>0 && have<need && !state.posHaxDone[id]){
+    Sound.sfx('scanErr');
+    openPosMini({kind:'mismatch', id:id});
+    setPosMsg(tx(UI.posMismatchTitle),'err');
+    return;
+  }
   if(need===0 || have>=need){
     Sound.sfx('scanErr');
     btn.classList.remove('bad'); void btn.offsetWidth; btn.classList.add('bad');
-    if(state.sanity>0){ state.sanity=clamp(state.sanity-2,0,100); Sound.setSanity(state.sanity); renderHud(); }
-    setPosMsg(tx(UI.posMsgWrong)+' · '+tx(UI.hudSanity)+' −2','err');
+    if(state.sanity>0){ state.sanity=clamp(state.sanity-4,0,100); renderHud(); }
+    setPosMsg(tx(UI.posMsgWrong)+' · '+tx(UI.hudSanity)+' −4','err');
+    if(IS_FULL && state.sanity<=0){ finish('broken'); }
     return;
   }
   state.pos[id]=have+1;
@@ -3457,6 +4321,12 @@ function onScan(id, btn){
 }
 function doPay(total){
   if(phase==='paying') return;
+  const cc=curCust;
+  if(IS_FULL && cc){
+    const hz=posHaz(cc);
+    if(hz && hz.sneak && !state.sneakDone){ state.posCodeOpen=false; openPosMini({kind:'sneak'}); return; }
+    if(state.posMini) return;
+  }
   phase='paying';
   setPosMsg(tx(UI.posMsgPaying),'');
   $('#posPayBtn').disabled=true;
@@ -3469,7 +4339,7 @@ function doPay(total){
     setTimeout(()=>{
       if(phase!=='paying' || !curCust) return;
       const c=curCust;
-      applyFx({sales: total}, true);
+      if(applyFx({sales: total}, true)) return;
       toast(tx(UI.posMsgPaid)+' · '+won(total), false);
       closePos();
       openReceipt(c, total);
@@ -3484,7 +4354,7 @@ function onPaid(c){
     else if(c.trust==='rider') camp.meta.trustRider=true;
     saveMeta();
   }
-  if(c.sellFx && (c.sellFx.marks || c.sellFx.sanity || c.sellFx.complaints)) applyFx(c.sellFx);
+  if(c.sellFx && (c.sellFx.marks || c.sellFx.sanity || c.sellFx.complaints)){ if(applyFx(c.sellFx)) return; }
   if(c.monster){ shakeStage(); if(c.flicker) flashFlicker(); }
   const done = custEndCallback(c);
   showLines(c.sellLines, done);
@@ -3515,9 +4385,9 @@ function custEndCallback(c){
 function pocketCount(){ return state ? state.receiptLog.filter(r=>r.action==='pocketed').length : 0; }
 function receiptItemsFor(c){
   const items=[]; let total=0;
-  Object.keys(c.order).forEach(id=>{
+  posOrderIds(c).forEach(id=>{
     const qty=state.pos[id]||0;
-    if(qty>0){ const it=ITEM_BY_ID[id]; const line=it.price*qty; total+=line; items.push({id:id, name:it.name, qty:qty, price:it.price, line:line}); }
+    if(qty>0){ const it=ITEM_BY_ID[id]; const lp=posLinePrice(id); const line=lp*qty; total+=line; items.push({id:id, name:it.name, qty:qty, price:lp, line:line}); }
   });
   return {items:items, total:total};
 }
@@ -3554,11 +4424,14 @@ function renderReceiptOverlay(){
   h+='<div class="rpThanks">'+tx(UI.rcThanks)+'</div>';
   $('#rcPaper').innerHTML=h;
   const pc=pocketCount();
+  const totalEv=totalEvidenceCount();
   $('#rcGiveLbl').textContent=tx(UI.rcGive); $('#rcGiveSub').textContent=tx(UI.rcGiveSub);
   $('#rcTrashLbl').textContent=tx(UI.rcTrash); $('#rcTrashSub').textContent=tx(UI.rcTrashSub);
   $('#rcPocketLbl').textContent=tx(UI.rcPocket)+' '+pc+'/2';
   $('#rcPocketSub').textContent = pc>=2 ? tx(UI.rcPocketFull) : tx(UI.rcPocketSub);
   $('#rcPocket').disabled = pc>=2;
+  const pi=$('#rcPocketInfo');
+  if(pi) pi.textContent = tx(UI.rcPocketInfo).replace('{n}', String(pc)).replace('{m}', String(totalEv));
 }
 function rcAimFrom(dx,dy){
   const ax=Math.abs(dx), ay=Math.abs(dy);
@@ -3617,6 +4490,7 @@ function decideReceipt(action){
       who:c.id, name:CUST_NAMES[c.id]||SPEAKERS[c.id]||L('손님','CUSTOMER'),
       action:action, time:rec.time, night:rec.night, date:rec.date,
       card:(c.card||null),
+      alibi: c.alibi ? {ko:c.alibi.ko, en:c.alibi.en} : null,
       note: FULL_D.RECEIPT_NOTES[c.id] || null,
       items:rec.items.map(it=>({id:it.id, name:it.name, qty:it.qty, line:it.line})),
       total:rec.total
@@ -3628,8 +4502,8 @@ function decideReceipt(action){
       msg=tx(UI.toastTrash); bad=true;
     } else {
       const pc=pocketCount();
-      applyFx({sanity:-4}, true);
-      msg=tx(UI.toastPocket).replace('{n}', pc); bad=true;
+      if(applyFx({sanity:-5}, true)){ return; }
+      msg=tx(UI.toastPocket).replace('{n}', pc).replace('{m}', String(totalEvidenceCount())); bad=true;
     }
     rcCtx=null; rcBusy=false;
     rcSetAim(null);
@@ -3722,7 +4596,7 @@ function ensureCamp(){ if(!camp) loadCamp(); return camp; }
 function saveMeta(){ if(camp){ camp.meta.exists=true; lsSet(LS_META, camp.meta); } }
 function saveNight(n, rec){ ensureCamp(); camp.nights[n]=rec; lsSet(LS_NIGHT+n, rec); }
 function nightRec(n){ return (camp && camp.nights[n]) ? camp.nights[n] : null; }
-function localRec(){ return { night:state.night||1, date:FULL_D.NIGHT_DATES[(state.night||1)-1], sales:state.sales, sanity:Math.max(0,Math.round(state.sanity)), complaints:state.complaints, marks:state.marks, clues:state.clues.slice(), receiptLog:state.receiptLog.map(r=>Object.assign({},r)), refusedLog:state.refusedLog.map(r=>Object.assign({},r)) }; }
+function localRec(){ return { night:state.night||1, date:FULL_D.NIGHT_DATES[(state.night||1)-1], sales:state.sales, sanity:Math.max(0,Math.round(state.sanity)), complaints:state.complaints, marks:state.marks, clues:state.clues.slice(), contraFound:(state.contraFound||[]).slice(), receiptLog:state.receiptLog.map(r=>Object.assign({},r)), refusedLog:state.refusedLog.map(r=>Object.assign({},r)) }; }
 function finalRecord(){
   const recs=[];
   if(camp) for(let n=1;n<=5;n++){ if(camp.nights[n]) recs.push(camp.nights[n]); }
@@ -3736,6 +4610,29 @@ function binderList(){
   if(camp) for(let n=1;n<=5;n++){ const rec=camp.nights[n]; if(rec && rec.receiptLog) rec.receiptLog.forEach(r=>{ if(r.action==='pocketed') out.push(Object.assign({night:n}, r)); }); }
   if(state && !state.committed){ (state.receiptLog||[]).forEach(r=>{ if(r.action==='pocketed') out.push(Object.assign({night:state.night||1}, r)); }); }
   return out;
+}
+function totalEvidenceCount(){
+  let out=0;
+  if(camp) for(let n=1;n<=5;n++){
+    if(state && !state.committed && n===(state.night||1)) continue;
+    const rec=camp.nights[n]; if(rec && rec.receiptLog) rec.receiptLog.forEach(r=>{ if(r.action==='pocketed') out++; });
+  }
+  if(state && !state.committed) (state.receiptLog||[]).forEach(r=>{ if(r.action==='pocketed') out++; });
+  return out;
+}
+function totalMarksNow(){
+  let m=0;
+  if(camp) for(let n=1;n<=5;n++){
+    if(state && !state.committed && n===(state.night||1)) continue;
+    const rec=camp.nights[n]; if(rec) m+=(rec.marks||0);
+  }
+  if(state && !state.committed) m+=(state.marks||0);
+  return m;
+}
+function endingFill(str, key, t){
+  if(str==null) return str;
+  const n = (t ? ((key==='regular') ? (t.anomalyGave||0) : (t.pocketed||0)) : 0);
+  return String(str).replace(/\{n\}/g, String(n));
 }
 function totals(){
   const all=[], refused=[]; const cs={};
@@ -3756,7 +4653,9 @@ function freshState(n){
   return { night:IS_FULL?(n||1):1, sales:0, sanity:100, complaints:0, marks:0, salt:false, answered:false,
     clues:[], clueSet:{}, idChecked:{}, minor:{}, clock:'00:00', pos:{}, posOwner:null,
     receiptLog:[], refusedLog:[], promoSeen:{}, promoGlitch:null, dispDone:false, officeBeat:false,
-    rewindUsed:{}, minorSold:false, committed:false, saltUsed:false, doorMode:null, settleFinal:null };
+    rewindUsed:{}, minorSold:false, committed:false, saltUsed:false, doorMode:null, settleFinal:null,
+    posPriceOverride:{}, posHaxDone:{}, posBadN:0, posMini:null, posCodeOpen:false, posCodeBuf:'',
+    sneakDone:false, sneakAdded:false, contraFound:[], nightRuleSeen:false, whisperIdx:0 };
 }
 function newCampaign(){
   if(!IS_FULL) return;
@@ -3777,18 +4676,26 @@ function startNightFromSelect(n){
   ensureCamp();
   if(n<1||n>5) return;
   if(n > (camp.meta.reached||1)) return;
+  /* 밤 선택으로 시작한 밤을 즉시 현재 밤으로 저장 → 새로고침 후 이어하기와 표기가 일치한다 */
+  camp.meta.current = n; camp.meta.exists = true; saveMeta();
   startNight(n);
 }
 function startNight(n){
   if(!IS_FULL) return;
   closeAllOverlays(); Sound.stopVoice();
   ensureCamp();
+  if((camp.meta.current||1)!==n){ camp.meta.current = n; saveMeta(); }
   state=freshState(n);
   sceneIdx=-1; curCust=null; endingKey=null; pendingEnd=null;
   clearTimeout(whyVoiceTimer);
-  Sound.setSanity(100); Sound.heart(0); Sound.S.allowFlicker=true;
-  Sound.bgmVol(0.14);
+  Sound.heart(0); Sound.S.allowFlicker=true;
   Sound.setDry(n===4);
+  if(FULL_D.NIGHTS && FULL_D.NIGHTS[n] && FULL_D.NIGHTS[n].introFx){
+    const inf=FULL_D.NIGHTS[n].introFx;
+    state.sanity=clamp(state.sanity + (inf.sanity||0), 0, 100);
+  }
+  Sound.setSanity(state.sanity);
+  if(Sound.bgmAuto) Sound.bgmAuto();
   $('#scrTitle').hidden=true; $('#scrEnding').hidden=true;
   if($('#scrMorning')) $('#scrMorning').hidden=true;
   const nt=$('#nightTag'); if(nt) nt.textContent='NIGHT '+n;
@@ -3862,12 +4769,13 @@ function renderMorning(n){
   let cliff=M.cliff||null;
   if(n===1 && !cliff){ const c=night1Cliff(rec); cliff=(tx(c.name)+' — “'+tx(c.line)+'”'); }
   $('#morningReceipt').innerHTML=buildNightReceiptHTML(rec, n, cliff);
+  const ttM=totals();
   const chips=[
     [tx(UI.esSales), won(rec.sales||0)],
     [tx(UI.esSanity), String(rec.sanity!=null?rec.sanity:0)],
     [tx(UI.esComplaints), (rec.complaints||0)+' / 3'],
-    [tx(UI.esMarks), (rec.marks||0)>0 ? '●'.repeat(Math.min(rec.marks,6))+' '+rec.marks : tx(UI.none)],
-    [tx(UI.esEvidence), String(binderList().length)]
+    [tx(UI.esMarks), ttM.marks>0 ? '●'.repeat(Math.min(ttM.marks,6))+' '+ttM.marks : tx(UI.none)],
+    [tx(UI.esEvidence), String(totalEvidenceCount())]
   ];
   $('#morningStats').innerHTML = chips.map(c=>'<div class="mStat"><span>'+c[0]+'</span><b>'+c[1]+'</b></div>').join('');
   const img=$('#morningImg');
@@ -3880,7 +4788,7 @@ function renderMorning(n){
 function showMorning(n){
   closeAllOverlays(); Sound.stopVoice(); Sound.heart(0);
   phase='morning'; renderChoice=null; curCust=null;
-  Sound.sfx('dawn'); Sound.bgmVol(0.32); Sound.setSanity(100);
+  Sound.sfx('dawn'); Sound.bgmVol(0); Sound.setSanity(100);
   renderMorning(n);
   $('#scrMorning').hidden=false;
 }
@@ -3918,8 +4826,8 @@ function renderSettlementFull(){
   h+='<div class="srTotal"><span>'+tx(UI.settleTotal)+'</span><span>'+won(tsales)+'</span></div>';
   h+='<div class="srRule"></div>';
   const e=ENDS[endingKey]||{};
-  h+='<div class="srFinalHead">'+tx(e.close||UI.settleFinalHead)+'</div>';
   const tt2=totals();
+  h+='<div class="srFinalHead">'+endingFill(tx(e.close||UI.settleFinalHead), endingKey, tt2)+'</div>';
   h+='<div class="srCount"><span>'+tx(UI.esEvidence)+'</span><span>'+tt2.pocketed+'</span></div>';
   h+='<div class="srCount"><span>'+tx(UI.esTrustG)+' / '+tx(UI.esTrustR)+'</span><span>'+(tt2.trustG?'✓':'-')+' / '+(tt2.trustR?'✓':'-')+'</span></div>';
   h+='<div class="srChill srEndTitle">'+tx(e.title||'')+'</div>';
@@ -3928,6 +4836,43 @@ function renderSettlementFull(){
   $('#settleReceipt').innerHTML=h;
   const tc=$('#teaserCard'); if(tc){ tc.hidden=true; tc.innerHTML=''; }
 }
+function allContraFound(){
+  const seen={};
+  if(camp) for(let n=1;n<=5;n++){ const rec=camp.nights[n]; if(rec && rec.contraFound) rec.contraFound.forEach(k=>{ seen[k]=1; }); }
+  if(state && !state.committed && state.contraFound) state.contraFound.forEach(k=>{ seen[k]=1; });
+  return Object.keys(seen);
+}
+function contraTotal(){ return (FULL_D.CONTRADICTIONS||[]).length; }
+function findContra(whoA, whoB){
+  const list=FULL_D.CONTRADICTIONS||[];
+  for(let i=0;i<list.length;i++){ const c=list[i]; if((c.a===whoA&&c.b===whoB)||(c.a===whoB&&c.b===whoA)) return c; }
+  return null;
+}
+function binderCompare(){
+  if(binderSel.length!==2) return;
+  const list=binderList();
+  const a=list[binderSel[0]], b=list[binderSel[1]];
+  if(!a || !b) return;
+  const hit=findContra(a.who, b.who);
+  const key=[a.who,b.who].sort().join('|');
+  if(hit){
+    const already=allContraFound().indexOf(key)>=0;
+    addClues(hit.clue);
+    if(state.contraFound.indexOf(key)<0) state.contraFound.push(key);
+    if(!already){
+      applyFx({sanity:5}, true);
+      toast(tx(UI.binderContraNew), false);
+      Sound.sfx('clue');
+    } else {
+      toast(tx(UI.binderContraOld), false);
+    }
+  } else {
+    Sound.sfx('click');
+    toast(tx(UI.binderNoMatch), false);
+  }
+  binderSel=[];
+  renderBinder();
+}
 function renderBinder(){
   if(!IS_FULL) return;
   const list=binderList();
@@ -3935,22 +4880,35 @@ function renderBinder(){
   $('#binderSub').textContent=tx(UI.binderSub)+' · '+tx(UI.binderTotal).replace('{n}', String(list.length));
   $('#binderClose').textContent=tx(UI.binderClose);
   const wrap=$('#binderList');
-  if(!list.length){ wrap.innerHTML='<div class="binderEmpty">'+tx(UI.binderEmpty).replace(/\n/g,'<br>')+'</div>'; return; }
-  let h='';
-  const arr=list.slice().reverse();
-  arr.forEach((r,i)=>{
-    const items=(r.items||[]).map(it=>tx(it.name)+(it.qty>1?' ×'+it.qty:'')).join(' · ');
-    const evno='E-'+pad2(arr.length-i);
-    h+='<div class="bItem">';
-    h+='<div class="bEv"><span>'+tx(UI.binderEv)+' '+evno+' · '+tx(UI.binderNight).replace('{n}', String(r.night||1))+'</span><span class="bCard">'+tx(UI.binderCard)+' '+(r.card?('**** '+r.card):tx(UI.none))+' · '+(r.time||'')+'</span></div>';
-    h+='<div class="bTop"><span class="bNight">'+(r.date||'')+' · '+(r.time||'')+'</span><span class="bWho">'+tx(r.name)+'</span></div>';
-    h+='<div class="bItems"><span>'+items+'</span><span>'+won(r.total||0)+'</span></div>';
-    if(r.note) h+='<div class="bNote"><b>'+tx(UI.binderNote)+'</b> '+tx(r.note)+'</div>';
-    h+='</div>';
-  });
-  wrap.innerHTML=h;
+  if(!list.length){ wrap.innerHTML='<div class="binderEmpty">'+tx(UI.binderEmpty).replace(/\n/g,'<br>')+'</div>'; }
+  else {
+    let h='';
+    for(let d=list.length-1; d>=0; d--){
+      const r=list[d];
+      const items=(r.items||[]).map(it=>tx(it.name)+(it.qty>1?' ×'+it.qty:'')).join(' · ');
+      const evno='E-'+pad2(d+1);
+      const sel=binderSel.indexOf(d)>=0;
+      h+='<div class="bItem'+(sel?' sel':'')+'" data-idx="'+d+'" role="button" tabindex="0">';
+      h+='<div class="bEv"><span>'+tx(UI.binderEv)+' '+evno+' · '+tx(UI.binderNight).replace('{n}', String(r.night||1))+'</span><span class="bCard">'+tx(UI.binderCard)+' '+(r.card?('**** '+r.card):tx(UI.none))+' · '+(r.time||'')+'</span></div>';
+      h+='<div class="bTop"><span class="bNight">'+(r.date||'')+' · '+(r.time||'')+'</span><span class="bWho">'+tx(r.name)+'</span></div>';
+      h+='<div class="bItems"><span>'+items+'</span><span>'+won(r.total||0)+'</span></div>';
+      if(r.alibi) h+='<div class="bAlibi"><b>'+tx(UI.binderAlibi)+'</b> '+tx(r.alibi)+'</div>';
+      if(r.note) h+='<div class="bNote"><b>'+tx(UI.binderNote)+'</b> '+tx(r.note)+'</div>';
+      h+='<div class="bSelTag">'+(sel?'✓':'＋')+'</div>';
+      h+='</div>';
+    }
+    wrap.innerHTML=h;
+  }
+  if($('#binderCmp')){
+    $('#binderPick').textContent=tx(UI.binderPick)+' · '+tx(UI.binderPicked).replace('{n}', String(binderSel.length));
+    $('#binderProgress').textContent=tx(UI.binderProgress).replace('{n}', String(allContraFound().length)).replace('{m}', String(contraTotal()));
+    const btn=$('#binderCompare'), clr=$('#binderClear');
+    btn.disabled=binderSel.length!==2;
+    btn.textContent=tx(UI.binderCompare);
+    clr.textContent=tx(UI.binderClear);
+  }
 }
-function openBinder(){ if(!IS_FULL) return; Sound.sfx('paper'); renderBinder(); $('#ovBinder').hidden=false; pushOv('binder'); }
+function openBinder(){ if(!IS_FULL) return; Sound.sfx('paper'); binderSel=[]; renderBinder(); $('#ovBinder').hidden=false; pushOv('binder'); }
 function closeBinder(){ if(!$('#ovBinder') || $('#ovBinder').hidden) return; popOv('binder'); $('#ovBinder').hidden=true; Sound.sfx('click'); const cb=binderCb; binderCb=null; if(cb) cb(); }
 function renderArchive(){
   const found=learnedEndings.length;
@@ -3970,6 +4928,7 @@ function closeArchive(){ if(!$('#ovArchive') || $('#ovArchive').hidden) return; 
 function startAudit(a){
   if(!a) return nextScene();
   curCust=null; state.clock=a.time; renderHud(); setImg(a.img); Sound.heart(1);
+  if(IS_FULL && Sound.cue) Sound.cue(1);
   Sound.sfx('sting','low');
   showLines(a.enterLines, ()=> startAuditChoice(a));
 }
@@ -4000,7 +4959,7 @@ function auditBranch(a, mode){
       ensureCamp(); camp.meta.suitHanded=true; saveMeta();
       showLines(a.handLines, ()=> finish('fake_cop'));
     } else {
-      showLines(a.cleanLines, ()=> nextScene());
+      showLines(a.cleanLines, ()=>{ if(IS_FULL && Sound.cue) Sound.cue(0); nextScene(); });
     }
     return;
   }
@@ -4010,48 +4969,79 @@ function auditBranch(a, mode){
       addClues('auditor_caught'); Sound.sfx('glitch'); flashFlicker(); shakeStage();
       showLines(a.foundLines, ()=> finish('auditor'));
     } else {
-      applyFx({sanity:2}, true); toast(tx(UI.hudSanity)+' +2', false);
-      showLines(a.cleanLines, ()=> nextScene());
+      if(state.sanity>0){ applyFx({sanity:2}, true); toast(tx(UI.hudSanity)+' +2', false); }
+      showLines(a.cleanLines, ()=>{ if(IS_FULL && Sound.cue) Sound.cue(0); nextScene(); });
     }
     return;
   }
-  // hide
-  ensureCamp(); camp.meta.auditPassed=true; saveMeta();
+  // hide — fun4: audit-specific hide penalty (가짜 형사 감사 강화)
   if(pockets>0){
-    applyFx({sanity:-10}, true); toast(tx(UI.hudSanity)+' −10', true);
-    showLines(a.lieLines, ()=> nextScene());
-  } else {
-    showLines(a.lieCleanLines, ()=> nextScene());
+    const pen = a.hidePenalty || 10;
+    if(applyFx({sanity:-pen}, true)) return;
+    toast(tx(UI.hudSanity)+' −'+pen, true);
   }
+  ensureCamp(); camp.meta.auditPassed=true; saveMeta();
+  showLines(pockets>0 ? a.lieLines : a.lieCleanLines, ()=>{ if(IS_FULL && Sound.cue) Sound.cue(0); nextScene(); });
 }
 function startNightIntro(n){
   curCust=null; state.clock='00:00'; renderHud(); setImg('bg_store_empty'); Sound.heart(0);
-  showLines(FULL_D.NIGHTS[n].intro, ()=> nextScene());
+  if(IS_FULL && Sound.cue) Sound.cue(0);
+  showLines(FULL_D.NIGHTS[n].intro, ()=>{
+    /* fun4: 밤 시작 시 오늘의 규칙 변화를 메모(수칙 오버레이)로 안내 */
+    if(IS_FULL && n>=2 && FULL_D.NIGHT_RULES && FULL_D.NIGHT_RULES[n] && !state.nightRuleSeen){
+      state.nightRuleSeen=true;
+      Sound.sfx('paper');
+      rulesCb=function(){ nextScene(); };
+      renderRules();
+      $('#ovRules').hidden=false; pushOv('rules');
+      toast('📝 '+tx(UI.ruleChangeK)+' — '+tx(FULL_D.NIGHT_RULES[n].title), false);
+    } else nextScene();
+  });
 }
 function startEvent(id){
   const ev=FULL_D.EVENTS[id]; if(!ev) return nextScene();
   curCust=null; state.clock=ev.time; renderHud(); setImg(ev.img); Sound.heart(ev.heart||0);
+  if(IS_FULL && Sound.cue) Sound.cue(1);
   if(ev.clue) addClues(ev.clue);
   showLines(ev.lines, ()=>{
+    if(ev.choices && ev.choices.length){
+      if(ev.fx && applyFx(ev.fx, true)) return;
+      phase='choice';
+      renderChoice=function(){
+        $('#hint').textContent=tx(ev.choiceTitle || UI.hintChoice);
+        renderActions(ev.choices.map(ch=>({ icon:ch.icon, label:ch.label, sub:ch.sub, kind: ch.kind||'ghost', fn:()=> eventChoiceDone(ev, ch) })));
+      };
+      renderChoice();
+      return;
+    }
     phase='interact'; renderChoice=null;
     $('#hint').textContent='';
     renderActions([{ icon:'👁', label: ev.actionLabel, kind:'primary', fn: ()=> eventAction(id) }]);
   });
+}
+function eventChoiceDone(ev, ch){
+  renderChoice=null; $('#hint').textContent='';
+  const fx = ch.fxFn ? ch.fxFn(totals()) : ch.fx;
+  if(ch.clue) addClues(ch.clue);
+  if(fx && applyFx(fx)) return;
+  const lines = ch.linesFn ? ch.linesFn(totals()) : ch.lines;
+  showLines(lines, ()=>{ if(IS_FULL && Sound.cue) Sound.cue(0); if(state.sanity<=0) return finish('broken'); nextScene(); });
 }
 function eventAction(id){
   const ev=FULL_D.EVENTS[id]; if(!ev) return nextScene();
   if(ev.rewindImg){
     Sound.sfx('camOn'); Sound.sfx('glitch');
     showCamBeat(ev.rewindImg, null, ev.rewindMode||'ghost', ()=>{
-      if(ev.fx) applyFx(ev.fx, true); else applyFx({sanity:-3}, true);
+      const broke = ev.fx ? applyFx(ev.fx, true) : applyFx({sanity:-4}, true);
+      if(broke) return;
       advanceClock(1);
       if(ev.rewindClue) addClues(ev.rewindClue);
-      showLines(ev.afterLines, ()=>{ if(state.sanity<=0) return finish('broken'); nextScene(); });
+      showLines(ev.afterLines, ()=>{ if(IS_FULL && Sound.cue) Sound.cue(0); if(state.sanity<=0) return finish('broken'); nextScene(); });
     }, { capText: ev.rewindCap, clue: null, rw:true });
   } else {
     if(ev.sfx) Sound.sfx(ev.sfx);
-    if(ev.fx) applyFx(ev.fx, true);
-    showLines(ev.afterLines, ()=> nextScene());
+    if(ev.fx && applyFx(ev.fx, true)) return;
+    showLines(ev.afterLines, ()=>{ if(IS_FULL && Sound.cue) Sound.cue(0); nextScene(); });
   }
 }
 function startFinalN(n){
@@ -4059,6 +5049,7 @@ function startFinalN(n){
   if(n===5) return startFinalN5();
   const F=FULL_D.FINAL[n]; if(!F) return nextScene();
   curCust=null; state.clock='05:59'; renderHud(); setImg(F.img||'bg_store_empty'); Sound.heart(F.heart||0);
+  if(IS_FULL && Sound.cue) Sound.cue(2);
   if(F.clue) addClues(F.clue);
   showLines(F.preLines, ()=>{
     phase='interact'; renderChoice=null;
@@ -4070,6 +5061,7 @@ function startFinalN(n){
 }
 function startFinalN1(){
   curCust=null; state.clock='05:59'; renderHud(); setImg('sig_parasol_apron'); Sound.heart(1);
+  if(IS_FULL && Sound.cue) Sound.cue(2);
   showLines(FINAL.preLines, ()=>{
     phase='choice';
     renderChoice=function(){
@@ -4096,6 +5088,7 @@ function finalN1Choice(mode){
 }
 function startFinalN5(){
   curCust=null; state.clock='05:59'; renderHud(); setImg('sig_parasol_apron'); Sound.heart(1);
+  if(IS_FULL && Sound.cue) Sound.cue(2);
   const F=FULL_D.FINAL[5];
   Sound.sfx('glitch');
   showLines(F.preLines(lineCtx()), ()=>{
@@ -4128,6 +5121,9 @@ function final5Choose(action){
   else if(action==='silence'){ key='quiet'; lines=F.quietLines; }
   else { key='ambush_0559'; lines=F.ambushLines; }
   pendingEnd=key;
+  if(key==='true_end' || key==='regular'){
+    lines = lines.map(l => (l && (l.ko!=null || l.en!=null)) ? Object.assign({}, l, {ko:endingFill(l.ko,key,t), en:endingFill(l.en,key,t)}) : l);
+  }
   if(key==='true_end'){ Sound.sfx('bell'); Sound.doorOpen(2000); }
   if(key==='ambush_0559'){ Sound.sfx('thud', 0.9); }
   showLines(lines, ()=>{ commitNight(5); finish(key); });
@@ -4152,6 +5148,7 @@ function nextScene(){
   sceneIdx++;
   const sc=currentScript()[sceneIdx];
   if(!sc) return;
+  if(sc.type!=='cust') setAlibi(null);
   if(sc.type==='intro') startIntro();
   else if(sc.type==='nintro') startNightIntro(sc.n);
   else if(sc.type==='disp') startDisposal();
@@ -4251,12 +5248,16 @@ function afterDisposal(){
 }
 function startCustomer(c){
   curCust=c;
-  state.clock=c.time; renderHud();
-  if(state.posOwner!==c.id){ state.pos={}; state.posOwner=c.id; }
+  state.clock=c.time;
+  if(state.posOwner!==c.id){ state.pos={}; state.posOwner=c.id;
+    state.posPriceOverride={}; state.posHaxDone={}; state.posBadN=0; state.posMini=null; state.posCodeOpen=false; state.posCodeBuf='';
+    state.sneakDone=false; state.sneakAdded=false; }
+  renderHud(); setAlibi(c);
+  if(IS_FULL && Sound.cue) Sound.cue(0);
   setImg(c.img);
   const ec = (typeof c.enterClues==='function') ? c.enterClues(lineCtx()) : c.enterClues;
   addClues(ec);
-  if(IS_FULL && typeof c.enterFx==='function'){ const ef=c.enterFx(lineCtx()); if(ef) applyFx(ef); }
+  if(IS_FULL && typeof c.enterFx==='function'){ const ef=c.enterFx(lineCtx()); if(ef && applyFx(ef)) return; }
   Sound.heart(c.monster ? (c.sting==='hood' ? 2 : 1) : 0);
   if(c.bell) setTimeout(()=>{ if(curCust===c) Sound.sfx('bell'); }, 420);
   else if(c.id==='suit' || c.id==='hood') setTimeout(()=>{ if(curCust===c) Sound.doorOpen(1500); }, 380);
@@ -4274,11 +5275,12 @@ function quickActions(c){
   const q=[];
   if(!c) return q;
   if(c.cctv) q.push({ icon:'📹', label: UI.btnCctv, kind:'chip', fn: ()=> openCctv() });
-  if(IDS[c.id]) q.push({ icon:'🪪', label: UI.btnId, kind:'chip', fn: ()=> openId(c) });
+  if(IDS[c.idKey||c.id]) q.push({ icon:'🪪', label: UI.btnId, kind:'chip', fn: ()=> openId(c) });
   return q;
 }
 function showInteract(c){
   phase='interact'; renderChoice=null;
+  setAlibi(c);
   $('#hint').textContent=tx(UI.hintInteract);
   const acts=[
     { icon:'🧾', label: UI.btnPay, sub: orderList(c).join(' · '), kind:'primary', fn: ()=> openPos() }
@@ -4294,12 +5296,12 @@ function illegalSale(c){
 function FULL_ILLEGAL(){ return FULL_D.ILLEGAL_SALE || []; }
 function doRefuse(c){
   if(state) state.refusedLog.push({ who:c.id, name:CUST_NAMES[c.id]||SPEAKERS[c.id]||L('손님','CUSTOMER'), time:state.clock });
-  applyFx(c.refuseFx);
+  if(applyFx(c.refuseFx)) return;
   Sound.sfx('thud', 0.7);
   showLines(c.refuseLines, custEndCallback(c));
 }
 function afterCustomer(){
-  Sound.heart(0);
+  Sound.heart(0); setAlibi(null);
   if(state.complaints>=3) return finish('fired');
   if(state.sanity<=0) return finish('broken');
   nextScene();
@@ -4320,11 +5322,11 @@ function hoodBranch(answered){
   $('#hint').textContent=''; renderChoice=null;
   if(answered){
     state.answered=true; addClues('hood_answered');
-    applyFx(c.answerFx);
+    if(applyFx(c.answerFx)) return;
     if(IS_FULL && (state.night||1)===5){ showLines(c.answerLines, ()=> finish('rule_333')); return; }
     showLines(c.answerLines, ()=> showInteract(c));
   } else {
-    applyFx(c.silenceFx);
+    if(applyFx(c.silenceFx)) return;
     showLines(c.silenceLines, ()=> showInteract(c));
   }
 }
@@ -4332,6 +5334,7 @@ function hoodBranch(answered){
 /* interludes */
 function startInter(it){
   curCust=null; state.clock=it.time; renderHud(); setImg('bg_store_empty'); Sound.heart(0);
+  if(IS_FULL && Sound.cue) Sound.cue(0);
   showLines(it.lines, ()=>{
     phase='choice';
     renderChoice=function(){
@@ -4346,7 +5349,7 @@ function doChoice(ch){
   if(ch.microwave){ runMicrowave(ch); return; }
   if(ch.parcel){ openParcel(ch); return; }
   if(ch.binder){ binderCb=function(){ showLines(ch.lines, afterInter); }; openBinder(); return; }
-  if(ch.fx) applyFx(ch.fx);
+  if(ch.fx && applyFx(ch.fx)) return;
   if(ch.clue) addClues(ch.clue);
   if(ch.id==='stock'){ Sound.sfx('thud', 0.8); flashFlicker(); }
   if(ch.id==='clean'){ Sound.sfx('paper'); }
@@ -4356,7 +5359,7 @@ function doChoice(ch){
 function openParcel(ch){
   parcelVariant = (ch && ch.parcelVariant) || 'n1';
   parcelCb=function(){
-    if(ch.fx) applyFx(ch.fx);
+    if(ch.fx && applyFx(ch.fx)) return;
     showLines(ch.lines, afterInter);
   };
   addClues(ch.clue);
@@ -4439,7 +5442,7 @@ function runMicrowave(ch){
       clearInterval(mwTimer);
       const tm2=$('#mwTime'); if(tm2) tm2.classList.remove('jump');
       Sound.sfx('ding');
-      if(ch.fx) applyFx(ch.fx);
+      if(ch.fx && applyFx(ch.fx)) return;
       showLines(ch.lines, afterInter);
     }
   }, 80);
@@ -4482,7 +5485,9 @@ function computeHoldEnding(){
 
 /* ending */
 function finish(key){
+  if(phase==='ending') return;
   endingKey=key; phase='ending'; renderChoice=null;
+  lineQueue=[]; lineCb=null; curLine=null; clearInterval(typeTimer); typing=false;
   closeAllOverlays();
   Sound.heart(0); Sound.stopVoice(); Sound.S.allowFlicker=false;
   saveEnding(key);
@@ -4494,17 +5499,41 @@ function finish(key){
     saveMeta();
     Sound.setDry(key==='true_end' || key==='quiet');
   }
-  Sound.bgmVol(good ? 0.42 : 0.32);
-  Sound.setSanity(good ? 100 : 22);
-  if(good){ Sound.sfx('dawn'); Sound.doorOpen(2200); } else { Sound.sfx('sting','bad'); }
+  if(IS_FULL && key==='broken'){
+    Sound.bgmVol(0);
+    Sound.setSanity(100);
+    Sound.sfx('sting','bad');
+    if(Sound.cutStatic) Sound.cutStatic(1600);
+  } else {
+    Sound.bgmVol(good ? 0.36 : 0.28);
+    Sound.setSanity(good ? 100 : 22);
+    if(good){ Sound.sfx('dawn'); Sound.doorOpen(2200); } else { Sound.sfx('sting','bad'); }
+  }
+  const ew0=document.querySelector('#scrEnding .endWrap'); if(ew0) ew0.scrollTop=0;
   renderEnding();
   $('#scrEnding').hidden=false;
   if($('#scrMorning')) $('#scrMorning').hidden=true;
+  requestAnimationFrame(updateEndScrollHint); setTimeout(updateEndScrollHint, 80);
   clearTimeout(whyVoiceTimer);
   if(!IS_FULL && state.settleFinal && state.settleFinal.playWhy){
     whyVoiceTimer=setTimeout(()=>{
       if(phase==='ending' && endingKey===key) Sound.voice(lang==='en' ? 'vo_why_en' : 'vo_why_ko', 0.72);
     }, 1100);
+  }
+}
+let endHintBound=false;
+function updateEndScrollHint(){
+  const wrap=document.querySelector('#scrEnding .endWrap');
+  const hint=$('#endScrollHint');
+  if(!wrap || !hint) return;
+  const over=wrap.scrollHeight > wrap.clientHeight + 4;
+  const atBottom=wrap.scrollTop + wrap.clientHeight >= wrap.scrollHeight - 4;
+  const show=over && !atBottom && phase==='ending';
+  hint.hidden=!show;
+  if(show) hint.textContent=tx(UI.endScrollHint);
+  if(!endHintBound){
+    endHintBound=true;
+    wrap.addEventListener('scroll', updateEndScrollHint, {passive:true});
   }
 }
 function renderEnding(){
@@ -4515,7 +5544,8 @@ function renderEnding(){
   brand.className='endBrand'+(lang==='en'?' en':'');
   $('#endKicker').textContent=tx(UI.endingKicker)+' '+pad2(idx+1)+' / '+pad2(END_ORDER.length);
   $('#endTitle').textContent=tx(e.title);
-  $('#endText').textContent=tx(e.text);
+  const endTotals = IS_FULL ? totals() : null;
+  $('#endText').textContent=IS_FULL ? endingFill(tx(e.text), endingKey, endTotals) : tx(e.text);
   if(IS_FULL){ renderSettlementFull(); } else { renderSettlement(); }
   const scr=$('#scrEnding'); scr.classList.toggle('bad', !e.good);
   const img=$('#endImg');
@@ -4527,7 +5557,7 @@ function renderEnding(){
                     : 'saturate(.8) brightness(.66)';
   let rows;
   if(IS_FULL){
-    const t=totals();
+    const t=endTotals;
     const clueTotal = IS_FULL ? Object.keys(FULL_D.CLUES||{}).length : Object.keys(CLUES).length;
     rows=[
       [tx(UI.esSales), won(t.sales)],
@@ -4552,6 +5582,7 @@ function renderEnding(){
     ];
   }
   $('#endStats').innerHTML = rows.map(r=>'<div class="es"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join('');
+  setTimeout(updateEndScrollHint, 0);
 }
 /* v2.0: 05:59 long scrollable thermal settlement receipt + Night 2–5 teaser (demo) */
 function renderSettlement(){
@@ -4602,6 +5633,96 @@ function renderSettlement(){
     '<div class="tPrice">'+tx(UI.teaserPrice)+'</div>';
 }
 
+/* ---------- save export / import (browser-local save portability) ---------- */
+let saveBlobUrl='', saveMode='export';
+function saveSnapshot(){
+  const m=lsGet(LS_META)||{ reached:1, current:1, trustGrandma:false, trustRider:false, auditCaught:false, auditPassed:false, completed:false, exists:false };
+  const nights={};
+  for(let n=1;n<=5;n++){ const rec=lsGet(LS_NIGHT+n); if(rec) nights[n]=rec; }
+  return { app:'receipt-save', v:1, exportedAt:new Date().toISOString(), meta:m, nights:nights, endings:(learnedEndings||[]).slice() };
+}
+function exportSaveCode(){ return JSON.stringify(saveSnapshot()); }
+function importSaveCode(text){
+  try{
+    let o=JSON.parse(String(text||'').trim());
+    if(typeof o==='string') o=JSON.parse(o);
+    if(!o || typeof o!=='object' || !o.meta || typeof o.meta!=='object') return false;
+    const mm=o.meta;
+    const reached=clamp(parseInt(mm.reached,10)||1,1,5);
+    const current=clamp(parseInt(mm.current,10)||1,1,5);
+    const meta={ reached:Math.max(reached,current), current:current, trustGrandma:!!mm.trustGrandma, trustRider:!!mm.trustRider,
+      auditCaught:!!mm.auditCaught, auditPassed:!!mm.auditPassed, completed:!!mm.completed, exists:true };
+    const srcN=(o.nights && typeof o.nights==='object') ? o.nights : {};
+    const nights={};
+    for(let n=1;n<=5;n++){
+      const rec=srcN[n] || srcN[String(n)];
+      if(rec && typeof rec==='object'){ rec.night=n; nights[n]=rec; }
+    }
+    if(!Object.keys(nights).length && !Array.isArray(o.endings)) return false;
+    for(let n=1;n<=5;n++){ if(nights[n]) lsSet(LS_NIGHT+n, nights[n]); else lsDel(LS_NIGHT+n); }
+    const ends=Array.isArray(o.endings) ? o.endings.filter(k=>END_ORDER.indexOf(k)>=0) : [];
+    try{ localStorage.setItem(END_KEY, ends.join(',')); }catch(e){}
+    lsSet(LS_META, meta);
+    learnedEndings=loadEndings();
+    camp=null; ensureCamp();
+    return { meta:meta, nights:Object.keys(nights).length, endings:ends.length };
+  }catch(e){ return false; }
+}
+function openSave(mode){
+  if(!IS_FULL) return;
+  saveMode=(mode==='import') ? 'import' : 'export';
+  $('#saveTitle').textContent=tx(UI.saveTitle);
+  $('#saveHint').textContent=tx(saveMode==='export' ? UI.saveExportHint : UI.saveImportHint);
+  const ta=$('#saveText');
+  ta.readOnly=(saveMode==='export');
+  ta.value=(saveMode==='export') ? exportSaveCode() : '';
+  const msg=$('#saveMsg'); msg.textContent=''; msg.className='saveMsg';
+  $('#btnSaveCopy').hidden=(saveMode!=='export');
+  $('#btnSaveDownload').hidden=(saveMode!=='export');
+  $('#btnSavePick').hidden=(saveMode!=='import');
+  $('#btnSaveApply').hidden=(saveMode!=='import');
+  $('#btnSaveCopy').textContent=tx(UI.saveCopy);
+  $('#btnSaveDownload').textContent=tx(UI.saveDownload);
+  $('#btnSavePick').textContent=tx(UI.saveFile);
+  $('#btnSaveApply').textContent=tx(UI.saveApply);
+  $('#saveClose').textContent=tx(UI.saveClose);
+  if(saveMode==='export'){
+    try{
+      if(saveBlobUrl) URL.revokeObjectURL(saveBlobUrl);
+      saveBlobUrl=URL.createObjectURL(new Blob([ta.value], {type:'application/json'}));
+      const dl=$('#btnSaveDownload'); dl.href=saveBlobUrl;
+      dl.setAttribute('download','receipt-save-'+new Date().toISOString().slice(0,10)+'.json');
+    }catch(e){}
+  }
+  $('#ovSave').hidden=false; pushOv('save');
+  Sound.sfx('paper');
+}
+function closeSave(){
+  if(!$('#ovSave') || $('#ovSave').hidden) return;
+  popOv('save'); $('#ovSave').hidden=true; Sound.sfx('click');
+}
+function copySaveCode(){
+  /* The Pickle app screen has no clipboard API: select the code and copy via the legacy command,
+     and if that is refused the code stays selected so it can be long-pressed and copied. */
+  const ta=$('#saveText'); const msg=$('#saveMsg');
+  let ok=false;
+  try{
+    ta.focus(); ta.select(); if(ta.setSelectionRange) ta.setSelectionRange(0, ta.value.length);
+    ok = !!(document.execCommand && document.execCommand('copy'));
+  }catch(e){ ok=false; }
+  if(ok){ msg.textContent=tx(UI.saveCopied); msg.className='saveMsg good'; }
+  else { msg.textContent=tx(UI.saveCopyFail); msg.className='saveMsg'; }
+}
+function applySaveImport(){
+  const msg=$('#saveMsg');
+  const res=importSaveCode($('#saveText').value);
+  if(!res){ msg.textContent=tx(UI.saveImportBad); msg.className='saveMsg err'; Sound.sfx('scanErr'); return; }
+  msg.textContent=tx(UI.saveImportOk)+' — '+tx(UI.saveSummary).replace('{n}', String(res.meta.current)).replace('{r}', String(res.meta.reached)).replace('{e}', String(res.endings)).replace('{m}', String(END_ORDER.length));
+  msg.className='saveMsg good'; Sound.sfx('clue');
+  toTitle();
+  $('#ovSave').hidden=false; pushOv('save');
+}
+
 /* ---------- title ---------- */
 function renderTitle(){
   const words = lang==='en' ? ['Receipt?'] : ['영수증','드릴까요?'];
@@ -4615,7 +5736,7 @@ function renderTitle(){
     $('#btnStart').textContent = has ? tx(UI.startNewAgain) : tx(UI.startNew);
     $('#btnStart').className = 'act big '+(has?'ghost':'primary');
     $('#btnContinue').hidden = !has;
-    if(has) $('#btnContinue').textContent = tx(UI.continueN)+' · NIGHT '+(m.current||1);
+    if(has) $('#btnContinue').textContent = tx(UI.continueN)+' · NIGHT '+Math.max(1, Math.min(5, m.current||1));
     const ns=$('#nightSelect');
     if(DEMO){
       ns.hidden=true; ns.innerHTML='';
@@ -4626,8 +5747,14 @@ function renderTitle(){
         const unlocked=n<=(m.reached||1);
         ch+='<button type="button" class="nsChip'+(unlocked?'':' locked')+'" data-n="'+n+'"'+(unlocked?'':' disabled')+'>N'+n+(unlocked?'':' 🔒')+'</button>';
       }
-      ch+='<button type="button" class="nsUnlock" id="nsUnlock">'+((m.reached||1)>=5 ? tx(UI.unlocked) : tx(UI.unlockAll))+'</button>';
       ns.innerHTML=ch;
+    }
+    const ts=$('#titleSave');
+    if(ts) ts.hidden = !!DEMO;
+    if(!DEMO){
+      if($('#btnSaveExport')) $('#btnSaveExport').textContent = '⬇ '+tx(UI.saveExport);
+      if($('#btnSaveImport')) $('#btnSaveImport').textContent = '⬆ '+tx(UI.saveImport);
+      if($('#saveNote')) $('#saveNote').textContent = tx(UI.saveNote);
     }
     let grid='';
     END_ORDER.forEach((k,i)=>{
@@ -4727,14 +5854,36 @@ function bind(){
   if($('#btnBinder')) $('#btnBinder').addEventListener('click', ()=> openBinder());
   if($('#binderX')) $('#binderX').addEventListener('click', closeBinder);
   if($('#binderClose')) $('#binderClose').addEventListener('click', closeBinder);
+  if($('#binderList')) $('#binderList').addEventListener('click', (e)=>{
+    const el=e.target.closest && e.target.closest('.bItem'); if(!el) return;
+    const idx=parseInt(el.dataset.idx,10); if(isNaN(idx)) return;
+    const at=binderSel.indexOf(idx);
+    if(at>=0) binderSel.splice(at,1);
+    else { binderSel.push(idx); if(binderSel.length>2) binderSel.shift(); }
+    Sound.sfx('click');
+    renderBinder();
+  });
+  if($('#binderCompare')) $('#binderCompare').addEventListener('click', ()=>{ const b=$('#binderCompare'); if(b && !b.disabled) binderCompare(); });
+  if($('#binderClear')) $('#binderClear').addEventListener('click', ()=>{ binderSel=[]; Sound.sfx('click'); renderBinder(); });
   if($('#archiveClose')) $('#archiveClose').addEventListener('click', closeArchive);
   if($('#titleReceipt')) $('#titleReceipt').addEventListener('click', ()=>{ if(IS_FULL && phase==='title' && !overlay) openArchive(); });
   if($('#nightSelect')) $('#nightSelect').addEventListener('click', (e)=>{
-    const un=e.target.closest && e.target.closest('#nsUnlock');
-    if(un){ ensureCamp(); camp.meta.reached=5; saveMeta(); renderTitle(); Sound.sfx('click'); return; }
     const ch=e.target.closest && e.target.closest('.nsChip');
     if(ch && !ch.disabled){ Sound.sfx('click'); startNightFromSelect(parseInt(ch.dataset.n,10)); }
   });
+  if($('#btnSaveExport')) $('#btnSaveExport').addEventListener('click', ()=>{ onceStartAudio(); Sound.sfx('click'); openSave('export'); });
+  if($('#btnSaveImport')) $('#btnSaveImport').addEventListener('click', ()=>{ onceStartAudio(); Sound.sfx('click'); openSave('import'); });
+  if($('#saveX')) $('#saveX').addEventListener('click', closeSave);
+  if($('#saveClose')) $('#saveClose').addEventListener('click', closeSave);
+  if($('#btnSaveCopy')) $('#btnSaveCopy').addEventListener('click', copySaveCode);
+  if($('#btnSavePick')) $('#btnSavePick').addEventListener('click', ()=>{ const f=$('#saveFile'); if(f){ f.value=''; f.click(); } });
+  if($('#saveFile')) $('#saveFile').addEventListener('change', (e)=>{
+    const file=e.target.files && e.target.files[0]; if(!file) return;
+    const fr=new FileReader();
+    fr.onload=()=>{ const ta=$('#saveText'); if(ta) ta.value=String(fr.result||''); const m=$('#saveMsg'); if(m){ m.textContent=tx(UI.saveFileLoaded); m.className='saveMsg good'; } };
+    fr.readAsText(file);
+  });
+  if($('#btnSaveApply')) $('#btnSaveApply').addEventListener('click', applySaveImport);
   if($('#btnMorningNext')) $('#btnMorningNext').addEventListener('click', ()=>{ Sound.sfx('click'); const n=parseInt($('#btnMorningNext').dataset.next,10)||2; startNight(n); });
   if($('#btnMorningTitle')) $('#btnMorningTitle').addEventListener('click', ()=>{ Sound.sfx('click'); toTitle(); });
   $('#btnSound').addEventListener('click', toggleSound);
@@ -4775,6 +5924,7 @@ function bind(){
       else if(overlay==='binder') closeBinder();
       else if(overlay==='archive') closeArchive();
       else if(overlay==='alert') closeAlert();
+      else if(overlay==='save') closeSave();
     } else if(e.key===' ' || e.key==='Enter'){
       if(phase==='lines' && !overlay){ e.preventDefault(); onDlgClick(); }
     }
@@ -4794,6 +5944,7 @@ function boot(){
   phase='title';
   renderTitle();
   bind();
+  window.addEventListener('resize', ()=>{ if(phase==='ending') updateEndScrollHint(); });
 }
 
 /* debug / QA hooks */
@@ -4816,6 +5967,18 @@ window.__rc = {
   totals: ()=> totals(),
   binder: ()=> binderList(),
   openBinder: ()=> openBinder(),
+  posHaz: ()=> (curCust ? (posHaz(curCust)||null) : null),
+  binderSel: ()=> binderSel.slice(),
+  compareSel: (a,b)=>{ binderSel=[a,b]; binderCompare(); return state.contraFound.slice(); },
+  contraFound: ()=> allContraFound(),
+  contraTotal: ()=> contraTotal(),
+  tier: ()=> sanityTierNow,
+  forceSanity: (v)=>{ if(state){ state.sanity=clamp(v,0,100); renderHud(); } return sanityTierNow; },
+  fx: (f)=>{ return applyFx(f, true); },
+  sanityTierOf: (s)=>{ return s<=40?2:(s<=70?1:0); },
+  addClues: (ids)=>{ return addClues(ids); },
+  jumpId: (id)=>{ const i=currentScript().findIndex(s=> s.id===id || (s.type==='cust' && s.id===id)); if(i>=0){ closeAllOverlays(); sceneIdx=i-1; nextScene(); return true; } return false; },
+  closePosMini: ()=> closePosMini(),
   startNight: (n)=> { startNight(n); },
   continueCampaign: ()=> continueCampaign(),
   newCampaign: ()=> newCampaign(),
