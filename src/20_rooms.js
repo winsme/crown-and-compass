@@ -196,6 +196,16 @@ function roomDraw(k, t) {
 
 function roomEnter(k, ret) {
   const R = ROOMS[k], p = ROOMST[k];
+  /* 2026-12-23(4차) — 실내에 들어올 때 배경·주인공 스프라이트를 미리 요청한다.
+     (지연 로딩 빌드에서 스프라이트가 아직 없으면 roomDraw 가 주인공을 건너뛰어 ‘실내 캐릭터 미표시’가 됐다) */
+  try {
+    if (typeof warm === 'function') {
+      const ws = [R.bg];
+      for (const d of ['up', 'down', 'side']) ws.push(heroIdleKey(d));
+      for (const d of ['up', 'down', 'side']) ws.push(heroWalkKey(d, 0));
+      warm(ws);
+    }
+  } catch (e) { }
   if (ret) ROOMRET[k] = ret;
   p.x = R.spawn[0]; p.y = R.spawn[1]; p.dir = 'up'; p.ph = 0; p.mv = false; p.near = false;
   R._exitT = 0;
