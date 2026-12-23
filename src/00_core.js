@@ -468,12 +468,37 @@ function uiMode(m) {
 
 /* ---------------- HUD ---------------- */
 let hudDirty = true;
+/* ---------------- 2026-12-23 — 골드 변동 토스트(사유 포함) ----------------
+   syncHUD 에서 금화가 바뀐 순간을 잡아 1.4초 안의 변동을 하나로 봐서 띄운다. */
+let GOLD_WHY = null, GOLD_ACC = 0, GOLD_T = 0;
+function goldWhy(ko, en) { try { GOLD_WHY = T(ko, en); } catch (e) { GOLD_WHY = ko; } setTimeout(() => { GOLD_WHY = null; }, 1600); }
+function toastGoldDelta(d) {
+  GOLD_ACC += d;
+  const now = performance.now();
+  if (GOLD_T && now - GOLD_T < 900) { clearTimeout(toastGoldDelta._t); }
+  else GOLD_ACC = d;
+  GOLD_T = now;
+  if (toastGoldDelta._t) clearTimeout(toastGoldDelta._t);
+  toastGoldDelta._t = setTimeout(() => {
+    const v = Math.round(GOLD_ACC); GOLD_ACC = 0; GOLD_T = 0;
+    if (!v) return;
+    /* 바로 전에 뜬 구체적인 안내 토스트(매입 — -120 G 등)가 있으면 덮어쓰지 않는다 */
+    const tel = document.getElementById('toast');
+    if (tel && tel.classList.contains('show') && (performance.now() - (tel._shownAt || 0) < 1000)) return;
+    const sign = v > 0 ? '+ ' : '− ';
+    toast('💰 ' + sign + num(Math.abs(v)) + ' G' + (GOLD_WHY ? ' · ' + GOLD_WHY : ''), 1500);
+  }, 420);
+}
 function syncHUD() {
   $('#hudDate').textContent = dateStr();
   $('#hudPhase').textContent = phaseLabel(phaseNow());
   $('#hudClock').textContent = clockStr();
   const g = $('#hudGold');
   const gs = num(S.gold);
+  if (window.__hudPrevGold != null && Math.abs((S.gold || 0) - window.__hudPrevGold) >= 1) {
+    try { toastGoldDelta(Math.round(S.gold - window.__hudPrevGold)); } catch (e) { }
+  }
+  window.__hudPrevGold = S.gold;
   g.textContent = gs;
   /* 자릿수가 늘어도 아이콘·날짜와 겹치지 않게 — 6자리부터 글자를 줄인다 */
   const u = 'calc(var(--u)*';
@@ -598,7 +623,7 @@ function fitMedLabel(lb) {
     const cur = parseFloat(getComputedStyle(lb).fontSize) || 8;
     let w = 0;
     try { const r = document.createRange(); r.selectNodeContents(lb); w = r.getBoundingClientRect().width; } catch (e) { w = lb.scrollWidth; }
-    if (w > box && w > 0) lb.style.fontSize = Math.max(6, Math.floor(cur * box / w * 10) / 10) + 'px';
+    if (w > box && w > 0) lb.style.fontSize = Math.max(6, Math.floor(cur * box / w * 0.92 * 10) / 10) + 'px';
   };
   requestAnimationFrame(fit);
   setTimeout(fit, 60);
@@ -620,10 +645,24 @@ function setActProg(id, frac) {
   const i = b.querySelector('.mprog i') || b.querySelector('.prog i');
   if (i) i.style.width = (clamp(frac, 0, 1) * 100) + '%';
 }
+function trTagClean(name, tag) {
+  /* 지도 범례에서 이름과 태그가 같은 말을 두 번 쓰던 것(MARKET MARKET · TAILOR TAILOR · GOLDSMITH·GOLDSMITH · SHIPYARD YARD) 제거 */
+  if (!tag) return '';
+  const norm = (x) => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const n = norm(name), t = norm(tag);
+  if (!t) return '';
+  if (!n) return tag;
+  if (n.indexOf(t) >= 0 || t.indexOf(n) >= 0) return '';
+  return tag;
+}
 function setActLabel(id, txt) {
   const b = ACTS[id]; if (!b) return;
   const t = b.querySelector('.mlabel > span') || b.querySelector('.t');
-  if (t) t.textContent = tr(txt);
+  if (t) {
+    t.textContent = tr(txt);
+    /* 2026-12-23 — 라벨이 바뀔 때(자동항해·대화하기·출항… ) 글자폭에 맞춰 글씨를 다시 줄인다: 'Auto-sai'·'Tal…' 잘림 방지 */
+    if (t.closest && t.closest('.mlabel')) fitMedLabel(t); else { t.style.fontSize = ''; fitChipLabels(t.parentElement); }
+  }
 }
 function setActDisabled(id, dis) {
   const b = ACTS[id]; if (b) b.classList.toggle('dis', !!dis);
@@ -644,6 +683,7 @@ function toast(msg, ms) {
   /* 2026-12-20 — 스토리 중이면 목표 배지(#m9goal) 아래로 내려 겹치지 않게 */
   try { const gb = document.getElementById('m9goal'); if (gb) t.classList.toggle('m9down', !gb.classList.contains('hidden') && !gb.classList.contains('sea') && (typeof S === 'undefined' || S.mode !== 'sea')); } catch (e) { }
   t.textContent = tr(msg); t.classList.add('show');
+  try { t._shownAt = performance.now(); } catch (e) { }
   try { t._mode = (typeof S !== 'undefined' && S) ? S.mode : null; } catch (e) { t._mode = null; }
   clearTimeout(t._t);
   t._t = setTimeout(() => t.classList.remove('show'), ms || 1900);

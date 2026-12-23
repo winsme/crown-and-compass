@@ -400,6 +400,7 @@ function tradeBuy(pid, gid, qty) {
   if (typeof sfx === 'function') sfx('coin', .3);
   toast(T(trGoodName(g) + ' ×' + bought + ' 매입 — ' + num(cost) + ' G (1개 ' + Math.round(cost / bought) + ' G)',
     trGoodName(g) + ' ×' + bought + ' bought — ' + num(cost) + ' G (' + Math.round(cost / bought) + ' G each)'), 1300);
+  try { if (window.m9AutoSave) window.m9AutoSave(); } catch (e) { }
   return { ok: true, qty: bought, cost: cost };
 }
 function tradeSell(pid, gid, qty) {
@@ -425,6 +426,7 @@ function tradeSell(pid, gid, qty) {
   if (typeof sfx === 'function') sfx('coin', .35);
   toast(T(trGoodName(g) + ' ×' + n + ' 매도 — +' + num(rev) + ' G (순익 ' + (profit >= 0 ? '+' : '') + num(profit) + ' G)',
     trGoodName(g) + ' ×' + n + ' sold — +' + num(rev) + ' G (profit ' + (profit >= 0 ? '+' : '') + num(profit) + ' G)'), 1300);
+  try { if (window.m9AutoSave) window.m9AutoSave(); } catch (e) { }
   return { ok: true, qty: n, rev: rev, profit: profit };
 }
 
@@ -432,6 +434,11 @@ function tradeSell(pid, gid, qty) {
 const TR_ROUTE_DIST = {};
 function trRouteDist(a, b) {
   if (a === b) return 0;
+  /* 2026-12-23 — 바다 해도·자동항해와 같은 단일 계산(실제 해로 길이 ÷ 6 = 해리)으로 통일 */
+  if (typeof seaLegLeagues === 'function' && typeof SEA !== 'undefined' && SEA.ports) {
+    const pa = SEA.ports.find(x => x.id === a), pb = SEA.ports.find(x => x.id === b);
+    if (pa && pb) { const d = seaLegLeagues(pa, pb); if (d) return d; }
+  }
   if (!Object.keys(TR_ROUTE_DIST).length && typeof PORTSV3 !== 'undefined' && PORTSV3.routes) {
     for (const r of PORTSV3.routes) {
       const k1 = r.a + '|' + r.b, k2 = r.b + '|' + r.a;
@@ -495,6 +502,7 @@ function voyageSettle(from, to) {
   S.lastVoyage = { from: from, to: to, dist: c.dist, food: 0, water: 0, repair: c.repair, day: trDayOrd() };
   syncHUD();
   toast(T('항차 결산 — 수리비 -' + c.repair + ' G (식량·물은 항해 중 실시간 소모)', 'Voyage costs — repair -' + c.repair + ' G (stores are used up at sea)'), 2600);
+  try { if (window.m9AutoSave) window.m9AutoSave(); } catch (e) { }
   return S.lastVoyage;
 }
 
@@ -510,6 +518,7 @@ function doInvest(pid) {
   if (typeof sfx === 'function') sfx('coin', .45);
   toast(T(trPortName(pid) + ' 투자 완료 — 발전도 Lv.' + (lv + 1) + ' 「' + trLevelName(lv + 1) + '」',
     trPortName(pid) + ' invested — development Lv.' + (lv + 1) + ' “' + trLevelName(lv + 1) + '”'), 2600);
+  try { if (window.m9AutoSave) window.m9AutoSave(); } catch (e) { }
   return true;
 }
 

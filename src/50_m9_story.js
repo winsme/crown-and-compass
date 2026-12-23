@@ -184,10 +184,77 @@ function m9GoalLine() {   /* 상단 배지·메뉴 공통 한 줄 목표 — 지
   if (sc && sc.title) return sc.id + ' ' + m9Tokens(m9L(sc.title)) + (sc.hint ? ' · ' + m9Tokens(m9L(sc.hint)) : '');
   return M9.obj ? m9Tokens(m9L(M9.obj)) : '';
 }
+function m9GoalNav() {
+  /* 2026-12-23 — 퀘스트 목표 방향 화살표·거리: 현재 장소에서 목표 건물·항구까지의 방향각과 거리 */
+  try {
+    if (!M9.started) return null;
+    const q = m9QuestTarget(); if (!q) return null;
+    const mode = S.mode || '';
+    let tx = null, ty = null, px = null, py = null, unit = null;
+    if (mode === 'sea' && typeof SEA !== 'undefined' && SEA.ship) {
+      px = SEA.ship.x; py = SEA.ship.y;
+      if (q.kind === 'room' || q.kind === 'city') {
+        const p = (SEA.ports || []).find(x => x.id === q.city);
+        if (p && p.seen) { try { seaDockPoint(p); } catch (e) { } tx = p.dx; ty = p.dy; }
+      }
+      if (tx == null && q.kind === 'room' && q.city === 'plymouth' && typeof M7_RUIN !== 'undefined' && M7_RUIN.seen) { tx = M7_RUIN.x; ty = M7_RUIN.y; }
+      unit = 'nm';
+    } else if (mode === 'port' && typeof LON !== 'undefined' && LON && LON.player) {
+      if (q.kind === 'city' && q.city === 'london') { tx = LON_PIERHEAD.x; ty = LON_PIERHEAD.y + 54; }
+      else if (q.kind === 'room' && q.city === 'london' && typeof lonQuestGoalId === 'function') {
+        const id = lonQuestGoalId(); const b = id && LON_BLDS.find(x => x.id === id);
+        if (b && b._door) { tx = b._door.x; ty = b._door.y; }
+      }
+      px = LON.player.x; py = LON.player.y; unit = 'step';
+    } else if (mode === 'plymouth' && typeof PLY !== 'undefined' && PLY && PLY.player) {
+      if (q.kind === 'city' && q.city === 'plymouth') { const sp = plyMapSailPos(); tx = sp.x; ty = sp.y; }
+      else if (q.kind === 'room' && q.city === 'plymouth' && typeof plyQuestGoalId === 'function') {
+        const id = plyQuestGoalId(); const b = id && PLY_DOORS.find(x => x.id === id);
+        if (b && b._door) { tx = b._door.x; ty = b._door.y; }
+      }
+      px = PLY.player.x; py = PLY.player.y; unit = 'step';
+    } else if (mode === 'm8city' && typeof M8C !== 'undefined' && M8C && M8C.d) {
+      if (q.city === M8C.id && q.kind === 'room') {
+        const dd = (M8C.d.doors || []).find(d => d.kind === q.roomKind || (q.roomKind === 'shipyard' && d.kind === 'ship'));
+        if (dd) { tx = dd.x * M8C.d.w; ty = (dd.ap != null ? dd.ap : dd.y * M8C.d.h + 26); }
+      } else if (q.city === M8C.id && q.kind === 'city' && M8C.d.dock) { tx = M8C.d.dock[0] * M8C.d.w; ty = M8C.d.dock[1] * M8C.d.h; }
+      px = M8C.px; py = M8C.py; unit = 'step';
+    } else if (mode === 'm8port' && typeof M8 !== 'undefined' && M8 && M8.p) {
+      if (q.city === M8.id && q.kind === 'room') {
+        const dd = (M8.p.doors || []).find(d => d.kind === q.roomKind); if (dd) { tx = dd.x; ty = dd.y; }
+      }
+      px = M8.px; py = M8.py; unit = 'step';
+    }
+    if (tx == null || tx == null || px == null) return null;
+    const dx = tx - px, dy = ty - py; const d = Math.hypot(dx, dy);
+    return { ang: Math.atan2(dy, dx), d: d, unit: unit };
+  } catch (e) { return null; }
+}
 function m9GoalBadge() {
   const el = $('#m9goal'); if (!el) return;
   const txt = m9GoalLine();
   const tx = el.querySelector('.tx'); if (tx) tx.textContent = txt;
+  const ar = el.querySelector('.ar');
+  const nav = (typeof m9GoalNav === 'function') ? m9GoalNav() : null;
+  if (ar) {
+    if (nav && nav.d > 24) {
+      ar.textContent = '➤'; ar.style.display = 'inline-block';
+      ar.style.transform = 'rotate(' + nav.ang.toFixed(2) + 'rad)';
+      ar.title = T('목표 방향', 'Quest direction');
+    } else { ar.textContent = '›'; ar.style.transform = ''; ar.title = ''; }
+  }
+  if (nav && nav.d <= 24) el.classList.add('arrived'); else el.classList.remove('arrived');
+  document.querySelectorAll('#m9goal .dst').forEach(e => e.remove());
+  if (nav && nav.d > 24) {
+    const dtxt = nav.unit === 'nm' ? T(Math.max(1, Math.round(nav.d / 6)) + ' 해리', Math.max(1, Math.round(nav.d / 6)) + ' nm')
+      : T(Math.round(nav.d / 12) + ' 걸음', Math.round(nav.d / 12) + ' paces');
+    const s = document.createElement('span');
+    s.className = 'dst';
+    s.style.cssText = 'font-size:calc(var(--u)*15);color:#cbb37d;font-weight:600;white-space:nowrap';
+    s.textContent = dtxt;
+    el.insertBefore(s, ar || null);
+    el.dataset.dist = dtxt;
+  } else el.dataset.dist = '';
   const m0 = (typeof S !== 'undefined') ? (S.mode || '') : '';
   el.classList.toggle('sea', m0 === 'sea');
   /* 2026-12-18 — 해전·유적(ruinbar)에서는 같은 자리 상단 HUD 와 겹치므로 배지를 숨긴다 */
@@ -299,21 +366,27 @@ function m9Close() {
   m9Stage(false);
   if (typeof ptStoryClose === 'function') { try { ptStoryClose(); } catch (e) { } }
 }
+function m9TextSpd() {
+  try { return clamp(parseInt(localStorage.getItem('cac.m9spd') || '1', 10) || 1, 1, 3); } catch (e) { return 1; }
+}
 function m9Type(text, done) {
   const t = $('#m9cTx');
   M9.full = text; M9.typing = true; M9.tyDone = done || null;
   let i = 0;
   t.textContent = '';
   clearInterval(M9.ty);
+  const spd = m9TextSpd();
+  if (spd >= 3) { t.textContent = text; M9.typing = false; const d0 = M9.tyDone; M9.tyDone = null; if (d0) d0(); return; }
+  const stepN = spd === 2 ? 4 : 2, iv = spd === 2 ? 10 : 14;
   M9.ty = setInterval(() => {
-    i += 2;
+    i += stepN;
     t.textContent = text.slice(0, i);
     if (i >= text.length) {
       clearInterval(M9.ty); M9.typing = false;
       const d = M9.tyDone; M9.tyDone = null;
       if (d) d();
     }
-  }, 14);
+  }, iv);
 }
 function m9Tap() {
   if (!M9.on) return;
@@ -733,6 +806,40 @@ function m9EndingClose(toTitle) {
   }
 }
 
+/* ---------------- 2026-12-23 — 현재 퀘스트 목표 건물 판정 (모든 항구 지도 핀·목록 공통) ----------------
+   지금 씬의 at 값(room:<city>_<kind> / city:<port> / ply_* / 런던 실내)을 보고
+   「지금 가야 할 건물」을 돌려준다. 지도 핀·범례 목록·퀘스트 화살표가 모두 이걸 쓴다. */
+function m9QuestTarget() {
+  try {
+    if (typeof M9 === 'undefined' || !M9 || !M9.started) return null;
+    const sc = (typeof m9Scene === 'function') ? (m9Scene(M9.beat) || {}) : {};
+    let at = sc.at;
+    if (Array.isArray(at)) at = at[0];
+    at = String(at || '');
+    let mm = at.match(/^room:([a-z_0-9]+)_(inn|trade|ship|guild|temple|throne|tavern|shipyard)$/);
+    if (mm) return { kind: 'room', city: mm[1], roomKind: mm[2], scene: sc.id };
+    if (at === 'ply_tavern') return { kind: 'room', city: 'plymouth', roomKind: 'tavern', scene: sc.id };
+    if (/^ply_trade/.test(at)) return { kind: 'room', city: 'plymouth', roomKind: 'trade', scene: sc.id };
+    if (at === 'ply_shipyard') return { kind: 'room', city: 'plymouth', roomKind: 'shipyard', scene: sc.id };
+    if (at === 'ply_admiralty') return { kind: 'room', city: 'plymouth', roomKind: 'admiralty', scene: sc.id };
+    if (at === 'ply_customs') return { kind: 'room', city: 'plymouth', roomKind: 'customs', scene: sc.id };
+    const LON = { tavern: 'tavern', throne: 'throne', port: 'warehouse', insurance: 'insurance', exchange: 'exchange', guild: 'guild',
+      letter: 'letter', blackmarket: 'blackmarket', customs: 'customs', bank: 'bank', temple: 'temple', tailor: 'tailor',
+      chandlery: 'chandlery', coffeehouse: 'coffeehouse', inn: 'inn' };
+    if (LON[at]) return { kind: 'room', city: 'london', roomKind: LON[at], scene: sc.id };
+    mm = at.match(/^(?:city|port):([a-z_0-9]+)$/);
+    if (mm) return { kind: 'city', city: mm[1], scene: sc.id };
+    if (at === 'plymouth') return { kind: 'city', city: 'plymouth', scene: sc.id };
+    if (at === 'london' || at === 'port') return { kind: 'city', city: 'london', scene: sc.id };
+  } catch (e) { }
+  return null;
+}
+function m9QuestRoomKinds(city) {
+  const q = m9QuestTarget();
+  if (!q || q.kind !== 'room' || q.city !== city) return null;
+  return q.roomKind;
+}
+
 /* ---------------- 일지 · 설정 · 세이브 ---------------- */
 const M9_CHNAME = {
   1: { ko: 'Ch1 · 빚의 항구', en: 'Ch1 · The Port of Debt' },
@@ -796,6 +903,7 @@ function m9Settings() {
     '<div class="row"><span>' + T('소리', 'Sound') + '</span><span><button class="btn tiny ghost" id="m9snd">' +
     (AUD.on ? T('켜짐', 'On') : T('꺼짐', 'Off')) + '</button></span></div>' +
     '<div class="row"><span>' + T('스토리', 'Story') + '</span><span>' + (M9.started ? T('진행 중', 'In progress') : T('시작 전', 'Not started')) + '</span></div>' +
+    '<div class="row"><span>' + T('대사 속도', 'Text speed') + '</span><span><button class="btn tiny ghost" id="m9spd">' + T('×' + m9TextSpd(), '×' + m9TextSpd()) + '</button></span></div>' +
     '<div class="row"><span>' + T('저장', 'Save') + '</span><span>' + (s ? s.when : T('없음', 'None')) + '</span></div>' +
     '</div>' +
     '<div class="sep"></div>' +
@@ -813,6 +921,8 @@ function m9Settings() {
   });
   const sb = document.getElementById('m9snd');
   if (sb) sb.onclick = ev => { ev.stopPropagation(); try { toggleSound(); } catch (e) { } closeSheet(); setTimeout(m9Settings, 160); };
+  const spb = document.getElementById('m9spd');
+  if (spb) spb.onclick = ev => { ev.stopPropagation(); const n = m9TextSpd() === 1 ? 2 : (m9TextSpd() === 2 ? 3 : 1); try { localStorage.setItem('cac.m9spd', String(n)); } catch (e) { } closeSheet(); setTimeout(m9Settings, 160); toast(T('대사 속도 ×' + n + (n === 3 ? ' (즉시 표시)' : ''), 'Text speed ×' + n + (n === 3 ? ' (instant)' : '')), 1400); };
 }
 function m9WhenFmt(dt) {
   /* 2026-12-23 — 영문판은 en-US 로케일(Dec 23, 2026, 1:34 AM), 한국어는 기존 표기 */
@@ -831,9 +941,23 @@ function m9SaveInfo() {
 }
 function m9Save(auto) {
   try {
+    if (typeof window !== 'undefined') window.__m9LastSaveAt = Date.now();
+    /* 2026-12-23 — 유적(4-1~)·바다 위치·유적 발견까지 저장: 새로고침·이어하기에서 퀘스트 단계·위치·유적 상태가
+       되돌아가지 않게 한다. */
+    const rm = /^ruin[123]$/.test(S.mode || '') ? S.mode : '';
+    let rp = null;
+    if (rm && typeof ROOMST !== 'undefined' && ROOMST[rm]) rp = [Math.round(ROOMST[rm].x), Math.round(ROOMST[rm].y), ROOMST[rm].dir || 'up'];
+    const seaS = (S.mode === 'sea' && typeof SEA !== 'undefined' && SEA.ship) ? {
+      x: Math.round(SEA.ship.x), y: Math.round(SEA.ship.y), a: +(+SEA.ship.a || 0).toFixed(3),
+      depart: SEA.departPort || SEA.lastPort || null, target: (SEA.auto && SEA.target) ? SEA.target.id : null
+    } : null;
     const d = {
-      v: 4, t: Date.now(), beat: M9.beat, hero: M9.hero, flags: M9.flags, seen: M9.seen, tut: M9.tut,
+      v: 5, t: Date.now(), beat: M9.beat, hero: M9.hero, flags: M9.flags, seen: M9.seen, tut: M9.tut,
       obj: M9.obj, where: m9Where(), mode: S.mode, port: m9PortId(),
+      /* 2026-12-23 — 유적 상태·위치·발견 플래그, 바다 좌표 */
+      r: S.ruin || null, rm: rm, rp: rp,
+      rs: (typeof M7_RUIN !== 'undefined' && M7_RUIN.seen) ? 1 : 0,
+      sea: seaS,
       /* 2026-12-22 — 해전 중 세이브: 선택 대기 중인 전투 상태 스냅샷 (새로고침 후 이어하기에서 전투 복원) */
       bat: (S.mode === 'battle' && typeof batSnap === 'function') ? batSnap() : null,
       p2: (typeof p2Save === 'function') ? p2Save() : null,
@@ -898,6 +1022,9 @@ function m9Continue() {
     if (typeof upEnsure === 'function') { try { upEnsure(); } catch (e2) { } }
   } catch (e) { }
   if (s.flags) S.flags = s.flags;
+  /* 2026-12-23 — 유적 상태·발견 복원 (4-3 진행 차단 방지) */
+  if (d.r) S.ruin = d.r;
+  if (typeof M7_RUIN !== 'undefined' && (d.rs || (d.flags && d.flags.m9_ruinChart) || (S.flags && S.flags.m9_ruinChart))) M7_RUIN.seen = true;
   if (d.p2 && typeof p2Load === 'function') { try { p2Load(d.p2); } catch (e) { } }
   if (d.p3 && typeof p3Load === 'function') { try { p3Load(d.p3); } catch (e) { } }
   if (d.p4 && typeof p4Load === 'function') { try { p4Load(d.p4); } catch (e) { } }
@@ -912,7 +1039,21 @@ function m9Continue() {
   const enterScene = () => {
     fadeTo(() => {
       try {
-        if (mode === 'sea') { SCENES.sea.enter({ depart: port || 'plymouth' }); return; }
+        if (mode === 'sea') {
+          /* 2026-12-23 — 저장한 바다 좌표·방향·출항항·자동항해 목적지 복원 */
+          const sv = d.sea || null;
+          SCENES.sea.enter(sv ? { depart: sv.depart || port || 'plymouth', keep: true } : { depart: port || 'plymouth' });
+          if (sv) {
+            if (typeof SEA !== 'undefined' && SEA.ship) { SEA.ship.x = sv.x; SEA.ship.y = sv.y; SEA.ship.a = sv.a; SEA.ship.v = 0; SEA.lastX = sv.x; SEA.lastY = sv.y; }
+            if (sv.depart) { SEA.departPort = sv.depart; SEA.lastPort = sv.depart; }
+            try { if (typeof seaCam === 'function') seaCam(); } catch (e2) { }
+            if (sv.target) {
+              const tg0 = (sv.target === 'serpent' && typeof M7_RUIN !== 'undefined') ? M7_RUIN : (typeof SEA !== 'undefined' ? SEA.ports.find(q => q.id === sv.target) : null);
+              try { if (tg0 && typeof setAutoSail === 'function') setAutoSail(tg0); } catch (e2) { }
+            }
+          }
+          return;
+        }
         if (mode === 'battle') {
           /* 2026-12-22 — 해전 중 새로고침 후 이어하기: 바다 초기화 후 전투 스냅샷 복원 (없으면 바다로)
              바다 텍스처(04d·04e)가 아직 안 받아졌으면 SCENES.sea.enter 가 비동기로 미뤄질 수 있어
@@ -942,7 +1083,14 @@ function m9Continue() {
         if (mode === 'plymouth' || mode.indexOf('ply_') === 0) { SCENES.plymouth.enter(); return; }
         if (mode === 'm8city' && typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[port]) { SCENES.m8city.enter({ port: port }); return; }
         if ((mode === 'm8port' || mode.indexOf('m8r_') === 0 || mode.indexOf('m8c_') === 0) && port) { SCENES.m8port.enter({ port: port }); return; }
-        if (mode === 'ruin1' || mode === 'ruin2' || mode === 'ruin3') { SCENES.port.enter(); return; }
+        if (mode === 'ruin1' || mode === 'ruin2' || mode === 'ruin3') {
+          /* 2026-12-23 — 유적 안에서 새로고침: 런던으로 튕기지 않고 저장한 층·자리로 돌아간다 */
+          const fl = +mode.replace('ruin', '');
+          const at = (d.rp && d.rp.length >= 2) ? [d.rp[0], d.rp[1]] : null;
+          try { if (typeof m7Ensure === 'function') m7Ensure(); } catch (e2) { }
+          SCENES['ruin' + fl].enter({ at: at });
+          return;
+        }
         if (M9_LONDON_MODES[mode]) { SCENES.port.enter(); return; }
         SCENES.plymouth.enter();
       } catch (e) { try { SCENES.port.enter(); } catch (e2) { } }
@@ -979,7 +1127,10 @@ function m9StartNew() {
 function m9ResetRun() {
   S.gold = 1200; S.food = 80; S.water = 90;
   S.hull = 520; S.hullMax = 520; S.sailHp = 200; S.sailMax = 200;
-  S.planks = 5; S.planksMax = 5; S.crew = 6;
+  S.planks = 5; S.planksMax = 5;
+  /* 2026-12-23 — 선원 수 통일: 항구(6명)·해전(40/40)이 서로 다른 숫자를 보여주던 것 → 현재 배의 해전 정원으로 시작 */
+  S.crew = (typeof m5CrewMax === 'function') ? m5CrewMax() : 6;
+  window.__hudPrevGold = null;
   S.shipClass = 'caravel';
   S.year = 1588; S.mon = 4; S.day = 12; S.min = 10 * 60;
   S.cargo = {}; S.flags = { pirate: true };
@@ -998,6 +1149,7 @@ function m9ResetRun() {
   try { if (typeof TAVX !== 'undefined') TAVX.where = 'london'; } catch (e) { }
   M9.flags = {}; M9.seen = {}; M9.tut = {}; M9.obj = null; M9.beat = 0; M9.si = 0;
   M9.started = true; M9.awaitBattle = null; M9.battleDone = 0;
+  try { if (typeof M7_RUIN !== 'undefined') M7_RUIN.seen = false; } catch (e) { }
   try { M9.hero = localStorage.getItem('cac.m9hero') === 'evelyn' ? 'evelyn' : 'edward'; } catch (e) { M9.hero = 'edward'; }
   try { S.mode = 'title'; } catch (e) { }
   syncHUD();
@@ -1028,7 +1180,7 @@ function m9AtMatch(sc, w) {
   if (Array.isArray(at)) return at.some(a => m9AtMatch({ at: a }, w));
   if (at === w) return true;
   /* 2026-12-18 — 같은 항구라도 큰 도시는 m8city(city:), 작은 부두는 m8port(port:) 로 모드가 갈린다.
-     대본의 port:<id> 는 city:<id> 와 같은 항구로 본다 (도버·브리스톨이 1×2 m8city 로 바뀐 뒤). */
+     대본의 port:<id> 는 city:<id> 와 같은 항구로 본다 (도버·브리스틀이 1×2 m8city 로 바뀐 뒤). */
   if (typeof at === 'string' && typeof w === 'string' && at.indexOf(':') > 0 && w.indexOf(':') > 0) {
     const a = at.split(':'), b = w.split(':');
     if (a[1] === b[1] && ((a[0] === 'port' && b[0] === 'city') || (a[0] === 'city' && b[0] === 'port'))) return true;
@@ -1037,6 +1189,8 @@ function m9AtMatch(sc, w) {
 }
 function m9Tick() {
   if (!M9.started) return;
+  try { if (typeof m7SyncSeen === 'function') m7SyncSeen(); } catch (e) { }
+  try { m9GoalBadge(); } catch (e) { }
   const now = performance.now();
   /* 해전이 끝나기를 기다리는 장면 */
   if (M9.awaitBattle) {
@@ -1162,6 +1316,23 @@ setInterval(m9Tick, 150);
   };
   /* 저작권 — 메뉴(설정 역할) 하단에 이미 있으므로, 타이틀·설정·엔딩 3곳 확인용 */
 })();
+
+/* ---------------- 2026-12-23 — 자동 저장 강화 ----------------
+   씬 종료 때만 저장하던 탓에 도중에 새로고침하면 골드·화물·보급·위치가 마지막 씬으로 롤백됐다.
+   · 8초마다 + 페이지 숨김/이탈(pagehide·visibilitychange) + 주요 행동 직후(window.m9AutoSave) 저장.
+   · 대화·컷신·전투·시트 중에도 저장하되 전투 중이면 bat 스냅샷이 함께 담긴다. */
+window.m9AutoSave = function () {
+  try { if (typeof M9 !== 'undefined' && M9 && M9.started && S.mode !== 'title' && typeof m9Save === 'function') m9Save(true); } catch (e) { }
+};
+setInterval(() => {
+  try {
+    if (typeof M9 !== 'undefined' && M9 && M9.started && S.mode !== 'title' && typeof m9Save === 'function') m9Save(true);
+  } catch (e) { }
+}, 8000);
+try {
+  addEventListener('pagehide', () => { try { window.m9AutoSave(); } catch (e) { } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { try { window.m9AutoSave(); } catch (e) { } } });
+} catch (e) { }
 
 /* ---------------- 검수용 공개 API ---------------- */
 function m9ConsumeStartReq() {

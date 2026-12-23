@@ -884,7 +884,8 @@ function shipModsTabHTML() {
     const next = lv < 3 ? d.costs[lv] : 0;
     const nm = LANG === 'en' ? d.en : d.ko;
     const ds = LANG === 'en' ? d.desc.en : d.desc.ko;
-    const sub = ds + ' ' + shipModEffText(d, lv) + (lv < 3 ? ' → ' + shipModEffText(d, lv + 1) : ' · ' + T('최대', 'max'));
+    const cur = shipModEffText(d, lv), nxt = lv < 3 ? shipModEffText(d, lv + 1) : '';
+    const sub = ds + ' — ' + (lv === 0 ? T('현재 없음', 'none yet') : T('현재 ', 'now ') + cur) + (lv < 3 ? T(' · 다음 ', ' · next ') + nxt : T(' · 최대', ' · max'));
     const btn = lv >= 3
       ? '<button class="trb dis" disabled data-mod="' + d.key + '">' + T('최대', 'Max') + '</button>'
       : '<button class="trb' + (S.gold < next ? ' dis' : '') + '" data-mod="' + d.key + '">' + T('강화 ', 'Upgrade ') + num(next) + ' G</button>';
@@ -895,8 +896,8 @@ function shipModsTabHTML() {
   }
   return card + '<div class="trsec">' + T('개조 5슬롯', 'Refit · 5 slots') + '</div>' + rows +
     '<p style="font-size:calc(var(--u)*18);line-height:1.55;color:#b7a882;margin-top:calc(var(--u)*10)">' +
-    T('개조는 배(클래스)마다 따로 적용되며, 구매 즉시 화물칸·선체·항해 속도·항차 보급 소모에 반영됩니다. 포문 보너스는 다가오는 해전에 쓰일 전투 수치로 저장됩니다.',
-      'Refits are kept per ship class and apply at once to hold, hull, sailing speed and voyage provisions. Gun bonuses are stored as combat stats for the coming sea battles.') + '</p>';
+    T('개조는 배(클래스)마다 따로 적용되며, 구매 즉시 화물칸·선체·항해 속도·항차 보급 소모에 반영됩니다. 포문 보너스는 해전 전투 수치로 저장됩니다.',
+      'Refits are kept per ship class and apply at once to hold, hull, sailing speed and voyage provisions. Gun bonuses are saved as combat stats and used in sea battles.') + '</p>';
 }
 function shipLooksTabHTML() {
   const look = shipLookNow();

@@ -110,6 +110,14 @@ function pmapPinColor(b) {
   if (room === 'customs' || room === 'blackmarket' || tag === 'CUSTOMS' || tag === 'NIGHT MARKET' || tag === 'CREW') return '#e8685c';
   return '#e8ac3a';
 }
+function lonQuestGoalId() {
+  try {
+    const q = (typeof m9QuestTarget === 'function') ? m9QuestTarget() : null;
+    if (!q || q.kind !== 'room' || q.city !== 'london') return null;
+    const b = LON_BLDS.find(x => x.room === q.roomKind || x.id === q.roomKind || (q.roomKind === 'warehouse' && x.id === 'warehouse'));
+    return b ? b.id : null;
+  } catch (e) { return null; }
+}
 function pmapSailPos() { return { x: LON_PIERHEAD.x, y: LON_PIERHEAD.y }; }
 function pmapPct(x, y) { return { left: (x + ARTOFF) / ARTW * 100, top: y / MAP_ART_H * 100 }; }
 
@@ -157,8 +165,8 @@ function pmapBody() {
     '<canvas id="pmapcv" width="880" height="2073"></canvas></div></div></div>' +
     ((typeof isIndoorMode === 'function' && isIndoorMode()) ? '<div class="indoor-note">🏠 ' + T('실내에서는 지도 핀으로 이동할 수 없습니다 — 「밖으로 나가기」로 나간 뒤 다시 고르세요. (핀은 비활성)', 'Indoors, map pins cannot walk you there — tap “Go outside”, then pick a destination. (Pins disabled)') + '</div>' : '') +
     '<div class="trnote" style="text-align:center">' +
-    T('런던 1:1 항구 지도 — 번호 핀 = 건물 문 · ⚓ = 출항 · 금빛 = 나의 위치 · Z1~Z5 = 구역(오른쪽 띠의 「현재」 = 지금 있는 구역). 핀을 누르면 걸어 갑니다. 위아래로 밀면 도시 전체가 보입니다.',
-      'London 1:1 chart — numbered pins are doors, ⚓ sets sail. Your ship is marked in gold; follow the quest marker. Tap a numbered pin or list item to walk there. Z1–Z5 are city zones; “HERE” on the right strip marks the zone you are in. Scroll to see all of London.') + '</div>' +
+    T('런던 1:1 항구 지도 — 번호 핀 = 건물 문 · ⚓ = 출항 · 금빛 = 나의 위치 · 🎯 = 퀘스트 목표 · 구역 이름(오른쪽 띠의 「현재」 = 지금 있는 구역). 핀을 누르면 걸어 갑니다. 위아래로 밀면 도시 전체가 보입니다.',
+      'London 1:1 chart — numbered pins are doors, ⚓ sets sail, golden marker = you, 🎯 = quest goal. Zone names show which ward you are in (“HERE” on the right strip). Tap a numbered pin or list item to walk there. Scroll to see all of London.') + '</div>' +
     '<div id="pmapInfo" style="margin-top:calc(var(--u)*2);font-size:calc(var(--u)*20);color:#e6d6b0;line-height:1.4;min-height:calc(var(--u)*44)"></div>' +
     '<div id="pmapZones" style="margin-top:calc(var(--u)*2);font-size:calc(var(--u)*18);color:#c3ab7c;line-height:1.45"></div>' +
     '<div id="pmapLegend" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*5) calc(var(--u)*6);margin-top:calc(var(--u)*6)"></div>';
@@ -204,9 +212,12 @@ function pmapBuildPins() {
     const s = pmapSailPos(), p = pmapPct(s.x, s.y);
     put('sail low', p, '⚓<span class="plbl">' + T('출항', 'Sail') + '</span>', 'ship', () => pmapGo('ship', null));
   }
+  const _goal = (typeof lonQuestGoalId === 'function') ? lonQuestGoalId() : null;
   LON_BLDS.forEach((b, i) => {
     if (!b._door) return;
-    put('', pmapPct(b._door.x, b._door.y), String(i + 1), b.id, () => pmapGo('door', b.id), pmapPinColor(b));
+    const g = (b.id === _goal);
+    const el = put((g ? 'goal ' : '') + '', pmapPct(b._door.x, b._door.y), String(i + 1) + (g ? '<i style="position:absolute;left:50%;top:-90%;transform:translateX(-50%);font-style:normal;font-size:calc(var(--u)*17);line-height:1">🎯</i>' : ''), b.id, () => pmapGo('door', b.id), pmapPinColor(b));
+    if (g) { el.style.boxShadow = '0 0 0 calc(var(--u)*2.6) #ffe08a, 0 0 calc(var(--u)*12) #ffd980'; el.style.zIndex = 3; }
   });
 }
 function pmapHighlight() {
@@ -235,10 +246,12 @@ function pmapLegend() {
       if (nm.scrollWidth > nm.clientWidth) nm.classList.add('long');
     }
   };
-  row('ship', '#ffd670', '⚓', 'Z1', T('출항 (배 타기)', 'Sail (board ship)'), '', () => pmapGo('ship', null));
+  const _sz = zoneOfY(LON_PIERHEAD.y);
+  row('ship', '#ffd670', '⚓', (LANG === 'en' ? _sz.en : _sz.name), T('출항 (배 타기)', 'Sail (board ship)'), '', () => pmapGo('ship', null));
+  const _lg = (typeof lonQuestGoalId === 'function') ? lonQuestGoalId() : null;
   LON_BLDS.forEach((b, i) => {
     const z = zoneOfY(b._door.y);
-    row(b.id, pmapPinColor(b), String(i + 1), z.id, bName(b), b.tag || '', () => pmapGo('door', b.id));
+    row(b.id, pmapPinColor(b), String(i + 1), (LANG === 'en' ? z.en : z.name), (b.id === _lg ? '🎯 ' : '') + bName(b), (typeof trTagClean === 'function' ? trTagClean(bName(b), b.tag || '') : (b.tag || '')), () => pmapGo('door', b.id));
   });
 }
 function pmapInfo(sel) {
@@ -262,8 +275,9 @@ function pmapInfo(sel) {
   const z = zoneOfY(b._door.y);
   const d = Math.hypot(LON.player.x - b._door.x, LON.player.y - b._door.y);
   el.innerHTML = '<b style="color:#ffdf9d">' + bName(b) + '</b>' +
-    (b.tag ? ' <span style="color:#8d7f5e">· ' + b.tag + '</span>' : '') +
-    '<br>' + z.id + ' ' + (LANG === 'en' ? z.en : z.name) + ' · ' +
+    ((typeof trTagClean === 'function' ? trTagClean(bName(b), b.tag || '') : (b.tag || '')) ? ' <span style="color:#8d7f5e">· ' + trTagClean(bName(b), b.tag || '') + '</span>' : '') +
+    ((typeof lonQuestGoalId === 'function' && lonQuestGoalId() === b.id) ? ' <span style="color:#ffe08a">🎯</span>' : '') +
+    '<br>' + (LANG === 'en' ? z.en : z.name) + ' · ' +
     T('지금 자리에서 ' + Math.round(d / LT * 4) + ' 걸음', Math.round(d / LT * 4) + ' steps away') +
     (b.noDoor ? T(' · 들어갈 수 없는 건물', ' · no entrance') : T(' · 누르면 문 앞까지 걸어가 입장합니다', ' · tap to walk there and enter'));
 }

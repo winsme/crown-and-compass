@@ -119,13 +119,19 @@ function openDepart() {
   const bs = trCargoCount() ? trBestSell() : null;
   const fc = supplyFillCost();
   const fLow = S.food <= foodMax() * 0.2 + 0.001, wLow = S.water <= waterMax() * 0.2 + 0.001;
+  const rc = (typeof m6RepairCost === 'function') ? m6RepairCost(300) : 300;
+  const needRepair = S.hull < S.hullMax - 0.5 || (S.sailHp || 0) < (S.sailMax || 200) - 0.5;
   const html =
     line(T('식량', 'Food'), Math.round(S.food) + ' / ' + Math.round(foodMax()) + ' · ' + T('남은 ', '') + daysTxt(foodDays()), fLow ? '#ff9d7a' : '#8ee39a') +
     line(T('물', 'Water'), Math.round(S.water) + ' / ' + Math.round(waterMax()) + ' · ' + T('남은 ', '') + daysTxt(waterDays()), wLow ? '#ff9d7a' : '#8ee39a') +
+    /* 2026-12-23 — 보급·수리 비용을 출항 전에 미리 보여 준다 */
+    line(T('가득 보급 비용', 'Full resupply cost'), fc ? num(fc) + ' G' : T('필요 없음', 'None needed'), fc ? '#ffe6ab' : '#8ee39a') +
+    line(T('정비 예상 (선체·돛)', 'Est. refit (hull & sails)'), needRepair ? num(rc) + ' G' : T('정상', 'Sound'), needRepair ? '#ffe6ab' : '#8ee39a') +
     line(T('선체', 'Hull'), hp + '%', hp < 50 ? '#ff9d7a' : '#8ee39a') +
     line(T('예비 목재', 'Spare timber'), (S.planks || 0) + ' / ' + (S.planksMax || 5), (S.planks || 0) <= 0 ? '#ff9d7a' : '#ffe6ab') +
     line(T('적재', 'Cargo'), used + ' / ' + cmax + T('칸', ' load') + (bs ? ' · ' + T('예상 순익 ', 'Estimated profit ') + (bs.exp >= 0 ? '+' : '') + num(bs.exp) + ' G (' + trPortName(bs.pid) + ')' : '')) +
     line(T('풍향', 'Wind'), wind) +
+    (fLow || wLow ? '<div class="sep"></div><p style="color:#ff9d7a;font-weight:700;font-size:calc(var(--u)*17)">⚠ ' + T((fLow ? '식량' : '') + (fLow && wLow ? '·' : '') + (wLow ? '물' : '') + '이 20% 아래입니다 — 먼 바다로 나가기 전에 보급을 채우세요.', (fLow ? 'Food' : '') + (fLow && wLow ? ' and ' : '') + (wLow ? 'water' : '') + ' below 20% — resupply before heading out.') + '</p>' : '') +
     '<div class="sep"></div><p style="font-size:calc(var(--u)*16);color:#8d7f5e">' +
     (hp < 50 || (S.planks || 0) <= 0 ? T('선체가 성하지 않거나 예비 목재가 없습니다. 조선소에서 정비하고 떠나는 편이 좋습니다.', 'Hull is weak or no spare timber. Refit at the shipyard first.') : T('조수가 밀려오는 시간입니다. 닻을 올리면 곧바로 돛이 바람을 받습니다. 식량과 물은 항해하는 동안 실시간으로 줄어듭니다 — 20% 아래로 떨어지면 바다 위에 경고가 뜹니다.', 'The tide is with you. Food and water are used up as you sail — a warning appears at sea below 20%.')) + '</p>';
   openSheet(T('출항 준비 · 닻을 올리기 전', 'Departure — before weighing anchor'), html,

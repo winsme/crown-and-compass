@@ -12,7 +12,7 @@
 const PLY_OFF = 256, PLYW = 1793, PLY_H = 2384;
 /* 구역 — 아트 타일 좌표계(ox = -256px)라서 zRect 가 월드 px 를 바로 만든다 */
 const PLYZ = [
-  { id: 'z1', key: 'bg.pz1', y: 0, sh: 674, ox: -PLY_OFF, name: '왕실 해군 부두', en: 'NAVY QUAY', sub: '방파제 · 등대' },
+  { id: 'z1', key: 'bg.pz1', y: 0, sh: 674, ox: -PLY_OFF, name: '왕실 해군 부두', en: 'NAVY QUAY', sub: '방파제 · 등대', subEn: 'Breakwater · lighthouse' },
   { id: 'z2', key: 'bg.pz2', y: 674, sh: 806, ox: -PLY_OFF, name: '호크 조선소 · 원형 포대', en: 'SHIPYARD & BATTERY', sub: '교역소 · 창고' },
   { id: 'z3', key: 'bg.pz3', y: 1480, sh: 904, ox: -PLY_OFF, name: '시장 광장 · 성벽', en: 'MARKET SQUARE', sub: '세관 · 주점 · 종탑' }
 ];
@@ -1029,7 +1029,8 @@ function plyDraw() {
       ctx.strokeStyle = '#d8b264'; ctx.lineWidth = 2; ctx.stroke();
       ctx.restore();
       textC(txt, CW / 2, by + 28, 26, 'rgba(255,236,190,' + a + ')', 'center', 800);
-      textC(PLY.banner.z.id.toUpperCase() + ' · ' + (LANG === 'en' ? PLY.banner.z.sub : PLY.banner.z.en), CW / 2, by + 68, 15, 'rgba(255,226,160,' + (a * .8) + ')', 'center', 700);
+      /* 2026-12-23 — 영문판에 한글이 나오던 버그(z.sub ↔ z.en 반대)와 Z1 개발 코드 제거: 실제 구역명만 */
+      textC((LANG === 'en' ? (PLY.banner.z.en + (PLY.banner.z.subEn ? ' · ' + PLY.banner.z.subEn : '')) : (PLY.banner.z.name + (PLY.banner.z.sub ? ' · ' + PLY.banner.z.sub : ''))), CW / 2, by + 68, 15, 'rgba(255,226,160,' + (a * .8) + ')', 'center', 700);
     }
   }
   ctx.restore();
@@ -1543,6 +1544,23 @@ const PLY_MAP_W = 520;
 /* 이웃 핀과 겹치는 교역 건물 줄(2·4·6번)은 한 줄 아래로 내려 번호를 깔끔히 — 문 자리에서 핀까지 연결선을 긋는다 */
 const PLY_PIN_DY = { ply_trade1: 5.4, ply_trade3: 5.4, ply_trade4: 5.4 };
 /* 핀 색 — 44_m8_city.js 도시 지도(.m8cp)와 같은 계열: 교역=금 · 주점=초록 · 조선소=파랑 · 길드/관청=보라 · 세관/특수=산호 */
+function plyZoneOfY(y) {
+  for (const z of PLYZ) { if (y >= z.y && y < z.y + z.sh) return z; }
+  return PLYZ[PLYZ.length - 1];
+}
+function plyQuestGoalId() {
+  try {
+    const q = (typeof m9QuestTarget === 'function') ? m9QuestTarget() : null;
+    if (!q || q.kind !== 'room' || q.city !== 'plymouth') return null;
+    const rk = q.roomKind;
+    if (rk === 'shipyard') return 'ply_shipyard';
+    if (rk === 'tavern') return 'ply_tavern';
+    if (rk === 'trade') return 'ply_trade1';
+    if (rk === 'admiralty') return 'ply_admiralty';
+    if (rk === 'customs') return 'ply_customs';
+  } catch (e) { }
+  return null;
+}
 function plyPinColor(b) {
   const room = (b && (b.room || b.id)) || '';
   if (room === 'ply_shipyard' || room === 'shipyard') return '#5c9cd8';
@@ -1610,8 +1628,8 @@ function plyMapBody() {
     '<canvas id="plymapcv" width="880" height="1170"></canvas></div></div>' +
     ((typeof isIndoorMode === 'function' && isIndoorMode()) ? '<div class="indoor-note">🏠 ' + T('실내에서는 지도 핀으로 이동할 수 없습니다 — 「밖으로 나가기」로 나간 뒤 다시 고르세요. (핀은 비활성)', 'Indoors, map pins cannot walk you there — tap “Go outside”, then pick a destination. (Pins disabled)') + '</div>' : '') +
     '<div class="trnote" style="text-align:center">' +
-    T('플리머스 1:1 항구 지도 — 번호 핀 = 건물 문 · ⚓ = 출항 · 금빛 = 나의 위치 · Z1~Z5 = 구역(오른쪽 띠의 「현재」 = 지금 있는 구역). 핀을 누르면 걸어 갑니다.',
-      'Plymouth 1:1 chart — numbered pins are doors, ⚓ sets sail. Your ship is marked in gold; follow the quest marker. Tap a numbered pin or list item to walk there. Z1–Z5 are city zones; “HERE” on the right strip marks the zone you are in.') + '</div>' +
+    T('플리머스 1:1 항구 지도 — 번호 핀 = 건물 문 · ⚓ = 출항 · 금빛 = 나의 위치 · 🎯 = 퀘스트 목표 · 구역 이름은 오른쪽 띠의 「현재」 = 지금 있는 구역. 핀을 누르면 걸어 갑니다.',
+      'Plymouth 1:1 chart — numbered pins are doors, ⚓ sets sail, golden marker = you, 🎯 = quest goal. Zone names show which ward you are in (HERE on the right strip). Tap a numbered pin or list item to walk there.') + '</div>' +
     '<div id="plymapInfo" style="margin-top:calc(var(--u)*2);font-size:calc(var(--u)*19);color:#e6d6b0;line-height:1.4;min-height:calc(var(--u)*44)"></div>' +
     '<div id="plymapLegend" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*5) calc(var(--u)*6);margin-top:calc(var(--u)*6)"></div>';
   PLY_MAP.cv = document.getElementById('plymapcv');
@@ -1683,6 +1701,7 @@ function plyMapBuildPins() {
     const s = plyMapSailPos(), p = pct(s.x, s.y);
     put('sail', p.left, p.top, '⚓<span class="plbl">' + T('출항', 'Sail') + '</span>', 'ship', () => plyMapGo('ship', -1));
   }
+  const _goal = (typeof plyQuestGoalId === 'function') ? plyQuestGoalId() : null;
   PLY_DOORS.forEach((b, i) => {
     const d = pct(b._door.x, b._door.y);
     const dy = PLY_PIN_DY[b.id] || 0;
@@ -1693,7 +1712,8 @@ function plyMapBuildPins() {
       st.style.height = dy.toFixed(3) + '%';
       wrap.appendChild(st);
     }
-    put('', d.left, d.top + dy, String(i + 1), b.id, () => plyMapGo('door', i), plyPinColor(b));
+    const el = put((b.id === _goal ? 'goal ' : '') + '', d.left, d.top + dy, String(i + 1) + (b.id === _goal ? '<i style="position:absolute;left:50%;top:-90%;transform:translateX(-50%);font-style:normal;font-size:calc(var(--u)*17);line-height:1">🎯</i>' : ''), b.id, () => plyMapGo('door', i), plyPinColor(b));
+    if (b.id === _goal) { el.style.boxShadow = '0 0 0 calc(var(--u)*2.6) #ffe08a, 0 0 calc(var(--u)*12) #ffd980'; el.style.zIndex = 3; }
   });
 }
 function plyMapHighlight() {
@@ -1747,8 +1767,10 @@ function plyMapLegend() {
       if (nm.scrollWidth > nm.clientWidth) nm.classList.add('long');
     }
   };
-  row('ship', '#ffd670', '⚓', 'Z1', T('출항 (배 타기)', 'Sail (board ship)'), '', () => plyMapGo('ship', -1));
-  PLY_DOORS.forEach((b, i) => row(b.id, plyPinColor(b), String(i + 1), b._z.id.toUpperCase(), bName(b), b.tag || '', () => plyMapGo('door', i)));
+  const _sz = plyZoneOfY(plyMapSailPos().y);
+  row('ship', '#ffd670', '⚓', (LANG === 'en' ? _sz.en : _sz.name), T('출항 (배 타기)', 'Sail (board ship)'), '', () => plyMapGo('ship', -1));
+  const _pg = (typeof plyQuestGoalId === 'function') ? plyQuestGoalId() : null;
+  PLY_DOORS.forEach((b, i) => row(b.id, plyPinColor(b), String(i + 1), (LANG === 'en' ? b._z.en : b._z.name), (b.id === _pg ? '🎯 ' : '') + bName(b), (typeof trTagClean === 'function' ? trTagClean(bName(b), b.tag || '') : (b.tag || '')), () => plyMapGo('door', i)));
 }
 function plyMapInfo(sel) {
   const el = document.getElementById('plymapInfo'); if (!el) return;
@@ -1772,8 +1794,9 @@ function plyMapInfo(sel) {
   const z = b._z;
   const d = Math.hypot(PLY.player.x - b._door.x, PLY.player.y - b._door.y);
   el.innerHTML = '<b style="color:#ffdf9d">' + bName(b) + '</b>' +
-    (b.tag ? ' <span style="color:#8d7f5e">· ' + b.tag + '</span>' : '') +
-    '<br>' + z.id.toUpperCase() + ' ' + (LANG === 'en' ? z.en : z.name) + ' · ' +
+    ((typeof trTagClean === 'function' ? trTagClean(bName(b), b.tag || '') : (b.tag || '')) ? ' <span style="color:#8d7f5e">· ' + trTagClean(bName(b), b.tag || '') + '</span>' : '') +
+    ((typeof plyQuestGoalId === 'function' && plyQuestGoalId() === b.id) ? ' <span style="color:#ffe08a">🎯</span>' : '') +
+    '<br>' + (LANG === 'en' ? (z.en + (z.subEn ? ' · ' + z.subEn : '')) : (z.name + (z.sub ? ' · ' + z.sub : ''))) + ' · ' +
     T('지금 자리에서 ' + Math.round(d / 48 * 4) + ' 걸음', Math.round(d / 48 * 4) + ' steps away') +
     (S.mode === 'plymouth' ? T(' · 누르면 문 앞까지 걸어가 입장합니다', ' · tap to walk there and enter') : '');
 }

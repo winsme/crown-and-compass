@@ -17,11 +17,11 @@
    d1/d2 : 문 종류 (trade = 교역소, inn = 여관)                        */
 const M8P = {
   bristol: {
-    ko: '브리스톨', en: 'Bristol', sub: '에이번 강 부두', subEn: 'Avon quay', region: 'west_eu', w: 1122,
+    ko: '브리스틀', en: 'Bristol', sub: '에이번 강 부두', subEn: 'Avon quay', region: 'west_eu', w: 1122,
     zones: [{ id: 'Z1', ko: '양털 부두', en: 'Wool quay', x: 220 }, { id: 'Z2', ko: '철물 거리', en: 'Iron row', x: 560 }, { id: 'Z3', ko: '크레인 마당', en: 'Crane yard', x: 900 }],
     walk: [[20, 170, 1080, 280]],
     doors: [{ x: 90, y: 190, kind: 'trade' }, { x: 1010, y: 176, kind: 'inn' }],
-    spots: [{ x: 700, y: 400, ko: '무쇠 덩이', en: 'Iron pigs', lines: ['대서양으로 나갈 배들은 여기서 무쇠를 싣습니다.', '브리스톨 장부엔 무쇠와 양털이 절반입니다.'] }],
+    spots: [{ x: 700, y: 400, ko: '무쇠 덩이', en: 'Iron pigs', lines: ['대서양으로 나갈 배들은 여기서 무쇠를 싣습니다.', '브리스틀 장부엔 무쇠와 양털이 절반입니다.'] }],
     walkers: [{ wt: 'sailor', pts: [[180, 380], [520, 380], [520, 300], [180, 300]], ko: '부두 인부', en: 'Docker' },
       { wt: 'merchant', pts: [[760, 400], [1040, 400]], ko: '양털 상인', en: 'Wool merchant' }]
   },
@@ -764,12 +764,24 @@ function openM8Map() {
   const indoor = (typeof isIndoorMode === 'function') && isIndoorMode();
   const btns = [[T('닫기', 'Close'), closeSheet, 'ghost']];
   if (indoor) btns.unshift([T('🚪 밖으로 나가기', '🚪 Go outside'), () => { closeSheet(); if (typeof indoorExitNow === 'function') indoorExitNow(); }, 'primary']);
+  /* 2026-12-23 — 퀘스트 목표 건물(여관·교역소)을 지도 핀과 목록에 표시 */
+  const _qk = (typeof m9QuestRoomKinds === 'function') ? m9QuestRoomKinds(M8.id) : null;
+  const _goalDoor = (_qk === 'trade' || _qk === 'inn') ? ((P.doors || []).find(dd => dd.kind === _qk) || null) : null;
+  let _dlist = '<div id="m8mapdoors" style="display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*5);margin-top:calc(var(--u)*6)">';
+  (P.doors || []).forEach((dd, i) => {
+    const g = (dd === _goalDoor);
+    const nm = dd.kind === 'trade' ? T('교역소', 'Trade house') : T('여관', 'Inn');
+    _dlist += '<button type="button" data-m8pdoor="' + i + '" style="padding:calc(var(--u)*6) calc(var(--u)*8);border-radius:calc(var(--u)*7);border:calc(var(--u)*1.4) solid ' + (g ? '#ffe08a' : 'rgba(201,163,83,.55)') + ';background:' + (g ? 'rgba(90,61,20,.9)' : 'rgba(20,18,12,.6)') + ';color:#ffe8b6;font-family:Hahmlet,serif;font-weight:700;font-size:calc(var(--u)*17);cursor:pointer">' + (g ? '🎯 ' : '') + nm + '</button>';
+  });
+  _dlist += '</div>';
   openSheet(T('지도 · ' + P.ko, 'Chart · ' + P.en),
     '<canvas id="m8mapcv" width="620" height="' + Math.round(620 * 761 / P.w + 150) + '" style="width:100%;height:auto;display:block"></canvas>' +
     (indoor ? '<div class="indoor-note">🏠 ' + T('실내에서는 지도로 이동할 수 없습니다 — 「밖으로 나가기」로 나간 뒤 걸어가세요.', 'Indoors, the map cannot walk you there — tap “Go outside”, then walk with the D-pad.') + '</div>' : '') +
+    _dlist +
     '<div id="m8mapInfo" style="margin-top:calc(var(--u)*8);font-size:calc(var(--u)*19);color:#a99a76;line-height:1.45;min-height:calc(var(--u)*46)">' +
     (indoor ? T('지금 실내입니다. 지도는 참고용이며, 밖으로 나가면 걸어 다닐 수 있습니다.', 'You are indoors. This chart is for reference only; go outside to walk.') :
-      T('금빛 표식이 지금 서 있는 자리입니다. 구역 띠와 건물 표식으로 도시 구조를 확인하세요.', 'Your ship is marked in gold; follow the quest marker. Use this chart for reference; walk with the D-pad.')) + '</div>',
+      (_goalDoor ? T('🎯 목표: ' + (_goalDoor.kind === 'trade' ? '교역소' : '여관'), '🎯 Goal: ' + (_goalDoor.kind === 'trade' ? 'Trade house' : 'Inn')) + ' — ' : '') +
+      T('금빛 표식이 지금 서 있는 자리입니다. 건물 이름을 누르면 그 문 앞으로 갑니다.', 'Golden marker = you. Tap a building name to go to its door.')) + '</div>',
     btns);
   const cv = document.getElementById('m8mapcv'); if (!cv) return;
   const g = cv.getContext('2d'), W = cv.width, H = cv.height;
@@ -790,19 +802,23 @@ function openM8Map() {
     g.strokeStyle = 'rgba(255,224,138,.55)'; g.setLineDash([6, 5]); g.lineWidth = 1.5;
     g.strokeRect(Math.max(ox, x0), oy, Math.min(sw, x1 - x0), sh);
     g.setLineDash([]);
+    const znm = T(z.ko, z.en);
+    const zw = Math.max(54, znm.length * 14 + 14);
     g.fillStyle = 'rgba(10,14,22,.72)';
-    g.fillRect(Math.max(ox, x0) + 4, oy + 6 + i * 22, 54, 18);
-    g.fillStyle = '#ffe08a'; g.font = '700 13px "Hahmlet",serif'; g.textAlign = 'center';
-    g.fillText(z.id, Math.max(ox, x0) + 31, oy + 19 + i * 22);
+    g.fillRect(Math.max(ox, x0) + 4, oy + 6 + i * 22, zw, 18);
+    g.fillStyle = '#ffe08a'; g.font = '700 12px "Hahmlet",serif'; g.textAlign = 'left';
+    g.fillText(znm, Math.max(ox, x0) + 9, oy + 19 + i * 22);
   });
   /* 문 핀 */
   (P.doors || []).forEach(d => {
     const x = ox + d.x / P.w * sw, y = oy + d.y / 761 * sh;
+    const gd = (_goalDoor === d);
+    if (gd) { g.strokeStyle = '#ffe08a'; g.lineWidth = 3.5; g.beginPath(); g.arc(x, y, 11 + Math.sin(performance.now() / 300) * 1.5, 0, TAU); g.stroke(); }
     g.fillStyle = d.kind === 'trade' ? '#ffd980' : '#8ee39a';
     g.beginPath(); g.arc(x, y, 5, 0, TAU); g.fill();
     g.strokeStyle = 'rgba(0,0,0,.7)'; g.lineWidth = 1.5; g.stroke();
-    g.fillStyle = '#f2e4c4'; g.font = '600 11px "Hahmlet",serif'; g.textAlign = 'center';
-    g.fillText(d.kind === 'trade' ? T('교역', 'Trade') : T('여관', 'Inn'), x, y - 9);
+    g.fillStyle = gd ? '#ffe08a' : '#f2e4c4'; g.font = '600 11px "Hahmlet",serif'; g.textAlign = 'center';
+    g.fillText((gd ? '🎯 ' : '') + (d.kind === 'trade' ? T('교역', 'Trade') : T('여관', 'Inn')), x, y - 12);
   });
   /* 현재 위치 */
   const px = ox + M8.px / P.w * sw, py = oy + M8.py / 761 * sh;
@@ -812,7 +828,17 @@ function openM8Map() {
   /* 범례 */
   g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, H - 52, W, 52);
   g.fillStyle = '#c3b492'; g.font = '600 15px "Hahmlet",serif'; g.textAlign = 'left';
-  g.fillText((P.zones || []).map(z => z.id + ' ' + (typeof LANG !== 'undefined' && LANG === 'en' ? z.en : z.ko)).join('   ·   '), 16, H - 28);
+  g.fillText((P.zones || []).map(z => (typeof LANG !== 'undefined' && LANG === 'en' ? z.en : z.ko)).join('   ·   '), 16, H - 28);
+  /* 목록 버튼 — 문 앞으로 이동 */
+  document.querySelectorAll('#m8mapdoors [data-m8pdoor]').forEach(b => {
+    b.onclick = () => {
+      const dd = (P.doors || [])[+b.getAttribute('data-m8pdoor')]; if (!dd) return;
+      closeSheet();
+      M8.px = Math.min(Math.max(dd.x, 24), P.w - 24); M8.py = Math.min(dd.y + 44, (P.walk[0][1] + P.walk[0][3]) - 10);
+      m8CamUpdate();
+      toast(T((dd.kind === 'trade' ? '교역소' : '여관') + ' 앞으로 왔습니다', (dd.kind === 'trade' ? 'Trade house' : 'Inn') + ' — at the door'), 1600);
+    };
+  });
 }
 
 /* ---------------- 장면 ---------------- */

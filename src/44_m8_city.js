@@ -928,31 +928,31 @@ function m8cClampMove(nx, ny) {
 
 function m8cNear() {
   const d = M8C.d;
+  /* 2026-12-23 — ‘가까운 대상 우선’: 문·부두·NPC·명소를 종류 우선 없이 실제 거리로 고른다.
+     (예전에는 문이 74px 밖까지 먼저 잡혀, 바로 옆 NPC/명소를 무시하거나 반대로
+      문 앞을 지날 때 엉뚱한 대상이 잡혔다). 라벨과 동작은 이 함수가 돌려준 같은 대상으로 정한다. */
   let best = null, bd = 1e9;
   for (const dd of d.doors) {
     const x = dd.x * d.w;
     const ap = (dd.ap != null) ? dd.ap : dd.y * d.h + 26;
-    /* 문 앞 발판 ±52px, 발판에서 -34 ~ +86px 안이면 입장 (좁아서 못 들어가던 문제) */
     const relC = M8C.py - ap;
     if (Math.abs(M8C.px - x) > 52 || relC < -34 || relC > 86) continue;
     const dist = Math.hypot(M8C.px - x, M8C.py - ap);
-    if (dist < bd) { bd = dist; best = { type: 'door', d: dd, x: x, y: ap }; }
+    if (dist < 92 && dist < bd) { bd = dist; best = { type: 'door', d: dd, x: x, y: ap }; }
   }
-  /* 2026-12-18 — 배 정박한 나무 잔교 위 승선 지점(⚓ 출항) */
   if (d.dock) {
     const dx = d.dock[0] * d.w, dy = d.dock[1] * d.h;
     const dist = Math.hypot(M8C.px - dx, M8C.py - dy);
-    if (dist < 80 && dist < bd) { bd = dist; best = { type: 'dock', x: dx, y: dy }; }
+    if (dist < 92 && dist < bd) { bd = dist; best = { type: 'dock', x: dx, y: dy }; }
   }
-  if (!(best && bd < 74)) for (const n of M8C.npcs) {
+  for (const n of M8C.npcs) {
     const dist = Math.hypot(M8C.px - n.x, M8C.py - n.y);
-    if (dist < 70 && dist < bd) { bd = dist; best = { type: 'npc', n: n, x: n.x, y: n.y }; }
+    if (dist < 76 && dist < bd) { bd = dist; best = { type: 'npc', n: n, x: n.x, y: n.y }; }
   }
   for (const sp of (d.spots || [])) {
-    if (best && (best.type === 'door' || best.type === 'dock')) continue;   /* 문·승선 지점이 우선 — 명소가 문 앞 입장을 가로채지 않게 */
     const x = sp.x * d.w, y = sp.y * d.h;
     const dist = Math.hypot(M8C.px - x, M8C.py - y);
-    if (dist < 86 && dist < bd) { bd = dist; best = { type: 'spot', s: sp, x: x, y: y }; }
+    if (dist < 82 && dist < bd) { bd = dist; best = { type: 'spot', s: sp, x: x, y: y }; }
   }
   return best;
 }
@@ -1068,42 +1068,74 @@ function openM8CityMap() {
   const d = M8C.d;
   const uri = (typeof ASSETS !== 'undefined' && ASSETS.bg && ASSETS.bg['city_' + M8C.id]) ? ASSETS.bg['city_' + M8C.id] : '';
   const KC = { trade: '#e8ac3a', inn: '#6cb070', ship: '#5c9cd8', guild: '#b680e2', temple: '#3fc7c2', throne: '#d64545', landmark: '#e8685c' };
+  const KNAME = { trade: { ko: '교역소', en: 'Trade house' }, inn: { ko: '여관', en: 'Inn' }, ship: { ko: '조선소', en: 'Shipyard' },
+    guild: { ko: '길드', en: 'Guild' }, temple: { ko: '성전', en: 'Temple' }, throne: { ko: '알현실', en: 'Throne hall' }, landmark: { ko: '명소', en: 'Landmark' } };
+  /* 2026-12-23 — 현재 퀘스트 목표 건물(예: 브리스틀 여관)을 핀·목록에 표시 */
+  const _qt = (typeof m9QuestTarget === 'function') ? m9QuestTarget() : null;
+  const _qk = (_qt && _qt.kind === 'room' && _qt.city === M8C.id) ? _qt.roomKind : null;
+  const _isGoal = (dd) => {
+    if (!_qk) return false;
+    const kk = dd.kind === 'landmark' ? (dd.room || 'temple') : dd.kind;
+    return kk === _qk || dd.room === _qk || (_qk === 'shipyard' && dd.kind === 'ship');
+  };
   let pins = '';
+  let goalDoor = null;
   for (const dd of d.doors) {
     /* 2026-12-18 — 5번 성전·6번 알현실(landmark 포함)에도 1~4번과 다른 색 원형 배지 */
     const kk = dd.kind === 'landmark' ? (dd.room || 'temple') : dd.kind;
     const col = KC[kk] || KC.landmark;
-    pins += '<div class="m8cp" style="left:' + (dd.x * 100).toFixed(2) + '%;top:' + (dd.y * 100).toFixed(2) + '%;background:' + col + '">' + dd.n + '</div>';
+    const goal = _isGoal(dd);
+    if (goal) goalDoor = dd;
+    pins += '<div class="m8cp' + (goal ? ' goal' : '') + '" style="left:' + (dd.x * 100).toFixed(2) + '%;top:' + (dd.y * 100).toFixed(2) + '%;background:' + col + ';' +
+      (goal ? 'box-shadow:0 0 0 calc(var(--u)*2.6) #ffe08a, 0 0 calc(var(--u)*12) #ffd980;z-index:3' : '') + '">' + dd.n + (goal ? '<i style="position:absolute;left:50%;top:-90%;transform:translateX(-50%);font-style:normal;font-size:calc(var(--u)*17);line-height:1">🎯</i>' : '') + '</div>';
   }
   for (const sp of (d.spots || [])) {
     pins += '<div class="m8cp sp" style="left:' + (sp.x * 100).toFixed(2) + '%;top:' + (sp.y * 100).toFixed(2) + '%"></div>';
   }
   pins += '<div class="m8cp me" style="left:' + (M8C.px / d.w * 100).toFixed(2) + '%;top:' + (M8C.py / d.h * 100).toFixed(2) + '%"></div>';
+  /* 2026-12-23 — Z1·Z2 같은 개발용 구역 코드는 숨기고 실제 구역명만 */
   const zones = (d.zones || []).map(z => '<div class="m8cz" style="left:' + (z.rect[0] * 100).toFixed(1) + '%;top:' + (z.rect[1] * 100).toFixed(1) +
-    '%;width:' + ((z.rect[2] - z.rect[0]) * 100).toFixed(1) + '%;height:' + ((z.rect[3] - z.rect[1]) * 100).toFixed(1) + '%"><span>' + z.id + ' ' + T(z.ko, z.en) + '</span></div>').join('');
+    '%;width:' + ((z.rect[2] - z.rect[0]) * 100).toFixed(1) + '%;height:' + ((z.rect[3] - z.rect[1]) * 100).toFixed(1) + '%"><span>' + T(z.ko, z.en) + '</span></div>').join('');
   const indoor = (typeof isIndoorMode === 'function') && isIndoorMode();
+  /* 건물 목록 — 목표 건물을 🎯 로 표시, 누르면 문 앞까지 자동 이동 */
+  let listHtml = '<div id="m8cgoalnote" style="margin-top:calc(var(--u)*6);font-size:calc(var(--u)*17);color:#ffe08a">' +
+    (goalDoor ? T('🎯 목표: ' + T((KNAME[goalDoor.kind === 'landmark' ? (goalDoor.room || 'temple') : goalDoor.kind] || KNAME.landmark).ko, (KNAME[goalDoor.kind === 'landmark' ? (goalDoor.room || 'temple') : goalDoor.kind] || KNAME.landmark).en), '🎯 Goal: ' + (KNAME[goalDoor.kind === 'landmark' ? (goalDoor.room || 'temple') : goalDoor.kind] || KNAME.landmark).en)
+      : T('지금 이 도시에 방문할 목표 건물은 없습니다.', 'No quest building in this city right now.')) + '</div>' +
+    '<div id="m8cdoorlist" style="display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*5);margin-top:calc(var(--u)*5)">';
+  d.doors.forEach((dd, i) => {
+    const kk = dd.kind === 'landmark' ? (dd.room || 'temple') : dd.kind;
+    const nm = KNAME[kk] || KNAME.landmark;
+    const goal = _isGoal(dd);
+    listHtml += '<button type="button" data-m8door="' + i + '" style="text-align:left;padding:calc(var(--u)*6) calc(var(--u)*8);border-radius:calc(var(--u)*7);border:calc(var(--u)*1.4) solid ' + (goal ? '#ffe08a' : 'rgba(201,163,83,.55)') + ';background:' + (goal ? 'rgba(90,61,20,.9)' : 'rgba(20,18,12,.6)') + ';color:#ffe8b6;font-family:Hahmlet,serif;font-weight:700;font-size:calc(var(--u)*17);cursor:pointer">' +
+      (goal ? '🎯 ' : '') + dd.n + '. ' + T(nm.ko, nm.en) + '</button>';
+  });
+  listHtml += '</div>';
   const h = '<div class="m8cmap">' +
     (uri ? '<img class="m8cimg" src="' + uri + '" alt="">' : '<div class="m8cimg" style="background:#0c1727"></div>') +
     zones + pins + '</div>' +
     (indoor ? '<div class="indoor-note">🏠 ' + T('실내에서는 지도로 이동할 수 없습니다 — 「밖으로 나가기」로 나간 뒤 다시 고르세요. (핀은 비활성)', 'Indoors, the map cannot walk you there — tap “Go outside”, then pick a destination. (Pins disabled)') + '</div>' : '') +
+    listHtml +
     '<div class="trnote">' + (indoor ? T('지금 실내입니다. 지도는 참고용입니다.', 'You are indoors. This chart is for reference only.') :
-      T('1:1 도시 지도 — 번호 핀 = 건물 문 · ⦿ = 나의 위치. 핀을 누르면 걸어 갑니다.',
-      'City 1:1 chart — numbered pins are doors. Your ship is marked in gold; follow the quest marker. Tap a numbered pin to walk there.')) + '</div>';
+      T('1:1 도시 지도 — 번호 핀 = 건물 문 · ⦿ = 나의 위치 · 🎯 금빛 핀 = 퀘스트 목표. 핀을 누르면 걸어 갑니다.',
+      'City 1:1 chart — numbered pins are doors · ⦿ you · 🎯 gold pin = quest goal. Tap a numbered pin to walk there.')) + '</div>';
   const btns = [[T('닫기', 'Close'), closeSheet, 'ghost']];
   if (indoor) btns.unshift([T('🚪 밖으로 나가기', '🚪 Go outside'), () => { closeSheet(); if (typeof indoorExitNow === 'function') indoorExitNow(); }, 'primary']);
   openSheet(T(M8C.d.ko + ' 도시 지도', M8C.d.en + ' City Chart'), h, btns);
   setTimeout(() => {
     const sheet = document.querySelector('#modal .sheet');
     if (!sheet) return;
+    const walkDoor = (dd) => {
+      if (indoor) { try { toast(T('실내에서는 지도로 이동할 수 없습니다 — 밖으로 나가세요', 'Indoors: the map cannot walk you — go outside first'), 2000); } catch (e) { } return; }
+      closeSheet();
+      m8cWalkTo(dd.x * d.w, (dd.ap != null ? dd.ap : dd.y * d.h + 34), () => m8cEnterDoor(dd));
+    };
     const els = sheet.querySelectorAll('.m8cp:not(.sp):not(.me)');
     els.forEach((el, i) => {
       if (indoor) el.classList.add('dis');
-      el.addEventListener('click', () => {
-        if (indoor) { try { toast(T('실내에서는 지도로 이동할 수 없습니다 — 밖으로 나가세요', 'Indoors: the map cannot walk you — go outside first'), 2000); } catch (e) { } return; }
-        const dd = d.doors[i];
-        closeSheet();
-        m8cWalkTo(dd.x * d.w, (dd.ap != null ? dd.ap : dd.y * d.h + 34), () => m8cEnterDoor(dd));
-      });
+      el.addEventListener('click', () => { const dd = d.doors[i]; if (dd) walkDoor(dd); });
+    });
+    sheet.querySelectorAll('[data-m8door]').forEach((el) => {
+      el.addEventListener('click', () => { const dd = d.doors[+el.getAttribute('data-m8door')]; if (dd) walkDoor(dd); });
     });
   }, 80);
 }
@@ -1121,7 +1153,9 @@ function m8cBuildGrid() {
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const cx = (c + .5) * M8C_GRID_CELL, cy = (r + .5) * M8C_GRID_CELL;
     if (cx < 10 || cy < 10 || cx > d.w - 10 || cy > d.h - 10) continue;
-    if (m8cCanWalk(cx, cy, 0)) g[r * cols + c] = 1;
+    /* 2026-12-23 — 몸통 반경 포함한 실제 통행 판정(m8cFree)으로 칸을 연다: 지붕 처마·담장·기둥 옆
+       1~2px 띠 위로 경로가 올라가던 것 차단 */
+    if (m8cCanWalk(cx, cy, 1) && m8cFree(cx, cy)) g[r * cols + c] = 1;
   }
   M8C.grid = { g: g, cols: cols, rows: rows };
 }
@@ -1150,7 +1184,7 @@ function m8cCellEdge(c1, r1, c2, r2) {
   const x2 = (c2 + .5) * M8C_GRID_CELL, y2 = (r2 + .5) * M8C_GRID_CELL;
   for (const t of [0.2, 0.4, 0.5, 0.6, 0.8]) {
     const x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t;
-    if (!m8cCanWalk(x, y, 0)) return false;
+    if (!m8cCanWalk(x, y, 1) || !m8cFree(x, y)) return false;
   }
   return true;
 }
@@ -1206,6 +1240,23 @@ function m8cWalkTo(tx, ty, done) {
   M8C._stallT = 0; M8C._bestD = 1e9;
 }
 
+function m8cAutoSlide(nx, ny) {
+  /* 자동 이동 전용 미끄러짐 — 몸통 판정(m8cFree)을 통과하는 좌표만 돌려준다. 막히면 null */
+  const px = M8C.px, py = M8C.py;
+  if (m8cFree(nx, py) && (m8cFree(px, py))) return [nx, py];
+  if (m8cFree(px, ny) && (m8cFree(px, py))) return [px, ny];
+  const dx = nx - px, dy = ny - py;
+  for (let k = 1; k <= 5; k++) {
+    if (Math.abs(dy) >= Math.abs(dx)) {
+      if (m8cFree(nx, py - k)) return [nx, py - k];
+      if (m8cFree(nx, py + k)) return [nx, py + k];
+    } else {
+      if (m8cFree(px - k, ny)) return [px - k, ny];
+      if (m8cFree(px + k, ny)) return [px + k, ny];
+    }
+  }
+  return null;
+}
 function m8cTickWalk(dt) {
   if (!M8C._path || !M8C._goto) return false;
   const spd = 232 * dt * (M8C._speedMul || 1);
@@ -1238,11 +1289,13 @@ function m8cTickWalk(dt) {
     const nx = M8C.px + dx / dist * step, ny = M8C.py + dy / dist * step;
     const px0 = M8C.px, py0 = M8C.py;
     let moved = false;
-    if (m8cCanWalk(nx, ny, 1) && m8cCanWalk((px0 + nx) / 2, (py0 + ny) / 2, 1)) { M8C.px = nx; M8C.py = ny; moved = true; }
+    /* 2026-12-23 — 자동 이동은 몸통 판정(m8cFree)만 통과한다: 벽·지붕 가장자리를 몸통으로 뚫는
+       ‘중심점 통과’ fallback 을 쓰지 않는다. 막히면 옆으로 미끄러지거나 경로를 다시 찾는다. */
+    const okMid = m8cFree(nx, ny) && m8cFree((px0 + nx) / 2, (py0 + ny) / 2) && m8cFree((px0 + nx) / 2, py0) && m8cFree(px0, (py0 + ny) / 2);
+    if (okMid) { M8C.px = nx; M8C.py = ny; moved = true; }
     else {
-      /* 방향키로 걷는 것과 같은 '벽 타고 미끄러지기'(m8cClampMove) — 좁은 길·모서리에서도 뚫고 지나간다 */
-      const r = m8cClampMove(nx, ny);
-      if (Math.abs(r[0] - px0) + Math.abs(r[1] - py0) > 0.01) { M8C.px = r[0]; M8C.py = r[1]; moved = true; }
+      const r = m8cAutoSlide(nx, ny);
+      if (r) { M8C.px = r[0]; M8C.py = r[1]; moved = true; }
     }
     if (moved) {
       const nd = Math.hypot(wp.x - M8C.px, wp.y - M8C.py);

@@ -178,7 +178,7 @@ window.M9_SCENES = [
   {
     id: '2-1', ch: 2, at: 'port:dover',
     title: { ko: '세관 검문', en: 'Customs' },
-    obj: { ko: '브리스톨로 항해하자', en: 'Sail for Bristol' },
+    obj: { ko: '브리스틀로 항해하자', en: 'Sail for Bristol' },
     steps: [
       { t: 'ch', ko: 'Ch2 · 청어와 사슬', en: 'Ch2 · Herring and Chain' },
       { t: 'ti', ko: '2-1 · 세관 검문', en: '2-1 · Customs' },
@@ -204,7 +204,7 @@ window.M9_SCENES = [
   {
     id: '2-2', ch: 2, at: 'sea',
     title: { ko: '첫 현측 포격', en: 'The First Broadside' },
-    obj: { ko: '브리스톨 보험 계약소를 찾아가자', en: 'Find the Bristol insurance office' },
+    obj: { ko: '브리스틀 보험 계약소를 찾아가자', en: 'Find the Bristol insurance office' },
     steps: [
       { t: 'ti', ko: '2-2 · 첫 현측 포격', en: '2-2 · The First Broadside' },
       { t: 'n', ko: '해협을 벗어나자 서쪽에서 돛 두 장이 따라붙는다. 앞선 배가 포문을 연다.',
@@ -220,10 +220,10 @@ window.M9_SCENES = [
   {
     id: '2-3', ch: 2, at: 'port:bristol',
     title: { ko: '인수 거절', en: 'Cover Refused' },
-    obj: { ko: '브리스톨 여관 겸 주점에서 소문을 들자', en: 'Hear the talk at the Bristol inn' },
+    obj: { ko: '브리스틀 여관 겸 주점에서 소문을 들자', en: 'Hear the talk at the Bristol inn' },
     steps: [
       { t: 'ti', ko: '2-3 · 인수 거절', en: '2-3 · Cover Refused' },
-      { t: 'n', ko: '브리스톨의 보험 계약소. 장부가 벽처럼 쌓여 있고, 창문에는 먼지가 앉아 있다.',
+      { t: 'n', ko: '브리스틀의 보험 계약소. 장부가 벽처럼 쌓여 있고, 창문에는 먼지가 앉아 있다.',
         en: 'The Bristol insurance office. Ledgers stand in walls, and dust sits on the windows.' },
       { t: 's', w: '오스윈', we: 'Oswin', r: '보험 서기', re: 'Insurance clerk',
         ko: '호크? …어제 서류가 올라왔습니다. 다음 항차는 인수 거절입니다.',
@@ -401,7 +401,7 @@ window.M9_SCENES = [
   {
     id: '3-2', ch: 3, at: 'sea',
     title: { ko: '잠수', en: 'The Dive' },
-    obj: { ko: '난파선 안으로 들어가자', en: 'Enter the wreck' },
+    obj: { ko: '난파선의 서랍과 거울 뒤판을 살피자', en: 'Search the wreck — a drawer, the back of a mirror' },
     steps: [
       { t: 'ti', ko: '3-2 · 잠수', en: '3-2 · The Dive' },
       { t: 'n', ko: '플리머스 앞바다의 물빛이 검다. 마틴이 닻줄에 매달릴 밧줄을 감는다.',
@@ -411,16 +411,8 @@ window.M9_SCENES = [
         en: 'Three dives should do it. If your breath fails, pull the line twice.' },
       { t: 'dive' },
       { t: 'n', ko: '세 번째 잠수에서 손이 나무에 닿았다. 썩은 선체가 아니라, 아직 형태를 지닌 배다.',
-        en: 'On the third dive your hand finds timber. Not rot — a hull that still remembers its shape.' }
-    ]
-  },
-  {
-    id: '3-3', ch: 3, at: 'chain',
-    title: { ko: '난파선의 서랍', en: 'A Drawer in the Wreck' },
-    obj: { ko: '갑판의 거울 뒤판을 살피자', en: 'Examine the back of the mirror on deck' },
-    steps: [
-      { t: 'ti', ko: '3-3 · 난파선의 서랍', en: '3-3 · A Drawer in the Wreck' },
-      { t: 'n', ko: '선실은 물로 가득하지만 서랍은 닫혀 있다. 안에서 아버지의 필체가 나온다.',
+        en: 'On the third dive your hand finds timber. Not rot — a hull that still remembers its shape.' },
+            { t: 'n', ko: '선실은 물로 가득하지만 서랍은 닫혀 있다. 안에서 아버지의 필체가 나온다.',
         en: 'The cabin is full of water, but the drawer is shut. Inside, your father’s hand.' },
       { t: 's', w: '아버지의 항해 일지', we: 'Father’s log', r: '「반쪽 약관」', re: 'The Half Clause',
         ko: '제2조 — 손실은 거울에 비친 만큼만 인정한다. 그 문장이 우리를 가라앉혔다.',
@@ -429,15 +421,7 @@ window.M9_SCENES = [
         ko: '곡물 화물 전부가 보험에 걸려 있었습니다. 그런데 손실은 절반만 인정됐어요.',
         en: 'The whole grain cargo was insured. They honoured only half the loss.' },
       { t: 'n', ko: '일지 사이에서 마른 곡물 한 줌이 떨어진다. 8년이 지났는데도 아직 노란빛이다.',
-        en: 'A pinch of dried grain falls from the pages. Eight years on, it is still yellow.' }
-    ]
-  },
-  {
-    id: '3-4', ch: 3, at: 'chain',
-    title: { ko: '거울 뒤판', en: 'Behind the Mirror' },
-    obj: { ko: '귀환 항로 — 사략선이 쫓아온다', en: 'The run home — privateers are closing' },
-    steps: [
-      { t: 'ti', ko: '3-4 · 거울 뒤판', en: '3-4 · Behind the Mirror' },
+        en: 'A pinch of dried grain falls from the pages. Eight years on, it is still yellow.' },
       { t: 'n', ko: '갑판에는 깨진 거울이 못 박혀 있다. 뒤판을 떼자 안쪽에 문장이 새겨져 있다.',
         en: 'A cracked mirror is nailed to the deck. Pry off the back plate and a line is cut into it.' },
       { t: 's', w: '새겨진 문장', we: 'The graven line', r: '거울 뒤판', re: 'Back of the mirror',
@@ -449,11 +433,11 @@ window.M9_SCENES = [
     ]
   },
   {
-    id: '3-5', ch: 3, at: 'sea',
+    id: '3-3', ch: 3, at: 'sea',
     title: { ko: '거울의 사주', en: 'Hired by the Mirror' },
     obj: { ko: '플리머스 주점에서 마틴의 소문을 듣자', en: 'Hear Martin’s rumour at the Plymouth tavern' },
     steps: [
-      { t: 'ti', ko: '3-5 · 거울의 사주', en: '3-5 · Hired by the Mirror' },
+      { t: 'ti', ko: '3-3 · 거울의 사주', en: '3-3 · Hired by the Mirror' },
       { t: 'n', ko: '돌아가는 길에 돛 두 장이 항로를 막는다. 깃발에는 거울이 그려져 있다.',
         en: 'On the way back, two sails block the course. A mirror is painted on their flags.' },
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
@@ -465,11 +449,11 @@ window.M9_SCENES = [
     ]
   },
   {
-    id: '3-6', ch: 3, at: 'ply_tavern',
+    id: '3-4', ch: 3, at: 'ply_tavern',
     title: { ko: '크레타의 소문', en: 'A Rumour from Crete' },
     obj: { ko: '크레타로 가자 — 뱀의 계단', en: 'Sail for Crete — the Serpent’s Stair' },
     steps: [
-      { t: 'ti', ko: '3-6 · 크레타의 소문', en: '3-6 · A Rumour from Crete' },
+      { t: 'ti', ko: '3-4 · 크레타의 소문', en: '3-4 · A Rumour from Crete' },
       { t: 'n', ko: '주점. 마틴이 지도를 펼친다. 크레타 남부, 뱀의 계단.',
         en: 'The tavern. Martin spreads a chart. Southern Crete — the Serpent’s Stair.' },
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
@@ -484,11 +468,11 @@ window.M9_SCENES = [
     ]
   },
   {
-    id: '3-7', ch: 3, at: 'plymouth',
+    id: '3-5', ch: 3, at: 'plymouth',
     title: { ko: '봉쇄 전령', en: 'The Blockade Courier' },
     obj: { ko: '크레타 남부 해안에 상륙하자 — 뱀의 계단', en: 'Land on the southern coast of Crete — the Serpent’s Stair' },
     steps: [
-      { t: 'ti', ko: '3-7 · 봉쇄 전령', en: '3-7 · The Blockade Courier' },
+      { t: 'ti', ko: '3-5 · 봉쇄 전령', en: '3-5 · The Blockade Courier' },
       { t: 'n', ko: '부두에 리스본에서 온 전령이 쓰러져 있다. 옷자락에 거울 인장이 찍혀 있다.',
         en: 'A courier from Lisbon has collapsed on the quay. A mirror seal is stamped on his coat.' },
       { t: 's', w: '리스본 전령', we: 'Lisbon courier', r: '봉쇄 소식', re: 'Word of the blockade',
@@ -506,7 +490,7 @@ window.M9_SCENES = [
   {
     id: '4-1', ch: 4, at: 'ruin1',
     title: { ko: '덩굴 입구', en: 'The Vine-Clad Entrance' },
-    obj: { ko: '횃불을 들고 덩굴 입구로 들어가자', en: 'Take a torch and enter the vine-clad stair' },
+    obj: { ko: '횃불을 들고 덩굴 입구 → 뱀 문양을 지나 성수 회랑으로', en: 'Torch in hand: enter the vine-clad stair, read the sigil, descend to the hall' },
     steps: [
       { t: 'ch', ko: '후일담 · 뱀의 계단', en: 'Afterword · The Serpent’s Stair' },
       { t: 'ti', ko: '4-1 · 덩굴 입구', en: '4-1 · The Vine-Clad Entrance' },
@@ -516,15 +500,7 @@ window.M9_SCENES = [
         ko: '여기까지 오는 동안 배가 세 번 방향을 바꿨어요. 누군가 우리를 보내고 있습니다.',
         en: 'The ship changed course three times on the way here. Someone is sending us.' },
       { t: 'n', ko: '횃불에 불이 붙는다. 계단 아래에서 바람이 아니라 숨소리 같은 것이 올라온다.',
-        en: 'The torch catches. From below the stair comes something that is not wind — more like breathing.' }
-    ]
-  },
-  {
-    id: '4-2', ch: 4, at: 'chain',
-    title: { ko: '뱀 문양', en: 'The Serpent Sigil' },
-    obj: { ko: '성수 회랑으로 내려가자', en: 'Descend to the hall of still water' },
-    steps: [
-      { t: 'ti', ko: '4-2 · 뱀 문양', en: '4-2 · The Serpent Sigil' },
+        en: 'The torch catches. From below the stair comes something that is not wind — more like breathing.' },
       { t: 'n', ko: '입구의 뱀 문양이 횃불 빛에 따라 눈을 뜬다. 바닥에는 발판이 흩어져 있다.',
         en: 'The serpent cut into the entrance opens its eyes in the torchlight. Plates are scattered across the floor.' },
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
@@ -532,15 +508,15 @@ window.M9_SCENES = [
         en: 'Step on the plates and the door opens. Get the order wrong and… we suffocate, I imagine.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '아버지는 이 계단을 걸어 내려갔어. 우리도 같은 길로 간다.',
-        en: 'My father walked down this stair. We take the same road.' }
+        en: 'My father walked down this stair. We take the same road.' },
     ]
   },
   {
-    id: '4-3', ch: 4, at: 'ruin2',
+    id: '4-2', ch: 4, at: 'ruin2',
     title: { ko: '성수 회랑', en: 'The Hall of Still Water' },
     obj: { ko: '심부 제단으로 가자', en: 'Reach the altar at the heart' },
     steps: [
-      { t: 'ti', ko: '4-3 · 성수 회랑', en: '4-3 · The Hall of Still Water' },
+      { t: 'ti', ko: '4-2 · 성수 회랑', en: '4-2 · The Hall of Still Water' },
       { t: 'n', ko: '지하 2층의 물은 무릎까지 차 있다. 벽의 구멍에서 다트가 날아온다.',
         en: 'The water on the second level reaches your knees. Darts fly from holes in the wall.' },
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
@@ -551,11 +527,11 @@ window.M9_SCENES = [
     ]
   },
   {
-    id: '4-4', ch: 4, at: 'ruin3', cut: 1,
+    id: '4-3', ch: 4, at: 'ruin3', cut: 1,
     title: { ko: '심부 제단', en: 'The Altar at the Heart' },
     obj: { ko: '1부 완료', en: 'Part One complete' },
     steps: [
-      { t: 'ti', ko: '4-4 · 심부 제단', en: '4-4 · The Altar at the Heart' },
+      { t: 'ti', ko: '4-3 · 심부 제단', en: '4-3 · The Altar at the Heart' },
       { t: 'n', ko: '제단이 숨을 쉰다. 청동 뱀의 눈이 꺼지고, 바닥에 세 번째 증언이 새겨진다.',
         en: 'The altar breathes. The bronze serpent’s eyes go dark, and a third testimony is cut into the floor.' },
       { t: 's', w: '제단의 목소리', we: 'The altar’s voice', r: '뱀의 계단 · 심부', re: 'The Serpent’s Stair · the heart',

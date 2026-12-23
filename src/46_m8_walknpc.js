@@ -126,6 +126,7 @@ function m8cBuildWalkers(d) {
     }
     const n = make(base, x, y, hasWalkers);
     n.uid = 'f' + k;
+    { const av = m8cAvoidApron(n.x, n.y); n.x = av[0]; n.y = av[1]; }
     if (!hasWalkers) {
       /* 옛 데이터(바르셀로나·소항구) — 지금까지처럼 자리에서 좌우 왕복
          2026-12-19 — 데이터에 span(폭 대비 반경)이 있으면 그 폭으로만 왕복한다.
@@ -157,7 +158,11 @@ function m8cBuildWalkers(d) {
       }
       const n = make(w, pts[si][0], pts[si][1], false);
       n.uid = 'w' + k;
-      n.pts = pts; n.i = si; n.step = (si < pts.length - 1) ? 1 : -1;
+      /* 경로 꼭짓점이 문 앞·부두 입구에 걸치면 바닥으로 비켜 경로를 다시 잡는다 */
+      n.pts = pts.map(q => m8cAvoidApron(q[0], q[1]));
+      { const av = m8cAvoidApron(n.x, n.y); n.x = av[0]; n.y = av[1]; }
+      n.pts[si] = [n.x, n.y];
+      n.i = si; n.step = (si < pts.length - 1) ? 1 : -1;
       n.sp = w.sp || 42;
       n.wait = Math.random() * 0.8;
       n.face = 'down';
@@ -171,12 +176,36 @@ function m8cBuildWalkers(d) {
    NPC 가 문 앞에 서서 입구를 막던 문제(선술집 8분 진입 불가)를 막는다. */
 function m8cDoorApronNear(x, y, rad) {
   const d = (typeof M8C !== 'undefined') ? M8C.d : null;
-  if (!d || !d.doors) return null;
-  for (const dd of d.doors) {
+  if (!d) return null;
+  if (d.doors) for (const dd of d.doors) {
     const px = dd.x * d.w, py = (dd.ap != null ? dd.ap : dd.y * d.h + 26);
     if (Math.hypot(x - px, y - py) < (rad || 62)) return { x: px, y: py, d: dd };
   }
+  /* 2026-12-23 — 부두 입구(출항 지점)도 문과 같이 비워 둔다 */
+  if (d.dock) {
+    const px = d.dock[0] * d.w, py = d.dock[1] * d.h;
+    if (Math.hypot(x - px, y - py) < (rad || 62)) return { x: px, y: py, d: null, dock: 1 };
+  }
   return null;
+}
+/* 문 앞·부두 입구·좁은 길을 비워 두기 — NPC 시작 위치·경로 꼭짓점을 안전한 바닥으로 비킨다 */
+function m8cAvoidApron(x, y) {
+  const d = (typeof M8C !== 'undefined') ? M8C.d : null;
+  if (!d || !m8cDoorApronNear(x, y, 62)) return [x, y];
+  for (let r = 18; r <= 220; r += 14) {
+    for (let k = 0; k < 20; k++) {
+      const a = k / 20 * Math.PI * 2;
+      const nx = x + Math.cos(a) * r, ny = y + Math.sin(a) * r;
+      if (nx < 16 || ny < 16 || nx > d.w - 16 || ny > d.h - 16) continue;
+      if (m8cOnWater && m8cOnWater(nx, ny)) continue;
+      if (!m8cCanWalk(nx, ny, 8)) continue;
+      if (m8cDoorApronNear(nx, ny, 66)) continue;
+      /* 주변에 걸을 칸이 있어야 (좁은 통로 한가운데로 옮기지 않는다) */
+      if (!m8cCanWalk(nx + 12, ny, 6) || !m8cCanWalk(nx - 12, ny, 6)) continue;
+      return [nx, ny];
+    }
+  }
+  return [x, y];
 }
 function m8cNpcYield(n, dt) {
   /* 문 앞이면 문에서, 플레이어가 가까우면 플레이어에서 멀어지는 쪽으로 한 걸음 비킨다 */

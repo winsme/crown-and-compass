@@ -655,7 +655,7 @@ function p4EarlyTradeHint(pid) {
     const dn = trPortName(best.dest);
     const first = pid === 'plymouth' || pid === 'london';
     return '<div class="trhint p4rec" data-p4rec="' + best.good + '" style="color:#ffe08a;border-color:rgba(232,201,119,.55)">' +
-      T('💡 첫 교역 안내 — 이 항구에서 싸게 살 특산품은 「' + trGoodName(g) + '」 ' + num(best.buy) + ' G. ' + (first ? '도버·브리스톨에 팔면 이득' : dn + '에 팔면 이득') + ' (' + dn + '에 ' + num(best.sell) + ' G · 개당 +' + num(best.profit) + ' G). 「매입」에서 ＋ 로 수량을 고르고 맨 아래 「매입 확정」을 누르세요.',
+      T('💡 첫 교역 안내 — 이 항구에서 싸게 살 특산품은 「' + trGoodName(g) + '」 ' + num(best.buy) + ' G. ' + (first ? '도버·브리스틀에 팔면 이득' : dn + '에 팔면 이득') + ' (' + dn + '에 ' + num(best.sell) + ' G · 개당 +' + num(best.profit) + ' G). 「매입」에서 ＋ 로 수량을 고르고 맨 아래 「매입 확정」을 누르세요.',
         '💡 First-trading tip — the local specialty to buy cheap here is ' + trGoodName(g) + ' at ' + num(best.buy) + ' G. ' + (first ? 'Sells well in Dover & Bristol' : 'Sells well in ' + dn) + ' (' + dn + ' at ' + num(best.sell) + ' G · +' + num(best.profit) + ' G each). Set the amount with ＋ and tap “Confirm buy” below.') + '</div>';
   } catch (e) { return ''; }
 }

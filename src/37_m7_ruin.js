@@ -18,6 +18,21 @@ function m7RuinDock() {
   try { seaDockPoint(M7_RUIN); } catch (e) { }
   return M7_RUIN;
 }
+/* 2026-12-23 — 유적 발견(seen) 플래그를 세이브·퀘스트에서 복원: 4-3 목표 중 새로고침해도
+   자동항해 목록·세계해도에서 뱀의 계단이 사라지지 않게 */
+function m7SyncSeen() {
+  try {
+    if (M7_RUIN.seen) return;
+    const fl = (typeof S !== 'undefined' && S && S.flags) || {};
+    const mf = (typeof M9 !== 'undefined' && M9 && M9.flags) || {};
+    if (mf.ruinChart || fl.m9_ruinChart) { M7_RUIN.seen = true; return; }
+    if (typeof M9 !== 'undefined' && M9 && M9.started && typeof m9Scene === 'function') {
+      const sc = m9Scene(M9.beat) || {};
+      /* 3-6(해도 수령)~3-7, 후일담 4-1 이후는 유적을 목적지로 가는 중으로 본다 */
+      if (/^3-(6|7)$/.test(sc.id || '') || /^4-/.test(sc.id || '') || sc.at === 'ruin1' || sc.at === 'ruin2' || sc.at === 'ruin3') M7_RUIN.seen = true;
+    }
+  } catch (e) { }
+}
 
 /* ---------------- 층 정의 (좌표는 배경 원본 픽셀) ---------------- */
 const M7FLOOR = {
@@ -31,7 +46,8 @@ const M7FLOOR = {
     chest: [150, 598], chestAt: [174, 592],
     candleAt: [300, 252],
     slabFloorAt: [628, 524],
-    upAt: [600, 604], upTo: 0,
+    /* 2026-12-23 — 계단 구멍(solid) 안에 있던 상호작용점을 구멍 가장자리로: 왼쪽 바닥(≈505,700)에서 135px 안 */
+    upAt: [600, 668], upTo: 0,
     downTo: 2,
     flick: [[300, 246, 96, .34], [614, 262, 96, .30], [528, 120, 70, .30], [244, 96, 60, .22]],
   },
@@ -53,7 +69,7 @@ const M7FLOOR = {
     bg: 'room.ruin3', artH: 1280, dy: 0,
     walk: [[70, 620, 650, 950]],
     solid: [[52, 748, 152, 136], [0, 0, 720, 596]],
-    spawn: [360, 900], doorSpawn: [360, 640],
+    spawn: [360, 900], doorSpawn: [360, 690],
     plates: [],
     altarAt: [360, 604],
     upAt: [128, 744], upTo: 2,
@@ -135,7 +151,7 @@ for (const f of [1, 2, 3]) {
     map: { sx: 0, sy: 0, sc: 1, dx: 0, dy: F.dy },
     walk: F.walk, solid: F.solid,
     door: [-50, 9000, 10, 10], spawn: F.spawn,
-    talks: [], talkR: 150,
+    talks: [], talkR: 135,
     flick: F.flick,
     exit() { },
   };
@@ -187,6 +203,7 @@ function m7Enter(floor, opts) {
   closeDialog();
   m7Acts();
   m7Sync();
+  try { if (window.m9AutoSave) setTimeout(window.m9AutoSave, 60); } catch (e) { }
   const h = document.getElementById('ruinhint');
   if (h) h.classList.remove('show');
   if (floor === 3) {
@@ -300,6 +317,7 @@ function m7CheckPlates(floor) {
         m7Hint(T('석문이 잠겨 있다', 'The stone door is sealed'), T('발판 ' + (total - n) + '곳이 남았다', (total - n) + ' plate(s) left'));
       }
       m7Sync();
+      try { if (window.m9AutoSave) window.m9AutoSave(); } catch (e) { }
       if (st.hp <= 0) return;
     }
   }
@@ -366,6 +384,7 @@ function m7Chest(floor) {
   }
   try { syncHUD(); } catch (e) { }
   m7Sync();
+  try { if (window.m9AutoSave) window.m9AutoSave(); } catch (e) { }
 }
 
 function m7Candle(floor) {
@@ -457,6 +476,7 @@ function m7SealTouch() {
     st.solved = 1;
     S.gold += M7_SEAL_GOLD;
     try { syncHUD(); } catch (e) { }
+    try { if (window.m9AutoSave) window.m9AutoSave(); } catch (e) { }
     closeSheet();
     m7Hint(T('제단이 열렸다', 'The altar stands open'), T('뱀눈 인장이 제단함에 있다', 'The seal rests in the vault'));
     m7AltarOpen();
@@ -496,6 +516,7 @@ function m7AltarOpen() {
     else { if (!Array.isArray(S.relics)) S.relics = []; S.relics.push({ id: 'serpent_seal', appraised: false }); }
     closeSheet();
     m7Hint(T('제단함이 비었다', 'The vault is empty'), T('감정은 세인트 폴 대성당에서', 'Appraise it at St Paul’s'));
+    try { if (window.m9AutoSave) window.m9AutoSave(); } catch (e) { }
     toast(T('뱀눈 인장을 챙겼다 — 세인트 폴 대성당에서 감정할 수 있다', 'Serpent-eye seal taken — appraise it at St Paul’s Cathedral'), 3600);
     m7Acts();
   }, 'primary');
@@ -706,7 +727,7 @@ function m7Draw(floor, t) {
 function m7RuinChartInfo(box) {
   const RU = M7_RUIN, d = Math.hypot(RU.x - SEA.ship.x, RU.y - SEA.ship.y);
   let html = '<p><b class="gold">' + T(RU.ko, RU.en) + '</b> · <span style="color:#a99a76">' + T(RU.subKo, RU.subEn) + '</span></p>';
-  html += '<p style="font-size:calc(var(--u)*25);color:#a99a76">' + T('거리 ' + Math.round(d / 6) + ' 해리 · 유적 · 지하 3층', Math.round(d / 6) + ' leagues · a ruin, three levels deep') + '</p>';
+  html += '<p style="font-size:calc(var(--u)*25);color:#a99a76">' + T('거리 ' + Math.round(d / 6) + ' 해리 · 유적 · 지하 3층', Math.round(d / 6) + ' nm · a ruin, three levels deep') + '</p>';
   box.innerHTML = html + '<div style="height:calc(var(--u)*8)"></div>';
   const btn = document.createElement('button');
   btn.className = 'btn primary';
@@ -724,5 +745,7 @@ function m7RuinChartInfo(box) {
 function m7FromSea() {
   if (!M7_RUIN.seen) M7_RUIN.seen = true;
   toast(T('유적 「뱀의 계단」에 상륙한다', 'Landing at the ruin, the Serpent’s Stair'), 2400);
-  fadeTo(() => m7Enter(1, { at: [600, 690] }));
+  /* 2026-12-23 — 예전 진입점 [600,690] 은 계단 구멍(solid 534,600,156,136) 한가운데라
+     roomCanStand 가 모든 방향을 막아 한 걸음도 못 움직였다. 구멍 왼쪽 바닥으로 내려 세운다. */
+  fadeTo(() => m7Enter(1, { at: [470, 780] }));
 }
