@@ -34,6 +34,8 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
   --oak1:#4c3116;--oak2:#2f1d0c;--oak3:#1a1007;--rope:#b89a63;--paper1:#f6ebcd;--paper2:#e4d0a4;--paper3:#d0b485}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;-moz-crisp-edges:crisp-edges}
 .hidden{display:none!important}
+/* 2026-12-24(5차) — 스크롤이 더 남은 시트는 아래쪽을 부드럽게 흐려 '하단 잘림'처럼 보이지 않게 */
+#modalBody.more{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 96px),rgba(0,0,0,.55) calc(100% - 44px),rgba(0,0,0,.10) calc(100% - 10px));mask-image:linear-gradient(180deg,#000 calc(100% - 96px),rgba(0,0,0,.55) calc(100% - 44px),rgba(0,0,0,.10) calc(100% - 10px))}
 .arow{display:flex;gap:calc(var(--u)*8);flex:1 1 0;min-height:calc(var(--u)*84)}
 .gold{color:#efc877}
 

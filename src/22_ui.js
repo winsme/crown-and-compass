@@ -84,8 +84,18 @@ function openSheet(title, html, buttons) {
     bb.appendChild(el);
   }
   m.classList.remove('hidden');
+  /* 2026-12-24(5차) — 시트 내용이 화면보다 길면 아래쪽이 '잘린' 것처럼 보이지 않게 흐림 처리로 더 있음을 알린다 */
+  try { sheetScrollCue(b); } catch (e) { }
 }
-function closeSheet() { $('#modal').classList.add('hidden'); const b = $('#modalBody'); if (b) { b.classList.remove('m7parch'); b.classList.remove('shmod'); b.classList.remove('trsheet'); } }
+function sheetScrollCue(b) {
+  if (!b) return;
+  if (!b._cueBound) {
+    b._cueBound = true;
+    b.addEventListener('scroll', () => { try { b.classList.toggle('more', b.scrollHeight - b.scrollTop - b.clientHeight > 10); } catch (e) { } }, { passive: true });
+  }
+  requestAnimationFrame(() => { try { b.classList.toggle('more', b.scrollHeight - b.scrollTop - b.clientHeight > 10); } catch (e) { } });
+}
+function closeSheet() { $('#modal').classList.add('hidden'); const b = $('#modalBody'); if (b) { b.classList.remove('m7parch'); b.classList.remove('shmod'); b.classList.remove('trsheet'); b.classList.remove('more'); } }
 
 function openMap() {
   const rows = [
