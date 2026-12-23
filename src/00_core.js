@@ -59,7 +59,7 @@ function assetLoaderUI() {
   } else if (LAZY_FAIL > 0) {
     _assetEl.className = 'on fail';
     _assetEl.textContent = (typeof T === 'function' ? T('에셋 ' + LAZY_FAIL + '개 불러오기 실패 — 눌러서 다시 시도', LAZY_FAIL + ' asset(s) failed — tap to retry') : 'retry ' + LAZY_FAIL);
-  } else { _assetEl.className = ''; }
+  } else { _assetEl.className = ''; _assetEl.textContent = ''; }
 }
 function lazyRequest(key, quiet) {
   /* 2026-12-21 — 캐릭터 스프라이트(c.*)는 이제 온디맨드지만 한 장이 작아 도착이 빠르므로,
@@ -74,18 +74,28 @@ function lazyRequest(key, quiet) {
      getImageData 가 SecurityError → 마스크 미생성 → 옛 walk 사각형으로만 걷히던 문제. */
   if (typeof key === 'string' && key.indexOf('bg.city_') === 0) im.crossOrigin = 'anonymous';
   im.decoding = 'async';
+  /* 2026-12-24(5차) — 요청이 영영 끝나지 않으면(모바일 네트워크 끊김·캐시 멈춤) 「에셋 불러오는 중… 1」에서
+     멈춰 보이던 문제: 요청마다 제한 시간을 두고 시간이 지나면 실패로 보고 재시도(3회) 뒤 배지를 내린다. */
+  const failOut = () => {
+    clearTimeout(e._wd);
+    e.st = 3; if (!quiet) { LAZY_PENDING = LAZY_PENDING > 0 ? LAZY_PENDING - 1 : 0; LAZY_FAIL++; } assetLoaderUI();
+  };
   const go = (tryNo) => {
     e.a = tryNo;
+    clearTimeout(e._wd);
+    e._wd = setTimeout(() => { if (e.st === 1) { if (e.a < 3) go(e.a + 1); else failOut(); } }, 9000);
     im.src = e.u + (tryNo > 1 ? (e.u.indexOf('?') < 0 ? '?' : '&') + 'r=' + tryNo : '');
   };
   im.onload = () => {
+    clearTimeout(e._wd);
     e.st = 2; if (!quiet) LAZY_PENDING = LAZY_PENDING > 0 ? LAZY_PENDING - 1 : 0;
     if (!MET[key] && im.naturalWidth) MET[key] = { w: im.naturalWidth, h: im.naturalHeight };
     if (!quiet) assetLoaderUI();
   };
   im.onerror = () => {
+    clearTimeout(e._wd);
     if (e.a < 3) { setTimeout(() => { if (e.st === 1) go(e.a + 1); }, 350 * e.a); }
-    else { e.st = 3; if (!quiet) { LAZY_PENDING = LAZY_PENDING > 0 ? LAZY_PENDING - 1 : 0; LAZY_FAIL++; } assetLoaderUI(); }
+    else failOut();
   };
   go(1);
   return im;
@@ -656,7 +666,9 @@ const MED_SLOTS = [{ id: 'btnAct', pin: ['act'] }, { id: 'btnMap', pin: ['map'] 
                    { id: 'btnMenu', pin: ['menu'] }];
 function medEl(i) { return document.getElementById(MED_SLOTS[i].id); }
 
+let LAST_ACTS = null;
 function setActs(list) {
+  LAST_ACTS = list;
   const bottom = $('#bottom');
   if (bottom) bottom.classList.remove('hidden');
   ACTS = {};
@@ -708,6 +720,20 @@ function setActs(list) {
     ex.classList.toggle('hidden', rest.length === 0);
     try { fitChipLabels(ex); requestAnimationFrame(() => fitChipLabels(ex)); } catch (e) { }
   }
+}
+/* 2026-12-24(5차) — 언어를 바꾸면 지금 장면의 하단 버튼(대화하기/지도/메뉴 등)도 즉시 새 언어로 */
+function refreshActsLang() {
+  try {
+    const m = (typeof S !== 'undefined' && S) ? (S.mode || '') : '';
+    if (/^ruin[123]$/.test(m) && typeof m7Acts === 'function') { m7Acts(); return; }
+    if (m === 'sea' && typeof seaSetActs === 'function') { seaSetActs(); return; }
+    if (m === 'shipyard' && typeof shipyardActs === 'function') { shipyardActs(); return; }
+    if (m === 'trade' && typeof tradeActs === 'function') { tradeActs(); return; }
+    if (m === 'plymouth' && typeof plySetActs === 'function') { plySetActs(); return; }
+    if (m === 'm8port' && typeof m8SetActs === 'function') { m8SetActs(); return; }
+    if (m === 'm8city') { if (typeof m8cSetActs === 'function') { m8cSetActs(); return; } }
+    if (LAST_ACTS) setActs(LAST_ACTS);
+  } catch (e) { }
 }
 function fitMedLabel(lb) {
   /* 2026-12-23 — 넘침 측정(scrollWidth)이 잘린 폭을 '맞음'으로 읽어 마지막 글자가 잘리던 것(CREW→CREV):

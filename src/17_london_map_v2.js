@@ -218,7 +218,11 @@ function pmapBuildPins() {
   /* 출항 핀 — T자 잔교의 출항 표지 위(⚓), 이름표는 핀 아래(지도 위쪽 여백이 좁아서) */
   {
     const s = pmapSailPos(), p = pmapPct(s.x, s.y);
-    put('sail low', p, '⚓<span class="plbl">' + T('출항', 'Sail') + '</span>', 'ship', () => pmapGo('ship', null));
+    /* 2026-12-24(5차) — 목표가 런던 항구(출항)면 ⚓ 핀에 🎯 표시 */
+    let sailGoal = false;
+    try { const q = (typeof m9QuestTarget === 'function') ? m9QuestTarget() : null; sailGoal = !!(q && q.kind === 'city' && q.city === 'london'); } catch (e) { }
+    const sel = put((sailGoal ? 'goal ' : '') + 'sail low', p, '⚓' + (sailGoal ? '<i style="position:absolute;left:50%;top:-90%;transform:translateX(-50%);font-style:normal;font-size:calc(var(--u)*17);line-height:1">🎯</i>' : '') + '<span class="plbl">' + T('출항', 'Sail') + '</span>', 'ship', () => pmapGo('ship', null));
+    if (sailGoal) { sel.style.boxShadow = '0 0 0 calc(var(--u)*2.6) #ffe08a, 0 0 calc(var(--u)*12) #ffd980'; sel.style.zIndex = 3; }
   }
   const _goal = (typeof lonQuestGoalId === 'function') ? lonQuestGoalId() : null;
   LON_BLDS.forEach((b, i) => {

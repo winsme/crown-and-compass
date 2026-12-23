@@ -122,7 +122,8 @@ function batResolveTarget(target) {
 }
 
 /* 2026-12-23(4차) — 해전 거리에도 단위(해리/nm)를 붙인다. 바다 거리와 같은 환산(6px = 1해리) */
-function batDistTxt(d) { const n = Math.max(1, Math.round((d || 0) / 6)); return T(n + ' 해리', n + ' nm'); }
+/* 2026-12-24(5차) — 해전 거리는 바다 거리(해리)와 다른 전장 단위로: 1 전투 칸 = 50px */
+function batDistTxt(d) { const n = Math.max(1, Math.round((d || 0) / 50)); return T(n + '칸', n + ' tiles'); }
 /* ---------------- 초기화 ---------------- */
 function batInit(target, opt) {
   const o = opt || {};
@@ -703,14 +704,14 @@ function batWinSunk() {
   if (BAT.pirate && BAT.pirate.alive != null) BAT.pirate.alive = false;
   BAT.lastReward = { gold: gold, bounty: bounty, noto: noto, mode: 'sunk' };
   syncHUD();
-  let h = '<p><b class="gold">' + num(gold) + ' G</b> ' + T('를 획득했습니다.', 'taken from the wreck.') + '</p>';
+  let h = '<p><b class="gold">' + num(gold) + ' G</b>' + T('를 획득했습니다.', ' taken from the wreck.') + '</p>';
   if (def.kind === 'sloop' || def.kind === 'brig' || def.kind === 'galleon' || def.kind === 'boss') h += '<p>' + T('식량 +10 · 물 +8', 'Food +10 · water +8') + '</p>';
   if (bounty) h += '<p>' + T('현상금 수배 「' + bounty.ko + '」 해결 — <b class="gold">+' + num(bounty.gold) + ' G</b> · 명성 <b class="gold">+' + bounty.fame + '</b>',
     'Bounty “' + bounty.en + '” taken — <b class="gold">+' + num(bounty.gold) + ' G</b> · fame <b class="gold">+' + bounty.fame + '</b>') + '</p>';
   if (bounty && bounty.gear) h += upBountyGearLineHTML(bounty.gear);
   if (noto) h += '<p>' + T('악명', 'Notoriety') + ' <b style="color:' + (noto > 0 ? '#ff9d7a' : '#8ee39a') + '">' + (noto > 0 ? '+' : '') + noto + '</b></p>';
   h += '<div class="sep"></div><p style="font-size:calc(var(--u)*16);color:#a99a76">' +
-    T('적선은 천천히 가라앉고 있습니다. 선원들이 노를 젓기 시작합니다.', 'The enemy ship slides beneath the waves. The crew take up the oars.') + '</p>';
+    T('적선은 천천히 가라앉고 있습니다. 선원들이 노를 젓기 시작합니다.', 'The enemy ship slides beneath the waves. The crew takes up the oars.') + '</p>';
   openSheet(T('전투 승리 · 적선 격침', 'Victory — enemy sunk'), h,
     [[T('계속 항해', 'Sail on'), () => { closeSheet(); fadeTo(() => SCENES.sea.enter({ keep: true })); }, 'primary'],
      [T('귀항', 'Return to port'), () => { closeSheet(); fadeTo(() => seaReturnPort()); }, 'ghost']]);
@@ -770,7 +771,7 @@ function batCaptureChoose(mode) {
   if (mode === 'loot') {
     S.gold += ci.lootGold;
     S.food = Math.min(foodMax(), S.food + 10); S.water = Math.min(waterMax(), S.water + 8);
-    h += '<p>' + T('적선에서 <b class="gold">' + num(ci.lootGold) + ' G</b> 를 약탈하고 배를 불태워 침몰시켰습니다.',
+    h += '<p>' + T('적선에서 <b class="gold">' + num(ci.lootGold) + ' G</b>를 약탈하고 배를 불태워 침몰시켰습니다.',
       'Plundered <b class="gold">' + num(ci.lootGold) + ' G</b> and burned the hull to the waterline.') + '</p>';
   } else if (mode === 'sell') {
     S.gold += ci.sellGold;

@@ -694,7 +694,7 @@ function trSummaryHTML(pid) {
   if (S.lastVoyage) {
     const v = S.lastVoyage;
     h += '<div class="trnote" style="color:#c9b98f">' +
-      T('직전 항차 ' + trPortName(v.from) + '→' + trPortName(v.to) + ' (' + v.dist + '해리) — 수리비 -' + v.repair + ' G · 식량·물은 항해 중 소모',
+      T('직전 항차 ' + trPortName(v.from) + '→' + trPortName(v.to) + ' (' + v.dist + ' 해리) — 수리비 -' + v.repair + ' G · 식량·물은 항해 중 소모',
         'Last voyage ' + trPortName(v.from) + '→' + trPortName(v.to) + ' (' + v.dist + ' nm) — repair -' + v.repair + ' G · stores used at sea') +
       '</div>';
   }

@@ -394,7 +394,7 @@ function openCoveSheet() {
   let h = head;
   h += '<div class="trsec">' + T('장물 처분', 'Fence stolen goods') + '</div>';
   h += m5CoveRow('fence', T('장물 처분', 'Fence the goods'),
-    T('장물 ' + num(S.stolen || 0) + ' G 를 현금으로 바꿉니다 · 악명 +2',
+    T('장물 ' + num(S.stolen || 0) + ' G를 현금으로 바꿉니다 · 악명 +2',
       'Turn ' + num(S.stolen || 0) + ' G of stolen goods into coin · notoriety +2'),
     '<button class="trb' + ((S.stolen || 0) <= 0 ? ' dis' : '') + '" data-coveact="fence">' + T('처분', 'Fence') + '</button>');
 

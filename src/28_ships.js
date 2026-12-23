@@ -178,7 +178,9 @@ function shipM4RefreshStats() {
   const oldMax = S.hullMax || 520;
   const nm = shipHullMaxFor();
   if (S.hull == null) S.hull = nm;
-  else S.hull = Math.max(1, Math.min(nm, Math.round(S.hull * nm / oldMax)));
+  /* 2026-12-24(5차) — '선체 보강'은 최대치와 함께 늘어난 몫만큼 현재 선체도 채워 준다
+     (예전에는 비율만 유지해 200/520 → 216/562 로, 대금을 내고도 선체가 제자리인 것처럼 보였다) */
+  else S.hull = Math.max(1, Math.min(nm, Math.round(S.hull + Math.max(0, nm - oldMax))));
   S.hullMax = nm;
   if (typeof syncHUD === 'function') syncHUD();
 }

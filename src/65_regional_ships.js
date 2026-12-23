@@ -971,6 +971,9 @@ try {
         const yard = regYardState(k0);
         const meta0 = REG_SHIPS[k0];
         say(T(kp.ko, kp.en), T(ln[0], ln[1]), [
+          /* 2026-12-24(5차) — 조선소 정비(수리) 선택지 추가: 대금을 내면 선체·돛이 실제로 회복된다 */
+          { label: T('🔧 선체 수리 (' + ((typeof m6RepairCost === 'function') ? m6RepairCost(300) : 300) + ' G)', '🔧 Repair hull (' + ((typeof m6RepairCost === 'function') ? m6RepairCost(300) : 300) + ' G)'), icon: 'hammer',
+            fn: () => { closeDialog(); if (typeof m8ShipyardSheet === 'function') m8ShipyardSheet(); else openShipyardMod('mod'); } },
           { label: T('⚓ 특별 건조 — ' + meta0.ko + (yard.ok ? ' (건조 가능 ✓)' : ''), '⚓ Special build — ' + meta0.en + (yard.ok ? ' (ready ✓)' : '')),
             icon: 'hammer', fn: () => { closeDialog(); openRegionalShipyard(portId, k0); } },
           { label: T('⛵ 선박 5클래스 · 구매·교체', '⛵ Ship classes · buy & board'), icon: 'compass', fn: () => { closeDialog(); openShipDock(); } },

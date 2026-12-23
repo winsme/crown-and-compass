@@ -122,7 +122,7 @@ function openMenu() {
   /* 2026-12-23 — 밤에는 선실(메뉴)에서 「🌅 아침까지 자기」를 한눈에 */
   const collectLine = (typeof p4CollectionSummaryLine === 'function') ? '<div class="m9collectline">' + p4CollectionSummaryLine() + '</div>' : '';
   const menuNight = isNightNow() ? '<div class="innNight">🌙 ' + T('지금은 밤입니다 (' + clockStr() + ') — 아래 「🌅 선실에서 아침까지 자기 (07:00)」을 누르면 바로 아침이 됩니다.', 'It is night (' + clockStr() + ') — tap “🌅 Sleep in the cabin until morning (07:00)” below to wake at 07:00.') + '</div>' : '';
-  openSheet('선장의 기록', goalBlock + journalBtn + collectLine + menuNight + '<p>' + T('이름', 'Name') + ' <b class="gold">' + heroNm + '</b>' + T(' · 24세', ' · 24') + '</p><p>' + T('선박', 'Vessel') + (LANG === 'en' ? ': ' : ' ') + '<b class="gold">' +
+  openSheet(T('선장의 기록', 'Captain’s record'), goalBlock + journalBtn + collectLine + menuNight + '<p>' + T('이름 ', 'Name: ') + '<b class="gold">' + heroNm + '</b>' + T(' · 24세', ' · 24') + '</p><p>' + T('선박 ', 'Vessel: ') + (LANG === 'en' ? '' : '') + '<b class="gold">' +
     cls + '</b>' + (LANG === 'en' ? '' : ' (호크 가문)') + ' · ' + T('화물칸 ', 'hold ') + trCargoMax() + '</p>' +
     '<div class="sep"></div>' + cargoLine +
     '<div class="sep"></div>' + ((typeof m9DebtPaid === 'function' && m9DebtPaid())

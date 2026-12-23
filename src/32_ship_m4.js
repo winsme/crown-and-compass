@@ -878,7 +878,18 @@ function shipModsTabHTML() {
     _shipKv(T('보급 절감', 'Provision cut'), '-' + Math.round((1 - shipSupplyFactor()) * 100) + '%') +
     _shipKv(T('개조 합계', 'Refit total'), sum + ' / 15') +
     '</div>';
+  /* 2026-12-24(5차) — 조선소 정비(수리): 선체·돛이 상했을 때 여기서 비용을 내고 바로 회복한다
+     (개조 '선체 보강'은 최대치만 올리므로, 수리 버튼이 없으면 정비 대금을 내고도 선체가 그대로였다) */
   let rows = '';
+  const _rcost = (typeof m6RepairCost === 'function') ? m6RepairCost(300) : 300;
+  const _hpPct = Math.round(S.hull / Math.max(1, S.hullMax) * 100);
+  const _spPct = Math.round((S.sailHp || 0) / Math.max(1, S.sailMax || 200) * 100);
+  if (S.hull < S.hullMax - 0.5 || (S.sailHp || 0) < (S.sailMax || 200) - 0.5) {
+    rows += '<div class="shrow" data-repairrow="1">' +
+      '<div class="shmain"><div class="shname">' + T('선체 · 돛 정비', 'Hull & sail repair') + ' <span class="shlv">' + T('선체 ' + _hpPct + '% · 돛 ' + _spPct + '%', 'hull ' + _hpPct + '% · sail ' + _spPct + '%') + '</span></div>' +
+      '<div class="shsub">' + T('선체와 돛을 완전히 수리합니다 — 비용 ' + num(_rcost) + ' G · 최대 선체 ' + S.hullMax + ' 로 회복', 'Restores hull and sails in full — ' + num(_rcost) + ' G · back to max hull ' + S.hullMax) + '</div></div>' +
+      '<button class="trb' + (S.gold < _rcost ? ' dis' : '') + '" data-repair="1">' + T('수리 ', 'Repair ') + num(_rcost) + ' G</button></div>';
+  }
   for (const d of SHIP_M4_MODS) {
     const lv = m[d.key] || 0;
     const next = lv < 3 ? d.costs[lv] : 0;
@@ -947,6 +958,18 @@ function openShipyardMod(tab, keepScroll) {
   drawShipPreview();
   document.querySelectorAll('#modalBody [data-mtab]').forEach(b => {
     b.onclick = () => openShipyardMod(b.getAttribute('data-mtab'), false);
+  });
+  document.querySelectorAll('#modalBody [data-repair]').forEach(b => {
+    b.onclick = () => {
+      const cost = (typeof m6RepairCost === 'function') ? m6RepairCost(300) : 300;
+      if (S.hull >= S.hullMax && (S.sailHp || 0) >= (S.sailMax || 200)) { toast(T('선체가 이미 온전합니다', 'The hull is already sound')); return; }
+      if (S.gold < cost) { toast(T('금화가 부족합니다', 'Not enough gold')); return; }
+      S.gold -= cost; S.hull = S.hullMax; S.sailHp = S.sailMax || 200;
+      advanceTime(240); syncHUD();
+      toast(T('선체와 돛을 완전히 수리했습니다 — 선체 ' + Math.round(S.hull) + '/' + S.hullMax + ' (' + Math.round(S.hull / S.hullMax * 100) + '%)',
+        'Hull and sails fully repaired — hull ' + Math.round(S.hull) + '/' + S.hullMax + ' (' + Math.round(S.hull / S.hullMax * 100) + '%)'), 2400);
+      openShipyardMod('mod', true);
+    };
   });
   document.querySelectorAll('#modalBody [data-mod]').forEach(b => {
     b.onclick = () => {

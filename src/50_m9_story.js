@@ -188,13 +188,23 @@ function m9GoalNav() {
   /* 2026-12-23 — 퀘스트 목표 방향 화살표·거리: 현재 장소에서 목표 건물·항구까지의 방향각과 거리 */
   try {
     if (!M9.started) return null;
-    const q = m9QuestTarget(); if (!q) return null;
+    let q = m9QuestTarget();
+    /* 2026-12-24(5차) — 유적(4-1~4-3) 목표는 유적 정박지 자체를 목표로 본다(항구로 치지 않는다) */
+    if (!q) {
+      const sc0 = (typeof m9Scene === 'function') ? (m9Scene(M9.beat) || {}) : {};
+      if (/^ruin[123]$/.test(String(sc0.at || '')) && typeof M7_RUIN !== 'undefined' && M7_RUIN.seen) q = { kind: 'ruin', city: 'serpent', scene: sc0.id };
+    }
+    if (!q) return null;
     const mode = S.mode || '';
     let tx = null, ty = null, px = null, py = null, unit = null;
     if (mode === 'sea' && typeof SEA !== 'undefined' && SEA.ship) {
       px = SEA.ship.x; py = SEA.ship.y;
       let tgP = null;
-      if (q.kind === 'room' || q.kind === 'city') {
+      if (q.kind === 'ruin') {
+        try { if (typeof m7RuinDock === 'function') m7RuinDock(); } catch (e) { }
+        tx = (M7_RUIN.dx != null ? M7_RUIN.dx : M7_RUIN.x); ty = (M7_RUIN.dy != null ? M7_RUIN.dy : M7_RUIN.y);
+        tgP = { id: 'serpent', dx: tx, dy: ty };
+      } else if (q.kind === 'room' || q.kind === 'city') {
         const p = (SEA.ports || []).find(x => x.id === q.city);
         if (p && p.seen) { try { seaDockPoint(p); } catch (e) { } tx = p.dx; ty = p.dy; tgP = p; }
       }
@@ -204,12 +214,15 @@ function m9GoalNav() {
         tgP = { id: 'serpent', dx: tx, dy: ty };
       }
       unit = 'nm';
-      /* 2026-12-23(4차) — 해상 거리도 자동항해·해도와 같은 단일 계산(실제 해로 길이 ÷ 6)으로 */
-      let nmv = null;
-      if (tgP && typeof seaTripEstimate === 'function') { try { nmv = seaTripEstimate(tgP).leagues; } catch (e) { } }
       if (tx != null) {
-        const ddx = tx - px, ddy = ty - py;
-        return { ang: Math.atan2(ddy, ddx), d: Math.hypot(ddx, ddy), unit: unit, nm: nmv };
+        /* 2026-12-24(5차) — 해상 거리 = 현재 배 위치에서 목적지 정박지까지의 직선거리 ÷ 6 (해도·자동항해와 같은 값).
+           도착 반경(SEA_DOCK_RADIUS, 43.3 해리) 안에 들면 「도착」 안내와 함께 남은 거리 0. */
+        let ddx = tx - px, ddy = ty - py;
+        try { if (typeof SEA !== 'undefined' && SEA.W) { if (ddx > SEA.W / 2) ddx -= SEA.W; else if (ddx < -SEA.W / 2) ddx += SEA.W; } } catch (e) { }
+        const dstr = Math.hypot(ddx, ddy);
+        const arrived = (dstr < (typeof SEA_DOCK_RADIUS === 'number' ? SEA_DOCK_RADIUS : 260)) || (typeof SEA !== 'undefined' && SEA.arrivedId && tgP && SEA.arrivedId === tgP.id);
+        const nmv = arrived ? 0 : Math.max(0, Math.round(dstr / 6));
+        return { ang: Math.atan2(ddy, ddx), d: arrived ? 0 : dstr, unit: unit, nm: nmv, arrived: arrived };
       }
     } else if (mode === 'port' && typeof LON !== 'undefined' && LON && LON.player) {
       if (q.kind === 'city' && q.city === 'london') { tx = LON_PIERHEAD.x; ty = LON_PIERHEAD.y + 54; }
@@ -257,8 +270,9 @@ function m9GoalBadge() {
   }
   if (nav && nav.d <= 24) el.classList.add('arrived'); else el.classList.remove('arrived');
   document.querySelectorAll('#m9goal .dst').forEach(e => e.remove());
-  if (nav && nav.d > 24) {
-    const dtxt = nav.unit === 'nm' ? T(Math.max(1, (nav.nm != null ? nav.nm : Math.round(nav.d / 6))) + ' 해리', Math.max(1, (nav.nm != null ? nav.nm : Math.round(nav.d / 6))) + ' nm')
+  if (nav && (nav.d > 24 || (nav.unit === 'nm' && nav.nm === 0))) {
+    const _n = (nav.nm != null) ? nav.nm : Math.max(1, Math.round(nav.d / 6));
+    const dtxt = nav.unit === 'nm' ? T(_n + ' 해리', _n + ' nm')
       : T(Math.round(nav.d / 12) + ' 걸음', Math.round(nav.d / 12) + ' paces');
     const s = document.createElement('span');
     s.className = 'dst';

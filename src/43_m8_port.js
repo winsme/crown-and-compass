@@ -645,7 +645,7 @@ function m8Interact() {
 }
 function m8EnterDoor(d) {
   const set = M8_ROOMSET[M8.p.region] || M8_ROOMSET.west_eu;
-  const src = d.kind === 'trade' ? set.trade : set.inn;
+  const src = d.kind === 'trade' ? set.trade : (d.kind === 'ship' ? 'shipyard' : set.inn);
   const key = 'm8r_' + M8.id + '_' + d.kind;
   m8MakeRoom(key, src, d.kind);
   M8.lastDoor = d;
@@ -718,7 +718,44 @@ function m8RoomTalk(key, kind) {
   const st = ROOMST[key];
   if (!st.nearTalk) { toast(T('안내인에게 가까이 가세요', 'Walk closer to the keeper')); return; }
   if (kind === 'trade') { openTradeSheet(M8.id, 'buy'); return; }
+  /* 2026-12-24(5차) — 런던 밖 항구·도시의 조선소: 예전에는 안내인 대화가 여관 숙박 시트(m8RestSheet)를 열어
+     '조선소에서 정비' 대금(24 G)을 내도 선체가 그대로였다. 이제 조선소 시트(수리·개조·외형·예비 목재)를 연다. */
+  if (kind === 'ship' || kind === 'shipyard') { m8ShipyardSheet(); return; }
   m8RestSheet();
+}
+function m8ShipyardSheet() {
+  const P = (typeof M8 !== 'undefined' && M8 && M8.p) ? M8.p : { ko: (typeof M8C !== 'undefined' && M8C && M8C.d) ? M8C.d.ko : '', en: '' };
+  const cost = (typeof m6RepairCost === 'function') ? m6RepairCost(300) : 300;
+  const hp = Math.round(S.hull / S.hullMax * 100);
+  const needRepair = S.hull < S.hullMax - 0.5 || (S.sailHp || 0) < (S.sailMax || 200) - 0.5;
+  const status = (typeof shipStatusHTML === 'function') ? shipStatusHTML() : '';
+  const h = status + '<div class="sep"></div>' +
+    '<p>' + T('선체와 돛을 <b class="gold">완전히</b> 수리합니다. 비용 <b class="gold">' + num(cost) + ' G</b> · 소요 4시간',
+      'Restores hull and sails <b class="gold">completely</b>. Cost <b class="gold">' + num(cost) + ' G</b> · 4 hours') + '</p>' +
+    (needRepair ? '' : '<p style="font-size:calc(var(--u)*16);color:#8ee39a">' + T('선체와 돛이 이미 온전합니다', 'Hull and sails are already sound') + '</p>');
+  openSheet(T(P.ko + ' 조선소', (P.en || 'Shipyard') + ' shipyard'),
+    h,
+    [
+      [(needRepair ? T('수리하기 (' + num(cost) + ' G)', 'Repair (' + num(cost) + ' G)') : T('이미 완전합니다', 'Already sound')), () => {
+        const full = S.hull >= S.hullMax && (S.sailHp || 0) >= (S.sailMax || 200);
+        if (full) { toast(T('선체가 이미 온전합니다', 'The hull is already sound')); return; }
+        if (S.gold < cost) { toast(T('금화가 부족합니다', 'Not enough gold')); return; }
+        S.gold -= cost; S.hull = S.hullMax; S.sailHp = S.sailMax || 200;
+        advanceTime(240); syncHUD();
+        toast(T('선체와 돛을 완전히 수리했습니다 — 선체 ' + Math.round(S.hull) + '/' + S.hullMax + ' (' + Math.round(S.hull / S.hullMax * 100) + '%)',
+          'Hull and sails fully repaired — hull ' + Math.round(S.hull) + '/' + S.hullMax + ' (' + Math.round(S.hull / S.hullMax * 100) + '%)'), 2400);
+        m8ShipyardSheet();
+      }, 'primary'],
+      [T('예비 목재 보충 (150 G)', 'Restock spare timber (150 G)'), () => {
+        const max = S.planksMax || 5;
+        if ((S.planks || 0) >= max) { toast(T('예비 목재가 이미 가득합니다', 'Spare timber is already full')); return; }
+        if (S.gold < 150) { toast(T('금화가 부족합니다', 'Not enough gold')); return; }
+        S.gold -= 150; S.planks = max; syncHUD(); toast(T('예비 목재 ' + max + '개를 실었습니다', 'Loaded ' + max + ' spare planks'), 1800); m8ShipyardSheet();
+      }, 'ghost'],
+      [T('선박 개조', 'Ship refit'), () => { closeSheet(); if (typeof openShipyardMod === 'function') openShipyardMod('mod'); }, 'ghost'],
+      [T('외형 커스텀', 'Exterior look'), () => { closeSheet(); if (typeof openShipyardMod === 'function') openShipyardMod('look'); }, 'ghost'],
+      [T('나간다', 'Leave'), closeSheet, 'ghost']
+    ]);
 }
 function m8RestSheet() {
   const P = M8.p;

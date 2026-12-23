@@ -42,7 +42,8 @@ const M7FLOOR = {
     solid: [[534, 600, 156, 136], [148, 598, 52, 46], [72, 330, 50, 62], [560, 296, 84, 36]],
     /* 2026-12-23(4차) — 스폰은 반드시 walk 안(안쪽 여백 포함)이어야 한다. [470,780] 은 walk 아래 끝(736+12) 밖이라
        roomCanStand 가 모든 방향 false → 한 걸음도 못 움직였다. 계단 구멍 왼쪽 바닥 [430,700] 으로. */
-    spawn: [430, 700], doorSpawn: [512, 260],
+    /* 2026-12-24(5차) — 스폰을 한 층 더 위([430,640])로: 하단 UI·안내판 어디에도 가리지 않는 바닥 한가운데 */
+    spawn: [430, 640], doorSpawn: [512, 260],
     plates: [[232, 286], [452, 404], [262, 566]],
     door: [468, 34, 120, 122], doorAt: [512, 206],
     chest: [150, 598], chestAt: [174, 592],
@@ -78,6 +79,23 @@ const M7FLOOR = {
     flick: [[206, 470, 130, .34], [514, 470, 130, .34], [360, 300, 90, .18]],
   },
 };
+/* 2026-12-24(5차) — 유적 지하 방의 세로 위치를 화면 높이(CH)에 맞춰 당긴다.
+   실기기(짧은 뷰포트: 브라우저 주소창·인앱 브라우저)에서 CH 가 1160 으로 고정되면
+   바닥 끝(736~950)이 하단 조타륜 바(304u) 뒤로 들어가 스폰 캐릭터가 가려지고
+   이동 게이트(feetMax)에 걸려 한 걸음도 못 뗐다. 걸어 다니는 바닥 전체가
+   상단 HUD(199)와 하단 바(304) 사이에 들어오도록 방 아트의 dy 를 보정한다. */
+function m7FeetMax() { return CH - 304 - 8; }
+function m7FitDy(floor) {
+  const F = M7FLOOR[floor];
+  const walkBottom = F.walk[0][3] - 8;
+  let dy = F.dy;
+  if (dy + walkBottom > m7FeetMax()) dy = m7FeetMax() - walkBottom;
+  return dy;
+}
+function m7ApplyDy(floor) {
+  const R = ROOMS['ruin' + floor];
+  if (R && R.map) R.map.dy = m7FitDy(floor);
+}
 const M7_LOOT = {
   1: { gold: 160, food: 12, water: 0, relic: false },
   2: { gold: 240, food: 0, water: 14, relic: true },
@@ -142,6 +160,13 @@ function m7Hint(a, b) {
   if (!el) return;
   el.innerHTML = '<span>' + tr(a) + '</span>' + (b ? '<span>' + tr(b) + '</span>' : '');
   el.classList.add('show');
+  if (!el._bound) {
+    /* 2026-12-24(5차) — 안내판은 탭하면 닫히고, 6초 뒤 스스로 사라진다 */
+    el._bound = true;
+    el.addEventListener('click', ev => { if (ev) { ev.preventDefault(); ev.stopPropagation(); } clearTimeout(el._t); el.classList.remove('show'); });
+  }
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { try { el.classList.remove('show'); } catch (e) { } }, 6000);
   m7Ensure().hint = [a, b || ''];
 }
 
@@ -150,7 +175,7 @@ for (const f of [1, 2, 3]) {
   const F = M7FLOOR[f], k = 'ruin' + f;
   ROOMS[k] = {
     bg: F.bg, bgRect: [0, 0, 720, F.artH],
-    map: { sx: 0, sy: 0, sc: 1, dx: 0, dy: F.dy },
+    map: { sx: 0, sy: 0, sc: 1, dx: 0, dy: m7FitDy(f) },
     walk: F.walk, solid: F.solid,
     door: [-50, 9000, 10, 10], spawn: F.spawn,
     talks: [], talkR: 135,
@@ -192,6 +217,7 @@ function m7Enter(floor, opts) {
   st.dead = 0;
   st.floor = floor;
   const k = 'ruin' + floor, F = M7FLOOR[floor];
+  m7ApplyDy(floor);
   S.mode = k;
   if (typeof bgmFor === 'function') { try { bgmFor('ruin'); } catch (e) { } }
   roomEnter(k, null);
@@ -199,7 +225,7 @@ function m7Enter(floor, opts) {
   let sp = (opts && opts.at) || F.spawn;
   /* 2026-12-23(4차) — 세이브에 남은 옛 좌표([470,780] 등)가 walk 밖이면 스폰으로 되돌린다(갇힘 방지) */
   if (!roomCanStand(k, sp[0], sp[1])) sp = F.spawn;
-  p.x = sp[0]; p.y = sp[1]; p.dir = 'up'; p.near = false; p.nearTalk = null; p.mv = false;
+  p.x = sp[0]; p.y = sp[1]; p.dir = 'up'; p.near = false; p.nearTalk = null; p.mv = false; p._tap = null; p._path = null;
   m7MakeTalks(floor);
   uiMode('tavern');
   $('#hud').classList.remove('slim');
@@ -233,20 +259,44 @@ function m7Tick(floor, dt) {
   const sp = 300;
   /* 2026-12-23(4차) — 하단 조타륜·버튼 바(#bottom, 높이 304u=304 캔버스 px) 뒤로 발이 들어가 캐릭터가 가려지지 않게
      화면 맨 아래 HUD 바로 위에서 아래 이동을 막는다(세로가 짧은 폰에서도 항상 전신이 보임). */
-  const feetMax = CH - 304 - 8;
+  const feetMax = m7FeetMax();
   let dx = (IN.right - IN.left), dy = (IN.down - IN.up);
   if (dx && dy) { dx *= .7071; dy *= .7071; }
+  /* 방향 패드를 쓰는 순간 바닥 탭 목적지는 취소 */
+  if (dx || dy) { p._tap = null; p._path = null; }
+  /* 2026-12-24(5차) — 바닥 탭(클릭) 이동: 걸을 수 있는 칸을 BFS 로 이어 따라간다 */
+  let tapUse = false;
+  if (!dx && !dy && p._tap) {
+    if (!p._path || S.mode !== k) p._path = m7RoomPath(k, p.x, p.y, p._tap.x, p._tap.y);
+    if (!p._path) { p._tap = null; }
+    else if (!p._path.length) { p._tap = null; p._path = null; }
+    else {
+      const w = p._path[0];
+      const tdx = w.x - p.x, tdy = w.y - p.y, td = Math.hypot(tdx, tdy);
+      if (td < 7) { p._path.shift(); }
+      else { dx = tdx / td; dy = tdy / td; tapUse = true; }
+    }
+  }
   let moved = false;
   const px = p.x, py = p.y;
-  if (dx) { const nx = p.x + dx * sp * dt; if (roomCanStand(k, nx, p.y) && rmY(R, p.y) <= feetMax) { p.x = nx; moved = true; } }
-  if (dy) { const ny = p.y + dy * sp * dt; if (roomCanStand(k, p.x, ny) && rmY(R, ny) <= feetMax) { p.y = ny; moved = true; } }
+  if (dx) { const nx = p.x + dx * sp * dt; if (roomCanStand(k, nx, p.y)) { p.x = nx; moved = true; } }
+  if (dy) {
+    let ny = p.y + dy * sp * dt;
+    /* 하단 바 바로 위에서 아래로는 더 가지 못한다(위·옆 이동은 막지 않는다) */
+    const maxY = feetMax - R.map.dy;
+    if (ny > maxY) ny = dy > 0 ? Math.min(p.y, maxY) : ny;
+    if (dy < 0 || p.y <= maxY + 0.5) { if (roomCanStand(k, p.x, ny)) { p.y = ny; moved = true; } }
+  }
   p.mv = moved;
   if (moved) {
     p.ph = (p.ph + dt * 7.2) % 4;
     if (Math.abs(dx) > Math.abs(dy)) p.dir = dx > 0 ? 'right' : 'left';
     else p.dir = dy > 0 ? 'down' : 'up';
     m7Walk(Math.hypot(p.x - px, p.y - py), dt);
-  } else { p.ph = 0; m7Walk(0, dt); }
+  } else {
+    p.ph = 0; m7Walk(0, dt);
+    if (tapUse) { p._tap = null; p._path = null; }
+  }
   if (S.mode !== k) return;                        /* 기절·층 이동으로 빠져나갔으면 중단 */
   m7CheckPlates(floor);
   /* 가까운 조사 대상 */
@@ -585,6 +635,16 @@ function m7MapSheet(showFloor) {
   const rows = m7PlanFor(view);
   const F = M7FLOOR[view];
   const doorOpen = !!st.doors[view];
+  /* 2026-12-24(5차) — 퀘스트 목표 칸(🎯): 지금 씬이 이 층을 목적으로 하면 석문(1·2층)·제단(3층)에 표시 */
+  let goalCell = null;
+  try {
+    const qsc = (typeof M9 !== 'undefined' && M9 && M9.started && typeof m9Scene === 'function') ? m9Scene(M9.beat) : null;
+    const qat = qsc ? String(qsc.at || '') : '';
+    if (qat === 'ruin' + view) {
+      if (view === 3 && F.altarAt) goalCell = m7CellOf(view, F.altarAt[0], F.altarAt[1] - 40);
+      else if (F.door) goalCell = m7CellOf(view, F.door[0] + 60, 60);
+    }
+  } catch (e) { }
   let cells = '';
   for (let r = 0; r < rows.length; r++) {
     for (let c = 0; c < 9; c++) {
@@ -605,6 +665,7 @@ function m7MapSheet(showFloor) {
       else if (ch === 'M') mk = '<i class="mk med"></i>';
       else if (ch === 'n') mk = '<i class="mk niche"></i>';
       if (view === cur && r === here[0] && c === clamp(here[1], 1, 7)) mk += '<i class="mk me"></i>';
+      if (goalCell && r === goalCell[0] && c === clamp(goalCell[1], 1, 7)) mk += '<i class="mk goal">🎯</i>';
       cells += '<div class="' + cls + '">' + mk + '</div>';
     }
   }
@@ -615,7 +676,8 @@ function m7MapSheet(showFloor) {
     '<span><i class="mk chest"></i>' + T('상자', 'Chest') + '</span>' +
     '<span><i class="mk door"></i>' + T('석문', 'Door') + '</span>' +
     '<span><i class="mk stair"></i>' + T('계단', 'Stairs') + '</span>' +
-    (view === 3 ? '<span><i class="mk altar"></i>' + T('제단', 'Altar') + '</span>' : '') + '</div>';
+    (view === 3 ? '<span><i class="mk altar"></i>' + T('제단', 'Altar') + '</span>' : '') +
+    (goalCell ? '<span><i class="mk goal">🎯</i>' + T('퀘스트 목표', 'Quest goal') + '</span>' : '') + '</div>';
   let state;
   if (view === 3) state = st.solved ? T('제단이 열렸다 · 수호자의 봉인 풀림', 'Altar opened · the guardian’s seal is broken')
     : T('제단이 잠겨 있다 · 석판 3장', 'Altar sealed · three slabs');
@@ -627,6 +689,8 @@ function m7MapSheet(showFloor) {
     '<div class="m7tabs">' + [1, 2, 3].map(f => '<button class="m7tab' + (f === view ? ' on' : '') + '" data-f="' + f + '">' +
       T('지하 ' + f + '층', 'B' + f) + '</button>').join('') + '</div>' +
     '<div class="m7plan">' + cells + '</div>' +
+    /* 2026-12-24(5차) — 실내(유적) 지도에서는 핀으로 이동할 수 없는 이유를 알려 준다 */
+    '<div class="m7note">🏠 ' + T('실내(유적) 지도에서는 핀으로 이동할 수 없습니다 — 방을 직접 걸어가세요. (지도의 🎯 = 지금 퀘스트 목표)', 'Indoors (ruins): the map cannot walk you — use the floor directly. (🎯 = current quest goal)') + '</div>' +
     legend +
     '<div class="m7state">' + state + '</div>' +
     '<div class="m7foot"><span>' + T('횃불 <b>' + st.torch + ' / ' + st.torchMax + '</b> · 체력 <b>' + Math.round(st.hp) + ' / ' + st.hpMax + '</b>',
@@ -647,18 +711,19 @@ function m7Draw(floor, t) {
   const k = 'ruin' + floor, R = ROOMS[k], p = ROOMST[k], F = M7FLOOR[floor], st = m7Ensure();
   const pad = ROOMCFG.psc;
   const bgi = IMG[R.bg];
+  const dy0 = R.map.dy;
   ctx.fillStyle = '#05070c'; ctx.fillRect(0, 0, CW, CH);
   if (bgi && bgi.complete) {
-    ctx.drawImage(bgi, 0, F.dy, 720, F.artH);
+    ctx.drawImage(bgi, 0, dy0, 720, F.artH);
   }
   /* 아트 아래 남는 화면 — 방 바닥 톤으로 마감 (roomDraw와 같은 방식) */
-  const extra = (CH - 286) - (F.dy + F.artH);
+  const extra = (CH - 286) - (dy0 + F.artH);
   if (extra > 0) {
     ctx.fillStyle = 'rgb(58,54,50)';
-    ctx.fillRect(0, F.dy + F.artH, 720, extra);
-    const eg = ctx.createLinearGradient(0, F.dy + F.artH, 0, F.dy + F.artH + extra);
+    ctx.fillRect(0, dy0 + F.artH, 720, extra);
+    const eg = ctx.createLinearGradient(0, dy0 + F.artH, 0, dy0 + F.artH + extra);
     eg.addColorStop(0, 'rgba(0,0,0,0)'); eg.addColorStop(.5, 'rgba(5,4,4,.42)'); eg.addColorStop(1, 'rgba(4,4,5,.72)');
-    ctx.fillStyle = eg; ctx.fillRect(0, F.dy + F.artH, 720, extra);
+    ctx.fillStyle = eg; ctx.fillRect(0, dy0 + F.artH, 720, extra);
   }
   /* 촛불 일렁임 */
   ctx.save();
@@ -678,22 +743,22 @@ function m7Draw(floor, t) {
   /* 석문 — 열리면 안쪽이 뚫린 문 */
   if (st.doors[floor]) {
     const di = IMG['p.m7_door_open'];
-    if (di && di.complete) push(F.dy + F.door[1] + F.door[3] - 4, () => ctx.drawImage(di, F.door[0], F.dy + F.door[1], F.door[2], F.door[3]));
+    if (di && di.complete) push(dy0 + F.door[1] + F.door[3] - 4, () => ctx.drawImage(di, F.door[0], dy0 + F.door[1], F.door[2], F.door[3]));
   }
   /* 밟힌 발판 */
   const pi = IMG['p.m7_plate_on'];
   F.plates.forEach((pl, i) => {
     if (!st.plates[floor + '_' + i] || !pi || !pi.complete) return;
-    push(F.dy + pl[1] + 70, () => ctx.drawImage(pi, pl[0], F.dy + pl[1], 72, 72));
+    push(dy0 + pl[1] + 70, () => ctx.drawImage(pi, pl[0], dy0 + pl[1], 72, 72));
   });
   /* 보물상자 */
   if (F.chest) {
     const key = st.chests[floor] ? 'p.m7_chest_open' : 'p.chest';
     const ci = IMG[key], cm = MET[key] || { w: 48, h: 42 };
-    if (ci && ci.complete) push(F.dy + F.chest[1] + 42, () => {
+    if (ci && ci.complete) push(dy0 + F.chest[1] + 42, () => {
       const cw = cm.w || 48, chh = cm.h || 42;
-      shadowEllipse(F.chest[0] + 24, F.dy + F.chest[1] + 40, 25, 5, .35);
-      ctx.drawImage(ci, F.chest[0], F.dy + F.chest[1] + 42 - chh, cw, chh);
+      shadowEllipse(F.chest[0] + 24, dy0 + F.chest[1] + 40, 25, 5, .35);
+      ctx.drawImage(ci, F.chest[0], dy0 + F.chest[1] + 42 - chh, cw, chh);
     });
   }
   /* 플레이어 */
@@ -759,3 +824,65 @@ function m7FromSea() {
      계단 구멍 왼쪽 바닥이면서 walk 안인 [430,700] 으로 내려 세운다. */
   fadeTo(() => m7Enter(1, { at: M7FLOOR[1].spawn }));
 }
+
+/* =========================================================================
+   2026-12-24(5차) — 유적 방 바닥 탭(클릭) 이동
+   · 유적에서는 방향 패드·WASD·방향키에 더해 캔버스의 걸을 수 있는 바닥을 누르면
+     그 자리까지 BFS 경로로 걸어간다. 수동 입력(방향 패드·키)이 들어오면 즉시 취소.
+   ========================================================================= */
+function m7RoomPath(k, sx, sy, tx, ty) {
+  const R = ROOMS[k];
+  if (!R) return null;
+  /* 목적지가 못 서는 자리면 가장 가까운 설 수 있는 칸으로 */
+  const G = 12, cols = Math.ceil(CW / G), rows = Math.ceil(CH / G);
+  const cellOk = (c, r) => { const x = (c + 0.5) * G, y = (r + 0.5) * G; return roomCanStand(k, x, y) && y + R.map.dy <= m7FeetMax(); };
+  let tc = clamp(Math.floor(tx / G), 0, cols - 1), tr = clamp(Math.floor(ty / G), 0, rows - 1);
+  if (!cellOk(tc, tr)) {
+    let best = null, bd = 1e9;
+    for (let r = Math.max(0, tr - 8); r <= Math.min(rows - 1, tr + 8); r++)
+      for (let c = Math.max(0, tc - 8); c <= Math.min(cols - 1, tc + 8); c++)
+        if (cellOk(c, r)) { const d = Math.hypot(c - tc, r - tr); if (d < bd) { bd = d; best = [c, r]; } }
+    if (!best) return null;
+    tc = best[0]; tr = best[1];
+  }
+  const sc = clamp(Math.floor(sx / G), 0, cols - 1), sr = clamp(Math.floor(sy / G), 0, rows - 1);
+  const idx = (c, r) => r * cols + c;
+  const prev = new Int32Array(cols * rows).fill(-2);
+  const q = [idx(sc, sr)]; prev[idx(sc, sr)] = -1;
+  let found = -1;
+  for (let head = 0; head < q.length && found < 0; head++) {
+    const cur = q[head], c = cur % cols, r = (cur / cols) | 0;
+    if (Math.abs(c - tc) <= 1 && Math.abs(r - tr) <= 1) { found = cur; break; }
+    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const cc = c + dc, rr = r + dr;
+      if (cc < 1 || rr < 1 || cc >= cols - 1 || rr >= rows - 1) continue;
+      const ni = idx(cc, rr);
+      if (prev[ni] !== -2 || !cellOk(cc, rr)) continue;
+      prev[ni] = cur; q.push(ni);
+    }
+  }
+  if (found < 0) return null;
+  const pts = [];
+  let cur = found;
+  while (cur >= 0 && prev[cur] !== -1) { pts.push({ x: (cur % cols + 0.5) * G, y: (((cur / cols) | 0) + 0.5) * G }); cur = prev[cur]; }
+  pts.reverse();
+  /* 같은 방향으로 이어지는 칸은 건너뛰어 경유점을 줄인다 */
+  const out = [];
+  for (let i = 0; i < pts.length; i += 2) out.push(pts[i]);
+  if (pts.length && (out.length === 0 || out[out.length - 1] !== pts[pts.length - 1])) out.push(pts[pts.length - 1]);
+  return out;
+}
+(function bindM7TapMove() {
+  if (typeof cv === 'undefined' || !cv) return;
+  cv.addEventListener('pointerdown', e => {
+    const k = S.mode || '';
+    if (!/^ruin[123]$/.test(k)) return;
+    if ((typeof M9 !== 'undefined' && M9 && (M9.on || M9.dv))) return;
+    if (document.querySelector('.modal:not(.hidden)')) return;
+    const R = ROOMS[k], p = ROOMST[k];
+    if (!R || !p) return;
+    const q = cvToLogical(e);
+    p._tap = { x: q.x, y: q.y - R.map.dy };
+    p._path = null;
+  }, { passive: true });
+})();

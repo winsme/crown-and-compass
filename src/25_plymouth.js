@@ -1709,7 +1709,10 @@ function plyMapBuildPins() {
   /* 출항 핀 — 배 앞(⚓) */
   {
     const s = plyMapSailPos(), p = pct(s.x, s.y);
-    put('sail', p.left, p.top, '⚓<span class="plbl">' + T('출항', 'Sail') + '</span>', 'ship', () => plyMapGo('ship', -1));
+    let sailGoal = false;
+    try { const q = (typeof m9QuestTarget === 'function') ? m9QuestTarget() : null; sailGoal = !!(q && q.kind === 'city' && q.city === 'plymouth'); } catch (e) { }
+    const sel = put((sailGoal ? 'goal ' : '') + 'sail', p.left, p.top, '⚓' + (sailGoal ? '<i style="position:absolute;left:50%;top:-90%;transform:translateX(-50%);font-style:normal;font-size:calc(var(--u)*17);line-height:1">🎯</i>' : '') + '<span class="plbl">' + T('출항', 'Sail') + '</span>', 'ship', () => plyMapGo('ship', -1));
+    if (sailGoal) { sel.style.boxShadow = '0 0 0 calc(var(--u)*2.6) #ffe08a, 0 0 calc(var(--u)*12) #ffd980'; sel.style.zIndex = 3; }
   }
   const _goal = (typeof plyQuestGoalId === 'function') ? plyQuestGoalId() : null;
   PLY_DOORS.forEach((b, i) => {

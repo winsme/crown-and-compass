@@ -24,6 +24,10 @@ const DICT = {
   '예복 보기': 'See the suits', '장비 보기': 'See the gear',
   '닻을 올리고 출항': 'Weigh anchor and sail', '⚓ 닻을 올리고 출항': '⚓ Weigh anchor and sail',
   '이미 완전합니다': 'Already sound', '아직은 아니다': 'Not yet',
+  /* 2026-12-24(5차) — 하단 버튼·장면 라벨 영문 누락 보강 */
+  '교역소': 'Trade house', '출항': 'Set sail', '조사하기': 'Examine', '유적 지도': 'Ruin map', '선박 개조': 'Ship refit',
+  '외형 커스텀': 'Exterior look', '입항': 'Enter port', '자동항해': 'Auto-sail', '배속': 'Speed', '수배서': 'Wanted',
+  '교역하기': 'Trade', '여관': 'Inn', '조선소': 'Shipyard', '교역': 'Trade', '수리하기': 'Repair', '상태 보기': 'Condition',
   /* --- HUD · 시간 --- */
   '낮': 'Day', '노을': 'Dusk', '밤': 'Night',
   '식량': 'Food', '물': 'Water', '선체': 'Hull', '돛': 'Sail', '선원': 'Crew',
@@ -290,6 +294,7 @@ function setLang(v) {
   try { syncLangButtons(); } catch (e) { }
   try { if (typeof S !== 'undefined' && S.mode === 'port') lonSetActs(); } catch (e) { }
   try { if (typeof S !== 'undefined' && S.mode === 'tavern') tavernSetActs(); } catch (e) { }
+  try { if (typeof refreshActsLang === 'function') refreshActsLang(); } catch (e) { }
   try { if (typeof S !== 'undefined' && S.mode === 'lisbon' && typeof lisbonSetActs === 'function') lisbonSetActs(); } catch (e) { }
   try { syncHUD(); } catch (e) { }
   try { if (typeof m9ObjSync === 'function') m9ObjSync(); } catch (e) { }
