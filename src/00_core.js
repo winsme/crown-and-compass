@@ -430,6 +430,100 @@ function clockStr() {
   const h = Math.floor(S.min / 60), m = Math.floor(S.min % 60);
   return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
 }
+/* =========================================================================
+   2026-12-23 — 구역 표시(개발용 Z1~Z5 코드 없이 실제 구역명만) · 밤 시간대 「아침까지 자기」 배너
+   ========================================================================= */
+function zoneDispName(z) {
+  if (!z) return '';
+  if (typeof LANG !== 'undefined' && LANG === 'en') return z.en || z.name || z.ko || '';
+  return z.name || z.ko || z.en || '';
+}
+/* 좁은 구역 버튼용 — 명시 short 가 있으면 그것, 없으면 ' · ' / ' & ' 앞의 주 이름만 */
+function zoneShortName(z) {
+  if (z) {
+    if (typeof LANG !== 'undefined' && LANG === 'en') { if (z.shortEn) return z.shortEn; }
+    else if (z.short) return z.short;
+  }
+  const full = String(zoneDispName(z));
+  const main = full.split(/\s*(?:·|&)\s*/)[0].trim();
+  return main || full;
+}
+/* 좁은 버튼에서 두 줄로 나눌 때 — 단어 경계에서 가장 고른 두 줄, 한 단어면 한 줄 그대로(글자 크기로 맞춤) */
+function zoneWrap2(text, maxLen) {
+  text = String(text == null ? '' : text).trim();
+  const N = maxLen || 6;
+  if (text.length <= N) return [text];
+  const words = text.split(/\s+/);
+  if (words.length > 1) {
+    let best = null, bestMax = 1e9;
+    for (let i = 1; i < words.length; i++) {
+      const a = words.slice(0, i).join(' '), b = words.slice(i).join(' ');
+      const m = Math.max(a.length, b.length);
+      if (m <= N) return [a, b];
+      if (m < bestMax) { bestMax = m; best = [a, b]; }
+    }
+    return best;
+  }
+  return [text];
+}
+/* 구역 퀵이동 버튼용 짧은 이름 — 1줄 또는 2줄, 실제 글자 폭을 재서 버튼 폭에 맞춤 */
+function zoneStripLabel(z, cx, cy, boxW, on) {
+  const en = (typeof LANG !== 'undefined' && LANG === 'en');
+  const lines = zoneWrap2(zoneShortName(z), en ? 8 : 5);
+  const col = on ? '#3a2408' : '#3f2d12';
+  const fitFs = (txt, base) => {
+    let fs = base;
+    try {
+      ctx.save();
+      for (; fs > 8; fs -= 0.5) {
+        ctx.font = '520 ' + fs + 'px "Hahmlet","Noto Serif KR",serif';
+        if (ctx.measureText(txt).width <= boxW - 6) break;
+      }
+      ctx.restore();
+    } catch (e) { }
+    return Math.max(8, fs);
+  };
+  if (lines.length > 1) {
+    const fs = Math.min(fitFs(lines[0], 14), fitFs(lines[1], 14));
+    textC(lines[0], cx, cy - 7, fs, col, 'center', 900);
+    textC(lines[1], cx, cy + 8, fs, col, 'center', 900);
+  } else {
+    const nm = lines[0] || '';
+    textC(nm, cx, cy + 1, fitFs(nm, 18), col, 'center', 900);
+  }
+}
+/* 밤 = 20:00 ~ 05:59 (phaseNow() === '밤' 과 같은 구간) */
+function isNightNow() { const h = (S.min || 0) / 60; return h >= 20 || h < 6; }
+/* 상단 배너 — 밤 시간대(육상)에 「🌅 아침까지 자기 (07:00)」 한 번 누르기 버튼을 띄운다 */
+function nightBannerTick() {
+  const el = document.getElementById('nightbanner'); if (!el) return;
+  const land = (S.mode !== 'sea' && S.mode !== 'battle' && S.mode !== 'title');
+  const cutting = (typeof cutActive === 'function' && cutActive());
+  const md = document.getElementById('modal');
+  const modalOpen = !!(md && !md.classList.contains('hidden'));
+  const show = land && !cutting && !modalOpen && isNightNow();
+  if (!show) { if (el.classList.contains('show')) el.classList.remove('show'); return; }
+  if (!el._bound) {
+    el._bound = 1;
+    el.onclick = ev => {
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      try { if (typeof closeSheet === 'function') closeSheet(); } catch (e) { }
+      try { sleepUntilMorning(); } catch (e) { }
+    };
+  }
+  const html = '<span class="k">🌙 ' + T('밤이 깊었습니다', 'It is night') + '</span> <b>🌅 ' + T('아침까지 자기 (07:00)', 'Sleep until morning (07:00)') + '</b>';
+  if (el._html !== html) { el._html = html; el.innerHTML = html; }
+  if (!el.classList.contains('show')) el.classList.add('show');
+}
+/* 여관 시트 공통 안내 — 밤이면 밝게 강조 */
+function innSleepBtnLabel(cost) {
+  return T('🌅 아침까지 자기 (' + cost + ' G · 07:00 기상)', '🌅 Sleep until morning (' + cost + ' G · wake 07:00)');
+}
+function innNightNoteHTML() {
+  if (!isNightNow()) return '';
+  return '<div class="innNight">🌙 ' + T('지금은 밤입니다 (' + clockStr() + ') — 아래 「🌅 아침까지 자기」를 누르면 바로 07:00 아침이 됩니다.',
+    'It is night (' + clockStr() + ') — tap “🌅 Sleep until morning” below to wake at 07:00.') + '</div>';
+}
 function dateStr() {
   return S.year + '.' + String(S.mon).padStart(2, '0') + '.' + String(S.day).padStart(2, '0');
 }
@@ -537,6 +631,8 @@ function syncHUD() {
   }
   /* 바다 화면의 보급 경고 배너(20% 이하 · 0 바닥) 동기화 */
   try { if (typeof seaSupplyUI === 'function') seaSupplyUI(); } catch (e) { }
+  /* 2026-12-23 — 밤 시간대 상단 「🌅 아침까지 자기」 배너 */
+  try { nightBannerTick(); } catch (e) { }
 }
 setInterval(() => { if (S.mode !== 'title') syncHUD(); }, 400);
 

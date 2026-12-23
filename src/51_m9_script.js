@@ -263,7 +263,7 @@ window.M9_SCENES = [
     id: '2-5', ch: 2, at: ['insurance', 'exchange', 'guild'],
     title: { ko: '거래소의 서류', en: 'Papers at the Exchange' },
     hint: { ko: '보험 거래소로', en: 'Insurance Exchange' },
-    obj: { ko: '왕실 사략 심사소에서 신청하자 (Z4)', en: 'Apply at the royal privateer office (Z4)' },
+    obj: { ko: '왕실 사략 심사소에서 신청하자 (화이트홀)', en: 'Apply at the royal privateer office (Whitehall)' },
     steps: [
       { t: 'ti', ko: '2-5 · 거래소의 서류', en: '2-5 · Papers at the Exchange' },
       { t: 'n', ko: '런던 보험 거래소, 돌계단 위. 서기 펜윅이 서류를 넘긴다.',
@@ -274,15 +274,15 @@ window.M9_SCENES = [
       { t: 's', w: '펜윅', we: 'Fenwick', r: '거래소 서기', re: 'Exchange clerk',
         ko: '그리고… 사략 면장을 신청하시려면 심사소에 서류 세 가지를 내야 합니다. 명성, 선박 등록, 보증금 500 G.',
         en: 'And… to apply for a letter of marque you must lodge three things: fame, a ship’s register, and a deposit of five hundred gold.' },
-      { t: 'n', ko: 'Z4의 심사소는 런던탑 북쪽, 근위병이 서 있는 낮은 건물이다.',
-        en: 'The office stands north of the Tower: a low building with a guardsman at the door.' }
+      { t: 'n', ko: '화이트홀의 심사소는 런던탑 북쪽, 근위병이 서 있는 낮은 건물이다.',
+        en: 'The Whitehall office stands north of the Tower: a low building with a guardsman at the door.' }
     ]
   },
   {
     /* 2026-12-19 — 부두가 아니라 Z4 왕실 사략 심사소 안(letter)으로 들어가야 발동 */
     id: '2-6', ch: 2, at: 'letter',
     title: { ko: '사략 심사소', en: 'The Privateer Office' },
-    hint: { ko: '사략 심사소로 (Z4)', en: 'Privateer Office (Z4)' },
+    hint: { ko: '사략 심사소로 (화이트홀)', en: 'Privateer Office (Whitehall)' },
     obj: { ko: '화이트홀 궁전 알현실로 가자 — 낮에만 열린다', en: 'Go to the Whitehall presence chamber — open by day' },
     steps: [
       { t: 'ti', ko: '2-6 · 사략 심사소', en: '2-6 · The Privateer Office' },

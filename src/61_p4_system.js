@@ -450,6 +450,103 @@ function p4EndingMeta() {
 /* ---------------- 계승 기록 (뉴게임+) — localStorage ---------------- */
 const P4_LEGACY_KEY = 'cac.legacy';
 const P4_NGPLUS_KEY = 'cac.ngplus';
+const P4_ENDINGS_KEY = 'cac.p4endings';
+/* 지금까지 달성한 4대 엔딩 — 계승 기록(3칸)과 별도로 영구 보관 + 이번 회차 플래그 */
+function p4AchievedEndings() {
+  const out = {};
+  try {
+    const a = JSON.parse(localStorage.getItem(P4_ENDINGS_KEY) || '[]');
+    if (Array.isArray(a)) for (const id of a) if (P4_ENDING_META[id] && id !== 'nameless') out[id] = 1;
+  } catch (e) { }
+  try { for (const k of ['admiral', 'merchant', 'pirate', 'explorer']) if (typeof M9 !== 'undefined' && M9 && M9.flags && M9.flags['p4_end_' + k]) out[k] = 1; } catch (e) { }
+  return out;
+}
+function p4CollectionCounts() {
+  let portsSeen = 0, portsTotal = 0;
+  try { if (typeof SEA !== 'undefined' && SEA.ports) { const arr = SEA.ports.filter(p => p.id !== 'cove' && p.id !== 'unknown'); portsTotal = arr.length; portsSeen = arr.filter(p => p.seen).length; } } catch (e) { }
+  let relics = 0, relicsTotal = 6;
+  try {
+    if (typeof M6_RELICS !== 'undefined') relicsTotal = M6_RELICS.length;
+    const uniq = {}; for (const r of (S.relics || [])) if (r && r.id) uniq[r.id] = 1;
+    relics = Object.keys(uniq).length;
+  } catch (e) { }
+  let ships = 0, shipsTotal = 5;
+  try {
+    if (typeof SHIP_CLASSES !== 'undefined') shipsTotal = SHIP_CLASSES.length;
+    for (const k in (S.shipOwned || {})) if (S.shipOwned[k]) ships++;
+  } catch (e) { }
+  let endings = 0; const endingsTotal = 4;
+  try { endings = Object.keys(p4AchievedEndings()).length; } catch (e) { }
+  return { portsSeen: portsSeen, portsTotal: portsTotal, relics: relics, relicsTotal: relicsTotal, ships: ships, shipsTotal: shipsTotal, endings: endings, endingsTotal: endingsTotal };
+}
+function p4CollectionSummaryLine() {
+  const c = p4CollectionCounts();
+  return T('⚓ 발견 항구 ' + c.portsSeen + '/' + c.portsTotal + ' · 🏺 유물 ' + c.relics + '/' + c.relicsTotal + ' · ⛵ 선박 ' + c.ships + '/' + c.shipsTotal + ' · 🏁 엔딩 ' + c.endings + '/' + c.endingsTotal,
+    '⚓ Harbours ' + c.portsSeen + '/' + c.portsTotal + ' · 🏺 Relics ' + c.relics + '/' + c.relicsTotal + ' · ⛵ Ships ' + c.ships + '/' + c.shipsTotal + ' · 🏁 Endings ' + c.endings + '/' + c.endingsTotal);
+}
+function p4CollectionBoardHTML() {
+  const c = p4CollectionCounts();
+  const cell = (ico, ko, en, n, m, col) => '<div class="m9jcell"><small>' + ico + ' ' + T(ko, en) + '</small><b style="color:' + (col || '#ffe6ab') + '">' + n + ' <i>/ ' + m + '</i></b></div>';
+  return '<div class="m9jch">📊 ' + T('수집 현황', 'Collection') + '</div><div class="m9jboard">' +
+    cell('⚓', '발견 항구', 'Harbours', c.portsSeen, c.portsTotal) +
+    cell('🏺', '유물', 'Relics', c.relics, c.relicsTotal) +
+    cell('⛵', '선박', 'Ships', c.ships, c.shipsTotal) +
+    cell('🏁', '엔딩', 'Endings', c.endings, c.endingsTotal, c.endings > 0 ? '#8ee39a' : '#ffe6ab') +
+    '</div>';
+}
+/* 엔딩 분기 진행 — 스포일러 보호: 실재로 선택하기 전에는 선택 문구·엔딩 정식 이름을 가린다 */
+function p4EndingBoardHTML() {
+  let st = null;
+  try { st = p4Stats(); } catch (e) { return ''; }
+  if (!st) return '';
+  const ach = p4AchievedEndings();
+  const rows = [
+    { id: 'admiral', ko: '① 왕실 계열', en: '① Crown line', nko: '왕실 대제독', nen: 'Royal Grand Admiral',
+      items: [
+        { ok: st.att === 'break', label: st.att === 'break' ? T('4부 선택: 봉쇄선 돌파', 'Part 4: break the blockade') : T('4부 최종 선택', 'Part 4 final choice'), cur: st.att === 'break' ? T('선택함', 'done') : (st.att ? T('다른 길', 'other') : T('미정', 'not yet')) },
+        { ok: !!st.royalAccept, label: T('왕실 감찰 수락', 'Accept royal inspection'), cur: st.royalAccept ? T('수락', 'yes') : T('아직', 'no') },
+        { ok: st.royal >= 50, label: T('왕실 평판 50+', 'Crown standing 50+'), cur: st.royal + '/50' },
+        { ok: st.testimony >= 5, label: T('증언 5+', 'Testimony 5+'), cur: st.testimony + '/5' }
+      ] },
+    { id: 'merchant', ko: '② 상인 계열', en: '② Merchant line', nko: '세계 거상', nen: 'World Merchant',
+      items: [
+        { ok: st.att === 'bid', label: st.att === 'bid' ? T('4부 선택: 청산 입찰', 'Part 4: bid in the clearing') : T('4부 최종 선택', 'Part 4 final choice'), cur: st.att === 'bid' ? T('선택함', 'done') : (st.att ? T('다른 길', 'other') : T('미정', 'not yet')) },
+        { ok: st.testimony >= 4, label: T('증언 4+', 'Testimony 4+'), cur: st.testimony + '/4' },
+        { ok: st.assets >= 40000, label: T('총자산 40,000+', 'Assets 40,000+'), cur: num(st.assets) + ' G' },
+        { ok: st.invest >= 2, label: T('항구 투자 2등급+', 'Port investment 2+'), cur: st.invest + '/2' }
+      ] },
+    { id: 'pirate', ko: '③ 자유 계열', en: '③ Free line', nko: '자유 해적왕', nen: 'Free Pirate King',
+      items: [
+        { ok: st.att === 'burn', label: st.att === 'burn' ? T('4부 선택: 장부 소각', 'Part 4: burn the ledger') : T('4부 최종 선택', 'Part 4 final choice'), cur: st.att === 'burn' ? T('선택함', 'done') : (st.att ? T('다른 길', 'other') : T('미정', 'not yet')) },
+        { ok: st.notoriety >= 45, label: T('악명 45+', 'Notoriety 45+'), cur: st.notoriety + '/45' },
+        { ok: st.testimony >= 5, label: T('증언 5+', 'Testimony 5+'), cur: st.testimony + '/5' },
+        { ok: st.clues >= 20, label: T('단서 20+', 'Clues 20+'), cur: st.clues + '/20' }
+      ] },
+    { id: 'explorer', ko: '④ 탐험 계열', en: '④ Explorer line', nko: '세계 일주 대탐험가', nen: 'World Circumnavigator',
+      items: [
+        { ok: st.att === 'open', label: st.att === 'open' ? T('4부 선택: 항로 공개', 'Part 4: open the lanes') : T('4부 최종 선택', 'Part 4 final choice'), cur: st.att === 'open' ? T('선택함', 'done') : (st.att ? T('다른 길', 'other') : T('미정', 'not yet')) },
+        { ok: st.testimony >= 5, label: T('증언 5+', 'Testimony 5+'), cur: st.testimony + '/5' },
+        { ok: st.clues >= 20, label: T('단서 20+', 'Clues 20+'), cur: st.clues + '/20' },
+        { ok: !!st.polarDone, label: T('남극 「얼어붙은 나침반」 완료', 'Antarctic “Frozen Compass” done'), cur: st.polar + '/3' }
+      ] }
+  ];
+  let h = '<div class="m9jch">🧭 ' + T('엔딩 분기 진행', 'Ending branches') + ' <span style="font-size:calc(var(--u)*16.5);color:#9a8a66;font-weight:500">' + T('(4부에서 최종 선택 · 조건 미달은 미달성)', '(final choice in Part 4 · unmet conditions show as Not yet)') + '</span></div>';
+  for (const r of rows) {
+    const done = r.items.every(i => i.ok);
+    const got = !!ach[r.id];
+    const name = got ? T(r.nko, r.nen) : T(r.ko, r.en);
+    const chip = got ? ('<span class="m9jchip done">' + T('달성 ✓', 'Achieved ✓') + '</span>') : (done ? ('<span class="m9jchip ready">' + T('조건 충족', 'Ready') + '</span>') : ('<span class="m9jchip off">' + T('미달성', 'Not yet') + '</span>'));
+    h += '<div class="m9jendrow' + (got ? ' done' : (done ? ' ready' : '')) + '">' +
+      '<div class="m9jehd"><b>' + name + '</b>' + chip + '</div><div class="m9jec">' +
+      r.items.map(it => '<span class="m9jci' + (it.ok ? ' ok' : ' no') + '">' + (it.ok ? '✓ ' : '✗ ') + it.label + ' <i>' + it.cur + '</i></span>').join('') +
+      '</div></div>';
+  }
+  h += '<div class="m9jstat">' + T('증언 ' + st.testimony + '/21 · 각인 ' + st.clauses + '/7 · 왕실 평판 ' + st.royal + ' · 명성 ' + st.fame + ' · 악명 ' + st.notoriety + ' · 총자산 ' + num(st.assets) + ' G · 항구 투자 ' + st.invest + '등급 · 극지 발견 ' + st.polar + '/3',
+    'Testimony ' + st.testimony + '/21 · Clauses ' + st.clauses + '/7 · Crown ' + st.royal + ' · Fame ' + st.fame + ' · Notoriety ' + st.notoriety + ' · Assets ' + num(st.assets) + ' G · Port investment ' + st.invest + ' · Polar finds ' + st.polar + '/3') + '</div>';
+  return h;
+}
+
+
 function p4LegacyList() {
   try {
     const d = JSON.parse(localStorage.getItem(P4_LEGACY_KEY) || 'null');
@@ -475,6 +572,13 @@ function p4SaveLegacy(endingId) {
     L.push(rec);
     while (L.length > 3) L.shift();
     localStorage.setItem(P4_LEGACY_KEY, JSON.stringify({ v: 1, slots: L }));
+    /* 2026-12-23 — 엔딩 수집(4대 엔딩)은 3칸 계승 기록과 별도로 영구 보관 */
+    try {
+      if (endingId && P4_ENDING_META[endingId] && endingId !== 'nameless') {
+        const a = p4AchievedEndings(); a[endingId] = 1;
+        localStorage.setItem(P4_ENDINGS_KEY, JSON.stringify(Object.keys(a)));
+      }
+    } catch (e) { }
     return rec;
   } catch (e) { return null; }
 }
@@ -616,11 +720,13 @@ const P4_EARLY_REC = {};
 function p4EarlyBest(pid) {
   if (!P4_EARLY_PORTS[pid] || typeof trBuyPrice !== 'function') return null;
   try {
-    const key = pid + '|' + (S.mkt ? S.mkt.day : 0);
-    if (P4_EARLY_REC[key]) return P4_EARLY_REC[key];
     const p = TR_PORTS[pid]; if (!p) return null;
-    const dests = (pid === 'plymouth' || pid === 'london') ? ['dover', 'bristol'] : ['london', 'plymouth'];
-    const ds = dests.filter(x => x !== pid && TR_PORTS[x]);
+    /* 2026-12-23 — 도달 가능한(발견한) 항구만 추천 대상. 아직 발견 전이면 아는 항구(본항·런던·플리머스)로 */
+    const all = ['london', 'plymouth', 'dover', 'bristol', 'lisbon'];
+    let ds = all.filter(x => x !== pid && TR_PORTS[x] && (typeof trReachable !== 'function' || trReachable(x)));
+    if (!ds.length) ds = all.filter(x => x !== pid && TR_PORTS[x]);
+    const key = pid + '|' + (S.mkt ? S.mkt.day : 0) + '|' + ds.join(',');
+    if (P4_EARLY_REC[key]) return P4_EARLY_REC[key];
     let best = null;
     for (const gid of (p.spec || [])) {
       if (typeof trUnlocked === 'function' && !trUnlocked(pid, gid)) continue;
@@ -653,10 +759,9 @@ function p4EarlyTradeHint(pid) {
     if (!best || best.profit <= 0) return '';
     const g = TR_GOOD_BY_ID[best.good];
     const dn = trPortName(best.dest);
-    const first = pid === 'plymouth' || pid === 'london';
     return '<div class="trhint p4rec" data-p4rec="' + best.good + '" style="color:#ffe08a;border-color:rgba(232,201,119,.55)">' +
-      T('💡 첫 교역 안내 — 이 항구에서 싸게 살 특산품은 「' + trGoodName(g) + '」 ' + num(best.buy) + ' G. ' + (first ? '도버·브리스틀에 팔면 이득' : dn + '에 팔면 이득') + ' (' + dn + '에 ' + num(best.sell) + ' G · 개당 +' + num(best.profit) + ' G). 「매입」에서 ＋ 로 수량을 고르고 맨 아래 「매입 확정」을 누르세요.',
-        '💡 First-trading tip — the local specialty to buy cheap here is ' + trGoodName(g) + ' at ' + num(best.buy) + ' G. ' + (first ? 'Sells well in Dover & Bristol' : 'Sells well in ' + dn) + ' (' + dn + ' at ' + num(best.sell) + ' G · +' + num(best.profit) + ' G each). Set the amount with ＋ and tap “Confirm buy” below.') + '</div>';
+      T('💡 첫 교역 안내 — 이 항구에서 싸게 살 특산품은 「' + trGoodName(g) + '」 ' + num(best.buy) + ' G. 발견한 항구 중 ' + dn + '에 팔면 이득 (' + dn + '에 ' + num(best.sell) + ' G · 개당 +' + num(best.profit) + ' G). 「매입」에서 ＋ 로 수량을 고르고 맨 아래 「매입 확정」을 누르세요.',
+        '💡 First-trading tip — the local specialty to buy cheap here is ' + trGoodName(g) + ' at ' + num(best.buy) + ' G. Among discovered ports, sells well in ' + dn + ' (' + dn + ' at ' + num(best.sell) + ' G · +' + num(best.profit) + ' G each). Set the amount with ＋ and tap “Confirm buy” below.') + '</div>';
   } catch (e) { return ''; }
 }
 

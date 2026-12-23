@@ -500,13 +500,14 @@ function m8PortTitle() {
   ctx.strokeStyle = 'rgba(201,168,106,.85)'; ctx.lineWidth = 2; ctx.stroke();
   textC(T(P.ko, P.en), x + 16, y + 26, 26, '#ffe6ab', 'left', 800);
   textC(T(P.sub, P.subEn), x + 16, y + 52, 15, '#b9a97f', 'left', 500);
-  textC(z.id + ' · ' + T(z.ko, z.en), x + w - 14, y + 26, 15, '#ffd980', 'right', 700);
+  textC(T(z.ko, z.en), x + w - 14, y + 26, 15, '#ffd980', 'right', 700);
   ctx.restore();
 }
 function m8ZoneStrip() {
   const P = M8.p, list = P.zones || [];
   if (list.length < 2) return;
-  const x = CW - 78, y0 = 208, w = 62, h = 66, gap = 10;
+  /* 2026-12-23 — Z1~Z3 개발 코드 대신 실제 구역명(2줄까지) */
+  const x = CW - 94, y0 = 208, w = 78, h = 66, gap = 10;
   M8.zbtn = [];
   const cur = m8ZoneOf(M8.px);
   for (let i = 0; i < list.length; i++) {
@@ -525,10 +526,10 @@ function m8ZoneStrip() {
       ctx.beginPath(); ctx.arc(bx, by, 2.2, 0, TAU); ctx.fill();
     }
     ctx.fillStyle = on ? 'rgba(244,230,198,.96)' : 'rgba(228,210,172,.90)';
-    ctx.beginPath(); ctx.roundRect(x + 9, y + h / 2 - 15, w - 18, 30, 5); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(x + 7, y + h / 2 - 16, w - 14, 32, 5); ctx.fill();
     ctx.strokeStyle = 'rgba(120,92,48,.7)'; ctx.lineWidth = 1.4; ctx.stroke();
     ctx.restore();
-    textC(z.id, x + w / 2, y + h / 2 + 1, 24, on ? '#3a2408' : '#3f2d12', 'center', 900);
+    zoneStripLabel(z, x + w / 2, y + h / 2, w - 14, on);
     M8.zbtn.push({ x: x, y: y, w: w, h: h, z: z });
   }
 }
@@ -722,14 +723,13 @@ function m8RoomTalk(key, kind) {
 function m8RestSheet() {
   const P = M8.p;
   const cost = 24;
-  let h = '<div class="trnote">' + T('여관에서 하룻밤 묵으면 항해 식량·물이 채워지고 선원이 쉽니다. 다음 날 아침 07:00 에 깨어납니다. (숙박 ' + cost + ' G)',
+  let h = innNightNoteHTML() + '<div class="trnote">' + T('여관에서 하룻밤 묵으면 항해 식량·물이 채워지고 선원이 쉽니다. 다음 날 아침 07:00 에 깨어납니다. (숙박 ' + cost + ' G)',
     'A night at the inn refills stores and water, and the crew rests. You wake at 07:00 next morning. (' + cost + ' G)') + '</div>';
   h += '<div class="trcard"><div class="trkv"><span>' + T('식량', 'Food') + '</span><b>' + Math.round(S.food) + ' / ' + Math.round(foodMax()) + ' · ' + daysTxt(foodDays()) + '</b></div>' +
     '<div class="trkv"><span>' + T('물', 'Water') + '</span><b>' + Math.round(S.water) + ' / ' + Math.round(waterMax()) + ' · ' + daysTxt(waterDays()) + '</b></div>' +
     '<div class="trkv"><span>' + T('금화', 'Gold') + '</span><b>' + num(S.gold) + ' G</b></div></div>';
-  openSheet(T(P.ko + ' · ' + T('여관', 'Inn'), P.en + ' · Inn'), h, [
-    [T('🍗 1탭 가득 보급 (' + supplyFillCost() + ' G)', '🍗 One-tap resupply (' + supplyFillCost() + ' G)'), () => { if (supplyFillAll()) { closeSheet(); } }, 'ghost'],
-    [T('하룻밤 묵는다 (' + cost + ' G)', 'Rest for the night (' + cost + ' G)'), () => {
+  const supBtn = [T('🍗 1탭 가득 보급 (' + supplyFillCost() + ' G)', '🍗 One-tap resupply (' + supplyFillCost() + ' G)'), () => { if (supplyFillAll()) { closeSheet(); } }, 'ghost'];
+  const sleepBtn = [innSleepBtnLabel(cost), () => {
       if (S.gold < cost) { toast(T('금화가 모자랍니다', 'Not enough gold')); return; }
       S.gold -= cost; syncHUD(); closeSheet();
       if (typeof cutInnRest === 'function') {
@@ -745,10 +745,12 @@ function m8RestSheet() {
         syncHUD();
         toast(T('푹 쉬었습니다 — 식량과 물이 가득 찼습니다', 'Rested — stores and water are full'), 2200);
       }
-    }],
-    [T('🙏 기도하기', '🙏 Pray'), () => { closeSheet(); if (typeof cutInnPray === 'function') cutInnPray(S.mode); }],
-    [T('나간다', 'Leave'), closeSheet, 'ghost']
-  ]);
+    }, isNightNow() ? 'primary' : 'ghost'];
+  const prayBtn = [T('🙏 기도하기', '🙏 Pray'), () => { closeSheet(); if (typeof cutInnPray === 'function') cutInnPray(S.mode); }, 'ghost'];
+  const leaveBtn = [T('나간다', 'Leave'), closeSheet, 'ghost'];
+  /* 2026-12-23 — 밤에는 「🌅 아침까지 자기」를 맨 앞 강조 버튼으로 */
+  openSheet(T(P.ko + ' · ' + T('여관', 'Inn'), P.en + ' · Inn'), h,
+    isNightNow() ? [sleepBtn, supBtn, prayBtn, leaveBtn] : [supBtn, sleepBtn, prayBtn, leaveBtn]);
 }
 function m8BackToPort() {
   const d = M8.lastDoor;

@@ -684,7 +684,8 @@ function plyJumpTo(zid) {
   plyCamUpdate();
 }
 function plyZoneStrip() {
-  const x = CW - 78, y0 = 208, w = 62, h = 66, gap = 10;
+  /* 2026-12-23 — Z1~Z3 개발 코드 대신 실제 구역명(2줄까지) */
+  const x = CW - 94, y0 = 208, w = 78, h = 66, gap = 10;
   PLY_ZBTN.hit.length = 0;
   for (let i = 0; i < PLYZ.length; i++) {
     const z = PLYZ[i], y = y0 + i * (h + gap);
@@ -705,11 +706,11 @@ function plyZoneStrip() {
       ctx.beginPath(); ctx.arc(bx, by, 2.2, 0, TAU); ctx.fill();
     }
     ctx.fillStyle = on ? 'rgba(244,230,198,.96)' : 'rgba(228,210,172,.90)';
-    ctx.beginPath(); ctx.roundRect(x + 9, y + h / 2 - 15, w - 18, 30, 5); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(x + 7, y + h / 2 - 16, w - 14, 32, 5); ctx.fill();
     ctx.strokeStyle = 'rgba(120,92,48,.7)'; ctx.lineWidth = 1.4; ctx.stroke();
     ctx.restore();
-    textC(z.id.toUpperCase(), x + w / 2, y + h / 2 + 1, 22, on ? '#3a2408' : '#3f2d12', 'center', 900);
-    if (on) textC(T('현재', 'HERE'), x + w / 2, y + h - 12, 11, '#ffd98a', 'center', 800);
+    zoneStripLabel(z, x + w / 2, y + h / 2, w - 14, on);
+    if (on) textC(T('현재', 'HERE'), x + w / 2, y + h - 10, 10.5, '#ffd98a', 'center', 800);
     PLY_ZBTN.hit.push({ x: x, y: y, w: w, h: h, zone: z });
   }
   {
@@ -1659,16 +1660,23 @@ function drawPlyMapBase(g) {
     g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, y - 2 * K, W, 4 * K);
     g.fillStyle = 'rgba(226,186,104,.92)'; g.fillRect(0, y - K, W, 2 * K);
   }
-  /* 구역 배지 — 핀과 겹치지 않는 왼쪽 가장자리 */
+  /* 구역 배지 — 핀과 겹치지 않는 왼쪽 가장자리 (2026-12-23 — 실제 구역명만) */
   for (const z of PLYZ) {
     const y0 = L.Y(z.y), y1 = L.Y(z.y + z.sh);
     const y = (y0 + y1) / 2;
+    const _nm = zoneShortName(z);
     g.save();
+    const maxTW = 80 * K;
+    let fs = 16 * K;
+    g.font = '500 ' + fs + 'px "Hahmlet","Noto Serif KR",serif';
+    let tw = g.measureText(_nm).width;
+    if (tw > maxTW) { fs = Math.max(9 * K, fs * maxTW / tw); g.font = '500 ' + fs + 'px "Hahmlet","Noto Serif KR",serif'; tw = g.measureText(_nm).width; }
+    const bw = Math.min(96 * K, Math.max(44 * K, tw + 12 * K)), bh = 24 * K;
     g.fillStyle = 'rgba(250,242,216,.97)';
-    g.beginPath(); g.roundRect(6 * K, y - 12 * K, 44 * K, 24 * K, 5 * K); g.fill();
+    g.beginPath(); g.roundRect(6 * K, y - bh / 2, bw, bh, 5 * K); g.fill();
     g.strokeStyle = 'rgba(120,86,34,.95)'; g.lineWidth = 1.5 * K; g.stroke();
-    g.font = '500 ' + (15 * K) + 'px "Hahmlet","Noto Serif KR",serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = '#160c02'; g.fillText(z.id.toUpperCase(), 28 * K, y + .5 * K);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#160c02'; g.fillText(_nm, 6 * K + bw / 2, y + .5 * K);
     g.restore();
   }
   /* 테두리·비네팅 */

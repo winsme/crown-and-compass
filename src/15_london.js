@@ -1657,6 +1657,7 @@ function lonSheet(id) {
        B('닫기', closeSheet, 'ghost')]);
   } else if (id === 'inn') {
     openSheet(T('여관 「황금 사슴」', 'The Golden Hart Inn'),
+      innNightNoteHTML() +
       '<p>' + T('여관 주인이 열쇠를 집어 듭니다. 층 아래 잔 부딪는 소리가 잦아듭니다.', 'The innkeeper lifts a key from its hook as the din below fades.') + '</p><div class="sep"></div>' +
       '<p>· ' + T('식량', 'Food') + ' <b class="gold">' + Math.round(S.food) + ' / ' + Math.round(foodMax()) + ' · ' + daysTxt(foodDays()) + '</b> · ' + T('물', 'Water') + ' <b class="gold">' + Math.round(S.water) + ' / ' + Math.round(waterMax()) + ' · ' + daysTxt(waterDays()) + '</b></p>' +
       '<p>· ' + T('하룻밤 숙박 — 60 G', 'A night’s lodging — 60 G') + '</p>' +
@@ -1664,7 +1665,7 @@ function lonSheet(id) {
       [B(T('🍗 1탭 가득 보급 (' + supplyFillCost() + ' G)', '🍗 One-tap resupply (' + supplyFillCost() + ' G)'), () => {
         if (supplyFillAll()) closeSheet();
       }, 'ghost'),
-       B(T('하룻밤 묵는다 (60 G)', 'Rest for the night (60 G)'), () => {
+       B(innSleepBtnLabel(60), () => {
         if (S.gold < 60) { toast(T('금화가 부족합니다', 'Not enough gold')); return; }
         S.gold -= 60; syncHUD(); closeSheet();
         if (typeof cutInnRest === 'function') {
@@ -1964,7 +1965,8 @@ function lonBanner(bn) {
   ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(px + 4, py + 3, pw - 8, 2);
   ctx.restore();
   ctx.save(); ctx.globalAlpha = k;
-  textS(z.id + '  ·  ' + (LANG === 'en' ? z.en : z.name), CW / 2, py + 17, LANG === 'en' ? 22 : 26, '#3a2810', 'center', 600);
+  /* 2026-12-23 — 개발용 Z1~Z5 코드 없이 실제 구역명만 */
+  textS((LANG === 'en' ? z.en : z.name), CW / 2, py + (LANG === 'en' ? 26 : 17), LANG === 'en' ? 22 : 26, '#3a2810', 'center', 600);
   if (LANG !== 'en') textS(z.en, CW / 2, py + 35, 13.5, '#7a6437', 'center', 500);
   ctx.restore();
 }
@@ -1978,7 +1980,9 @@ function lonZoneStrip() {
     ctx.fillStyle = on ? 'rgba(201,163,83,.92)' : 'rgba(10,16,30,.72)';
     ctx.beginPath(); ctx.roundRect(x, y, 34, h, 6); ctx.fill();
     ctx.strokeStyle = on ? '#ffe08a' : 'rgba(201,163,83,.55)'; ctx.lineWidth = 2; ctx.stroke();
-    textC(z.id, x + 17, y + h / 2, 18, on ? '#1a1206' : '#d8c79c', 'center', 900);
+    { const _zl = zoneWrap2(zoneShortName(z), 4);
+      textC(_zl[0], x + 17, y + h / 2 + (_zl.length > 1 ? -7 : 1), _zl.length > 1 ? 11.5 : 13, on ? '#1a1206' : '#d8c79c', 'center', 800);
+      if (_zl[1]) textC(_zl[1], x + 17, y + h / 2 + 9, 11.5, on ? '#1a1206' : '#d8c79c', 'center', 800); }
   }
   const p = LON.player;
   const py = y0 + clamp((p.y / LON_H) * (LON_ZONES.length * (h + gap)), 0, LON_ZONES.length * (h + gap) - 8);
@@ -2032,7 +2036,7 @@ function pmapBody() {
     '<div id="pmapZones" style="margin-top:calc(var(--u)*4);font-size:calc(var(--u)*16);color:#8d7f5e;line-height:1.4"></div>' +
     '<div id="pmapLegend" style="display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*3) calc(var(--u)*8);margin-top:calc(var(--u)*6)"></div>';
   const zbox = document.getElementById('pmapZones');
-  if (zbox) zbox.innerHTML = LON_ZONES.map(z => '<b style="color:#c3a86e">' + z.id + '</b> ' + z.name).join(' &nbsp;·&nbsp; ');
+  if (zbox) zbox.innerHTML = LON_ZONES.map(z => '<b style="color:#c3a86e">' + z.name + '</b>').join(' &nbsp;·&nbsp; ');
   pmapLegend();
   PMAP.cv = document.getElementById('pmapcv');
   PMAP.base = document.createElement('canvas');
@@ -2068,7 +2072,7 @@ function pmapInfo() {
       '<br>' + zn + ' · ' + T('지금 자리에서 ' + Math.round(d / LT * 4) + ' 걸음', Math.round(d / LT * 4) + ' steps away') +
       (b.noDoor ? T(' · 들어갈 수 없는 건물', ' · no entrance') : T(' · 문 앞에서 ▲ 입장', ' · tap ▲ at the door'));
   } else if (z) {
-    el.innerHTML = '<b style="color:#ffdf9d">' + z.id + ' ' + (LANG === 'en' ? z.en : z.name) + '</b><br>' +
+    el.innerHTML = '<b style="color:#ffdf9d">' + (LANG === 'en' ? z.en : z.name) + '</b><br>' +
       '<span style="color:#8d7f5e">' + (LANG === 'en' ? z.name : z.en) + '</span>';
   }
 }
@@ -2175,17 +2179,20 @@ function drawPortMapBase(g) {
     g.beginPath(); g.moveTo(L.X(0), L.Y(z.y0)); g.lineTo(L.X(LON_TW), L.Y(z.y0)); g.stroke();
   }
   g.restore();
-  /* ── 구역 표식 (왼쪽 가장자리 Z1~Z5 배지) ── */
+  /* ── 구역 표식 (왼쪽 가장자리 — 실제 구역명 배지, Z1~Z5 코드 없음) ── */
   for (const z of LON_ZONES) {
     const y0 = Math.max(z.y0, LON_WATER), y1 = Math.min(z.y1, LON_TH);
     const yy = L.Y((y0 + y1) / 2);
+    const _nm = zoneShortName(z);
     g.save();
+    g.font = '500 15px "Hahmlet","Noto Serif KR",serif';
+    const _tw = g.measureText(_nm).width, _bw = Math.max(34, Math.min(120, _tw + 14));
     g.fillStyle = 'rgba(58,42,20,.72)';
-    g.beginPath(); g.roundRect(L.X(0) + 4, yy - 13, 34, 26, 5); g.fill();
+    g.beginPath(); g.roundRect(L.X(0) + 4, yy - 13, _bw, 26, 5); g.fill();
     g.strokeStyle = 'rgba(226,196,120,.8)'; g.lineWidth = 1.5; g.stroke();
-    g.fillStyle = '#ffe6ab'; g.font = '500 15px "Hahmlet","Noto Serif KR",serif';
+    g.fillStyle = '#ffe6ab';
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(z.id, L.X(0) + 21, yy + 1);
+    g.fillText(_nm, L.X(0) + 4 + _bw / 2, yy + 1);
     g.restore();
   }
   /* ── 건물 (번호 핀 + 지붕) ── */
@@ -2335,7 +2342,7 @@ function pmapClick(e) {
     LON.ZONE_SEL = z.id;
     PMAP.sel = null;
     pmapLegend(); pmapInfo();
-    toast(z.id + ' · ' + (LANG === 'en' ? z.en : z.name));
+    toast((LANG === 'en' ? z.en : z.name));
     return;
   }
   PMAP.sel = null; pmapLegend(); pmapInfo();

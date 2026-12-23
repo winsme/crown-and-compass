@@ -291,6 +291,107 @@ function trSimSellRev(pid, gid, qty) {
   return rev;
 }
 
+/* =========================================================================
+   2026-12-23 — 교역 가격 변동·항로 비교 UI (실제 매입·매도 계산과 같은 배수에서 뽑는다)
+   · trPriceFactors: ▲ 수요 높음 +23% / ▼ 공급 과잉 -15% 처럼 가격을 만든 요인을 그대로 분해
+   · trReachable: 지금 발견한 항구만 추천(도달 가능 항구만 표시)
+   ========================================================================= */
+function trReachable(pid) {
+  try {
+    if (typeof SEA !== 'undefined' && SEA.ports) {
+      const p = SEA.ports.find(q => q.id === pid);
+      if (!p) return false;
+      return !!p.seen;
+    }
+  } catch (e) { }
+  return true;
+}
+function trPriceFactors(pid, gid, side) {
+  const g = TR_GOOD_BY_ID[gid], p = TR_PORTS[pid];
+  if (!g || !p) return [];
+  const m = trPortMkt(pid);
+  const baseS = trBaseS(pid, gid);
+  const sv = (m.s[gid] == null) ? baseS : m.s[gid];
+  const out = [];
+  const push = (txt, mult, tone) => {
+    if (!isFinite(mult) || Math.abs(mult - 1) < 0.005) return;
+    out.push({ txt: txt, pct: Math.round((mult - 1) * 100), tone: tone || (mult >= 1 ? 'up' : 'dn') });
+  };
+  const isSpec = trIsSpec(pid, gid), isDem = p.dem.indexOf(gid) >= 0;
+  if (isSpec) push(side === 'buy' ? T('특산 원산지', 'Local origin') : T('특산 재판매', 'Local resale'), baseS * (side === 'buy' ? 0.78 : 0.85), 'dn');
+  else if (isDem) push(T('수요 높음', 'High demand'), baseS * 1.12, 'up');
+  else if (Math.abs(baseS - 1) >= 0.005) push(baseS > 1 ? T('수요 높음', 'High demand') : T('특산', 'Local'), baseS, baseS > 1 ? 'up' : 'dn');
+  /* 수급 압력 — 내 매입/매도로 기준가에서 벗어난 폭 (최대 ±30%) */
+  const press = sv / baseS;
+  if (Math.abs(press - 1) >= 0.005) push(press > 1 ? T('수요 높음', 'Demand high') : T('공급 과잉', 'Supply glut'), press, press > 1 ? 'up' : 'dn');
+  const cs = trCatState(pid, g.cat), si = trStateInfo(cs.st);
+  if (cs.st !== 'calm') push(T('시세 ', 'Market ') + trStateLabel(cs.st), si.mult, si.mult >= 1 ? 'up' : 'dn');
+  const sm = trSeasonMult(g.cat);
+  push(T('계절', 'Season'), sm, sm >= 1 ? 'up' : 'dn');
+  if (side === 'sell') {
+    if (p.local.indexOf(gid) < 0) push(T('타 권역 수입품', 'Foreign import'), 1.35, 'up');
+    const lv = trLevel(pid);
+    if (lv > 1) push(T('번영 우대', 'Prosperity'), 1 + 0.02 * (lv - 1), 'up');
+    let sb = 0;
+    try { if (typeof m6SellBonus === 'function') sb = m6SellBonus(); } catch (e) { }
+    if (sb) push(T('장교·유물', 'Officers & relics'), 1 + sb, 'up');
+    try { if (typeof p4NgActive === 'function' && p4NgActive('merchant')) push(T('계승: 내 상회', 'Legacy: My House'), 1.03, 'up'); } catch (e) { }
+    push(T('매도 수수료', 'Sell fee'), 1 - trFeeSell(pid), 'dn');
+  } else {
+    push(T('매입 수수료', 'Buy fee'), 1 + trFeeBuy(pid), 'dn');
+  }
+  return out;
+}
+function trFactorChipsHTML(factors) {
+  if (!factors || !factors.length) return '';
+  return '<div class="trfac">' + factors.map(f => {
+    const col = f.pct >= 15 ? '#ffd980' : (f.pct > 0 ? '#8ee39a' : (f.pct <= -15 ? '#ff7a66' : '#ffb07a'));
+    return '<span class="trfch" style="color:' + col + ';border-color:' + col + '">' +
+      (f.pct >= 0 ? '▲ ' : '▼ ') + f.txt + ' ' + (f.pct >= 0 ? '+' : '') + f.pct + '%</span>';
+  }).join('') + '</div>';
+}
+/* 매입 화면: 이 항구에서 사서 발견한 다른 항구에 팔 때의 개당 이득이 가장 큰 곳 */
+function trBestBuyDest(pid, gid) {
+  let best = null;
+  try {
+    const bp = trBuyPrice(pid, gid);
+    for (const d of TR_PORT_IDS) {
+      if (d === pid || !TR_PORTS[d] || !trReachable(d)) continue;
+      const rev = trSimSellRev(d, gid, 1);
+      const profit = rev - bp;
+      if (profit > 0 && (!best || profit > best.profit)) best = { pid: d, profit: profit, sell: rev, buy: bp };
+    }
+  } catch (e) { }
+  return best;
+}
+/* 매도 화면: 지금 수량을 다른 도달 가능 항구에서 팔면 더 받는 금액 */
+function trBestSellDest(pid, gid, qty) {
+  let best = null;
+  try {
+    const n = Math.max(1, qty || 1);
+    const here = trSimSellRev(pid, gid, n);
+    for (const d of TR_PORT_IDS) {
+      if (d === pid || !TR_PORTS[d] || !trReachable(d)) continue;
+      const rev = trSimSellRev(d, gid, n);
+      const gain = rev - here;
+      if (gain > 0 && (!best || gain > best.gain)) best = { pid: d, gain: gain, rev: rev };
+    }
+  } catch (e) { }
+  return best;
+}
+function trRouteBadgeHTML(pid, gid, qty, mode) {
+  if (mode === 'buy') {
+    const b = trBestBuyDest(pid, gid);
+    if (!b) return '';
+    return '<span class="trroute">🧭 ' + T('추천 항로 → ' + trPortName(b.pid) + ' +' + num(Math.round(b.profit)) + ' G/개',
+      'Best route → ' + trPortName(b.pid) + ' +' + num(Math.round(b.profit)) + ' G ea') + '</span>';
+  }
+  const b = trBestSellDest(pid, gid, qty || 1);
+  if (!b) return '';
+  return '<span class="trroute">🧭 ' + T('추천 항로 → ' + trPortName(b.pid) + ' +' + num(Math.round(b.gain)) + ' G 더',
+    'Best route → ' + trPortName(b.pid) + ' +' + num(Math.round(b.gain)) + ' G more') + '</span>';
+}
+
 /* ---------------- 적재 · 손익 ---------------- */
 function trCargoUsed() { trInit(); let u = 0; for (const gid in S.cargo) u += S.cargo[gid].qty * TR_GOOD_BY_ID[gid].vol; return u; }
 function trCargoCount() { trInit(); let n = 0; for (const gid in S.cargo) n += S.cargo[gid].qty; return n; }
@@ -320,13 +421,16 @@ function trExpectedProfit(pid) {
   return Math.round(p);
 }
 /* 세 항구 중 가장 유리한 매도처와 그 예상 순익 */
-function trBestSell() {
+function trBestSell(fromPid) {
   trInit();
   let best = null, be = -Infinity;
   for (const pid of TR_PORT_IDS) {
+    if (fromPid && pid === fromPid) continue;
+    if (!TR_PORTS[pid] || !trReachable(pid)) continue;   /* 2026-12-23 — 도달 가능(발견) 항구만 */
     const e = trExpectedProfit(pid);
     if (e > be) { be = e; best = pid; }
   }
+  if (!best) return { pid: fromPid || 'london', exp: 0, none: true };
   return { pid: best, exp: Math.round(be) };
 }
 function trCargoRows(pid) {
@@ -571,7 +675,7 @@ function trSummaryHTML(pid) {
   trInit();
   const used = trCargoUsed(), max = trCargoMax(), cnt = trCargoCount();
   const avg = trAvgBuyAll();
-  const bs = cnt ? trBestSell() : null;
+  const bs = cnt ? trBestSell(pid) : null;
   const exp = bs ? bs.exp : 0;
   const ecol = exp >= 0 ? '#8ee39a' : '#ff9d7a';
   let h = '<div class="trcard">' +
@@ -582,9 +686,9 @@ function trSummaryHTML(pid) {
       (cnt ? ((exp >= 0 ? '+' : '') + num(exp) + ' G') : '—') + '</b></div>' +
     '</div>';
   h += '<div class="trnote">' +
-    T('예상 순익 = 세 항구 중 가장 유리한 매도가(수수료 ' + (trFeeSell(bs ? bs.pid : pid) * 100).toFixed(1) + '% 차감) 기준' + (bs ? ' · 최적 ' + trPortName(bs.pid) : '') +
+    T('예상 순익 = 발견한 항구 중 가장 유리한 매도가(수수료 ' + (trFeeSell(bs ? bs.pid : pid) * 100).toFixed(1) + '% 차감) 기준' + (bs && !bs.none ? ' · 최적 ' + trPortName(bs.pid) : '') +
       ' · 매입 수수료 ' + (trFeeBuy(pid) * 100).toFixed(1) + '% · 교역 한도 품목당 ' + trLimit(pid) + '개',
-      'Estimated profit = best sell price across the three ports (less ' + (trFeeSell(bs ? bs.pid : pid) * 100).toFixed(1) + '% fee)' + (bs ? ' · best sale: ' + trPortName(bs.pid) : '') +
+      'Estimated profit = best sell price among discovered ports (less ' + (trFeeSell(bs ? bs.pid : pid) * 100).toFixed(1) + '% fee)' + (bs && !bs.none ? ' · best sale: ' + trPortName(bs.pid) : '') +
       ' · buy fee ' + (trFeeBuy(pid) * 100).toFixed(1) + '% · limit ' + trLimit(pid) + ' per good') +
     '</div>';
   if (S.lastVoyage) {
@@ -806,15 +910,18 @@ function trBuyRowHTML(pid, g) {
   /* 2026-12-20 — 초반 10분 손맛: 이 항구에서 싸게 사서 이득 보는 특산품 「추천」 배지 */
   let p4rec = null;
   try { if (typeof p4EarlyRec === 'function') { p4rec = p4EarlyRec(pid, g.id); if (p4rec && p4rec.profit > 0) tags += trTagHTML(T('추천', 'Pick'), '#ffe08a'); else p4rec = null; } } catch (e) { p4rec = null; }
-  let stateTag = '';
-  if (cs.st !== 'calm') stateTag = ' ' + trTagHTML(trStateLabel(cs.st) + ' ' + (si.mult >= 1 ? '+' : '') + Math.round((si.mult - 1) * 100) + '%', si.color);
+  /* 2026-12-23 — 가격 요인 칩(▲ 수요 높음 +23% · ▼ 공급 과잉 -15%)과 추천 항로 배지 */
+  const fac = trFactorChipsHTML(trPriceFactors(pid, g.id, 'buy'));
+  const routeB = trRouteBadgeHTML(pid, g.id, 1, 'buy');
   const q = TR_CART.buy[g.id] || 0;
   const max = trCartBuyMaxQty(pid, g.id);
   return '<div class="trrow2' + (q > 0 ? ' sel' : '') + '" data-row="' + g.id + '">' +
-    '<div class="tn"><div class="trname">' + trGoodName(g) + tags + stateTag + '</div></div>' +
+    '<div class="tn"><div class="trname">' + trGoodName(g) + tags + '</div></div>' +
     '<div class="tp"><b>' + num(bp) + ' G</b><span>' + T('매입', 'buy') + '</span></div>' +
+    fac +
     '<div class="ts">' + trCatName(g.cat) + ' · ' + g.vol + T('칸', ' load') + ' · ' + T('재고', 'Stock') + ' <b>' + left + '</b>/' + trLimit(pid) +
       (p4rec ? ' · <span style="color:#ffe08a">💡 ' + T(trPortName(p4rec.dest) + '에 팔면 이득 (+' + num(p4rec.profit) + ' G)', trPortName(p4rec.dest) + ' sells well (+' + num(p4rec.profit) + ' G)') + '</span>' : '') +
+      (routeB ? ' · ' + routeB : '') +
       ' <span class="trsum" data-rowsum="' + g.id + '">' + (q > 0 ? ('×' + q + ' = ' + num(trSimBuyCost(pid, g.id, q)) + ' G') : '') + '</span></div>' +
     '<div class="tc">' +
       '<button class="trs' + (max < 10 ? ' dim' : '') + '" data-tb="' + g.id + '" data-d="-10">−10</button>' +
@@ -830,11 +937,16 @@ function trSellRowHTML(pid, r) {
   const g = r.g;
   const col = r.unit >= 0 ? '#8ee39a' : '#ff9d7a';
   const q = TR_CART.sell[g.id] || 0;
+  /* 2026-12-23 — 실제 매도가 배수 분해 + 발견한 다른 항구와 비교한 추천 항로 */
+  const fac = trFactorChipsHTML(trPriceFactors(pid, g.id, 'sell'));
+  const routeB = trRouteBadgeHTML(pid, g.id, r.qty, 'sell');
   return '<div class="trrow2' + (q > 0 ? ' sel' : '') + '" data-row="' + g.id + '">' +
     '<div class="tn"><div class="trname">' + trGoodName(g) + trTagHTML('×' + r.qty, '#e6d6b0') + '</div></div>' +
     '<div class="tp"><b style="color:' + col + '">' + num(r.sell) + ' G</b><span>' + T('매도', 'sell') + '</span></div>' +
+    fac +
     '<div class="ts">' + T('평균 매입가', 'Average buy price') + ' <b>' + Math.round(r.avg) + ' G</b> · ' + T('개당', 'per unit') +
       ' <b style="color:' + col + '">' + (r.unit >= 0 ? '+' : '') + Math.round(r.unit) + ' G</b>' +
+      (routeB ? ' · ' + routeB : '') +
       ' <span class="trsum" data-rowsum="' + g.id + '" style="color:' + (r.unit >= 0 ? '#8ee39a' : '#ff9d7a') + '">' + (q > 0 ? '' : '') + '</span></div>' +
     '<div class="tc">' +
       '<button class="trs" data-ts="' + g.id + '" data-d="-10">−10</button>' +
@@ -954,6 +1066,9 @@ function openTradeSheet(pid, tab) {
         : T('📉 방금 매도로 공급이 늘어 가격이 바뀌었습니다 — ' + its + ' (1개 팔 때마다 수급 −0.6%p)',
             '📉 Your sale raised supply, so the price changed — ' + its + ' (−0.6% supply per unit sold)')) +
       '</div>';
+  }
+  if (tab === 'buy' || tab === 'sell') {
+    html += '<div class="trhint trfacnote">' + T('▲/▼ 칩은 지금 가격을 만든 요인입니다(특산·수요·시세·계절·수급). 🧭 추천 항로는 지금 발견한 항구 중 실제 매도가로 계산한 가장 이득인 곳입니다.', 'The ▲/▼ chips are the factors behind today’s price (local, demand, market, season, supply). 🧭 Best route is the most profitable discovered harbour by actual sell price.') + '</div>';
   }
   if (tab === 'buy') {
     html += '<div class="trsec">' + T('매입 — 이 항구가 파는 물건 (' + TR_GOODS.filter(g => trUnlocked(pid, g.id)).length + '/' + TR_GOODS.length + ')',

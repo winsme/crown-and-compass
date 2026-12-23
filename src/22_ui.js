@@ -119,7 +119,10 @@ function openMenu() {
   const journalBtn = (typeof m9Journal === 'function')
     ? '<button class="btn journalbig" id="m9openJournal">' + T('📜 항해 일지 열기', '📜 Open ship’s log') + '</button><div class="sep"></div>'
     : '';
-  openSheet('선장의 기록', goalBlock + journalBtn + '<p>' + T('이름', 'Name') + ' <b class="gold">' + heroNm + '</b>' + T(' · 24세', ' · 24') + '</p><p>' + T('선박', 'Vessel') + (LANG === 'en' ? ': ' : ' ') + '<b class="gold">' +
+  /* 2026-12-23 — 밤에는 선실(메뉴)에서 「🌅 아침까지 자기」를 한눈에 */
+  const collectLine = (typeof p4CollectionSummaryLine === 'function') ? '<div class="m9collectline">' + p4CollectionSummaryLine() + '</div>' : '';
+  const menuNight = isNightNow() ? '<div class="innNight">🌙 ' + T('지금은 밤입니다 (' + clockStr() + ') — 아래 「🌅 선실에서 아침까지 자기 (07:00)」을 누르면 바로 아침이 됩니다.', 'It is night (' + clockStr() + ') — tap “🌅 Sleep in the cabin until morning (07:00)” below to wake at 07:00.') + '</div>' : '';
+  openSheet('선장의 기록', goalBlock + journalBtn + collectLine + menuNight + '<p>' + T('이름', 'Name') + ' <b class="gold">' + heroNm + '</b>' + T(' · 24세', ' · 24') + '</p><p>' + T('선박', 'Vessel') + (LANG === 'en' ? ': ' : ' ') + '<b class="gold">' +
     cls + '</b>' + (LANG === 'en' ? '' : ' (호크 가문)') + ' · ' + T('화물칸 ', 'hold ') + trCargoMax() + '</p>' +
     '<div class="sep"></div>' + cargoLine +
     '<div class="sep"></div><p>' + T('빚', 'Debt') + ' <b style="color:#ff9d7a">1,800 G</b> · ' + T('만기 30일', 'due in 30 days') + '</p><p>' + T('선원 6명 · 장교 1명(마틴 홀)', 'Crew 6 · officer 1 (Martin Hall)') + '</p>' +
@@ -128,14 +131,14 @@ function openMenu() {
     T('명성', 'Fame') + ' <b class="gold">' + num(S.fame || 0) + '</b></p>' +
     '<div class="sep"></div><p>' + T('풍향', 'Wind') + ' <b class="gold">' + windName() + '</b>' + (typeof seaWeatherName === 'function' ? T(' · 날씨', ' · Weather') + ' <b class="gold">' + seaWeatherName() + '</b>' : '') + '</p>' +
     '<div class="sep"></div><p style="font-size:calc(var(--u)*15);color:#8d7f5e">' + T('© 2026 흑풍동자(wins1983). All rights reserved.', '© 2026 wins1983') + '</p>',
-    [[T('⛵ 선박 5클래스 · 구매·교체', '⛵ Ship classes · buy & board'), () => { openShipDock(); }, 'primary'],
+    [[T('⛵ 선박 5클래스 · 구매·교체', '⛵ Ship classes · buy & board'), () => { openShipDock(); }, isNightNow() ? 'ghost' : 'primary'],
      [T('⚓ 함대 편성 · 매도 — 최대 ' + fleetMax() + '척', '⚓ Fleet formation & sell — up to ' + fleetMax()), () => { openFleetSheet(); }, 'ghost'],
      [T('📜 현상수배 수배서', '📜 Wanted posters'), () => { openBountyBoard(); }, 'ghost'],
      [T('🛠 선박 개조 · 5슬롯', '🛠 Ship refit · 5 slots'), () => { openShipyardMod('mod'); }, 'ghost'],
      [T('🎨 외형 커스텀', '🎨 Exterior look'), () => { openShipyardMod('look'); }, 'ghost'],
      [T('화물 장부 보기', 'Cargo ledger'), () => { openCargoSheet(); }, 'ghost'],
      [T('⏳ 한 시간 기다리기', '⏳ Wait one hour'), () => { waitHours(1); closeSheet(); }, 'ghost'],
-     [T('🌅 다음 날 아침까지 잠자기 (07:00)', '🌅 Sleep until morning (07:00)'), () => { sleepUntilMorning(); closeSheet(); }, 'ghost'],
+     [T(isNightNow() ? '🌅 선실에서 아침까지 자기 (07:00)' : '🌅 다음 날 아침까지 잠자기 (07:00)', isNightNow() ? '🌅 Sleep in the cabin until morning (07:00)' : '🌅 Sleep until morning (07:00)'), () => { sleepUntilMorning(); closeSheet(); }, isNightNow() ? 'primary' : 'ghost'],
      [T('닫기', 'Close'), closeSheet, 'ghost']]);
   const jb = $('#m9openJournal');
   if (jb) jb.onclick = () => { closeSheet(); setTimeout(() => { try { m9Journal(); } catch (e) { } }, 160); };

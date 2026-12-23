@@ -932,16 +932,20 @@ function m9WhenFmt(dt) {
   }
   return dt.getFullYear() + '.' + p2(dt.getMonth() + 1) + '.' + p2(dt.getDate()) + ' ' + p2(dt.getHours()) + ':' + p2(dt.getMinutes());
 }
-function m9SaveInfo() {
+/* 2026-12-23 — 세이브 슬롯: 자동(cac.m9save 그대로 호환) + 수동 슬롯 1~3(cac.m9slotN) */
+const M9_SLOT_KEYS = { auto: 'cac.m9save', 1: 'cac.m9slot1', 2: 'cac.m9slot2', 3: 'cac.m9slot3' };
+function m9SlotKey(n) { return (n == null || n === 'auto' || n === 0 || n === '0') ? 'cac.m9save' : (M9_SLOT_KEYS[n] || null); }
+function m9SaveInfo(slot) {
   try {
-    const d = JSON.parse(localStorage.getItem('cac.m9save') || 'null');
+    const key = m9SlotKey(slot);
+    if (!key) return null;
+    const d = JSON.parse(localStorage.getItem(key) || 'null');
     if (!d) return null;
-    return { d: d, when: m9WhenFmt(new Date(d.t || 0)) };
+    return { d: d, when: m9WhenFmt(new Date(d.t || 0)), slot: (slot == null ? 'auto' : slot) };
   } catch (e) { return null; }
 }
-function m9Save(auto) {
+function m9Snapshot() {
   try {
-    if (typeof window !== 'undefined') window.__m9LastSaveAt = Date.now();
     /* 2026-12-23 — 유적(4-1~)·바다 위치·유적 발견까지 저장: 새로고침·이어하기에서 퀘스트 단계·위치·유적 상태가
        되돌아가지 않게 한다. */
     const rm = /^ruin[123]$/.test(S.mode || '') ? S.mode : '';
@@ -968,6 +972,8 @@ function m9Save(auto) {
         sailMax: S.sailMax, planks: S.planks, planksMax: S.planksMax, crew: S.crew, shipClass: S.shipClass, fame: S.fame, royal: S.royal,
         notoriety: S.notoriety, marque: S.marque, cargo: S.cargo, year: S.year, mon: S.mon, day: S.day, min: S.min,
         flags: S.flags,
+        /* 2026-12-23 — 발견한 항구(seen) 저장: 새로고침 뒤에도 수집 현황·입항 목록 유지 */
+        seenPorts: (typeof SEA !== 'undefined' && SEA.ports) ? SEA.ports.filter(p => p.seen).map(p => p.id) : [],
         /* 2부 — 함대 5척 · 투자 · 시세 · 장교 · 유물 */
         fleetM8: S.fleetM8, fleetShips: S.fleetShips, shipOwned: S.shipOwned, shipLook: S.shipLook, shipLookOwned: S.shipLookOwned,
         shipMods: S.shipMods, invest: S.invest, mkt: S.mkt, titleIdx: S.titleIdx, relics: S.relics, crewList: S.crewList,
@@ -979,26 +985,45 @@ function m9Save(auto) {
         upMkt: { hist: S.mktHist, move: S.mktMove, tax: S.portTax }
       }
     };
+    return d;
+  } catch (e) { return null; }
+}
+function m9Save(auto) {
+  try {
+    if (typeof window !== 'undefined') window.__m9LastSaveAt = Date.now();
+    const d = m9Snapshot(); if (!d) return false;
     localStorage.setItem('cac.m9save', JSON.stringify(d));
     if (!auto) { }
     return true;
   } catch (e) { return false; }
 }
+/* 수동 슬롯 1~3 에 저장 — 현재 항해를 그대로 복사한다 */
+function m9SaveSlot(n) {
+  try {
+    const key = m9SlotKey(n); if (!key || key === 'cac.m9save' || n === 'auto' || n == null) return false;
+    const d = m9Snapshot(); if (!d) return false;
+    localStorage.setItem(key, JSON.stringify(d));
+    return true;
+  } catch (e) { return false; }
+}
+function m9HasSaveSlot(n) { return !!m9SaveInfo(n); }
 function m9HasSave() { return !!m9SaveInfo(); }
-function m9Continue() {
-  const info = m9SaveInfo();
+function m9Continue(slot) {
+  const info = m9SaveInfo(slot);
   if (!info) { toast(T('저장된 항해가 없습니다 — 새 항해를 시작합니다', 'No saved voyage — starting anew'), 2200); return m9NewGame(); }
   /* 2026-12-21 — 나머지 모듈(2·3·4부 시스템 등)이 아직 실리는 중이면 p2Load/p3Load/p4Load 가 빠지지 않도록
      다 실린 뒤에 복원한다. 누른 직후에는 준비 안내를 바로 내민다. */
   if (typeof window.__whenScriptsReady === 'function' && !window.__SCRIPTS_READY_DONE) {
     try {
       const tt = $('#title'); if (tt) tt.classList.add('await');
-      window.__whenScriptsReady(() => { try { const t2 = $('#title'); if (t2) t2.classList.remove('await'); voyageLoadUI(false); m9Continue(); } catch (e) { } });
+      window.__whenScriptsReady(() => { try { const t2 = $('#title'); if (t2) t2.classList.remove('await'); voyageLoadUI(false); m9Continue(slot); } catch (e) { } });
       voyageLoadUI(true, T('항해를 준비하는 중…', 'Preparing the voyage…'));
     } catch (e) { }
     return;
   }
   const d = info.d;
+  /* 2026-12-23 — 수동 슬롯에서 불러오면 그 항해를 자동 슬롯(이어하기)으로도 맞춰 둔다 */
+  try { if (slot != null && slot !== 'auto' && slot !== 0 && slot !== '0') localStorage.setItem('cac.m9save', JSON.stringify(d)); } catch (e) { }
   M9.beat = clamp(d.beat | 0, 0, m9Scenes().length);
   M9.hero = d.hero === 'evelyn' ? 'evelyn' : 'edward';
   M9.flags = d.flags || {}; M9.seen = d.seen || {}; M9.tut = d.tut || {}; M9.obj = d.obj || null;
@@ -1022,6 +1047,13 @@ function m9Continue() {
     if (typeof upEnsure === 'function') { try { upEnsure(); } catch (e2) { } }
   } catch (e) { }
   if (s.flags) S.flags = s.flags;
+  /* 2026-12-23 — 발견한 항구(seen) 복원 (구세이브에는 없으므로 있으면만 반영) */
+  try {
+    if (Array.isArray(s.seenPorts) && typeof SEA !== 'undefined' && SEA.ports) {
+      const _sp = {}; for (const id of s.seenPorts) _sp[id] = 1;
+      for (const p of SEA.ports) { if (_sp[p.id] && !p.seen) { p.seen = true; SEA.discovered++; } }
+    }
+  } catch (e) { }
   /* 2026-12-23 — 유적 상태·발견 복원 (4-3 진행 차단 방지) */
   if (d.r) S.ruin = d.r;
   if (typeof M7_RUIN !== 'undefined' && (d.rs || (d.flags && d.flags.m9_ruinChart) || (S.flags && S.flags.m9_ruinChart))) M7_RUIN.seen = true;
@@ -1150,6 +1182,7 @@ function m9ResetRun() {
   M9.flags = {}; M9.seen = {}; M9.tut = {}; M9.obj = null; M9.beat = 0; M9.si = 0;
   M9.started = true; M9.awaitBattle = null; M9.battleDone = 0;
   try { if (typeof M7_RUIN !== 'undefined') M7_RUIN.seen = false; } catch (e) { }
+  try { if (typeof SEA !== 'undefined' && SEA.ports) { SEA.discovered = 0; for (const p of SEA.ports) { p.seen = !!p.home; if (p.seen) SEA.discovered++; } } } catch (e) { }
   try { M9.hero = localStorage.getItem('cac.m9hero') === 'evelyn' ? 'evelyn' : 'edward'; } catch (e) { M9.hero = 'edward'; }
   try { S.mode = 'title'; } catch (e) { }
   syncHUD();

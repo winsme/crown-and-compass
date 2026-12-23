@@ -57,7 +57,7 @@ function pmapPaper(W, H) {
   return c;
 }
 
-/* Z1~Z5 뱃지 자리 — 같은 구역 핀과 겹치지 않는 y를 고른다 */
+/* 구역 뱃지 자리 — 같은 구역 핀과 겹치지 않는 y를 고른다 (2026-12-23 — Z1~Z5 코드 대신 실제 구역명) */
 function pmapBadgeSpots(L) {
   const K = L.W / 440;
   const out = [];
@@ -71,10 +71,11 @@ function pmapBadgeSpots(L) {
       const y = (y0 + y1) / 2 + dy;
       if (y < y0 + 20 * K || y > y1 - 20 * K) continue;
       let clash = false;
-      for (const p of pins) if (Math.abs(p.y - y) < 30 * K && p.x < 76 * K) { clash = true; break; }
+      for (const p of pins) if (Math.abs(p.y - y) < 30 * K && p.x < 108 * K) { clash = true; break; }
       if (!clash) { pick = y; break; }
     }
-    out.push({ id: z.id, y: pick == null ? (y0 + y1) / 2 : pick });
+    const zl = LON_ZONES.find(q => String(q.id).toLowerCase() === String(z.id).toLowerCase()) || null;
+    out.push({ id: z.id, z: zl, y: pick == null ? (y0 + y1) / 2 : pick });
   }
   return out;
 }
@@ -84,15 +85,22 @@ function drawPortMapBase(g) {
   PMAP.view = L;
   g.clearRect(0, 0, W, H);
   g.drawImage(pmapPaper(W, H), 0, 0);
-  /* 구역 뱃지 — 왼쪽 여백(핀 회피) */
+  /* 구역 뱃지 — 왼쪽 여백(핀 회피), 실제 구역명만 */
   for (const b of pmapBadgeSpots(L)) {
+    const nm = b.z ? zoneShortName(b.z) : '';
+    if (!nm) continue;
     g.save();
+    const maxTW = 84 * K;
+    let fs = 19 * K;
+    g.font = '500 ' + fs + 'px "Hahmlet","Noto Serif KR",serif';
+    let tw = g.measureText(nm).width;
+    if (tw > maxTW) { fs = Math.max(10 * K, fs * maxTW / tw); g.font = '500 ' + fs + 'px "Hahmlet","Noto Serif KR",serif'; tw = g.measureText(nm).width; }
+    const bw = Math.min(100 * K, Math.max(40 * K, tw + 12 * K)), bh = 28 * K;
     g.fillStyle = 'rgba(250,242,216,.97)';
-    g.beginPath(); g.roundRect(6 * K, b.y - 15 * K, 52 * K, 30 * K, 5 * K); g.fill();
+    g.beginPath(); g.roundRect(6 * K, b.y - bh / 2, bw, bh, 5 * K); g.fill();
     g.strokeStyle = 'rgba(120,86,34,.95)'; g.lineWidth = 2 * K; g.stroke();
-    g.font = '500 ' + (20 * K) + 'px "Hahmlet","Noto Serif KR",serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = '#160c02'; g.fillText(b.id, 32 * K, b.y + .5 * K);
+    g.fillStyle = '#160c02'; g.fillText(nm, 6 * K + bw / 2, b.y + .5 * K);
     g.restore();
   }
 }
@@ -171,7 +179,7 @@ function pmapBody() {
     '<div id="pmapZones" style="margin-top:calc(var(--u)*2);font-size:calc(var(--u)*18);color:#c3ab7c;line-height:1.45"></div>' +
     '<div id="pmapLegend" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*5) calc(var(--u)*6);margin-top:calc(var(--u)*6)"></div>';
   const zbox = document.getElementById('pmapZones');
-  if (zbox) zbox.innerHTML = LON_ZONES.map(z => '<b style="color:#ffd98a">' + z.id + '</b> ' + (LANG === 'en' ? z.en : z.name)).join(' &nbsp;·&nbsp; ');
+  if (zbox) zbox.innerHTML = LON_ZONES.map(z => '<b style="color:#ffd98a">' + (LANG === 'en' ? z.en : z.name) + '</b>').join(' &nbsp;·&nbsp; ');
   PMAP.cv = document.getElementById('pmapcv');
   PMAP.base = document.createElement('canvas');
   PMAP.base.width = PMAP.cv.width; PMAP.base.height = PMAP.cv.height;

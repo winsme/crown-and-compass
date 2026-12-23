@@ -67,7 +67,7 @@ if (typeof m8RoomTalk === 'function') {
     }
     if (kind === 'inn') {
       say(nm, body, polarOpt.concat([
-        { label: T('객실 잡기 · 하룻밤 (24 G)', 'Room for the night (24 G)'), icon: 'chest', fn: () => { closeDialog(); m8RestSheet(); } },
+        { label: T('🌅 아침까지 자기 · 객실 (24 G)', '🌅 Sleep until morning · room (24 G)'), icon: 'chest', fn: () => { closeDialog(); m8RestSheet(); } },
         { label: T('닫기', 'Close'), fn: closeDialog }
       ]), rl);
       return;
@@ -1590,7 +1590,7 @@ function m8cDraw() {
     ctx.save();
     ctx.globalAlpha = a;
     ctx.fillStyle = 'rgba(10,16,28,.86)';
-    const t1 = z.id + '  ' + T(z.ko, z.en);
+    const t1 = T(z.ko, z.en);   /* 2026-12-23 — 개발용 Z1~Z5 접두사 제거, 실제 구역명만 */
     ctx.font = '700 24px "Hahmlet",serif';
     const w = ctx.measureText(t1).width + 44;
     ctx.fillRect(CW / 2 - w / 2, band.top + 18, w, 46);

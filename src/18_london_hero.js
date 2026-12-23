@@ -319,7 +319,7 @@ LON_ZONES.push(
   { id: 'Z1', name: '템스 부두 · 조선소', en: 'THAMES QUAY', y0: 0.0, y1: 854 / 48 },
   { id: 'Z2', name: '상업가 · 보험가', en: 'MERCHANT ROW', y0: 854 / 48, y1: 1554 / 48 },
   { id: 'Z3', name: '운하 · 세인트 폴 광장', en: "LONDON BRIDGE & ST PAUL'S", y0: 1554 / 48, y1: 2408 / 48 },
-  { id: 'Z4', name: '화이트홀 왕실 테라스', en: 'WHITEHALL TERRACE', y0: 2408 / 48, y1: 3369 / 48, day: true },
+  { id: 'Z4', name: '화이트홀 왕실 테라스', en: 'WHITEHALL TERRACE', short: '화이트홀', shortEn: 'WHITEHALL', y0: 2408 / 48, y1: 3369 / 48, day: true },
   { id: 'Z5', name: '뒷골목 · 런던탑', en: 'BACK ALLEYS', y0: 3369 / 48, y1: 4223 / 48 }
 );
 
@@ -1033,7 +1033,8 @@ function lonViewCalc() {
  * ------------------------------------------------------------------ */
 const ZBTN = { list: [], hit: [], zoomHit: null };
 function lonZoneStrip() {
-  const x = CW - 78, y0 = 208, w = 62, h = 66, gap = 10;
+  /* 2026-12-23 — Z1~Z5 개발 코드 대신 실제 구역명(2줄까지) */
+  const x = CW - 94, y0 = 208, w = 78, h = 66, gap = 10;
   ZBTN.hit.length = 0;
   for (let i = 0; i < LON_ZONES.length; i++) {
     const z = LON_ZONES[i], y = y0 + i * (h + gap);
@@ -1060,14 +1061,14 @@ function lonZoneStrip() {
     }
     /* 양피지 라벨 */
     ctx.fillStyle = on ? 'rgba(244,230,198,.96)' : 'rgba(228,210,172,.90)';
-    ctx.beginPath(); ctx.roundRect(x + 9, y + h / 2 - 15, w - 18, 30, 5); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(x + 7, y + h / 2 - 16, w - 14, 32, 5); ctx.fill();
     ctx.strokeStyle = 'rgba(120,92,48,.7)'; ctx.lineWidth = 1.4; ctx.stroke();
     /* 밧줄 걸이 */
     ctx.strokeStyle = 'rgba(196,168,112,.55)'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(x + 8, y - 4); ctx.quadraticCurveTo(x + w / 2, y - 12, x + w - 8, y - 4); ctx.stroke();
     ctx.restore();
-    textC(z.id, x + w / 2, y + h / 2 + 1, 24, on ? '#3a2408' : '#3f2d12', 'center', 900);
-    if (on) textC(T('현재', 'HERE'), x + w / 2, y + h - 12, 11, '#ffd98a', 'center', 800);
+    zoneStripLabel(z, x + w / 2, y + h / 2, w - 14, on);
+    if (on) textC(T('현재', 'HERE'), x + w / 2, y + h - 10, 10.5, '#ffd98a', 'center', 800);
     ZBTN.hit.push({ x: x, y: y, w: w, h: h, zone: z });
   }
   /* 🔍 전체 / 1:1 — 도시 전체를 한눈에 보는 토글 */

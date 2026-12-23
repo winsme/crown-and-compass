@@ -275,21 +275,29 @@ function m5OnSeaTick(dt) {
   }
   return false;
 }
-/* 해전 승패 → 악명·장물 */
+/* 해전 승패 → 악명·장물 (2026-12-23 — 선택지(격침·약탈·매각·나포)별 악명 차이를 미리 계산하는 순수 함수 분리) */
+function m5NotorietyPreview(def, mode) {
+  if (!def) return 0;
+  let n = 0;
+  if (def.kind === 'merchant' || def.kind === 'escort') {
+    n = 10;
+    if (mode === 'sell') n = 12;
+    else if (mode === 'keep') n = 14;
+  } else if (def.kind === 'patrol') {
+    n = 8 + (mode === 'keep' ? 2 : 0);
+  } else if (def.bountyId) {
+    n = -3 + (mode === 'keep' ? -1 : 0);
+  } else if (def.kind === 'sloop' || def.kind === 'brig' || def.kind === 'galleon' || def.kind === 'boss') {
+    n = -1 + (mode === 'keep' ? -1 : 0);
+  }
+  return n;
+}
 function m5CombatNotoriety(def, mode) {
   m5InitState();
   if (!def) return 0;
-  let n = 0, stolen = 0;
-  if (def.kind === 'merchant' || def.kind === 'escort') {
-    n = 10;
-    stolen = Math.round((def.loot[0] + def.loot[1]) * 0.35);
-  } else if (def.kind === 'patrol') {
-    n = 8;
-  } else if (def.bountyId) {
-    n = -3;
-  } else if (def.kind === 'sloop' || def.kind === 'brig' || def.kind === 'galleon' || def.kind === 'boss') {
-    n = -1;
-  }
+  const n = m5NotorietyPreview(def, mode);
+  let stolen = 0;
+  if (def.kind === 'merchant' || def.kind === 'escort') stolen = Math.round((def.loot[0] + def.loot[1]) * 0.35);
   if (stolen > 0) S.stolen = (S.stolen || 0) + stolen;
   if (n) m5NotorietyAdd(n, 'combat');
   return n;

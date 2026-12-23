@@ -1422,6 +1422,86 @@ function upApplyBackup(parsed) {
     return true;
   } catch (e) { return false; }
 }
+/* =========================================================================
+   2026-12-23 — 세이브 슬롯 UI (자동 cac.m9save 호환 + 수동 슬롯 1~3)
+   ========================================================================= */
+function upSlotInfo(n) {
+  try { return (typeof m9SaveInfo === 'function') ? m9SaveInfo(n) : null; } catch (e) { return null; }
+}
+function upSlotRowsHTML() {
+  const rows = [];
+  const mk = (n, ko, en, isAuto) => {
+    const info = upSlotInfo(n);
+    const d = info ? info.d : null;
+    let sub = upT('비어 있음', 'Empty');
+    if (d) {
+      let pr = null, fl = null;
+      try { pr = upSceneProgress(d); } catch (e) { }
+      try { fl = upFleetSummary(d); } catch (e) { }
+      sub = (pr ? upT(pr.mainKo, pr.mainEn) + ' · ' : '') + num(Math.round((d.s && d.s.gold) || 0)) + ' G' + (fl ? upT(' · 함대 ' + fl.n + '척', ' · fleet ' + fl.n) : '');
+    }
+    const when = info ? info.when : upT('비어 있음', 'Empty');
+    let btns = '';
+    if (isAuto) {
+      btns = d ? '<button class="mk-slbtn" data-upslot-load="auto">' + upT('불러오기', 'Load') + '</button>' : '';
+    } else {
+      btns = '<button class="mk-slbtn gold" data-upslot-save="' + n + '">' + upT('저장', 'Save') + '</button>' +
+        (d ? '<button class="mk-slbtn" data-upslot-load="' + n + '">' + upT('불러오기', 'Load') + '</button>' : '');
+    }
+    return '<div class="mk-slot' + (d ? '' : ' empty') + '" data-slotrow="' + n + '">' +
+      '<div class="mk-slotinfo"><small>' + upT(ko, en) + ' · ' + when + '</small><b>' + sub + '</b></div>' +
+      '<div class="mk-slotbtns">' + btns + '</div></div>';
+  };
+  rows.push(mk('auto', '자동 저장', 'Auto save', true));
+  rows.push(mk(1, '슬롯 1', 'Slot 1', false));
+  rows.push(mk(2, '슬롯 2', 'Slot 2', false));
+  rows.push(mk(3, '슬롯 3', 'Slot 3', false));
+  return '<div class="mk-slots">' + rows.join('') + '</div>';
+}
+function upSlotSaveNow(n) {
+  if (typeof M9 === 'undefined' || !M9.started) { try { toast(upT('저장할 항해가 없습니다', 'No voyage to save')); } catch (e) { } return; }
+  const ok = (typeof m9SaveSlot === 'function') && m9SaveSlot(+n);
+  if (ok) { try { toast(upT('슬롯 ' + n + '에 저장했습니다', 'Saved to slot ' + n), 1800); } catch (e) { } }
+  else { try { toast(upT('저장하지 못했습니다', 'Could not save')); } catch (e) { } }
+  try { closeSheet(); } catch (e) { }
+  setTimeout(() => { try { upM9Settings(); } catch (e) { } }, 120);
+}
+function upSlotConfirmSave(n) {
+  const info = upSlotInfo(n);
+  if (!info || !info.d) { upSlotSaveNow(n); return; }
+  const d = info.d;
+  let pr = null; try { pr = upSceneProgress(d); } catch (e) { }
+  const h = '<p>' + upT('슬롯 ' + n + '에 이미 저장된 항해가 있습니다.', 'Slot ' + n + ' already holds a voyage.') + '</p>' +
+    '<p style="font-size:calc(var(--u)*19);color:#c9b78f">' + upT('저장 일시', 'Saved') + ': <b class="gold">' + info.when + '</b>' + (pr ? ' · ' + upT(pr.mainKo, pr.mainEn) : '') + '</p>' +
+    '<div class="sep"></div>' +
+    '<p>' + upT('지금 항해로 슬롯 ' + n + '을(를) <b class="bad">덮어씁니다</b>. 되돌릴 수 없습니다.', 'This overwrites slot ' + n + ' with the current voyage. This cannot be undone.') + '</p>';
+  openSheet(upT('슬롯 ' + n + ' 덮어쓰기 확인', 'Overwrite slot ' + n + '?'), h, [
+    [upT('덮어쓰기 저장', 'Overwrite'), () => { upSlotSaveNow(n); }, 'primary'],
+    [upT('취소', 'Cancel'), () => { closeSheet(); setTimeout(upM9Settings, 120); }, 'ghost']
+  ]);
+  const mb = document.querySelector('#modalBody'); if (mb) { mb.classList.add('up-sheet'); mb.classList.toggle('up-en', LANG === 'en'); }
+}
+function upSlotLoadNow(n) {
+  try { closeSheet(); } catch (e) { }
+  setTimeout(() => { try { m9Continue(n === 'auto' ? undefined : +n); } catch (e) { } }, 120);
+}
+function upSlotConfirmLoad(n) {
+  const info = upSlotInfo(n);
+  if (!info || !info.d) { try { toast(upT('빈 슬롯입니다', 'This slot is empty')); } catch (e) { } return; }
+  const d = info.d;
+  let pr = null; try { pr = upSceneProgress(d); } catch (e) { }
+  const name = (n === 'auto') ? upT('자동 저장', 'Auto save') : upT('슬롯 ' + n, 'Slot ' + n);
+  const h = '<p>' + upT(name + '의 항해를 불러옵니다.', 'Load the voyage saved in ' + name + '.') + '</p>' +
+    '<p style="font-size:calc(var(--u)*19);color:#c9b78f">' + upT('저장 일시', 'Saved') + ': <b class="gold">' + info.when + '</b>' + (pr ? ' · ' + upT(pr.mainKo, pr.mainEn) : '') + '</p>' +
+    '<div class="sep"></div>' +
+    '<p>' + upT('지금 진행 중인 항해는 이 저장 내용으로 <b class="bad">바뀝니다</b>.', 'The voyage in progress is replaced by this save.') + '</p>';
+  openSheet(upT('불러오기 확인 — ' + name, 'Confirm load — ' + name), h, [
+    [upT('불러오기', 'Load'), () => { upSlotLoadNow(n); }, 'primary'],
+    [upT('취소', 'Cancel'), () => { closeSheet(); setTimeout(upM9Settings, 120); }, 'ghost']
+  ]);
+  const mb = document.querySelector('#modalBody'); if (mb) { mb.classList.add('up-sheet'); mb.classList.toggle('up-en', LANG === 'en'); }
+}
+
 function upM9Settings() {
   upEnsure();
   const info = (typeof m9SaveInfo === 'function') ? m9SaveInfo() : null;
@@ -1455,6 +1535,8 @@ function upM9Settings() {
     '</div>' +
     '<div class="mk-sincl">' + upT('담기는 것 — 소지금 · 함대 · 항구 투자 · 시세 · 스토리 진행 · 장교/유물', 'Included — gold · fleet · port investments · prices · story · officers & relics') + '</div>' +
   '</div>';
+  /* 2026-12-23 — 세이브 슬롯: 자동 저장 + 수동 슬롯 1~3 */
+  h += '<div class="mk-sec"><span>' + upT('세이브 슬롯 — 자동 + 수동 3칸', 'Save slots — auto + 3 manual') + '</span><small>' + upT('슬롯별 저장 · 불러오기', 'Save · load per slot') + '</small></div>' + upSlotRowsHTML();
   const fnPreview = upSaveFileName(s);
   h += '<div class="mk-sbwrap">' +
     '<button class="mk-sbtn gold up-sbtn" id="upSaveExport"><span class="mk-sic"><img src="' + upImg('icon_floppy') + '" alt=""></span>' +
@@ -1481,6 +1563,12 @@ function upM9Settings() {
     im.onclick = ev => { ev.stopPropagation(); try { const er = document.getElementById('upSaveErr'); if (er) er.classList.add('hidden'); fi.click(); } catch (e) { } };
     fi.onchange = () => { const f = (fi.files && fi.files[0]) || null; if (f) upHandleFile(f); try { fi.value = ''; } catch (e) { } };
   }
+  mb.querySelectorAll('[data-upslot-save]').forEach(b => {
+    b.onclick = ev => { ev.stopPropagation(); upSlotConfirmSave(b.getAttribute('data-upslot-save')); };
+  });
+  mb.querySelectorAll('[data-upslot-load]').forEach(b => {
+    b.onclick = ev => { ev.stopPropagation(); upSlotConfirmLoad(b.getAttribute('data-upslot-load')); };
+  });
   return true;
 }
 try { m9Settings = function () { return upM9Settings(); }; } catch (e) { }
@@ -1522,6 +1610,20 @@ try { if (typeof S !== 'undefined' && S.wanted && !S.wanted.accepted) { S.wanted
 
 try { const st=document.getElementById('upStyle'); if(st) st.textContent += '\n#modalBody.up-sheet .mk-rw-t em{white-space:normal !important;line-height:1.3 !important;word-break:keep-all;overflow-wrap:normal;font-size:calc(var(--u)*14.8)}#modalBody.up-sheet .mk-rw-t b{white-space:normal !important}#modalBody.up-sheet .mk-prow b{white-space:normal !important;line-height:1.3 !important}#modalBody.up-sheet .mk-uc .mk-ut em{white-space:normal;line-height:1.32}#modalBody.up-sheet .mk-ut b{white-space:normal;line-height:1.2}#modalBody.up-sheet .mk-bnote{white-space:normal !important;line-height:1.35;overflow:visible !important;text-overflow:clip !important}#modalBody.up-sheet .mk-mini-t b,#modalBody.up-sheet .mk-mini-t small{white-space:normal !important;line-height:1.25;overflow:visible !important;text-overflow:clip !important}#modalBody.up-sheet .mk-mini{align-items:flex-start}#modalBody.up-sheet .mk-sgrid>div{min-width:0}#modalBody.up-sheet .mk-sgrid b{white-space:normal !important;line-height:1.22;overflow-wrap:anywhere}#modalBody.up-sheet .mk-sgrid .mk-sub{white-space:normal !important;line-height:1.3}#modalBody.up-sheet .mk-sincl{white-space:normal !important;line-height:1.4}#modalBody.up-sheet .mk-stx b,#modalBody.up-sheet .mk-stx small{white-space:normal !important;line-height:1.25}#modalBody.up-sheet .mk-sh b{white-space:normal;line-height:1.15}#modalBody.up-sheet .mk-bb-sub{white-space:normal !important;line-height:1.3}#modalBody.up-sheet .mk-trackcap{flex-wrap:wrap;gap:calc(var(--u)*4);line-height:1.3}#modalBody.up-sheet .mk-sec{flex-wrap:wrap;gap:calc(var(--u)*2) calc(var(--u)*8)}#modalBody.up-sheet .mk-uc .mk-uch{gap:calc(var(--u)*4)}#modalBody.up-sheet .mk-ulv{font-size:calc(var(--u)*14.5)}#modalBody.up-en .mk-lv span{font-size:calc(var(--u)*21);white-space:nowrap}#modalBody.up-en .mk-lv b{font-size:calc(var(--u)*34)}#modalBody.up-en .mk-lv{gap:calc(var(--u)*4)}#modalBody.up-en .mk-utag{font-size:calc(var(--u)*14.5)}#modalBody.up-en .mk-ut b{font-size:calc(var(--u)*17.5)}#modalBody.up-sheet .mk-ut b{word-break:keep-all;overflow-wrap:normal}#modalBody.up-sheet .mk-sbtn .mk-sic{flex:0 0 auto}'; } catch(e){}
 
+try {
+  const st = document.getElementById('upStyle');
+  if (st) st.textContent += '\n.mk-slots{display:flex;flex-direction:column;gap:calc(var(--u)*5);margin-bottom:calc(var(--u)*8)}'
+    + '\n.mk-slot{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*8);padding:calc(var(--u)*6) calc(var(--u)*9);border-radius:calc(var(--u)*6);border:calc(var(--u)*1.2) solid rgba(201,163,83,.5);background:linear-gradient(180deg,rgba(30,26,22,.92),rgba(10,14,24,.95))}'
+    + '\n.mk-slot.empty{opacity:.78;border-style:dashed}'
+    + '\n.mk-slotinfo{min-width:0;display:flex;flex-direction:column;line-height:1.25}'
+    + '\n.mk-slotinfo small{font-size:calc(var(--u)*16);color:#b7a882}'
+    + '\n.mk-slotinfo b{font-size:calc(var(--u)*19);color:#ffe6ab;white-space:normal;word-break:keep-all}'
+    + '\n.mk-slotbtns{flex:0 0 auto;display:flex;gap:calc(var(--u)*4)}'
+    + '\n.mk-slbtn{height:calc(var(--u)*40);padding:0 calc(var(--u)*10);border-radius:calc(var(--u)*5);border:calc(var(--u)*1.2) solid rgba(201,163,83,.75);background:linear-gradient(180deg,rgba(43,54,82,.95),rgba(15,22,38,.97));color:#ffe6ab;font-family:inherit;font-weight:700;font-size:calc(var(--u)*17);white-space:nowrap;cursor:pointer}'
+    + '\n.mk-slbtn.gold{border-color:#ffe6ab;background:linear-gradient(180deg,#f7d488,#d79a3c 45%,#7a4a14);color:#2a1504}'
+    + '\n.mk-slbtn:active{filter:brightness(1.12)}';
+} catch (e) { }
+
 /* QA · 확인용 공개 핸들 */
 window.upQA = {
   ensure: upEnsure, invest: upInvest, gearBuy: upGearBuy, gearEquip: upGearEquip,
@@ -1536,5 +1638,6 @@ window.upQA = {
   buildBackup: upBuildBackup, parseBackup: upParseBackup, exportSave: upExportSave, applyBackup: upApplyBackup,
   settings: upM9Settings, handleText: function (text) { const p = upParseBackup(text); return p.ok ? { ok: true, when: upWhenText(p.save), gold: p.save.s.gold } : p; },
   move: upGoodMove, marketPick: upMarketPick, hist: upEnsureHist, settle: upOnNewDaySettle,
-  progress: upSceneProgress, fleetSummary: upFleetSummary, portSummary: upPortSummary, whenText: upWhenText, fileName: upSaveFileName
+  progress: upSceneProgress, fleetSummary: upFleetSummary, portSummary: upPortSummary, whenText: upWhenText, fileName: upSaveFileName,
+  slots: () => ({ auto: upSlotInfo('auto'), s1: upSlotInfo(1), s2: upSlotInfo(2), s3: upSlotInfo(3) }), saveSlot: m9SaveSlot, slotInfo: upSlotInfo
 };

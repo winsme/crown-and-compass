@@ -587,6 +587,9 @@ function m9Journal() {
       '<i>' + (seen ? '✓' : (now ? '▸' : '·')) + '</i><span>' + ((seen || now) ? (T(s.num || s.id, (s.num || s.id) === '후일담' ? 'Afterword' : (s.num || s.id)) + ' ' + m9Tokens(m9L(s.title))) : '???') + '</span></div>';
   }
   h += '<div class="m9jend"></div>';
+  /* 2026-12-23 — 수집 현황(발견 항구·유물·선박·엔딩 n/m) + 엔딩 분기 진행(달성/미달성 힌트, 스포일러 방지) */
+  try { if (typeof p4CollectionBoardHTML === 'function') h += p4CollectionBoardHTML(); } catch (e) { }
+  try { if (typeof p4EndingBoardHTML === 'function') h += p4EndingBoardHTML(); } catch (e) { }
   h += '<div class="sep"></div>';
   if (M9.obj) h += '<div class="m9jobj"><b>' + T('현재 할 일', 'Now') + '</b><span>' + m9Tokens(m9L(M9.obj)) + '</span></div>';
   h += '<p style="font-size:calc(var(--u)*20);color:#d3c2a0;line-height:1.6">' +

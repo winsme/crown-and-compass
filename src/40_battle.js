@@ -736,10 +736,18 @@ function batCapturePrompt() {
     '</div>' +
     '<div class="trrumor">' + T('적선이 항복 깃발을 올렸습니다. 어떻게 처리하시겠습니까?', 'The enemy has struck her colours. What will you do with her?') + '</div>' +
     (def.bountyId ? '<p style="font-size:calc(var(--u)*15);color:#ffd980">' + T('현상수배 해적 — 격파·나포 시 현상금과 명성이 지급됩니다.', 'Wanted outlaw — bounty gold and fame are paid on defeat or capture.') + '</p>' : '');
+  /* 2026-12-23 — 나포 처리 선택지마다 보상·악명 차이를 함께 표시 */
+  let _nLoot = 0, _nSell = 0, _nKeep = 0;
+  try {
+    if (typeof m5NotorietyPreview === 'function') {
+      _nLoot = m5NotorietyPreview(def, 'loot'); _nSell = m5NotorietyPreview(def, 'sell'); _nKeep = m5NotorietyPreview(def, 'keep');
+    }
+  } catch (e) { }
+  const _nTxt = n => n ? (LANG === 'en' ? ' (Noto ' + (n > 0 ? '+' : '') + n + ')' : ' (악명 ' + (n > 0 ? '+' : '') + n + ')') : '';
   openSheet(T('나포 — 항복한 적선', 'Prize — the enemy strikes her colours'), h,
-    [[T('전리품 약탈 후 침몰', 'Loot & scuttle'), () => batCaptureChoose('loot'), 'primary'],
-     [T('항구 조선소에 매각', 'Sell at the shipyard'), () => batCaptureChoose('sell'), 'ghost'],
-     [T('나포 — 빈 선박 슬롯에 등록', 'Take as prize — register & board'), () => batCaptureChoose('keep'), 'ghost']]);
+    [[T('🧰 전리품 약탈 후 침몰 — ' + num(lootGold) + ' G' + _nTxt(_nLoot), '🧰 Loot & scuttle — ' + num(lootGold) + ' G' + _nTxt(_nLoot)), () => batCaptureChoose('loot'), 'primary'],
+     [T('⚖ 항구 조선소에 매각 — ' + num(sellGold) + ' G' + _nTxt(_nSell), '⚖ Sell at the shipyard — ' + num(sellGold) + ' G' + _nTxt(_nSell)), () => batCaptureChoose('sell'), 'ghost'],
+     [T('⚓ 나포 등록 (' + capName + ')' + _nTxt(_nKeep), '⚓ Take as prize (' + capName + ')' + _nTxt(_nKeep)), () => batCaptureChoose('keep'), 'ghost']]);
   const bs = document.querySelectorAll('#mbtns button');
   ['loot', 'sell', 'keep'].forEach((m, i) => { if (bs[i]) bs[i].setAttribute('data-cap', m); });
   batUpdateCmd();
@@ -1018,16 +1026,46 @@ function batUpdateCmd() {
     const fireSmall = reloading ? T('재장전 ' + P.reload + '턴', 'Reload ' + P.reload + ' turn') :
       (BAT.fireMode === 'focus' ? T('집중포화 · ', 'Focus · ') : T('일제사격 · ', 'Broadside · ')) + amName;
     const fleePct = Math.round(batFleeChance() * 100);
+    /* 2026-12-23 — 선택지별 보상·위험 표시: 전리품·나포·회피·수리·도주 계산과 같은 함수에서 뽑는다 */
+    const en = (typeof LANG !== 'undefined' && LANG === 'en');
+    const def = (E && E.def) || {};
+    let lootMul = 1; try { if (typeof m6MarqueLootMul === 'function') lootMul = m6MarqueLootMul(); } catch (e) { }
+    const bMul = def.bountyId ? 0.5 : 1;
+    const L0 = (def.loot && def.loot[0]) || 0, L1 = (def.loot && def.loot[1]) || 0;
+    const lootLo = Math.round(L0 * bMul * lootMul), lootHi = Math.round(L1 * bMul * lootMul);
+    const prize = def.prize || 0;
+    const capLo = Math.round((L0 + prize * 0.35) * lootMul), capHi = Math.round((L1 + prize * 0.35) * lootMul);   /* 나포 약탈은 현상금 0.5배가 붙지 않는다 */
+    let notoFire = 0, notoBoard = 0;
+    try {
+      if (typeof m5NotorietyPreview === 'function') {
+        notoFire = m5NotorietyPreview(def, 'sunk');
+        notoBoard = Math.max(m5NotorietyPreview(def, 'loot'), m5NotorietyPreview(def, 'sell'), m5NotorietyPreview(def, 'keep'));
+      }
+    } catch (e) { }
+    const notoAdd = (n) => n ? (en ? (' · Noto ' + (n > 0 ? '+' : '') + n) : (' · 악명 ' + (n > 0 ? '+' : '') + n)) : '';
+    const rGain = (typeof p4BattleRepairGain === 'function') ? p4BattleRepairGain() : Math.round(P.hullMax * 0.30);
+    const far = BAT.dist > 470;
     const btns = [
-      { a: 'fire', img: iconURI('ball'), label: T('포격', 'Fire!'), small: fireSmall, primary: true, dis: !can || reloading || (BAT.ammoN[BAT.ammo] || 0) <= 0 },
-      { a: 'board', img: iconURI('swords'), label: T('백병전', 'Board!'), small: BAT.dist > 470 ? T('접근 기동', 'Close in') : T('접현 돌격', 'Grapple & board'), dis: !can },
-      { a: 'evade', img: iconURI('compass'), label: T('회피 기동', 'Evade'), small: T('피해 -50%', 'Damage -50%'), dis: !can },
-      { a: 'repair', img: iconURI('chest'), label: T('수리', 'Repair'), small: T('목재 1 · 선체 +30%', '1 timber · hull +30%'), dis: !can || (S.planks || 0) <= 0 || P.hull >= P.hullMax },
-      { a: 'flee', img: BSVG_FLEE, label: T('도주', 'Flee'), small: T('탈출 ' + fleePct + '%', 'Escape ' + fleePct + '%'), dis: !can }
+      { a: 'fire', img: iconURI('ball'), label: T('포격', 'Fire!'), small: fireSmall, primary: true, dis: !can || reloading || (BAT.ammoN[BAT.ammo] || 0) <= 0,
+        rw: '💰 ' + num(lootLo) + '–' + num(lootHi) + ' G',
+        rk: '⚠ ' + T('반격 · 재장전 ' + P.reloadMax + '턴', 'return fire · reload ' + P.reloadMax) + notoAdd(notoFire) },
+      { a: 'board', img: iconURI('swords'), label: T('백병전', 'Board!'), small: far ? T('접근 기동', 'Close in') : T('갈고리 나포', 'Grapple & take'), dis: !can,
+        rw: far ? ('➤ ' + T('다음 턴 접현', 'Grapple next turn')) : ('💰 ' + T('약탈 ', 'loot ') + num(capLo) + '–' + num(capHi) + ' G'),
+        rk: far ? ('⚠ ' + T('접근 중 적 포격', 'hit while closing')) : ('⚠ ' + T('선체·선원 손실', 'hull & crew loss') + notoAdd(notoBoard)) },
+      { a: 'evade', img: iconURI('compass'), label: T('회피 기동', 'Evade'), small: T('바람 타기', 'Catch the wind'), dis: !can,
+        rw: '🛡 ' + T('다음 피격 -50% · 도주 +12%', 'next hit −50% · flee +12%'),
+        rk: '⚠ ' + T('이번 턴 공격 없음', 'no attack this turn') },
+      { a: 'repair', img: iconURI('chest'), label: T('수리', 'Repair'), small: T('긴급 수리', 'Emergency repair'), dis: !can || (S.planks || 0) <= 0 || P.hull >= P.hullMax,
+        rw: '🛠 ' + T('선체 +' + rGain + ' · 목재 1', 'hull +' + rGain + ' · 1 timber'),
+        rk: '⚠ ' + T('이번 턴 공격 없음', 'no attack this turn') },
+      { a: 'flee', img: BSVG_FLEE, label: T('도주', 'Flee'), small: T('탈출 ' + fleePct + '%', 'Escape ' + fleePct + '%'), dis: !can,
+        rw: '🏃 ' + T('성공 ' + fleePct + '% · 전리품 없음', 'Escape ' + fleePct + '% · no loot'),
+        rk: '⚠ ' + T('실패 시 추격 포화', 'fail: chase fire') }
     ];
     cmdEl.innerHTML = btns.map(b =>
       '<button class="bcmd' + (b.primary ? ' primary' : '') + (b.dis ? ' dis' : '') + '" data-bact="' + b.a + '"' + (b.dis ? ' disabled' : '') + '>' +
-      '<img src="' + b.img + '" alt=""><b class="t">' + b.label + '</b><small>' + b.small + '</small></button>').join('');
+      '<img src="' + b.img + '" alt=""><b class="t">' + b.label + '</b><small>' + b.small + '</small>' +
+      (b.rw ? '<span class="rw">' + b.rw + '</span>' : '') + (b.rk ? '<span class="rk">' + b.rk + '</span>' : '') + '</button>').join('');
     cmdEl.querySelectorAll('[data-bact]').forEach(b => {
       b.onclick = () => { if (!b.disabled) batChoose(b.getAttribute('data-bact')); };
     });
