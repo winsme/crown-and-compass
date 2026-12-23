@@ -134,8 +134,8 @@ html[lang="en"] #hud .hudline{gap:calc(var(--u)*6)}
 .bside.p .hd{background:linear-gradient(180deg,#2b4f96,#16305e);color:#e8f1ff;border:calc(var(--u)*1.4) solid #6a8fd0}
 .bside.e .hd{background:linear-gradient(180deg,#8e1f1f,#4d0c0c);color:#ffe4e4;border:calc(var(--u)*1.4) solid #c25a4a}
 .brow{display:flex;align-items:center;gap:calc(var(--u)*5);margin-bottom:calc(var(--u)*4)}
-.brow .k{width:calc(var(--u)*40);font-size:calc(var(--u)*14);font-weight:500;color:#e8d9b4}
-.brow .v{font-size:calc(var(--u)*13);color:#ffe6ab;font-weight:500;width:calc(var(--u)*62);text-align:right}
+.brow .k{width:calc(var(--u)*47);font-size:calc(var(--u)*14);font-weight:500;color:#e8d9b4;white-space:nowrap;letter-spacing:calc(var(--u)*-.1)}
+.brow .v{font-size:calc(var(--u)*13);color:#ffe6ab;font-weight:500;width:calc(var(--u)*58);text-align:right}
 .brow .bar{flex:1;height:calc(var(--u)*12);border-radius:calc(var(--u)*3);background:#0d1420;border:calc(var(--u)*1) solid #3a2f18;overflow:hidden}
 .brow .bar i{display:block;height:100%;transition:width .15s}
 .brow .bar.h i{background:linear-gradient(180deg,#8ef09a,#2f9e4b)}
@@ -490,6 +490,8 @@ html[lang="en"] #hud .hudline{gap:calc(var(--u)*6)}
   background-image:linear-gradient(180deg,#f6ebcd,#e2cea2);border:calc(var(--u)*1.4) solid rgba(122,92,40,.95);
   font-size:calc(var(--u)*19);font-weight:600;letter-spacing:calc(var(--u)*.2);color:var(--ink);box-shadow:0 calc(var(--u)*6) calc(var(--u)*18) rgba(0,0,0,.6)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
+/* 2026-12-23(4차) — Hahmlet 폰트의 공백 폭이 좁아(0.25em) 라벨과 값이 붙어 보이던 것 보정 */
+#modalBody,#dlgText,#m9cTx,#m9cOpts,#toast,#seaWarnTxt,#nightbanner,#autobanner,.m9jci{word-spacing:.10em}
 #toast.sea{top:calc(var(--u)*330)}
 /* 2026-12-22 — 모달 시트가 열려 있으면 토스트를 타이틀 바 위(화면 맨 위)로 — 수치·버튼을 가리지 않게 */
 #toast.overmodal{top:calc(var(--u)*4);padding:calc(var(--u)*5) calc(var(--u)*14);font-size:calc(var(--u)*17);z-index:90}
@@ -1016,14 +1018,14 @@ body.desk #desk{display:block}
   background:rgba(40,24,8,.88);color:#ffe6ab;font-size:calc(var(--u)*13);font-weight:700;white-space:nowrap;pointer-events:none}
 .mppin.sail.low .plbl{bottom:auto;top:calc(100% + calc(var(--u)*4))}
 .mpstem{position:absolute;width:calc(var(--u)*2.4);transform:translateX(-50%);background:rgba(255,248,230,.72);border-radius:calc(var(--u)*2);pointer-events:none;z-index:2;box-shadow:0 0 calc(var(--u)*3) rgba(0,0,0,.6)}
-.mpleg{display:flex;align-items:center;gap:calc(var(--u)*6);width:100%;min-width:0;overflow:hidden;min-height:calc(var(--u)*46);padding:calc(var(--u)*4) calc(var(--u)*7);border-radius:calc(var(--u)*6);
+.mpleg{display:flex;align-items:center;flex-wrap:wrap;gap:calc(var(--u)*6);width:100%;min-width:0;overflow:visible;min-height:calc(var(--u)*46);padding:calc(var(--u)*4) calc(var(--u)*7);border-radius:calc(var(--u)*6);
   border:calc(var(--u)*1) solid rgba(201,163,83,.22);background:rgba(0,0,0,.20);color:#e0cfa6;font-family:inherit;font-weight:600;font-size:calc(var(--u)*18);line-height:1.25;text-align:left;cursor:pointer}
 .mpleg.on,.mpleg:active{background:rgba(201,163,83,.22);border-color:rgba(255,224,138,.75);color:#ffe08a}
 .mplegnum{flex:0 0 auto;width:calc(var(--u)*26);height:calc(var(--u)*26);border-radius:50%;border:calc(var(--u)*1.6) solid #fff8e6;color:#241606;
   font-family:'Hahmlet',serif;font-weight:800;font-size:calc(var(--u)*15);display:flex;align-items:center;justify-content:center;line-height:1}
-.mplegz{flex:0 0 auto;font-size:calc(var(--u)*13);font-weight:700;color:#a8946a}
-.mplegnm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mplegnm.long{white-space:normal;line-height:1.15;font-size:calc(var(--u)*15)}
+.mplegz{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(var(--u)*13);font-weight:700;color:#a8946a}
+.mplegnm{flex:1 1 auto;min-width:0;overflow:visible;text-overflow:clip;white-space:normal;line-height:1.15}
+.mplegnm.long{white-space:normal;line-height:1.15;font-size:calc(var(--u)*15);overflow:visible;text-overflow:clip}
 .mplegtg{flex:0 0 auto;font-size:calc(var(--u)*12);font-weight:600;color:#8d7f5e;letter-spacing:calc(var(--u)*.3)}
 
 /* ===== M9 — 1부 스토리 컷신 · 시작 안내 · 배 조종법 (2026-12-17) ===== */

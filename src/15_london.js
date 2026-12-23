@@ -1366,6 +1366,8 @@ SCENES.port = {
     $('#autobanner').classList.remove('show');
     LON.upGhost = !!IN.up;
     LON.lbl = null; LON.near = null;
+    /* 2026-12-23(4차) — 실내에서 돌아오면 지난 자동 도보 상태를 끝낸다(나가자마자 다시 걸어가 들어가던 루프 방지) */
+    LON.path = null; LON.autoDir = null; LON._goto = null; LON.stallT = 0;
     const p = LON.player;
     if (opts && opts.at) { p.x = opts.at.x; p.y = opts.at.y; }
     else if (opts && opts.x != null) { p.x = opts.x; p.y = opts.y; }
@@ -1525,7 +1527,7 @@ SCENES.port = {
     /* 문 앞에서 ▲ → 자동 입장 — 계단·계단 폭 전체에서 걸리도록 좌우 여유 96px (2026-12-16)
        단, 계단 위에 문이 있는 성당은 계단을 다 올라가 문 앞에 섰을 때만 입장한다 */
     if (!IN.up) LON.upGhost = false;
-    if (IN.up && !LON.upGhost && !window.__QA_NOAUTO && best && best.type === 'door') {
+    if (IN.up && !LON.upGhost && !window.__QA_NOAUTO && best && best.type === 'door' && !LON.path) {
       const b = best.b;
       const atDoor = !(b.enterAtTop && p.y > b._door.y - 6);
       const relA = p.y - b._door.y;
@@ -1627,12 +1629,23 @@ function lonEnterDoor(b) {
 function lonSheet(id) {
   const B = (label, fn, kind) => [label, fn, kind];
   if (id === 'customs') {
+    /* 2026-12-23(4차) — 납부한 날에는 「통행 신고 (30 G)」 버튼을 없애고 완료 안내만 보여 준다 */
+    const paid = (S.customsStampLondon === trDayOrd());
+    const cBtns = paid
+      ? [B(T('오늘 통행 신고 완료', 'Declared for today'), () => { closeSheet(); toast(T('오늘 통행 신고는 이미 마쳤습니다', 'Passage declared for today')); }, 'ghost'), B('닫기', closeSheet, 'ghost')]
+      : [B(T('통행 신고 (30 G)', 'Declare passage (30 G)'), () => {
+        if (S.customsStampLondon === trDayOrd()) { toast(T('오늘 통행 신고는 이미 마쳤습니다', 'Passage already declared today')); return; }
+        S.gold = Math.max(0, S.gold - 30); S.customsStampLondon = trDayOrd();
+        syncHUD(); closeSheet();
+        toast(T('통행 신고를 마쳤습니다 — 30 G', 'Passage declared — 30 G')); lonSheet('customs');
+      }, 'primary'),
+      B('닫기', closeSheet, 'ghost')];
     openSheet(T('세관 · 통행 검문', 'Customs · passage check'),
       '<p>' + T('세관원이 화물 목록을 훑어봅니다.', 'The customs officer runs an eye over your cargo list.') + '</p><div class="sep"></div>' +
       '<p>' + T('· 통행세: 화물 가치의 3%', '· Passage duty: 3% of cargo value') + '</p><p>' + T('· 밀수 적발 시 화물 압수 + 벌금 500 G', '· Smuggling found: cargo seized + 500 G fine') + '</p>' +
-      '<p style="font-size:calc(var(--u)*17);color:#a99a76">' + T('오늘은 검문이 느슨합니다. 배에 실린 것이 많지 않다면 그냥 지나가도 됩니다.', 'The watch is light today. If your hold is not heavy, you may simply pass.') + '</p>',
-      [B(T('통행 신고 (30 G)', 'Declare passage (30 G)'), () => { S.gold = Math.max(0, S.gold - 30); syncHUD(); closeSheet(); toast(T('통행 신고를 마쳤습니다 — 30 G', 'Passage declared — 30 G')); }, 'primary'),
-       B('닫기', closeSheet, 'ghost')]);
+      (paid ? '<p style="color:#8ee39a;font-weight:700">' + T('✔ 오늘 통행 신고를 마쳤습니다 — 배는 자유로이 나갈 수 있습니다.', '✔ Declared for today — your ship may sail freely.') + '</p>'
+        : '<p style="font-size:calc(var(--u)*17);color:#a99a76">' + T('오늘은 검문이 느슨합니다. 배에 실린 것이 많지 않다면 그냥 지나가도 됩니다.', 'The watch is light today. If your hold is not heavy, you may simply pass.') + '</p>'),
+      cBtns);
   } else if (id === 'invest') {
     /* M3 — 런던 항구 투자(발전도) 실제 시트 */
     openInvestSheet('london');
@@ -2068,7 +2081,7 @@ function pmapInfo() {
     const d = Math.hypot(LON.player.x - b._door.x, LON.player.y - b._door.y);
     const zn = LANG === 'en' ? zoneOfY(b._door.y).en : zoneOfY(b._door.y).name;
     el.innerHTML = '<b style="color:#ffdf9d">' + bName(b) + '</b>' +
-      (b.tag ? ' <span style="color:#8d7f5e">· ' + b.tag + '</span>' : '') +
+      ((LANG === 'en' && b.tag) ? ' <span style="color:#8d7f5e">· ' + b.tag + '</span>' : '') +
       '<br>' + zn + ' · ' + T('지금 자리에서 ' + Math.round(d / LT * 4) + ' 걸음', Math.round(d / LT * 4) + ' steps away') +
       (b.noDoor ? T(' · 들어갈 수 없는 건물', ' · no entrance') : T(' · 문 앞에서 ▲ 입장', ' · tap ▲ at the door'));
   } else if (z) {

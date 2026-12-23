@@ -33,6 +33,9 @@ const SEA = {
    lbl: 해도/화면 이름표 방향                                     */
 /* 2026-12-20 — 4부(세계 일주 360°): 동서 양끝(x<0 ↔ x>=W)이 이어진 바다 — 거리·좌표 보정 도우미 */
 function seaWx(x) { const W = SEA.W || 1; if (x < 0) x += W; else if (x >= W) x -= W; return x; }
+/* 2026-12-23(4차) — 입항·자동항해 도착 판정 반경을 한 곳에서 정의(거리 표기·안내 문구와 같은 값) */
+const SEA_DOCK_RADIUS = 260;   /* 정박지까지 이 거리(px) 안 → 입항 가능 · 자동항해 도착 (260/6 ≈ 43해리) */
+const SEA_TOWN_RADIUS = 250;   /* 항구 마을 중심까지 */
 function seaDist(ax, ay, bx, by) {
   let dx = bx - ax; const W = SEA.W || 1;
   if (dx > W / 2) dx -= W; else if (dx < -W / 2) dx += W;
@@ -1293,13 +1296,15 @@ SCENES.sea = {
            실제 입항 버튼은 더 가까운 런던으로 잡히던 문제 */
         let _otherMin = 1e9;
         for (const _p of SEA.ports) { if (_p.id === tg.id || !_p.seen) continue; try { seaDockPoint(_p); } catch (e) { } _otherMin = Math.min(_otherMin, seaDist(sh.x, sh.y, _p.dx, _p.dy)); }
-        if (seaDist(sh.x, sh.y, tg.dx, tg.dy) < 170 && seaDist(sh.x, sh.y, tg.dx, tg.dy) <= _otherMin + 6) {
+        if (seaDist(sh.x, sh.y, tg.dx, tg.dy) < SEA_DOCK_RADIUS && (seaDist(sh.x, sh.y, tg.dx, tg.dy) <= _otherMin + 6 || (SEA.target && SEA.target.id === tg.id))) {
           SEA.why = 'arrived:' + tg.id;
           SEA.auto = false; SEA.target = null; NAV.path = null; SEA.escT = 0; SEA.slowT = 0; SEA.progT = 0; SEA.progD0 = null;
+          /* 2026-12-23(4차) — 도착한 뒤에도 가까운 옆 항구(도버 등)가 입항지로 바뀌지 않게 도착 항구를 고정 */
+          SEA.dockLock = (tg.id !== 'serpent') ? tg.id : null;
           SEA.ship.v = 0; SEA.ship.sail = .3;
           if (tg.id !== 'serpent') {
             const dD = seaDist(sh.x, sh.y, tg.dx, tg.dy), dT = seaDist(sh.x, sh.y, tg.x, tg.y);
-            if (dD < 260 || dT < 250) { SEA.near = tg; SEA.actKey = null; }
+            if (dD < SEA_DOCK_RADIUS || dT < SEA_TOWN_RADIUS) { SEA.near = tg; SEA.actKey = null; }
           }
           seaSetActs(); updateAutoBanner();
           toast(tg.id === 'serpent'
@@ -1459,10 +1464,22 @@ SCENES.sea = {
       const dDock = seaDist(sh.x, sh.y, p.dx, p.dy);
       const dt2 = seaDist(sh.x, sh.y, p.x, p.y);
       /* 2026-12-23 — 입항 가능 범위 확대(정박지 210→260px): 목적지 앞에서 0.0kn 으로 멈춰도 입항이 막히지 않게 */
-      if (dDock >= 260 && dt2 >= 250) continue;
+      if (dDock >= SEA_DOCK_RADIUS && dt2 >= SEA_TOWN_RADIUS) continue;
       /* 2026-12-23 — 정박지까지의 거리를 우선한다. 마을 거리로 고르면 London 정박지(208px)에 멈춰 있어도
          옆 Dover 마을(202px)이 더 가깝다는 이유로 Dover 로 입항해 버리던 문제(1-7→1-8 런던 도착 불가). */
       if (dDock < nearDock || (dDock === nearDock && dt2 < nearTownD)) { nearDock = dDock; nearTownD = dt2; SEA.near = p; }
+    }
+    /* 2026-12-23(4차) — 자동항해 목적지가 입항 반경 안에 있으면, 옆 항구(런던↔도버 등)가 더 가깝다는 이유로
+       다른 항구가 입항지로 잡히지 않게 목적지를 우선한다 */
+    if (SEA.auto && SEA.target && SEA.target.id !== 'serpent' && SEA.near && SEA.near.id !== SEA.target.id) {
+      const _tg = SEA.target; try { seaDockPoint(_tg); } catch (e) { }
+      if (seaDist(sh.x, sh.y, _tg.dx, _tg.dy) < SEA_DOCK_RADIUS) SEA.near = _tg;
+    }
+    /* 2026-12-23(4차) — 자동항해로 도착한 항구는 배가 그 반경을 벗어나기 전까지 입항지로 고정(런던 도착 후 도버 입항 방지) */
+    if (SEA.dockLock) {
+      const _lp = SEA.ports.find(x => x.id === SEA.dockLock);
+      if (_lp) { try { seaDockPoint(_lp); } catch (e) { } const _dl = seaDist(sh.x, sh.y, _lp.dx, _lp.dy); if (_dl < SEA_DOCK_RADIUS + 40) SEA.near = _lp; else SEA.dockLock = null; }
+      else SEA.dockLock = null;
     }
     /* 표류물 — 배가 가까이 붙으면 ‘건져 올리기’
        항구 정박지보다 표류물이 더 가까우면 그쪽을 먼저 잡는다(표류물 위에서 '입항'이 뜨지 않게) */
@@ -1506,9 +1523,9 @@ SCENES.sea = {
       /* 목적지 항구 정박지 260px 안에 들면 자동항해 종료 (마을 거리만으로 일찍 서지 않는다) */
       let dDk = 0;
       try { dDk = seaDist(sh.x, sh.y, SEA.near.dx, SEA.near.dy); } catch (e) { }
-      if (!SEA.target || dDk < 260) {
+      if (!SEA.target || dDk < SEA_DOCK_RADIUS) {
         const wasTg = SEA.target ? SEA.target.id : '';
-        SEA.why = 'port-near'; SEA.auto = false; NAV.path = null; seaSetActs(); updateAutoBanner(); SEA.progT = 0; SEA.progD0 = null;
+        SEA.why = 'port-near'; SEA.auto = false; NAV.path = null; SEA.dockLock = SEA.near.id; seaSetActs(); updateAutoBanner(); SEA.progT = 0; SEA.progD0 = null;
         if (wasTg) toast(T(SEA.near.name + ' 도착 — ⚓ 입항을 누르세요', (SEA.near.en || SEA.near.name) + ' reached — ⚓ tap Enter port'), 2600);
       }
     }
@@ -2035,7 +2052,7 @@ function navNextWaypoint(tg) {
 function seaAutoOff(msg) {
   if (!SEA.auto) return;
   SEA.why = msg || 'manual';
-  SEA.auto = false; NAV.path = null;
+  SEA.auto = false; NAV.path = null; SEA.dockLock = null;
   seaSetActs(); updateAutoBanner();
   if (msg) toast(msg);
 }
@@ -2266,6 +2283,7 @@ function seaNearInfo() {
 function seaDoAct() {
   if (SEA.near) {
     const p = SEA.near;
+    SEA.dockLock = null;
     SEA.lastPort = p.id;
     /* 2026-12-21 — 항구 입항(닻 내리기): 가볍고 기분 좋은 [12,18,12] */
     try { if (typeof haptic === 'function') haptic([12, 18, 12]); } catch (e) { }
@@ -2279,7 +2297,7 @@ function seaDoAct() {
     const ni = seaNearInfo();
     if (ni) {
       const cur = (ni.d / 6);
-      const need = (260 / 6);
+      const need = (SEA_DOCK_RADIUS / 6);
       const nm = T(ni.p.name, ni.p.en || ni.p.name);
       toast(T('입항할 수 없습니다 — 가장 가까운 ' + nm + ' 정박지까지 ' + cur.toFixed(1) + ' 해리 (입항은 ' + need.toFixed(1) + ' 해리 안). 그곳으로 자동항해를 켜 보세요.',
         'Too far to enter port — the nearest anchorage, ' + nm + ', is ' + cur.toFixed(1) + ' nm away (must be within ' + need.toFixed(1) + ' nm). Try auto-sail to ' + nm + '.'), 3200);
@@ -2370,6 +2388,8 @@ function seaLegLeagues(pa, pb) {
   return out.leagues;
 }
 function openAutoSailSheet() {
+  /* 2026-12-23(4차) — 해전 중에는 자동항해 창을 열 수 없다 */
+  if (S.mode === 'battle' || S.mode === 'title') { toast(T('해전 중에는 자동항해를 열 수 없습니다', 'No auto-sail during a battle'), 2000); return; }
   try { if (typeof m7SyncSeen === 'function') m7SyncSeen(); } catch (e) { }
   const here = SEA.near ? SEA.near.id : null;
   const list = SEA.ports.filter(p => p.seen && p.id !== here);
@@ -2920,6 +2940,8 @@ window.chartQA = {
 };
 
 function setAutoSail(port) {
+  if (port && S.mode === 'battle') { toast(T('해전 중에는 자동항해를 켤 수 없습니다', 'No auto-sail during a battle'), 2000); return; }
+  SEA.dockLock = null;
   SEA.target = port || null;
   NAV.path = null;
   if (port) {
@@ -3090,7 +3112,8 @@ function seaSupplyUI() {
     let lk = '';
     if (np) {
       const nm0 = LANG === 'en' ? (np.p.en || np.p.name) : np.p.name;
-      const lg = (np.d / 6).toFixed(1);
+      let lg = (np.d / 6).toFixed(1);
+      try { if (typeof seaTripEstimate === 'function') lg = seaTripEstimate(np.p).leagues.toFixed(1); } catch (e) { }
       lk = '<br><span style="font-size:.82em;opacity:.92">' + T('대피지 고정: ' + nm0 + ' (' + lg + ' 해리 · 가장 가까운 발견 항구)', 'Destination locked: ' + nm0 + ' (' + lg + ' nm — nearest discovered harbour)') + '</span>';
     }
     if (crit) {

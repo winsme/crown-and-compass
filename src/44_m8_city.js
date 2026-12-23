@@ -1034,6 +1034,8 @@ function m8cRoomSrc(dd) {
   return dd.room === 'throne' ? 'throne' : 'temple';
 }
 function m8cEnterDoor(dd) {
+  /* 2026-12-23(4차) — 문에 들어가는 순간 자동이동 상태를 확실히 끝낸다(나와서 다시 이어 걸어 들어가는 루프 방지) */
+  M8C._path = null; M8C._goto = null; M8C.mv = false; M8C._stallT = 0; M8C._bestD = 1e9; M8C._retry = 0;
   const srcKey = m8cRoomSrc(dd);
   const kind = dd.kind === 'landmark' ? dd.room : dd.kind;
   const key = 'm8c_' + M8C.id + '_' + dd.n;
@@ -1058,6 +1060,7 @@ function m8cEnterDoor(dd) {
 function m8cBack() {
   const dd = M8C.lastDoor;
   M8C._enterCool = (M8C.t || 0) + 0.6;
+  M8C._path = null; M8C._goto = null; M8C.mv = false;
   if (!dd) { SCENES.m8city.enter({ port: M8C.id }); return; }
   SCENES.m8city.enter({ port: M8C.id, at: [dd.x * M8C.d.w, (dd.ap != null ? dd.ap + 14 : dd.y * M8C.d.h + 40)] });
 }
@@ -1127,6 +1130,10 @@ function openM8CityMap() {
     const walkDoor = (dd) => {
       if (indoor) { try { toast(T('실내에서는 지도로 이동할 수 없습니다 — 밖으로 나가세요', 'Indoors: the map cannot walk you — go outside first'), 2000); } catch (e) { } return; }
       closeSheet();
+      /* 2026-12-23(4차) — 토스트는 지금 누른 그 목적지를 그대로 보여 준다 */
+      const _kk = dd.kind === 'landmark' ? (dd.room || 'temple') : dd.kind;
+      const _nm = KNAME[_kk] || KNAME.landmark;
+      try { toast(T('「' + T(_nm.ko, _nm.en) + '」 앞으로 걸어갑니다', 'Walking to the ' + _nm.en), 1700); } catch (e) { }
       m8cWalkTo(dd.x * d.w, (dd.ap != null ? dd.ap : dd.y * d.h + 34), () => m8cEnterDoor(dd));
     };
     const els = sheet.querySelectorAll('.m8cp:not(.sp):not(.me)');
@@ -1410,7 +1417,9 @@ SCENES.m8city = {
     /* 문 정면 앞에서 ▲ → 입장 (2026-12-18) — ▲를 누른 채 걸어와도 문 앞 발판에 닿으면 반드시 들어간다.
        (예전 _upGhost 는 접근 중 계속 누르고 있으면 입장을 막아 중소항에서 ▲가 안 먹었다) */
     if (n && (n.type === 'door' || n.type === 'dock')) {
-      if (IN.up && M8C.t > (M8C._enterCool || 0)) {
+      /* 2026-12-23(4차) — 지도 핀 자동 이동 중에는 길가의 다른 문·부두를 밟아도 열지 않는다(도착한 목적지만 입장) */
+      if (M8C._path) { /* auto-walking: no interaction */ }
+      else if (IN.up && M8C.t > (M8C._enterCool || 0)) {
         M8C._enterCool = M8C.t + 0.45; M8C._upGhost = true;
         try { if (n.type === 'door') m8cEnterDoor(n.d); else openDepart(); } catch (e) { }
         return;

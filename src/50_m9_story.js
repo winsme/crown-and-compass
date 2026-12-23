@@ -193,12 +193,24 @@ function m9GoalNav() {
     let tx = null, ty = null, px = null, py = null, unit = null;
     if (mode === 'sea' && typeof SEA !== 'undefined' && SEA.ship) {
       px = SEA.ship.x; py = SEA.ship.y;
+      let tgP = null;
       if (q.kind === 'room' || q.kind === 'city') {
         const p = (SEA.ports || []).find(x => x.id === q.city);
-        if (p && p.seen) { try { seaDockPoint(p); } catch (e) { } tx = p.dx; ty = p.dy; }
+        if (p && p.seen) { try { seaDockPoint(p); } catch (e) { } tx = p.dx; ty = p.dy; tgP = p; }
       }
-      if (tx == null && q.kind === 'room' && q.city === 'plymouth' && typeof M7_RUIN !== 'undefined' && M7_RUIN.seen) { tx = M7_RUIN.x; ty = M7_RUIN.y; }
+      if (tx == null && q.kind === 'room' && q.city === 'plymouth' && typeof M7_RUIN !== 'undefined' && M7_RUIN.seen) {
+        try { m7RuinDock(); } catch (e) { }
+        tx = (M7_RUIN.dx != null ? M7_RUIN.dx : M7_RUIN.x); ty = (M7_RUIN.dy != null ? M7_RUIN.dy : M7_RUIN.y);
+        tgP = { id: 'serpent', dx: tx, dy: ty };
+      }
       unit = 'nm';
+      /* 2026-12-23(4차) — 해상 거리도 자동항해·해도와 같은 단일 계산(실제 해로 길이 ÷ 6)으로 */
+      let nmv = null;
+      if (tgP && typeof seaTripEstimate === 'function') { try { nmv = seaTripEstimate(tgP).leagues; } catch (e) { } }
+      if (tx != null) {
+        const ddx = tx - px, ddy = ty - py;
+        return { ang: Math.atan2(ddy, ddx), d: Math.hypot(ddx, ddy), unit: unit, nm: nmv };
+      }
     } else if (mode === 'port' && typeof LON !== 'undefined' && LON && LON.player) {
       if (q.kind === 'city' && q.city === 'london') { tx = LON_PIERHEAD.x; ty = LON_PIERHEAD.y + 54; }
       else if (q.kind === 'room' && q.city === 'london' && typeof lonQuestGoalId === 'function') {
@@ -246,7 +258,7 @@ function m9GoalBadge() {
   if (nav && nav.d <= 24) el.classList.add('arrived'); else el.classList.remove('arrived');
   document.querySelectorAll('#m9goal .dst').forEach(e => e.remove());
   if (nav && nav.d > 24) {
-    const dtxt = nav.unit === 'nm' ? T(Math.max(1, Math.round(nav.d / 6)) + ' 해리', Math.max(1, Math.round(nav.d / 6)) + ' nm')
+    const dtxt = nav.unit === 'nm' ? T(Math.max(1, (nav.nm != null ? nav.nm : Math.round(nav.d / 6))) + ' 해리', Math.max(1, (nav.nm != null ? nav.nm : Math.round(nav.d / 6))) + ' nm')
       : T(Math.round(nav.d / 12) + ' 걸음', Math.round(nav.d / 12) + ' paces');
     const s = document.createElement('span');
     s.className = 'dst';
@@ -327,15 +339,28 @@ function m9ShowCard(kind, title, sub) {
   const c = $('#m9cCard');
   c.classList.remove('hidden');
   c.className = kind === 'ch' ? 'ch' : 'ti';
-  c.innerHTML = '<div class="ov">' + (kind === 'ch' ? (LANG === 'en' ? 'PART ONE' : '1부') : '') + '</div>' +
+  const tTxt = String(m9L(title) || (LANG === 'en' ? (title && title.en) : (title && title.ko)) || '');
+  const after = /^후일담/.test(tTxt) || /^Afterword/i.test(tTxt);
+  c.innerHTML = '<div class="ov">' + (kind === 'ch' && !after ? (LANG === 'en' ? 'PART ONE' : '1부') : '') + '</div>' +
     '<div class="tt">' + m9Tokens(m9L(title)) + '</div>' +
     (sub ? '<div class="sb">' + m9Tokens(m9L(sub)) + '</div>' : '') +
     '<div class="ln"></div>';
   $('#m9cBox').classList.add('hidden');
   const tp = $('#m9cTap'); if (tp) { tp.textContent = T('탭해서 계속', 'Tap to continue'); tp.classList.remove('hidden'); }
   M9.cardT = performance.now();
+  if (typeof m9CardAutoDismiss === 'function') m9CardAutoDismiss();
+}
+/* 2026-12-23(4차) — 씬 전환 제목 카드가 HUD·대사창·「아침까지 자기」 버튼을 오래 가리지 않게 자동으로 넘긴다 */
+function m9CardAutoDismiss() {
+  clearTimeout(M9.cardTimer);
+  M9.cardTimer = setTimeout(() => {
+    if (!M9.on) return;
+    const c = $('#m9cCard');
+    if (c && !c.classList.contains('hidden')) { m9HideCard(); m9Step(); }
+  }, 1700);
 }
 function m9HideCard() {
+  clearTimeout(M9.cardTimer);
   $('#m9cCard').classList.add('hidden');
   $('#m9cBox').classList.remove('hidden');
   const tp = $('#m9cTap'); if (tp) tp.classList.add('hidden');
@@ -841,6 +866,10 @@ function m9QuestRoomKinds(city) {
 }
 
 /* ---------------- 일지 · 설정 · 세이브 ---------------- */
+/* 2026-12-23(4차) — 빚을 청산했으면(3-1에서 전액 상환) 메뉴·일지의 「빚 1,800 G · 만기 …」 줄을 더 이상 쓰지 않는다 */
+function m9DebtPaid() {
+  try { return !!((M9.flags && M9.flags.debt_paid) || (S.flags && S.flags.m9_debtPaid)); } catch (e) { return false; }
+}
 const M9_CHNAME = {
   1: { ko: 'Ch1 · 빚의 항구', en: 'Ch1 · The Port of Debt' },
   2: { ko: 'Ch2 · 청어와 사슬', en: 'Ch2 · Herring and Chain' },
@@ -887,7 +916,8 @@ function m9Journal() {
   h += '<div class="m9jend"></div>';
   h += '<div class="sep"></div>' +
     '<p style="font-size:calc(var(--u)*21);color:#d3c2a0;line-height:1.6">' +
-    T('빚 1,800 G · 만기 30일 · 현재 ' + Math.round(S.gold) + ' G', 'Debt 1,800 G · due in 30 days · now ' + Math.round(S.gold) + ' G') + '</p>';
+    (m9DebtPaid() ? T('빚 청산 완료 — 1,800 G 상환', 'Debt settled — 1,800 G repaid')
+      : T('빚 1,800 G · 만기 30일 · 현재 ' + Math.round(S.gold) + ' G', 'Debt 1,800 G · due in 30 days · now ' + Math.round(S.gold) + ' G')) + '</p>';
   openSheet(T('항해 일지', 'Ship’s log'), h, [
     [T('배 조종법 다시보기', 'Sailing guide again'), () => { closeSheet(); setTimeout(() => m9Tut('sea'), 260); }, 'ghost'],
     [T('걷기·문 안내 다시보기', 'Walking & doors again'), () => { closeSheet(); setTimeout(() => m9Tut('city'), 260); }, 'ghost'],

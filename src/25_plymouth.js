@@ -1114,6 +1114,8 @@ SCENES.plymouth = {
     $('#autobanner').classList.remove('show');
     PLY.upGhost = !!IN.up;
     PLY.lbl = null; PLY.near = null;
+    /* 2026-12-23(4차) — 실내에서 돌아오면 지난 자동 도보 상태를 끝낸다(루프 방지) */
+    PLY.path = null; PLY.autoDir = null; PLY._goto = null; PLY.stallT = 0;
     const p = PLY.player;
     if (opts && opts.at) { p.x = opts.at.x; p.y = opts.at.y; }
     else { const z = PLYZ[1]; p.x = z.spawn[0]; p.y = z.spawn[1]; }
@@ -1250,7 +1252,7 @@ SCENES.plymouth = {
     /* 문 앞에서 ▲ → 자동 입장 */
     if (!IN.up) PLY.upGhost = false;
     if (!IN.left) PLY.leftGhost = false;
-    if (best && best.type === 'door') {
+    if (best && best.type === 'door' && !PLY.path) {
       const b = best.b;
       const leftDoor = (b._door.dir === 'left');
       if (leftDoor) {
@@ -1391,7 +1393,7 @@ function plyRepairSheet() {
       if (full) { toast(T('선체가 이미 온전합니다', 'The hull is already sound')); return; }
       if (S.gold < cost) { toast(T('금화가 부족합니다', 'Not enough gold')); return; }
       S.gold -= cost; S.hull = S.hullMax; S.sailHp = S.sailMax;
-      advanceTime(240); syncHUD(); closeSheet(); toast(T('선체와 돛을 완전히 수리했습니다', 'Hull and sails fully repaired'));
+      advanceTime(240); syncHUD(); closeSheet(); toast(T('선체와 돛을 완전히 수리했습니다 — 선체 ' + Math.round(S.hull) + '/' + S.hullMax + ' (' + Math.round(S.hull / S.hullMax * 100) + '%)', 'Hull and sails fully repaired — hull ' + Math.round(S.hull) + '/' + S.hullMax + ' (' + Math.round(S.hull / S.hullMax * 100) + '%)'), 2400);
     }, 'primary'], [T('닫기', 'Close'), closeSheet, 'ghost']]);
 }
 function plySupplySheet() {
@@ -1771,14 +1773,14 @@ function plyMapLegend() {
     const tg = b.querySelector('.mplegtg'), nm = b.querySelector('.mplegnm');
     if (nm) {
       /* 한 줄에 안 들어가면 영문 태그를 먼저 떼고, 그래도 길면 두 줄로 (이름 잘림 방지) */
-      if (tg && nm.scrollWidth > nm.clientWidth) tg.remove();
-      if (nm.scrollWidth > nm.clientWidth) nm.classList.add('long');
+      if (tg && (nm.scrollWidth > nm.clientWidth || b.scrollWidth > b.clientWidth)) tg.remove();
+      if (nm.scrollWidth > nm.clientWidth || b.scrollWidth > b.clientWidth) nm.classList.add('long');
     }
   };
   const _sz = plyZoneOfY(plyMapSailPos().y);
   row('ship', '#ffd670', '⚓', (LANG === 'en' ? _sz.en : _sz.name), T('출항 (배 타기)', 'Sail (board ship)'), '', () => plyMapGo('ship', -1));
   const _pg = (typeof plyQuestGoalId === 'function') ? plyQuestGoalId() : null;
-  PLY_DOORS.forEach((b, i) => row(b.id, plyPinColor(b), String(i + 1), (LANG === 'en' ? b._z.en : b._z.name), (b.id === _pg ? '🎯 ' : '') + bName(b), (typeof trTagClean === 'function' ? trTagClean(bName(b), b.tag || '') : (b.tag || '')), () => plyMapGo('door', i)));
+  PLY_DOORS.forEach((b, i) => row(b.id, plyPinColor(b), String(i + 1), (LANG === 'en' ? b._z.en : b._z.name), (b.id === _pg ? '🎯 ' : '') + bName(b), (LANG === 'en' ? (typeof trTagClean === 'function' ? trTagClean(bName(b), b.tag || '') : (b.tag || '')) : ''), () => plyMapGo('door', i)));
 }
 function plyMapInfo(sel) {
   const el = document.getElementById('plymapInfo'); if (!el) return;
@@ -1802,7 +1804,7 @@ function plyMapInfo(sel) {
   const z = b._z;
   const d = Math.hypot(PLY.player.x - b._door.x, PLY.player.y - b._door.y);
   el.innerHTML = '<b style="color:#ffdf9d">' + bName(b) + '</b>' +
-    ((typeof trTagClean === 'function' ? trTagClean(bName(b), b.tag || '') : (b.tag || '')) ? ' <span style="color:#8d7f5e">· ' + trTagClean(bName(b), b.tag || '') + '</span>' : '') +
+    ((LANG === 'en' && (typeof trTagClean === 'function' ? trTagClean(bName(b), b.tag || '') : (b.tag || ''))) ? ' <span style="color:#8d7f5e">· ' + trTagClean(bName(b), b.tag || '') + '</span>' : '') +
     ((typeof plyQuestGoalId === 'function' && plyQuestGoalId() === b.id) ? ' <span style="color:#ffe08a">🎯</span>' : '') +
     '<br>' + (LANG === 'en' ? (z.en + (z.subEn ? ' · ' + z.subEn : '')) : (z.name + (z.sub ? ' · ' + z.sub : ''))) + ' · ' +
     T('지금 자리에서 ' + Math.round(d / 48 * 4) + ' 걸음', Math.round(d / 48 * 4) + ' steps away') +

@@ -478,7 +478,7 @@ function p2BattleHeg(kind) {
 /* ---------------- 2부 해전 적선 ---------------- */
 (function p2EnemyTypes() {
   if (typeof BAT_ENEMY_TYPES === 'undefined') return;
-  BAT_ENEMY_TYPES.anchor_brig = { kind: 'anchor_brig', ko: '연맹 봉쇄선', en: 'League blockade brig',
+  BAT_ENEMY_TYPES.anchor_brig = { kind: 'anchor_brig', ko: '연맹 봉쇄선', en: 'League blockade frigate',
     hull: 310, crew: 52, gun: 1.06, speed: 1.0, evade: 0.11, acc: 0.59, shots: 5, reload: 1, sailHp: 140,
     prize: 1400, loot: [420, 720], board: 1.0, capClass: 'frigate',
     look: { paint: 'black', sail: 'anchor', figure: 'none', flag: 'merchant' } };
@@ -596,7 +596,8 @@ function m9Journal() {
     T('증언 확정 ' + p2TestCount() + ' · 불완전 ' + p2TestPartCount() + ' / 21 · 단서 ' + p2ClueCount() + '/' + P2_CLUES.length + ' · 각인 ' + p2ClauseCount() + '/7',
       'Testimony ' + p2TestCount() + ' firm · ' + p2TestPartCount() + ' partial / 21 · clues ' + p2ClueCount() + '/' + P2_CLUES.length + ' · clauses ' + p2ClauseCount() + '/7') + '</p>' +
     '<p style="font-size:calc(var(--u)*18);color:#a99a76;line-height:1.5">' +
-    (M9.beat > 0 ? T('1588년 ' + S.mon + '월 ' + S.day + '일 · 금화 ' + num(Math.round(S.gold)) + ' G', S.mon + '/' + S.day + ', 1588 · ' + num(Math.round(S.gold)) + ' G') : T('빚 1,800 G · 만기 30일', 'Debt 1,800 G · due in 30 days')) + '</p>';
+    (M9.beat > 0 ? T('1588년 ' + S.mon + '월 ' + S.day + '일 · 금화 ' + num(Math.round(S.gold)) + ' G', S.mon + '/' + S.day + ', 1588 · ' + num(Math.round(S.gold)) + ' G')
+      : (m9DebtPaid() ? T('빚 청산 완료', 'Debt settled') : T('빚 1,800 G · 만기 30일', 'Debt 1,800 G · due in 30 days'))) + '</p>';
   openSheet(T('항해 일지', 'Ship’s log'), h, [
     [T('📖 증언 장부', '📖 Testimony ledger'), () => { closeSheet(); setTimeout(() => p2OpenLedger('test'), 150); }, 'primary'],
     [T('⚖ 패권 지도', '⚖ Balance of power'), () => { closeSheet(); setTimeout(p2OpenHegemony, 150); }, 'ghost'],
@@ -855,19 +856,24 @@ function p2Reset() {
 }
 
 /* 2부 타이틀(장 표지) — 'ch' 카드의 PART TWO 문구를 위해 50 의 m9ShowCard 를 대체 */
+const P2_PART_NAME = { 1: { ko: '1부 · 유리 뒤의 바다', en: 'PART ONE' }, 2: { ko: '2부 · 같은 바다, 다른 거울', en: 'PART TWO' }, 3: { ko: '3부 · 은과 화약의 동쪽', en: 'PART THREE' }, 4: { ko: '4부 · 닻의 계절', en: 'PART FOUR' } };
 function m9ShowCard(kind, title, sub) {
   const c = $('#m9cCard');
   c.classList.remove('hidden');
   c.className = kind === 'ch' ? 'ch' : 'ti';
   const sc = m9Scene(M9.beat);
-  const part = (sc && sc.part) || 1;
-  const ov = kind === 'ch' ? (LANG === 'en' ? ('PART ' + ['', 'ONE', 'TWO', 'THREE'][part]) : (part + '부')) : '';
+  const part = clamp((sc && sc.part) || 1, 1, 4);
+  const tTxt = String(m9L(title) || (LANG === 'en' ? (title && title.en) : (title && title.ko)) || '');
+  const after = /^후일담/.test(tTxt) || /^Afterword/i.test(tTxt);
+  const pn = P2_PART_NAME[part] || P2_PART_NAME[1];
+  const ov = (kind === 'ch' && !after) ? (LANG === 'en' ? pn.en : pn.ko) : '';
   c.innerHTML = '<div class="ov">' + ov + '</div>' +
     '<div class="tt">' + m9Tokens(m9L(title)) + '</div>' +
     (sub ? '<div class="sb">' + m9Tokens(m9L(sub)) + '</div>' : '') +
     '<div class="ln"></div>';
   $('#m9cBox').classList.add('hidden');
   M9.cardT = performance.now();
+  if (typeof m9CardAutoDismiss === 'function') m9CardAutoDismiss();
 }
 /* 목표 배지 한 줄 — 2부는 num(4-1 …)을 쓴다 · 2026-12-19 실내 발동 씬은 들어갈 건물 힌트를 붙인다 */
 function m9GoalLine() {

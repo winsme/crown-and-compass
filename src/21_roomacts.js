@@ -46,7 +46,7 @@ function hakinRepairSheet() {
       if (full) { toast(T('선체가 이미 온전합니다', 'The hull is already sound')); return; }
       if (S.gold < cost) { toast(T('금화가 부족합니다', 'Not enough gold')); return; }
       S.gold -= cost; S.hull = S.hullMax; S.sailHp = S.sailMax;
-      advanceTime(240); syncHUD(); closeSheet(); toast(T('선체와 돛을 완전히 수리했습니다', 'Hull and sails fully repaired')); hakinTalk();
+      advanceTime(240); syncHUD(); closeSheet(); toast(T('선체와 돛을 완전히 수리했습니다 — 선체 ' + Math.round(S.hull) + '/' + S.hullMax + ' (' + Math.round(S.hull / S.hullMax * 100) + '%)', 'Hull and sails fully repaired — hull ' + Math.round(S.hull) + '/' + S.hullMax + ' (' + Math.round(S.hull / S.hullMax * 100) + '%)'), 2400); hakinTalk();
     }, 'primary'], ['닫기', closeSheet, 'ghost']]);
 }
 function hakinWood() {

@@ -38,7 +38,7 @@ const P3 = { started: false };
     hull: 300, crew: 52, gun: 1.08, speed: 0.96, evade: 0.09, acc: 0.59, shots: 5, reload: 1, sailHp: 140,
     prize: 1300, loot: [420, 720], board: 1.00, capClass: 'frigate',
     look: { paint: 'black', sail: 'anchor', figure: 'none', flag: 'merchant' } };
-  BAT_ENEMY_TYPES.smuggler_brig = { kind: 'smuggler_brig', ko: '화약 밀수 브리그', en: 'Powder smuggler brig',
+  BAT_ENEMY_TYPES.smuggler_brig = { kind: 'smuggler_brig', ko: '화약 밀수 프리깃', en: 'Powder smuggler frigate',
     hull: 330, crew: 58, gun: 1.14, speed: 1.02, evade: 0.10, acc: 0.60, shots: 5, reload: 1, sailHp: 150,
     prize: 1500, loot: [480, 800], board: 1.05, capClass: 'frigate',
     look: { paint: 'black', sail: 'anchor', figure: 'none', flag: 'merchant' } };

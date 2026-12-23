@@ -220,7 +220,7 @@ window.M9_SCENES = [
   {
     id: '2-3', ch: 2, at: 'port:bristol',
     title: { ko: '인수 거절', en: 'Cover Refused' },
-    obj: { ko: '브리스틀 여관 겸 주점에서 소문을 들자', en: 'Hear the talk at the Bristol inn' },
+    obj: { ko: '브리스틀 보험 계약소에서 서류를 확인하자', en: 'Check the papers at the Bristol insurance office' },
     steps: [
       { t: 'ti', ko: '2-3 · 인수 거절', en: '2-3 · Cover Refused' },
       { t: 'n', ko: '브리스틀의 보험 계약소. 장부가 벽처럼 쌓여 있고, 창문에는 먼지가 앉아 있다.',
@@ -350,8 +350,8 @@ window.M9_SCENES = [
     obj: { ko: '플리머스로 돌아가자 — 만기가 다가온다', en: 'Return to Plymouth — the due date nears' },
     steps: [
       { t: 'ti', ko: '2-9 · 첫 나포전', en: '2-9 · The First Prize' },
-      { t: 'n', ko: '플리머스 앞바다. 검은 돛이 천천히 옆구리를 내민다. 애쉬포드의 사략선이다.',
-        en: 'Off Plymouth, a black sail slowly shows her flank. Ashford’s privateer.' },
+      { t: 'n', ko: '런던을 떠난 지 얼마 되지 않아, 검은 돛 하나가 천천히 옆구리를 내민다. 애쉬포드의 사략선이다.',
+        en: 'Not long out of London, a black sail slowly shows her flank. Ashford’s privateer.' },
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
         ko: '붙어서 나포합니다. 선장님, 화약통은 마지막에 쓰세요.',
         en: 'We close and take her. Captain — the powder at the last.' },

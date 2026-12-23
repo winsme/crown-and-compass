@@ -125,7 +125,9 @@ function openMenu() {
   openSheet('선장의 기록', goalBlock + journalBtn + collectLine + menuNight + '<p>' + T('이름', 'Name') + ' <b class="gold">' + heroNm + '</b>' + T(' · 24세', ' · 24') + '</p><p>' + T('선박', 'Vessel') + (LANG === 'en' ? ': ' : ' ') + '<b class="gold">' +
     cls + '</b>' + (LANG === 'en' ? '' : ' (호크 가문)') + ' · ' + T('화물칸 ', 'hold ') + trCargoMax() + '</p>' +
     '<div class="sep"></div>' + cargoLine +
-    '<div class="sep"></div><p>' + T('빚', 'Debt') + ' <b style="color:#ff9d7a">1,800 G</b> · ' + T('만기 30일', 'due in 30 days') + '</p><p>' + T('선원 6명 · 장교 1명(마틴 홀)', 'Crew 6 · officer 1 (Martin Hall)') + '</p>' +
+    '<div class="sep"></div>' + ((typeof m9DebtPaid === 'function' && m9DebtPaid())
+      ? '<p>' + T('빚', 'Debt') + ' <b class="gold">' + T('청산 완료', 'settled') + '</b></p>'
+      : '<p>' + T('빚', 'Debt') + ' <b style="color:#ff9d7a">1,800 G</b> · ' + T('만기 30일', 'due in 30 days') + '</p>') + '<p>' + T('선원 6명 · 장교 1명(마틴 홀)', 'Crew 6 · officer 1 (Martin Hall)') + '</p>' +
     '<div class="sep"></div><p>' + T('악명', 'Notoriety') + ' <b class="gold">' + Math.round(S.notoriety || 0) + ' / 100</b> · ' +
     T('내 현상금', 'Your bounty') + ' <b class="gold">' + num(typeof m5OwnBounty === 'function' ? m5OwnBounty() : 0) + ' G</b> · ' +
     T('명성', 'Fame') + ' <b class="gold">' + num(S.fame || 0) + '</b></p>' +

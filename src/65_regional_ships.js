@@ -322,7 +322,7 @@ function regUseSkill() {
 function regBannerText(bannerTxt) {
   const b = BAT.regBanner; if (!b) return bannerTxt;
   const rgn = (typeof batRangeName === 'function') ? batRangeName() : '';
-  return T(b.ko, b.en) + '  ·  ' + T('거리 ' + Math.round(BAT.dist) + ' (' + rgn + ')', 'Range ' + Math.round(BAT.dist) + ' (' + rgn + ')');
+  return T(b.ko, b.en) + '  ·  ' + T('거리 ' + batDistTxt(BAT.dist) + ' (' + rgn + ')', 'Range ' + batDistTxt(BAT.dist) + ' (' + rgn + ')');
 }
 /* =========================================================================
    전투 이펙트 v2 (2026-12-21) — 거북선 「용머리 화포」 부채꼴 화염 + 착탄 화염구

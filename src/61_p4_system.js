@@ -538,7 +538,7 @@ function p4EndingBoardHTML() {
     const chip = got ? ('<span class="m9jchip done">' + T('달성 ✓', 'Achieved ✓') + '</span>') : (done ? ('<span class="m9jchip ready">' + T('조건 충족', 'Ready') + '</span>') : ('<span class="m9jchip off">' + T('미달성', 'Not yet') + '</span>'));
     h += '<div class="m9jendrow' + (got ? ' done' : (done ? ' ready' : '')) + '">' +
       '<div class="m9jehd"><b>' + name + '</b>' + chip + '</div><div class="m9jec">' +
-      r.items.map(it => '<span class="m9jci' + (it.ok ? ' ok' : ' no') + '">' + (it.ok ? '✓ ' : '✗ ') + it.label + ' <i>' + it.cur + '</i></span>').join('') +
+      r.items.map(it => '<span class="m9jci' + (it.ok ? ' ok' : ' no') + '">' + (it.ok ? '✓ ' : '✗ ') + it.label + ' · <i>' + it.cur + '</i></span>').join('') +
       '</div></div>';
   }
   h += '<div class="m9jstat">' + T('증언 ' + st.testimony + '/21 · 각인 ' + st.clauses + '/7 · 왕실 평판 ' + st.royal + ' · 명성 ' + st.fame + ' · 악명 ' + st.notoriety + ' · 총자산 ' + num(st.assets) + ' G · 항구 투자 ' + st.invest + '등급 · 극지 발견 ' + st.polar + '/3',

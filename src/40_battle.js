@@ -121,6 +121,8 @@ function batResolveTarget(target) {
   return { def: batDefFromType('sloop'), pirate: target };
 }
 
+/* 2026-12-23(4차) — 해전 거리에도 단위(해리/nm)를 붙인다. 바다 거리와 같은 환산(6px = 1해리) */
+function batDistTxt(d) { const n = Math.max(1, Math.round((d || 0) / 6)); return T(n + ' 해리', n + ' nm'); }
 /* ---------------- 초기화 ---------------- */
 function batInit(target, opt) {
   const o = opt || {};
@@ -134,6 +136,9 @@ function batInit(target, opt) {
   BAT.evadeNext = false; BAT.lastFlee = null; BAT.lastFire = null; BAT.lastBoard = null; BAT.captureInfo = null;
   BAT.escorts = []; BAT.trail = []; BAT.lastSupport = null;
   BAT.pirate = pirate; BAT.test = res.test ? target : null; BAT.enemyDef = def;
+  /* 2026-12-23(4차) — 스토리 해전(해전에서 물러설 수 없다)은 도주 자체를 막는다:
+     도주 성공 → 「해전에서 물러설 수 없다」 배너가 동시에 뜨는 모순을 없앤다 */
+  try { BAT.story = !!(typeof M9 !== 'undefined' && M9 && M9.awaitBattle); } catch (e) { BAT.story = false; }
   batSetSeed(o.seed);
 
   /* 내 배 — 5클래스 체급(hullMax·speed) + M4 개조(포문·무장) */
@@ -479,8 +484,8 @@ function batPlayerBoard() {
   /* M6 — 사거리 밖이면 이번 턴은 전속 접근 기동 */
   if (BAT.dist > 470 && !E.surrendered) {
     batSetCourse('close');
-    bLog('전속으로 접근합니다 — 거리 ' + Math.round(BAT.dist) + ' · 접현하면 다음 턴 백병전이 가능합니다',
-         'Closing fast — ' + Math.round(BAT.dist) + ' · boarding opens once alongside');
+    bLog('전속으로 접근합니다 — 거리 ' + batDistTxt(BAT.dist) + ' · 접현하면 다음 턴 백병전이 가능합니다',
+         'Closing fast — ' + batDistTxt(BAT.dist) + ' · boarding opens once alongside');
     BAT.lastBoard = { win: false, approach: false, closing: true, dist: Math.round(BAT.dist) };
     batFxText(T('접근 기동', 'Closing'), P.x, P.y - 92, '#8cc8ff');
     batSchedule('enemy', 0.85);
@@ -555,11 +560,14 @@ function batPlayerRepair() {
   BAT.state = 'anim';
   S.planks = Math.max(0, (S.planks || 0) - 1);
   const gain = (typeof p4BattleRepairGain === 'function') ? p4BattleRepairGain() : Math.round(P.hullMax * 0.30);
+  const _h0 = P.hull;
   P.hull = Math.min(P.hullMax, P.hull + gain);
-  bLog('긴급 수리 — 예비 목재 1을 써서 선체 +' + gain + ' (남은 목재 ' + (S.planks || 0) + ')', 'Emergency repair — 1 spare timber for hull +' + gain + ' (' + (S.planks || 0) + ' left)');
-  batFxText(T('수리 +', 'Repair +') + gain, P.x, P.y - 92, '#8ee39a');
-  BAT.lastRepair = { gain: gain, planks: S.planks, hull: P.hull };
+  const real = Math.round(P.hull - _h0);   /* 2026-12-23(4차) — 상한에 걸린 몫을 빼고 실제 회복량만 표시(전투 HUD 수치와 일치) */
+  bLog('긴급 수리 — 예비 목재 1을 써서 선체 +' + real + ' → ' + Math.round(P.hull) + '/' + P.hullMax + ' (남은 목재 ' + (S.planks || 0) + ')', 'Emergency repair — 1 spare timber for hull +' + real + ' → ' + Math.round(P.hull) + '/' + P.hullMax + ' (' + (S.planks || 0) + ' left)');
+  batFxText(T('수리 +', 'Repair +') + real, P.x, P.y - 92, '#8ee39a');
+  BAT.lastRepair = { gain: real, planks: S.planks, hull: P.hull };
   syncHUD();
+  batHUD();
   batSchedule('enemy', 0.85);
   batUpdateCmd();
   return true;
@@ -569,6 +577,7 @@ function batPlayerRepair() {
 function batPlayerFlee() {
   const P = BAT.P;
   if (!P || BAT.over || BAT.state !== 'choose') return false;
+  if (BAT.story) { toast(T('이 싸움에서는 물러설 수 없다 — 맞서야 한다', 'There is no retreat from this fight'), 2200); return false; }
   BAT.state = 'anim';
   const ch = batFleeChance();
   const roll = batRand();
@@ -1043,7 +1052,8 @@ function batUpdateCmd() {
       }
     } catch (e) { }
     const notoAdd = (n) => n ? (en ? (' · Noto ' + (n > 0 ? '+' : '') + n) : (' · 악명 ' + (n > 0 ? '+' : '') + n)) : '';
-    const rGain = (typeof p4BattleRepairGain === 'function') ? p4BattleRepairGain() : Math.round(P.hullMax * 0.30);
+    const rGainFull = (typeof p4BattleRepairGain === 'function') ? p4BattleRepairGain() : Math.round(P.hullMax * 0.30);
+    const rGain = Math.min(rGainFull, Math.max(0, Math.round(P.hullMax - P.hull)));
     const far = BAT.dist > 470;
     const btns = [
       { a: 'fire', img: iconURI('ball'), label: T('포격', 'Fire!'), small: fireSmall, primary: true, dis: !can || reloading || (BAT.ammoN[BAT.ammo] || 0) <= 0,
@@ -1058,9 +1068,13 @@ function batUpdateCmd() {
       { a: 'repair', img: iconURI('chest'), label: T('수리', 'Repair'), small: T('긴급 수리', 'Emergency repair'), dis: !can || (S.planks || 0) <= 0 || P.hull >= P.hullMax,
         rw: '🛠 ' + T('선체 +' + rGain + ' · 목재 1', 'hull +' + rGain + ' · 1 timber'),
         rk: '⚠ ' + T('이번 턴 공격 없음', 'no attack this turn') },
-      { a: 'flee', img: BSVG_FLEE, label: T('도주', 'Flee'), small: T('탈출 ' + fleePct + '%', 'Escape ' + fleePct + '%'), dis: !can,
-        rw: '🏃 ' + T('성공 ' + fleePct + '% · 전리품 없음', 'Escape ' + fleePct + '% · no loot'),
-        rk: '⚠ ' + T('실패 시 추격 포화', 'fail: chase fire') }
+      (BAT.story
+        ? { a: 'flee', img: BSVG_FLEE, label: T('도주', 'Flee'), small: T('불가 — 이 싸움', 'Not here'), dis: true,
+            rw: '⛔ ' + T('이 싸움에서는 물러설 수 없다', 'There is no retreat from this fight'),
+            rk: '⚠ ' + T('이겨야 길이 열린다', 'win to go on') }
+        : { a: 'flee', img: BSVG_FLEE, label: T('도주', 'Flee'), small: T('탈출 ' + fleePct + '%', 'Escape ' + fleePct + '%'), dis: !can,
+            rw: '🏃 ' + T('성공 ' + fleePct + '% · 전리품 없음', 'Escape ' + fleePct + '% · no loot'),
+            rk: '⚠ ' + T('실패 시 추격 포화', 'fail: chase fire') })
     ];
     cmdEl.innerHTML = btns.map(b =>
       '<button class="bcmd' + (b.primary ? ' primary' : '') + (b.dis ? ' dis' : '') + '" data-bact="' + b.a + '"' + (b.dis ? ' disabled' : '') + '>' +
@@ -1272,7 +1286,7 @@ SCENES.battle = {
       const rgn = batRangeName();
       let bannerTxt = (BAT.state === 'choose' ? T('제 ' + BAT.turn + ' 턴 — 명령을 고르세요', 'Turn ' + BAT.turn + ' — choose your order')
         : T('제 ' + BAT.turn + ' 턴 — 교전 중', 'Turn ' + BAT.turn + ' — action')) +
-        '  ·  ' + T('거리 ' + Math.round(BAT.dist) + ' (' + rgn + ')', 'Range ' + Math.round(BAT.dist) + ' (' + rgn + ')');
+        '  ·  ' + T('거리 ' + batDistTxt(BAT.dist) + ' (' + rgn + ')', 'Range ' + batDistTxt(BAT.dist) + ' (' + rgn + ')');
       if (BAT.regBanner && performance.now() < BAT.regBanner.until && typeof regBannerText === 'function') { try { bannerTxt = regBannerText(bannerTxt); } catch (e) { } }
       const bw = 560, bx = CW / 2 - bw / 2, by = sf.t + 6;
       ctx.save();

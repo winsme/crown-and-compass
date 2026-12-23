@@ -236,11 +236,15 @@ function chandlerRepair() {
   if (S.hull >= S.hullMax && (S.sailHp || 0) >= (S.sailMax || 200)) { toast(T('이미 온전합니다', 'Already sound')); return; }
   if (S.gold < 200) { toast(T('금화가 부족합니다', 'Not enough gold')); return; }
   S.gold -= 200;
+  /* 2026-12-23(4차) — 실제로 오른 만큼(상한 100%에 걸린 몫 제외)을 알리고 최종 선체 %를 함께 보여 HUD·상태 수치와 맞춘다 */
+  const _h0 = S.hull, _s0 = S.sailHp || 0;
   S.hull = Math.min(S.hullMax, S.hull + 80);
   S.sailHp = Math.min(S.sailMax || 200, (S.sailHp || 0) + 40);
+  const _dh = Math.round(S.hull - _h0), _ds = Math.round((S.sailHp || 0) - _s0);
+  const _hp = Math.round(S.hull / S.hullMax * 100);
   syncHUD();
   if (typeof sfx === 'function') sfx('coin', .3);
-  toast(T('외판·닻줄 정비 — 선체 +80 · 돛 +40 (200 G)', 'Hull and cable refit — Hull +80 · Sail +40 (200 G)'), 2400);
+  toast(T('외판·닻줄 정비 — 선체 +' + _dh + ' · 돛 +' + _ds + ' (200 G) · 선체 ' + _hp + '%', 'Hull and cable refit — Hull +' + _dh + ' · Sail +' + _ds + ' (200 G) · hull ' + _hp + '%'), 2400);
   chandlerTalk();
 }
 function chandlerSheet() {

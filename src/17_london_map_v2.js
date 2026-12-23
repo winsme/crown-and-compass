@@ -246,12 +246,12 @@ function pmapLegend() {
     b.onclick = onClick;
     b.addEventListener('pointerenter', () => { PMAP.sel = key; pmapHighlight(); pmapInfo(key); });
     box.appendChild(b);
-    /* 칸이 좁아 영문 태그가 잘리면 태그만 뺀다 — 이름은 절대 잘리지 않게 */
+    /* 2026-12-23(4차) — 칸이 좁아 영문 태그가 잘리면 태그만 뺀다 — 이름은 절대 잘리지 않게 */
     const tg = b.querySelector('.mplegtg'), nm = b.querySelector('.mplegnm');
     if (nm) {
       /* 한 줄에 안 들어가면 영문 태그를 먼저 떼고, 그래도 길면 두 줄로 (이름 잘림 방지) */
-      if (tg && nm.scrollWidth > nm.clientWidth) tg.remove();
-      if (nm.scrollWidth > nm.clientWidth) nm.classList.add('long');
+      if (tg && (nm.scrollWidth > nm.clientWidth || b.scrollWidth > b.clientWidth)) tg.remove();
+      if (nm.scrollWidth > nm.clientWidth || b.scrollWidth > b.clientWidth) nm.classList.add('long');
     }
   };
   const _sz = zoneOfY(LON_PIERHEAD.y);
@@ -259,7 +259,9 @@ function pmapLegend() {
   const _lg = (typeof lonQuestGoalId === 'function') ? lonQuestGoalId() : null;
   LON_BLDS.forEach((b, i) => {
     const z = zoneOfY(b._door.y);
-    row(b.id, pmapPinColor(b), String(i + 1), (LANG === 'en' ? z.en : z.name), (b.id === _lg ? '🎯 ' : '') + bName(b), (typeof trTagClean === 'function' ? trTagClean(bName(b), b.tag || '') : (b.tag || '')), () => pmapGo('door', b.id));
+    /* 2026-12-23(4차) — 한국어 화면에서는 영문 태그(CUSTOMS 등)를 숨긴다. 영어 화면에서만 태그(이름과 중복이면 제거) */
+    const tgTxt = (LANG === 'en') ? (typeof trTagClean === 'function' ? trTagClean(bName(b), b.tag || '') : (b.tag || '')) : '';
+    row(b.id, pmapPinColor(b), String(i + 1), (LANG === 'en' ? z.en : z.name), (b.id === _lg ? '🎯 ' : '') + bName(b), tgTxt, () => pmapGo('door', b.id));
   });
 }
 function pmapInfo(sel) {
@@ -283,7 +285,7 @@ function pmapInfo(sel) {
   const z = zoneOfY(b._door.y);
   const d = Math.hypot(LON.player.x - b._door.x, LON.player.y - b._door.y);
   el.innerHTML = '<b style="color:#ffdf9d">' + bName(b) + '</b>' +
-    ((typeof trTagClean === 'function' ? trTagClean(bName(b), b.tag || '') : (b.tag || '')) ? ' <span style="color:#8d7f5e">· ' + trTagClean(bName(b), b.tag || '') + '</span>' : '') +
+    ((LANG === 'en' && (typeof trTagClean === 'function' ? trTagClean(bName(b), b.tag || '') : (b.tag || ''))) ? ' <span style="color:#8d7f5e">· ' + trTagClean(bName(b), b.tag || '') + '</span>' : '') +
     ((typeof lonQuestGoalId === 'function' && lonQuestGoalId() === b.id) ? ' <span style="color:#ffe08a">🎯</span>' : '') +
     '<br>' + (LANG === 'en' ? z.en : z.name) + ' · ' +
     T('지금 자리에서 ' + Math.round(d / LT * 4) + ' 걸음', Math.round(d / LT * 4) + ' steps away') +

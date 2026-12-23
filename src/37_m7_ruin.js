@@ -40,7 +40,9 @@ const M7FLOOR = {
     bg: 'room.ruin1', artH: 1280, dy: 215,
     walk: [[70, 236, 650, 736]],
     solid: [[534, 600, 156, 136], [148, 598, 52, 46], [72, 330, 50, 62], [560, 296, 84, 36]],
-    spawn: [360, 700], doorSpawn: [512, 260],
+    /* 2026-12-23(4차) — 스폰은 반드시 walk 안(안쪽 여백 포함)이어야 한다. [470,780] 은 walk 아래 끝(736+12) 밖이라
+       roomCanStand 가 모든 방향 false → 한 걸음도 못 움직였다. 계단 구멍 왼쪽 바닥 [430,700] 으로. */
+    spawn: [430, 700], doorSpawn: [512, 260],
     plates: [[232, 286], [452, 404], [262, 566]],
     door: [468, 34, 120, 122], doorAt: [512, 206],
     chest: [150, 598], chestAt: [174, 592],
@@ -194,8 +196,10 @@ function m7Enter(floor, opts) {
   if (typeof bgmFor === 'function') { try { bgmFor('ruin'); } catch (e) { } }
   roomEnter(k, null);
   const p = ROOMST[k];
-  const sp = (opts && opts.at) || F.spawn;
-  p.x = sp[0]; p.y = sp[1]; p.dir = 'up'; p.near = false; p.nearTalk = null;
+  let sp = (opts && opts.at) || F.spawn;
+  /* 2026-12-23(4차) — 세이브에 남은 옛 좌표([470,780] 등)가 walk 밖이면 스폰으로 되돌린다(갇힘 방지) */
+  if (!roomCanStand(k, sp[0], sp[1])) sp = F.spawn;
+  p.x = sp[0]; p.y = sp[1]; p.dir = 'up'; p.near = false; p.nearTalk = null; p.mv = false;
   m7MakeTalks(floor);
   uiMode('tavern');
   $('#hud').classList.remove('slim');
@@ -227,12 +231,15 @@ function m7Tick(floor, dt) {
   if (st.dead) return;
   advanceTime(dt * 1.6);
   const sp = 300;
+  /* 2026-12-23(4차) — 하단 조타륜·버튼 바(#bottom, 높이 304u=304 캔버스 px) 뒤로 발이 들어가 캐릭터가 가려지지 않게
+     화면 맨 아래 HUD 바로 위에서 아래 이동을 막는다(세로가 짧은 폰에서도 항상 전신이 보임). */
+  const feetMax = CH - 304 - 8;
   let dx = (IN.right - IN.left), dy = (IN.down - IN.up);
   if (dx && dy) { dx *= .7071; dy *= .7071; }
   let moved = false;
   const px = p.x, py = p.y;
-  if (dx) { const nx = p.x + dx * sp * dt; if (roomCanStand(k, nx, p.y)) { p.x = nx; moved = true; } }
-  if (dy) { const ny = p.y + dy * sp * dt; if (roomCanStand(k, p.x, ny)) { p.y = ny; moved = true; } }
+  if (dx) { const nx = p.x + dx * sp * dt; if (roomCanStand(k, nx, p.y) && rmY(R, p.y) <= feetMax) { p.x = nx; moved = true; } }
+  if (dy) { const ny = p.y + dy * sp * dt; if (roomCanStand(k, p.x, ny) && rmY(R, ny) <= feetMax) { p.y = ny; moved = true; } }
   p.mv = moved;
   if (moved) {
     p.ph = (p.ph + dt * 7.2) % 4;
@@ -727,7 +734,10 @@ function m7Draw(floor, t) {
 function m7RuinChartInfo(box) {
   const RU = M7_RUIN, d = Math.hypot(RU.x - SEA.ship.x, RU.y - SEA.ship.y);
   let html = '<p><b class="gold">' + T(RU.ko, RU.en) + '</b> · <span style="color:#a99a76">' + T(RU.subKo, RU.subEn) + '</span></p>';
-  html += '<p style="font-size:calc(var(--u)*25);color:#a99a76">' + T('거리 ' + Math.round(d / 6) + ' 해리 · 유적 · 지하 3층', Math.round(d / 6) + ' nm · a ruin, three levels deep') + '</p>';
+  /* 2026-12-23(4차) — 거리 계산을 자동항해·해도와 같은 단일 함수(seaTripEstimate: 실제 해로 ÷ 6)로 통일 */
+  let lg = Math.round(d / 6);
+  try { if (typeof seaTripEstimate === 'function') lg = seaTripEstimate({ id: 'serpent', dx: RU.dx != null ? RU.dx : RU.x, dy: RU.dy != null ? RU.dy : RU.y, x: RU.x, y: RU.y }).leagues; } catch (e) { }
+  html += '<p style="font-size:calc(var(--u)*25);color:#a99a76">' + T('거리 ' + lg + ' 해리 · 유적 · 지하 3층', lg + ' nm · a ruin, three levels deep') + '</p>';
   box.innerHTML = html + '<div style="height:calc(var(--u)*8)"></div>';
   const btn = document.createElement('button');
   btn.className = 'btn primary';
@@ -745,7 +755,7 @@ function m7RuinChartInfo(box) {
 function m7FromSea() {
   if (!M7_RUIN.seen) M7_RUIN.seen = true;
   toast(T('유적 「뱀의 계단」에 상륙한다', 'Landing at the ruin, the Serpent’s Stair'), 2400);
-  /* 2026-12-23 — 예전 진입점 [600,690] 은 계단 구멍(solid 534,600,156,136) 한가운데라
-     roomCanStand 가 모든 방향을 막아 한 걸음도 못 움직였다. 구멍 왼쪽 바닥으로 내려 세운다. */
-  fadeTo(() => m7Enter(1, { at: [470, 780] }));
+  /* 2026-12-23(4차) — 예전 [600,690](계단 구멍 한가운데) → [470,780](walk 아래 끝 밖 → 완전 고정)을 거쳐
+     계단 구멍 왼쪽 바닥이면서 walk 안인 [430,700] 으로 내려 세운다. */
+  fadeTo(() => m7Enter(1, { at: M7FLOOR[1].spawn }));
 }

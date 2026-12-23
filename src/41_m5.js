@@ -34,7 +34,7 @@ for (const a of BAT_AMMO) BAT_AMMO_BY_ID[a.id] = a;
 /* ---------------- 3. 적 함선 클래스 (해적 슬루프/브리그/갤리온 · 두목 · 호송 상선 · 왕실 순찰대) ---------------- */
 const BAT_ENEMY_TYPES = {
   sloop:   { kind: 'sloop',   ko: '해적 슬루프',   en: 'Pirate sloop',           hull: 185, crew: 26, gun: 0.82, speed: 1.14, evade: 0.16, acc: 0.56, shots: 4, reload: 1, sailHp: 90,  prize: 520,  loot: [160, 300],  board: 0.82, capClass: 'bark',    look: { paint: 'black', sail: 'flame',   figure: 'none',        flag: 'royal' } },
-  brig:    { kind: 'brig',    ko: '해적 브리그',   en: 'Pirate brig',            hull: 260, crew: 46, gun: 1.02, speed: 1.02, evade: 0.11, acc: 0.58, shots: 5, reload: 1, sailHp: 130, prize: 980,  loot: [260, 480],  board: 0.95, capClass: 'frigate', look: { paint: 'black', sail: 'dragon',  figure: 'none',        flag: 'royal' } },
+  brig:    { kind: 'brig',    ko: '해적 프리깃',  en: 'Pirate frigate',            hull: 260, crew: 46, gun: 1.02, speed: 1.02, evade: 0.11, acc: 0.58, shots: 5, reload: 1, sailHp: 130, prize: 980,  loot: [260, 480],  board: 0.95, capClass: 'frigate', look: { paint: 'black', sail: 'dragon',  figure: 'none',        flag: 'royal' } },
   galleon: { kind: 'galleon', ko: '해적 갤리온',   en: 'Pirate galleon',         hull: 340, crew: 72, gun: 1.22, speed: 0.84, evade: 0.06, acc: 0.56, shots: 6, reload: 2, sailHp: 170, prize: 1900, loot: [500, 880],  board: 1.08, capClass: 'galleon', look: { paint: 'black', sail: 'compass', figure: 'none',        flag: 'royal' } },
   boss:    { kind: 'boss',    ko: '현상수배 두목', en: 'Wanted ringleader',      hull: 440, crew: 92, gun: 1.32, speed: 0.90, evade: 0.08, acc: 0.60, shots: 6, reload: 2, sailHp: 210, prize: 2800, loot: [900, 1500], board: 1.20, capClass: 'ship_of_line', look: { paint: 'red', sail: 'dragon', figure: 'sea_serpent', flag: 'royal' } },
   merchant:{ kind: 'merchant',ko: '호송 상선',     en: 'Escorted merchantman',   hull: 300, crew: 40, gun: 0.72, speed: 0.90, evade: 0.05, acc: 0.48, shots: 4, reload: 1, sailHp: 150, prize: 1400, loot: [420, 760],  board: 0.80, capClass: 'galleon', look: { paint: 'ochre', sail: 'anchor',  figure: 'none',        flag: 'merchant' }, trait: 'flee' },
@@ -52,8 +52,8 @@ const WANTED_POSTERS = [
     look: { paint: 'black', sail: 'flame', figure: 'none', flag: 'royal' } },
   { id: 'redhook', ko: '붉은 갈고리', en: 'Red Hook', tier: 2, kind: 'brig',
     region: { ko: '플리머스 남서 해역', en: 'South-west of Plymouth' }, spawn: [14560, 2180],
-    desc: { ko: '서쪽 바다를 맴도는 브리그. 사슬탄으로 돛을 찢어 도망칠 길을 끊는다.',
-            en: 'A brig haunting the western sea. She shreds sails with chain shot to cut off escape.' },
+    desc: { ko: '서쪽 바다를 맴도는 프리깃. 사슬탄으로 돛을 찢어 도망칠 길을 끊는다.',
+            en: 'A frigate haunting the western sea. She shreds sails with chain shot to cut off escape.' },
     reward: 1800, fame: 25,
     hull: 250, crew: 44, gun: 1.00, speed: 1.02, evade: 0.11, acc: 0.57, shots: 5, reload: 1, sailHp: 130, prize: 980, loot: [280, 500], board: 0.95, capClass: 'frigate',
     look: { paint: 'black', sail: 'dragon', figure: 'none', flag: 'royal' } },
@@ -105,7 +105,7 @@ function m5InitState() {
   /* 기존 대양 해적 2척을 수배서의 「붉은 갈고리」·「검은 이빨」로 연결 */
   if (typeof SEA !== 'undefined' && SEA.pirates) {
     const a = SEA.pirates[0], b = SEA.pirates[1];
-    if (a && a.wantedId == null) { a.wantedId = 'redhook'; a.kind = 'brig'; a.name = '해적 브리그 「붉은 갈고리」'; }
+    if (a && a.wantedId == null) { a.wantedId = 'redhook'; a.kind = 'brig'; a.name = '해적 프리깃 「붉은 갈고리」'; }
     if (b && b.wantedId == null) { b.wantedId = 'blacktooth'; b.kind = 'sloop'; b.name = '해적 슬루프 「검은 이빨」'; }
   }
   return S;
