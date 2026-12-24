@@ -545,6 +545,8 @@ function uiMode(m) {
   try {
     const tt = $('#toast');
     if (tt && tt._mode != null && tt._mode !== S.mode) { clearTimeout(tt._t); tt.classList.remove('show'); tt._mode = null; }
+    /* 9차 — 장소가 바뀌면 바다 정렬이 남긴 인라인 top·방 입장 표식도 지운다 */
+    if (tt) { tt.style.top = ''; tt._roomHint = 0; }
     const stg = $('#stage'); if (stg) stg.classList.toggle('battle', m === 'battle');
   } catch (e) { }
   const hud = $('#hud'), seahud = $('#seahud'), bathud = $('#bathud'), bottom = $('#bottom'), pad = $('#pad');
@@ -801,19 +803,30 @@ function mainAction() {
 }
 function toastClear() {
   const t = $('#toast'); if (!t) return;
-  clearTimeout(t._t); t.classList.remove('show'); t._mode = null;
+  clearTimeout(t._t); t.classList.remove('show'); t._mode = null; t._roomHint = 0;
   try { if (typeof seaBannerLayout === 'function') seaBannerLayout(); } catch (e) { }
+}
+/* 2026-12-24(9차) — 방 입장 안내 토스트(「… — 안내인에게 다가가 대화하기」)는 대화창·시트가 열리면 즉시 숨긴다.
+   (대화창 초상화·이름 위를 잠깐 스치던 현상 — 이 토스트에만 표식을 달아 구분한다) */
+function toastRoomHint(msg, ms) {
+  toast(msg, ms);
+  try { const t = $('#toast'); if (t) t._roomHint = 1; } catch (e) { }
+}
+function toastRoomHintDismiss() {
+  try { const t = $('#toast'); if (t && t._roomHint && t.classList.contains('show')) toastClear(); } catch (e) { }
 }
 function toast(msg, ms) {
   /* 2026-12-24(8차) — 부 선택 시작 준비 중(이전 부 fx 재생)에는 토스트를 띄우지 않는다 */
   try { if (window.__m9QuietUntil && performance.now() < window.__m9QuietUntil) return; } catch (e) { }
   const t = $('#toast');
+  t._roomHint = 0;
   /* 2026-12-22 — 모달 시트(교역 등)가 열려 있으면 토스트를 화면 맨 위로 올려 "예상 순익" 같은 수치를 가리지 않게 */
   try { t.classList.toggle('overmodal', !!document.querySelector('.modal:not(.hidden)')); } catch (e) { }
   /* 2026-12-24(8차) — 대화창이 열려 있을 때도 토스트를 맨 위로(대화 선택지 가림 방지) */
   try { t.classList.toggle('overdlg', !!document.querySelector('#dlg:not(.hidden)')); } catch (e) { }
   /* 2026-12-24(8차) — 바다 배너 정렬(seaBannerLayout)이 남긴 인라인 top 이 overmodal·overdlg 규칙을 덮지 않게 지운다 */
-  try { if (t.classList.contains('overmodal') || t.classList.contains('overdlg')) t.style.top = ''; } catch (e) { }
+  /* 2026-12-24(9차) — 바다가 아닌 화면에서는 seaBannerLayout 의 인라인 top 이 남을 이유가 없다(항구·실내에서 대화창 위에 걸치던 원인) */
+  try { if (t.classList.contains('overmodal') || t.classList.contains('overdlg') || (typeof S !== 'undefined' && S && S.mode !== 'sea')) t.style.top = ''; } catch (e) { }
   /* 2026-12-20 — 스토리 중이면 목표 배지(#m9goal) 아래로 내려 겹치지 않게 */
   try { const gb = document.getElementById('m9goal'); if (gb) t.classList.toggle('m9down', !gb.classList.contains('hidden') && !gb.classList.contains('sea') && (typeof S === 'undefined' || S.mode !== 'sea')); } catch (e) { }
   t.textContent = tr(msg); t.classList.add('show');

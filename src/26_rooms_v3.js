@@ -50,7 +50,7 @@ for (const k in ROOMV3) {
       roomV3Acts(k);
       if (!S.flags['v3_' + k]) {
         S.flags['v3_' + k] = 1;
-        toast(T(ROOMV3[k].name + ' — 안내인에게 다가가 대화하기', (ROOMV3_NAME_EN[k] || ROOMV3[k].name) + ' — walk up to the keeper to talk'), 2200);
+        toastRoomHint(T(ROOMV3[k].name + ' — 안내인에게 다가가 대화하기', (ROOMV3_NAME_EN[k] || ROOMV3[k].name) + ' — walk up to the keeper to talk'), 2200);
       }
     },
     tick(dt) {

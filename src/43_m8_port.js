@@ -706,7 +706,7 @@ function m8MakeRoom(key, srcKey, kind) {
       ]);
       if (!S.flags['m8r_' + key]) {
         S.flags['m8r_' + key] = 1;
-        toast(T(R.name + ' — 안내인에게 다가가 대화하기', R.name + ' — walk up to the keeper'), 2200);
+        toastRoomHint(T(R.name + ' — 안내인에게 다가가 대화하기', R.name + ' — walk up to the keeper'), 2200);
       }
     },
     tick(dt) { roomTick(key, dt); },

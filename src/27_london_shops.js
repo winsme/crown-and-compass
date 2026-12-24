@@ -85,7 +85,7 @@ for (const k in SHOPS) {
       shopActs(k);
       if (!S.flags['shop_' + k]) {
         S.flags['shop_' + k] = 1;
-        toast(T(V.name + ' — 주인에게 다가가 「대화하기」', V.en + ' — walk up and tap Talk'), 2400);
+        toastRoomHint(T(V.name + ' — 주인에게 다가가 「대화하기」', V.en + ' — walk up and tap Talk'), 2400);
       }
       if (typeof sfx === 'function') sfx('door', .5);
       if (typeof bgmFor === 'function') bgmFor('port');

@@ -5,7 +5,11 @@ function say(name, text, opts, role) {
   d.classList.remove('hidden');
   try { const stg = $('#stage'); if (stg) stg.classList.add('dlg-open'); } catch (e) { }
   /* 2026-12-24(8차) — 대화창이 열려 있으면 토스트를 화면 맨 위로 올려 선택지 버튼을 가리지 않게 한다 */
-  try { const tt = $('#toast'); if (tt && tt.classList.contains('show')) tt.classList.add('overdlg'); } catch (e) { }
+  /* 2026-12-24(9차) — 방 입장 안내 토스트(「… walk up to the keeper」)는 대화창이 열리면 즉시 숨기고, 남은 인라인 top 도 지운다 */
+  try {
+    if (typeof toastRoomHintDismiss === 'function') toastRoomHintDismiss();
+    const tt = $('#toast'); if (tt && tt.classList.contains('show')) { tt.classList.add('overdlg'); tt.style.top = ''; }
+  } catch (e) { }
   $('#dlgName').textContent = tr(name);
   $('#dlgRole').textContent = tr(role || '');
   $('#dlgRole').style.display = role ? 'block' : 'none';
@@ -90,6 +94,7 @@ function openSheet(title, html, buttons) {
   window.__reopenSheet = null;
   try {
     const stg = $('#stage'); if (stg) stg.classList.add('sheetopen');
+    if (typeof toastRoomHintDismiss === 'function') toastRoomHintDismiss();   /* 9차 — 방 입장 안내 토스트는 시트가 열리면 즉시 숨긴다 */
     const tt = $('#toast'); if (tt && tt.classList.contains('show')) { tt.classList.add('overmodal'); tt.style.top = ''; }   /* 2026-12-24(8차) — 바다 배너 정렬이 남긴 인라인 top 을 지워 오버레이 규칙이 먹게 */
   } catch (e) { }
   /* 2026-12-24(5차) — 시트 내용이 화면보다 길면 아래쪽이 '잘린' 것처럼 보이지 않게 흐림 처리로 더 있음을 알린다 */

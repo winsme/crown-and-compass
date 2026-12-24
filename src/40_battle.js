@@ -442,6 +442,13 @@ function batPlayerFire() {
     crewDmg += 3.2 * P.gun * (spec.crewMul == null ? am.crew : spec.crewMul) * roll;
   }
   hullDmg = Math.max(0, Math.round(hullDmg)); sailDmg = Math.round(sailDmg); crewDmg = Math.round(crewDmg);
+  /* 2026-12-24(9차) — 「나침반 약점 노출」 결산: 다음 포격 피해 +40% (1턴) */
+  let critMul = 1;
+  try {
+    const _fb = BAT.p4Boss && BAT.p4Boss.critNext;
+    if (_fb && BAT.turn <= _fb.untilTurn) { critMul = 1 + (_fb.mul || 0.4); BAT.p4Boss.critNext = null; }
+  } catch (e) { }
+  if (critMul > 1) { hullDmg = Math.round(hullDmg * critMul); sailDmg = Math.round(sailDmg * critMul); crewDmg = Math.round(crewDmg * critMul); }
   /* 2026-12-24(8차) — 적 선체가 남은 양보다 큰 피해를 받을 때 로그·토스트·전리품 표시가 실제 반영량과
      같도록 실제 감소량 기준으로 기록한다 */
   const _eH0 = E.hull, _eS0 = E.sailHp, _eC0 = E.crew;
@@ -453,12 +460,13 @@ function batPlayerFire() {
   if (am.id === 'fire' && hits > 0) { E.burnTurns = Math.max(E.burnTurns, 2); burn = true; }
   P.reload = P.reloadMax;
   BAT.lastFire = { mode: spec.mode, ammo: am.id, shots: spec.shots, hits: hits, hullDmg: hullDmg, sailDmg: sailDmg, crewDmg: crewDmg,
-    burn: burn, hitChance: spec.hitChance, perHit: spec.perHit, expectedHull: spec.expectedHull };
+    burn: burn, hitChance: spec.hitChance, perHit: spec.perHit, expectedHull: spec.expectedHull, crit: critMul > 1 };
   const mk = spec.mode === 'focus' ? '집중포화' : '일제사격', me = spec.mode === 'focus' ? 'Focus fire' : 'Broadside';
   let sk = '', se = '';
   if (sailDmg) { sk += ' · 돛 -' + sailDmg; se += ' · sail -' + sailDmg; }
   if (crewDmg) { sk += ' · 선원 -' + crewDmg; se += ' · crew -' + crewDmg; }
   if (burn) { sk += ' · 화재!'; se += ' · ablaze!'; }
+  if (critMul > 1) { const cp = Math.round((critMul - 1) * 100); sk += ' · 약점 명중 +' + cp + '%'; se += ' · exposed +' + cp + '%'; }
   bLog(mk + '(' + am.ko + ') — ' + hits + '/' + spec.shots + '발 명중 · 적 선체 -' + hullDmg + sk,
        me + ' (' + am.en + ') — ' + hits + '/' + spec.shots + ' hit · hull -' + hullDmg + se);
   batFxVolley(P, E, spec.shots, hits, am.id, true);
@@ -1300,6 +1308,21 @@ SCENES.battle = {
       } else if (f.kind === 'smoke') {
         ctx.save(); ctx.globalAlpha = a * .45; ctx.fillStyle = '#cfc9be';
         ctx.beginPath(); ctx.arc(f.x, f.y, 10 + (1 - a) * 40, 0, TAU); ctx.fill(); ctx.restore();
+      } else if (f.kind === 'chain') {
+        /* 2026-12-24(9차) — 「각인의 사슬」: 적선을 감아 도는 황금 사슬 고리 세 겹 */
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        ctx.globalAlpha = Math.min(1, a * 1.6);
+        ctx.strokeStyle = '#ffd980'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+        ctx.shadowColor = 'rgba(255,205,110,.75)'; ctx.shadowBlur = 10;
+        for (let r = 0; r < 3; r++) {
+          const rr = 58 + r * 28 + Math.sin(t * 6 + r) * 3;
+          ctx.save(); ctx.rotate(t * (r % 2 ? -1.3 : 1.1) + r * 1.7);
+          ctx.setLineDash([16, 11]);
+          ctx.beginPath(); ctx.ellipse(0, 0, rr, rr * 0.62, 0, 0, TAU); ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
       } else if (f.kind === 'txt') {
         /* 2026-12-21 — 해전 피해 숫자 가독성: 굵은 검은 외곽선 + 그림자 + 등장 팝 */
         const sz = f.size || 24, wt = f.weight || 500;

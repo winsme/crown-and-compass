@@ -1351,7 +1351,7 @@ for (const k in PLY_ROOMS) {
       if (typeof bgmFor === 'function') bgmFor('port');
       if (!S.flags['ply_' + k]) {
         S.flags['ply_' + k] = 1;
-        toast(T(R.name + ' — ‘대화하기’로 안내인에게 말을 겁니다', R.en + ' — tap Talk to speak with the keeper'), 2200);
+        toastRoomHint(T(R.name + ' — ‘대화하기’로 안내인에게 말을 겁니다', R.en + ' — tap Talk to speak with the keeper'), 2200);
       }
     },
     tick(dt) {

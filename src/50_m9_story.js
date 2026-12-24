@@ -1037,7 +1037,11 @@ function m9Snapshot() {
       si: M9.si | 0,
       awaitB: (M9.awaitBattle && M9.awaitBattle.kind) ? { kind: M9.awaitBattle.kind } : null,
       obj: M9.obj, where: m9Where(), mode: S.mode, port: m9PortId(),
-      p4boss: (S.mode === 'battle' && typeof BAT !== 'undefined' && BAT.p4Boss) ? { phase: BAT.p4Boss.phase, trans: BAT.p4Boss.trans, base: BAT.p4Boss.base } : null,
+      p4boss: (S.mode === 'battle' && typeof BAT !== 'undefined' && BAT.p4Boss) ? { phase: BAT.p4Boss.phase, trans: BAT.p4Boss.trans, base: BAT.p4Boss.base,
+        /* 2026-12-24(9차) — 결산 버튼(1회성) 사용 여부·지속 효과도 저장해 새로고침 악용/복원 오류 방지 */
+        finisherUsed: Object.assign({}, BAT.p4Boss.finisherUsed || {}), gunCut: BAT.p4Boss.gunCut || 0,
+        chainRushBlock: BAT.p4Boss.chainRushBlock || 0, accDebuffTurns: BAT.p4Boss.accDebuffTurns || 0,
+        critNext: BAT.p4Boss.critNext ? { untilTurn: BAT.p4Boss.critNext.untilTurn, mul: BAT.p4Boss.critNext.mul } : null } : null,
       /* 2026-12-23 — 유적 상태·위치·발견 플래그, 바다 좌표 */
       r: S.ruin || null, rm: rm, rp: rp,
       rs: (typeof M7_RUIN !== 'undefined' && M7_RUIN.seen) ? 1 : 0,
@@ -1196,7 +1200,12 @@ function m9Continue(slot) {
               }
             } catch (e) { }
             if (d.bat && typeof batResume === 'function') { try { batResume(d.bat); } catch (e) { } }
-            try { if (d.p4boss && typeof BAT !== 'undefined' && BAT.p4Boss) { BAT.p4Boss.phase = clamp(d.p4boss.phase | 0, 1, 3); BAT.p4Boss.trans = d.p4boss.trans | 0; if (d.p4boss.base) Object.assign(BAT.p4Boss.base, d.p4boss.base); try { batUpdateCmd(); batHUD(); } catch (e) { } } } catch (e) { }
+            try { if (d.p4boss && typeof BAT !== 'undefined' && BAT.p4Boss) { BAT.p4Boss.phase = clamp(d.p4boss.phase | 0, 1, 3); BAT.p4Boss.trans = d.p4boss.trans | 0; if (d.p4boss.base) Object.assign(BAT.p4Boss.base, d.p4boss.base);
+              /* 9차 — 결산 버튼 사용 여부·지속 효과 복원 */
+              BAT.p4Boss.finisherUsed = Object.assign({}, d.p4boss.finisherUsed || {}); BAT.p4Boss.gunCut = d.p4boss.gunCut | 0;
+              BAT.p4Boss.chainRushBlock = d.p4boss.chainRushBlock | 0; BAT.p4Boss.accDebuffTurns = d.p4boss.accDebuffTurns | 0;
+              BAT.p4Boss.critNext = d.p4boss.critNext ? { untilTurn: d.p4boss.critNext.untilTurn | 0, mul: d.p4boss.critNext.mul || 0.4 } : null;
+              try { batUpdateCmd(); batHUD(); } catch (e) { } } } catch (e) { }
           };
           SCENES.sea.enter({ depart: port || 'plymouth' });
           if (S.mode === 'sea') resumeBat();

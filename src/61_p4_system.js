@@ -86,6 +86,8 @@ function p4BossHud(on, txt) {
 }
 function p4BossPhaseBanner(phase, ph) {
   try {
+    /* 9차 — 결산 배너가 떠 있으면 즉시 지워 두 배너가 겹치지 않게 한다(결산으로 페이즈가 넘어가는 순간) */
+    document.querySelectorAll('.p4finbanner,.p4phasebanner').forEach(x => x.remove());
     const st = document.getElementById('stage') || document.body;
     const el = document.createElement('div');
     el.className = 'p4phasebanner';
@@ -98,6 +100,150 @@ function p4BossPhaseBanner(phase, ph) {
     requestAnimationFrame(() => { el.style.opacity = '1'; });
     setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 420); }, 1500);
   } catch (e) { }
+}
+/* ---------------- 「검은 닻」 결산 버튼 — 1회성 (2026-12-24 · 9차) ----------------
+   플레이어가 원하는 타이밍에 직접 누르는 1회성 결산 액션. 실제 게임 변수를 조건으로 쓴다:
+   ① 증언의 포격 — 확정 증언 p2TestCount() >= 5 · ② 각인의 사슬 — 각인 p2ClauseCount() >= 5 ·
+   ③ 나침반 약점 노출 — 남극 「얼어붙은 나침반」 증거 p4PolarEvidence(). */
+const P4_FINISHERS = [
+  { id: 'testimony', mark: '①', ko: '증언의 포격', en: 'Salvo of Testimony',
+    cond: () => (typeof p2TestCount === 'function') && p2TestCount() >= 5,
+    need: () => ({ ko: '확정 증언 ' + ((typeof p2TestCount === 'function') ? p2TestCount() : 0) + ' / 5', en: 'Firm testimony ' + ((typeof p2TestCount === 'function') ? p2TestCount() : 0) + ' / 5' }) },
+  { id: 'charter', mark: '②', ko: '각인의 사슬', en: 'Chains of the Charter',
+    cond: () => (typeof p2ClauseCount === 'function') && p2ClauseCount() >= 5,
+    need: () => ({ ko: '각인 ' + ((typeof p2ClauseCount === 'function') ? p2ClauseCount() : 0) + ' / 5', en: 'Clauses ' + ((typeof p2ClauseCount === 'function') ? p2ClauseCount() : 0) + ' / 5' }) },
+  { id: 'compass', mark: '③', ko: '나침반 약점 노출', en: 'Expose Weak Point',
+    cond: () => (typeof p4PolarEvidence === 'function') && p4PolarEvidence(),
+    need: () => ({ ko: '남극 나침반 증거 필요', en: 'Antarctic compass evidence needed' }) }
+];
+function p4FinisherDef(id) { return P4_FINISHERS.find(f => f.id === id) || null; }
+function p4FinisherLine(f) {
+  const E = BAT.E; if (!E || !E.def) return '';
+  if (f.id === 'testimony') {
+    const dmg = Math.max(1, Math.round(E.hullMax * 0.22));
+    return T('일곱 가문 포격 · 선체 -' + dmg + ' · 장전 초기화', 'Seven squadrons · hull −' + dmg + ' · guns unloaded');
+  }
+  if (f.id === 'charter') return T('접현 돌격 봉인 2턴 · 적 명중 −25% 2턴', 'Boarding sealed 2 turns · acc −25% 2 turns');
+  const sh0 = E.def.shots, sh1 = Math.max(3, sh0 - 2);
+  return T('적 포문 ' + sh0 + '→' + sh1 + '문 · 다음 포격 +40% (1턴)', 'Guns ' + sh0 + '→' + sh1 + ' · next broadside +40% (1 turn)');
+}
+function p4FinisherState() {
+  const B = BAT.p4Boss; if (!B) return [];
+  if (!B.finisherUsed) B.finisherUsed = {};
+  return P4_FINISHERS.map(f => {
+    let ok = false; try { ok = !!f.cond(); } catch (e) { ok = false; }
+    return { id: f.id, f: f, ok: ok, used: !!B.finisherUsed[f.id] };
+  });
+}
+function p4FinisherBanner(title, sub) {
+  try {
+    document.querySelectorAll('.p4finbanner,.p4phasebanner').forEach(x => x.remove());
+    const st = document.getElementById('stage') || document.body;
+    const el = document.createElement('div');
+    el.className = 'p4finbanner';
+    el.style.cssText = 'position:absolute;left:0;right:0;top:30%;text-align:center;z-index:31;pointer-events:none;transition:opacity .3s;opacity:0';
+    el.innerHTML = '<div style="font-size:calc(var(--u)*17);color:#c98cff;letter-spacing:calc(var(--u)*2);font-weight:800">' + T('결산 · 「검은 닻」', 'RECKONING · “BLACK ANCHOR”') + '</div>' +
+      '<div style="font-size:calc(var(--u)*40);color:#ffd980;font-weight:900;text-shadow:0 2px 0 #3a1a00,0 0 18px #ff9d3a">' + title + '</div>' +
+      (sub ? '<div style="font-size:calc(var(--u)*19);color:#ffe6ab;margin-top:calc(var(--u)*2)">' + sub + '</div>' : '');
+    st.appendChild(el);
+    requestAnimationFrame(() => { el.style.opacity = '1'; });
+    setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 380); }, 1500);
+  } catch (e) { }
+}
+/* 지휘 패널의 전용 결산 바 — 조건이 충족된 결산 버튼만 보이고, 발동한 버튼은 「사용 완료」 비활성 */
+function p4FinisherBar() {
+  try {
+    const box = document.getElementById('batcmd'); if (!box) return;
+    let el = document.getElementById('p4finbar');
+    const B = BAT.p4Boss;
+    if (!B || !BAT.E || BAT.over) { if (el) { el.style.display = 'none'; el.innerHTML = ''; } return; }
+    const st = p4FinisherState();
+    if (!st.some(s => s.ok || s.used)) { if (el) { el.style.display = 'none'; el.innerHTML = ''; } return; }
+    if (!el) {
+      el = document.createElement('div'); el.id = 'p4finbar'; el.className = 'p4finbar';
+      const cmds = document.getElementById('bcCmds');
+      const sk = document.getElementById('bcSkill');
+      if (cmds && cmds.parentNode === box) box.insertBefore(el, (sk && sk.parentNode === box) ? sk : cmds);
+      else box.appendChild(el);
+    }
+    el.style.display = '';
+    const can = BAT.state === 'choose' && !BAT.over;
+    el.innerHTML = '<div class="p4finhd">' + T('⚖ 결산 — 한 번뿐인 발동', '⚖ Reckoning · once each') + '</div><div class="p4finrow">' +
+      st.filter(s => s.ok || s.used).map(s => {
+        const f = s.f, used = s.used, dis = used || !can;
+        return '<button type="button" class="p4fin' + (used ? ' used' : (dis ? ' wait' : ' ready')) + '" data-p4fin="' + f.id + '"' + (dis ? ' disabled' : '') + '>' +
+          '<b>' + f.mark + ' ' + T(f.ko, f.en) + '</b>' +
+          '<small>' + (used ? T('사용 완료', 'Used') : p4FinisherLine(f)) + '</small></button>';
+      }).join('') + '</div>';
+    el.querySelectorAll('[data-p4fin]').forEach(b => {
+      b.onclick = () => { if (!b.disabled) p4FinisherUse(b.getAttribute('data-p4fin')); };
+    });
+  } catch (e) { }
+}
+function p4FinisherUse(id) {
+  const B = BAT.p4Boss, E = BAT.E, P = BAT.P;
+  if (!B || !E || !P || BAT.over || BAT.state !== 'choose') return false;
+  const f = p4FinisherDef(id); if (!f) return false;
+  if (!B.finisherUsed) B.finisherUsed = {};
+  if (B.finisherUsed[id]) { toast(T('이미 사용한 결산입니다', 'That reckoning has already been spent')); return false; }
+  let okc = false; try { okc = !!f.cond(); } catch (e) { okc = false; }
+  if (!okc) { const nd = f.need(); toast(T('조건이 아직 갖춰지지 않았습니다 — ', 'Not yet — ') + T(nd.ko, nd.en)); return false; }
+  B.finisherUsed[id] = 1;
+  BAT.state = 'anim'; BAT.pending = null; BAT.lock = 0;
+  p4FinisherBanner(f.mark + ' ' + T(f.ko, f.en), '');
+  try { if (typeof haptic === 'function') haptic([28, 22, 48]); } catch (e) { }
+  try { if (typeof sfx === 'function') sfx('fire', .5); } catch (e) { }
+  try {
+    if (id === 'testimony') {
+      /* ① 증언의 포격 — 일곱 가문 함대 지원 포격: 현재 페이즈 최대 HP의 22% + 적 장전 초기화 */
+      const h0 = E.hull;
+      const plan = Math.max(1, Math.round(E.hullMax * 0.22));
+      E.hull = Math.max(0, E.hull - plan);
+      const real = Math.round(h0 - E.hull);
+      E.reload = Math.max(E.reload || 0, Math.max(1, E.def.reloadTurns || 1));
+      for (let i = 0; i < 7; i++) {
+        const a = -Math.PI / 2 + (i / 7) * TAU + 0.2;
+        batFxVolley({ x: E.x + Math.cos(a) * 520, y: E.y + Math.sin(a) * 520 }, E, 2, 1, 'ball', false);
+      }
+      for (let i = 0; i < 4; i++) BAT.fx.push({ kind: 'hit', x: E.x + batRand(-34, 34), y: E.y + batRand(-26, 26), t: -i * 0.07, life: 0.55, r: 58 });
+      batFxText('-' + real, E.x, E.y - 86, '#ffdf9d', { size: 34, weight: 700, life: 1.25 });
+      batFxText(T('일곱 가문의 포격!', 'The seven houses fire!'), P.x, P.y - 102, '#ffe6ab', { size: 23, weight: 700, life: 1.25 });
+      BAT.shake = 0.7;
+      bLog('「' + f.ko + '」 발동! 일곱 가문 함대 지원 포격 — 적 선체 -' + real + ' · 적 장전 초기화',
+           '“' + f.en + '”! Squadrons of the seven houses fire — enemy hull −' + real + ' · guns unloaded');
+      BAT.lastFinisher = { id: id, dmg: real, reload: E.reload, turn: BAT.turn };
+      batUpdateCmd(); batHUD();
+      batCheckOutcome();
+    } else if (id === 'charter') {
+      /* ② 각인의 사슬 — 접현 돌격 봉인 2턴 + 적 명중률 -25% 2턴 */
+      B.chainRushBlock = 2; B.accDebuffTurns = 2;
+      BAT.fx.push({ kind: 'chain', x: E.x, y: E.y, t: 0, life: 1.6 });
+      batFxText(T('각인의 사슬!', 'Chains of the Charter!'), P.x, P.y - 102, '#ffe6ab', { size: 23, weight: 700, life: 1.25 });
+      batFxText(T('접현 봉인 · 적 명중 −25%', 'Boarding sealed · acc −25%'), E.x, E.y - 96, '#ffd980', { size: 21, weight: 600, life: 1.35 });
+      BAT.shake = 0.4;
+      bLog('「' + f.ko + '」 발동! 약관의 사슬이 적선을 묶는다 — 접현 돌격 봉인 2턴 · 적 명중률 -25% (2턴)',
+           '“' + f.en + '”! The charter’s chains bind her — boarding rush sealed 2 turns · enemy accuracy −25% (2 turns)');
+      BAT.lastFinisher = { id: id, rushBlock: 2, accDown: 0.25, turn: BAT.turn };
+      batUpdateCmd(); batHUD();
+      batSchedule('enemy', 0.9);
+    } else if (id === 'compass') {
+      /* ③ 나침반 약점 노출 — 적 포문 -2문(3페이즈 8→6) + 다음 포격 피해 +40% (1턴) */
+      const before = E.def.shots;
+      B.gunCut = (B.gunCut || 0) + 2;
+      E.def.shots = Math.max(3, before - 2);
+      const after = E.def.shots;
+      B.critNext = { untilTurn: BAT.turn + 1, mul: 0.4 };
+      batFxText(T('약점 노출!', 'Weak point exposed!'), P.x, P.y - 102, '#ffe6ab', { size: 23, weight: 700, life: 1.25 });
+      batFxText(T('적 포문 ' + before + '→' + after + '문', 'Enemy guns ' + before + '→' + after), E.x, E.y - 96, '#ffd980', { size: 21, weight: 600, life: 1.35 });
+      BAT.shake = 0.4;
+      bLog('「' + f.ko + '」 발동! 얼어붙은 나침반이 약점을 가리킨다 — 적 포문 ' + before + '→' + after + '문 · 다음 포격 피해 +40% (1턴)',
+           '“' + f.en + '”! The frozen compass marks her weakness — enemy guns ' + before + '→' + after + ' · next broadside +40% (1 turn)');
+      BAT.lastFinisher = { id: id, shotsBefore: before, shotsAfter: after, crit: 0.4, turn: BAT.turn };
+      batUpdateCmd(); batHUD();
+      batSchedule('enemy', 0.9);
+    }
+  } catch (e) { }
+  return true;
 }
 function p4BossNextPhase() {
   const B = BAT.p4Boss, E = BAT.E; if (!B || !E) return;
@@ -112,7 +258,7 @@ function p4BossNextPhase() {
   const pm = { 1: { gun: 1.00, acc: 1.00, shots: 0, reload: 0 }, 2: { gun: 0.94, acc: 0.98, shots: -1, reload: -1 }, 3: { gun: 1.12, acc: 1.06, shots: 2, reload: -1 } }[B.phase];
   E.def.gun = +(base.gun * pm.gun).toFixed(3);
   E.def.acc = Math.min(0.95, +(base.acc * pm.acc).toFixed(3));
-  E.def.shots = Math.max(3, base.shots + pm.shots);
+  E.def.shots = Math.max(3, base.shots + pm.shots - (B.gunCut || 0));   /* 9차 — 「나침반 약점 노출」 결산의 포문 약화는 다음 페이즈에도 유지 */
   E.def.reloadTurns = Math.max(1, base.reloadTurns + pm.reload);
   E.reload = B.phase === 2 ? 0 : 1;
   /* 2026-12-24(8차) P0-1 — 페이즈 전환 소프트락 수정.
@@ -146,6 +292,7 @@ function p4BossNextPhase() {
       if (def && def.kind === 'black_anchor_final') {
         const m = p4BossMods();
         const B = { phase: 1, phases: 3, trans: 0, polar: p4PolarEvidence(), mods: m, phaseLog: [],
+          finisherUsed: {}, gunCut: 0, chainRushBlock: 0, accDebuffTurns: 0, critNext: null,
           base: { hullMax: def.hullMax, gun: def.gun, acc: def.acc, shots: def.shots, reloadTurns: def.reloadTurns } };
         BAT.p4Boss = B;
         /* 남극 「얼어붙은 나침반」 증거 — 장갑·포문·조준 완화 (실제 수치) */
@@ -184,11 +331,20 @@ function p4BossNextPhase() {
   }
 
   batEnemyTurn = function (counter) {
-    const B = BAT.p4Boss;
-    _batEnemyTurn.apply(this, arguments);
+    const B = BAT.p4Boss, E0 = BAT.E;
+    const ph0 = B ? B.phase : 0;
+    /* 9차 — 「각인의 사슬」 결산: 적 명중률 −25% (2턴). 기본 포격은 E.def.acc 를 읽으므로 호출 동안만 보정 */
+    const accMul = (B && B.accDebuffTurns > 0) ? 0.75 : 1;
+    let _accSaved = null;
+    if (B && E0 && E0.def && accMul !== 1) { _accSaved = E0.def.acc; E0.def.acc = +(_accSaved * accMul).toFixed(3); }
+    try { _batEnemyTurn.apply(this, arguments); }
+    finally { if (_accSaved != null && E0 && E0.def) E0.def.acc = _accSaved; }
     try {
-      if (!B || BAT.over || !BAT.E || !BAT.P || BAT.state !== 'anim') return;
-      if (B.phase === 2 && BAT.E.hull > 0 && batRand() < 0.55) {
+      if (!B || BAT.over || !BAT.E || !BAT.P) return;
+      if (B.phase !== ph0) return;                    /* 페이즈가 바뀌었으면 새 페이즈의 추가 공격은 하지 않는다 */
+      if (BAT.state !== 'anim') return;
+      /* 9차 — 「각인의 사슬」 결산: 봉인 중에는 2페이즈 접현 돌격이 발동하지 않는다 */
+      if (B.phase === 2 && BAT.E.hull > 0 && (B.chainRushBlock || 0) <= 0 && batRand() < 0.55) {
         /* 제2페이즈 — 접현 돌격: 갑판 백병전 (선원·선체 동시 압박) */
         const dmg = Math.max(4, Math.round(BAT.E.def.gun * batRand(9, 15) * 0.6));
         const cl = Math.max(1, Math.round(3 * (typeof m6CrewLossMul === 'function' ? m6CrewLossMul() : 1)));
@@ -206,7 +362,7 @@ function p4BossNextPhase() {
       } else if (B.phase === 3 && BAT.E.hull > 0 && BAT.P.hull > 0) {
         /* 제3페이즈 — 탄막 총공세: 화염탄 추가 사격 */
         const shots = 4, per = BAT.E.def.gun * 14;
-        const hc = clamp(BAT.E.def.acc * 0.68 - (BAT.P.evadeNext ? 0.2 : 0), 0.05, 0.9);
+        const hc = clamp(BAT.E.def.acc * accMul * 0.68 - (BAT.P.evadeNext ? 0.2 : 0), 0.05, 0.9);
         let hits = 0, dmg = 0;
         for (let i = 0; i < shots; i++) if (batRand() < hc) { hits++; dmg += per * batRand(0.8, 1.1); }
         dmg = Math.round(dmg * (BAT.P.evadeNext ? 0.5 : 1));
@@ -224,6 +380,9 @@ function p4BossNextPhase() {
         if (BAT.P.hull <= 0) batSchedule('defeat', 0.9);
         batHUD(); batUpdateCmd();
       }
+      /* 적 턴이 한 번 끝날 때마다 지속 턴 수를 줄인다 (이번 턴 포함 2턴) */
+      if (B.accDebuffTurns > 0) B.accDebuffTurns--;
+      if (B.chainRushBlock > 0) B.chainRushBlock--;
     } catch (e) { }
   };
 
@@ -236,6 +395,7 @@ function p4BossNextPhase() {
           const ph = P4_BOSS_PHASES[B.phase - 1];
           p4BossHud(true, T('⚔ 「검은 닻」 ', '⚔ “Black Anchor” ') + B.phase + ' / 3 · ' + m9L(ph.short) + (B.polar ? T(' · ❄ 나침반 증거', ' · ❄ compass evidence') : ''));
         } else p4BossHud(false);
+        p4FinisherBar();
       } catch (e) { }
     };
   }

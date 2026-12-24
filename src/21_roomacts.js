@@ -139,6 +139,8 @@ function openDepart() {
         : T('조수가 밀려오는 시간입니다. 닻을 올리면 곧바로 돛이 바람을 받습니다. 식량과 물은 항해하는 동안 실시간으로 줄어듭니다 — 20% 아래로 떨어지면 바다 위에 경고가 뜹니다.', 'The tide is with you. Food and water are used up as you sail — a warning appears at sea below 20%.'))) + '</p>';
   openSheet(T('출항 준비 · 닻을 올리기 전', 'Departure — before weighing anchor'), html,
     [['⚓ 닻을 올리고 출항', departNow, 'primary'],
+     /* 2026-12-24(9차) — 목적지를 고르면 예상 항해에 모자란 식량·물을 「채우고 출항」 1탭으로 채워 곧바로 자동항해 */
+     [T('🧭 목적지 골라 「채우고 출항」', '🧭 Pick a destination · Restock & Sail'), () => { closeSheet(); if (typeof openAutoSailSheet === 'function') openAutoSailSheet(); }, 'ghost'],
      [fc ? T('🍗 1탭 가득 보급 (' + fc + ' G)', '🍗 One-tap resupply (' + fc + ' G)') : T('🍗 식량·물 가득', '🍗 Stores full'), () => { if (fc) { if (supplyFillAll()) openDepart(); } else toast(T('식량과 물이 이미 가득 찼습니다', 'Stores and water are already full')); }, 'ghost'],
      /* 2026-12-24(6차) — 예전에는 항구 화면으로 돌아가기만 해 정비 시트가 열리지 않았다(도시 항구는 m8port 로 잘못 진입).
         이제 이 자리에서 조선소 정비 시트(수리·예비 목재·개조)를 바로 연다 — 금화 차감·선체 회복이 실제로 적용된다. */

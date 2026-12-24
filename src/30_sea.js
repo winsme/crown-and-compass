@@ -2668,11 +2668,166 @@ function seaLegLeagues(pa, pb) {
   SEA_TRIP_CACHE[key] = out;
   return out.leagues;
 }
+/* =========================================================================
+   2026-12-24(9차) — 출발 전 「채우고 출항」 1탭 보급
+   · 자동항해 목적지를 고를 때: 예상 소요 일수 × 하루 소모량 + 안전 여유분을 계산해
+     식량·물이 모자라면 출발 확인 시트를 띄우고, 부족분과 필요 골드(항구 보급 단가 기준)를 보여 준다.
+   · 「채우고 출항」 1탭: 골드 차감 → 식량·물 충전 → 곧바로 자동항해 출발(바다면 그 자리, 항구면 출항+자동항해).
+   · 안전 여유분: 최소 +1.0일, 도착 뒤에도 보급 경고선(최대량의 20%) 위로 남도록 (예: 캐러벨 10/일 → 2.1일).
+   ========================================================================= */
+const SEA_RESTOCK_FOOD_G = 5, SEA_RESTOCK_WATER_G = 4;   /* 실제 항구 보급 단가 — 식량 20개 100 G · 물 20개 80 G (supplyFillCost 와 같은 값) */
+function seaRestockPrice(f, w) {
+  f = Math.max(0, f); w = Math.max(0, w);
+  if (f + w < 1) return 0;
+  return Math.max(5, Math.ceil((f * SEA_RESTOCK_FOOD_G + w * SEA_RESTOCK_WATER_G) / 5) * 5);
+}
+function seaTripSupplyNeed(tg) {
+  const e = seaTripEstimate(tg);
+  const fm = (typeof foodMax === 'function') ? foodMax() : 100;
+  const wm = (typeof waterMax === 'function') ? waterMax() : 100;
+  const fpd = (typeof foodPerDay === 'function') ? foodPerDay() : 10;
+  const wpd = (typeof waterPerDay === 'function') ? waterPerDay() : 10;
+  const tripDays = Math.max(0.1, e.days || 0.1);
+  const marginF = Math.max(1.0, (fm * 0.2 + Math.max(1, fpd * 0.1)) / fpd);
+  const marginW = Math.max(1.0, (wm * 0.2 + Math.max(1, wpd * 0.1)) / wpd);
+  const needF = Math.min(fm, Math.ceil((tripDays + marginF) * fpd));
+  const needW = Math.min(wm, Math.ceil((tripDays + marginW) * wpd));
+  const curF = S.food || 0, curW = S.water || 0;
+  const buyF = Math.max(0, Math.ceil(needF - curF - 0.001)), buyW = Math.max(0, Math.ceil(needW - curW - 0.001));
+  return { est: e, tripDays: tripDays, fm: fm, wm: wm, fpd: fpd, wpd: wpd, marginF: marginF, marginW: marginW,
+    needF: needF, needW: needW, curF: curF, curW: curW, buyF: buyF, buyW: buyW,
+    cost: seaRestockPrice(buyF, buyW), short: (buyF + buyW) > 0 };
+}
+/* 보유 골드로 살 수 있는 만큼 — 남은 일수가 적은 쪽부터 목표치까지 채운다 */
+function seaAffordableFill(need, gold) {
+  let g = Math.floor(gold || 0), buyF = 0, buyW = 0;
+  const fDays = need.curF / Math.max(0.01, need.fpd), wDays = need.curW / Math.max(0.01, need.wpd);
+  const order = fDays <= wDays ? ['f', 'w'] : ['w', 'f'];
+  for (const k of order) {
+    const want = k === 'f' ? need.buyF : need.buyW, price = k === 'f' ? SEA_RESTOCK_FOOD_G : SEA_RESTOCK_WATER_G;
+    const can = Math.min(want, Math.floor(g / price));
+    g -= can * price;
+    if (k === 'f') buyF = can; else buyW = can;
+  }
+  return { buyF: buyF, buyW: buyW, cost: seaRestockPrice(buyF, buyW) };
+}
+function seaDepartPortId() {
+  const m = S.mode || '';
+  if (m === 'plymouth' || m.indexOf('ply_') === 0) return 'plymouth';
+  try { if ((m === 'm8port' || m === 'm8city' || m.indexOf('m8r_') === 0 || m.indexOf('m8c_') === 0) && typeof m9PortId === 'function') { const id = m9PortId(); if (id) return id; } } catch (e) { }
+  if (m === 'lisbon') return 'lisbon';
+  try { if (typeof DEPART_PORT !== 'undefined' && DEPART_PORT) return DEPART_PORT; } catch (e) { }
+  return 'london';
+}
+/* 항구에서 목적지를 골랐을 때 — 출항하자마자 그 항구로 자동항해 */
+function seaDepartTo(tg) {
+  const from = seaDepartPortId();
+  toast(T('닻을 올립니다 — 밧줄이 감기는 소리…', 'Weighing anchor — the creak of the cable…'), 1400);
+  setTimeout(() => {
+    try {
+      fadeTo(() => {
+        SCENES.sea.enter({ depart: from });
+        SEA.launch = 1.8; SEA.ship.v = 90; SEA.ship.a = -Math.PI / 2;
+        SEA.immune = performance.now() + 5000;
+        for (const p of SEA.pirates) { p.cool = Math.max(p.cool || 0, SEA.immune); if (typeof seaPushPirateOutOfSafe === 'function') seaPushPirateOutOfSafe(p); }
+        if (tg) { try { setAutoSail(tg); } catch (e) { } }
+        /* 9차 — 항구에서 「채우고 출항」으로 나온 경우, 출항 직후 보급 결과 토스트를 한 번 더 보여 준다 */
+        try { if (window.__seaRestockToast) { const m = window.__seaRestockToast; window.__seaRestockToast = null; toast(m, 2800); } } catch (e) { }
+      });
+    } catch (e) { }
+  }, 800);
+}
+function seaAutoSailGo(tg, quiet) {
+  if (!tg) return;
+  const nm = tg.en || tg.name || tg.ko || '';
+  if (S.mode === 'sea') {
+    try { closeSheet(); } catch (e) { }
+    setAutoSail(tg);
+    try { seaSetActs(); updateAutoBanner(); } catch (e) { }
+    if (!quiet) toast(T('🧭 자동항해 — ' + (tg.name || tg.ko) + ' 방향으로 키를 잡습니다', '🧭 Auto-sail — course set for ' + nm), 2400);
+  } else {
+    try { closeSheet(); } catch (e) { }
+    seaDepartTo(tg);
+  }
+}
+/* 자동항해 목적지 선택의 공통 관문 — 보급이 모자라면 「채우고 출항」 출발 확인 시트를 띄운다 */
+function seaAutoSailAsk(tg) {
+  if (!tg) return;
+  let need = null;
+  try { need = seaTripSupplyNeed(tg); } catch (e) { need = null; }
+  if (!need || !need.short) { seaAutoSailGo(tg); return; }
+  seaShowDepartCheck(tg, need);
+}
+function seaShowDepartCheck(tg, need) {
+  if (!tg) return;
+  if (!need) need = seaTripSupplyNeed(tg);
+  const nm = T(tg.name || tg.ko || '미지항', tg.en || tg.name || tg.ko || 'Unknown port');
+  const gold = Math.floor(S.gold || 0);
+  const cost = need.cost;
+  const canPay = gold >= cost;
+  const aff = canPay ? null : seaAffordableFill(need, gold);
+  const canPartial = !canPay && aff && (aff.buyF + aff.buyW) > 0;
+  const row = (k, v, col) => '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:calc(var(--u)*8);padding:calc(var(--u)*4) 0;border-bottom:calc(var(--u)*1) solid rgba(201,163,83,.18)">' +
+    '<span style="color:#b9a97f;font-size:calc(var(--u)*17);white-space:nowrap">' + k + '</span>' +
+    '<span style="font-weight:800;color:' + (col || '#ffe6ab') + ';font-size:calc(var(--u)*18);text-align:right">' + v + '</span></div>';
+  const fDays = need.curF / Math.max(0.01, need.fpd), wDays = need.curW / Math.max(0.01, need.wpd);
+  const tripTxt = T('약 ' + need.tripDays.toFixed(1) + '일 · ' + seaTripEtaTxt(need.est), '~' + need.tripDays.toFixed(1) + ' days · ' + seaTripEtaTxt(need.est));
+  const fCurTxt = ((typeof storeNum === 'function') ? storeNum(need.curF) : Math.round(need.curF)) + ' / ' + Math.round(need.fm) + ' (' + daysTxt(fDays) + ')';
+  const wCurTxt = ((typeof storeNum === 'function') ? storeNum(need.curW) : Math.round(need.curW)) + ' / ' + Math.round(need.wm) + ' (' + daysTxt(wDays) + ')';
+  let html =
+    '<div style="font-size:calc(var(--u)*16);color:#d8c8a4;line-height:1.45;margin-bottom:calc(var(--u)*6)">' +
+      T('「' + nm + '」까지 ' + need.est.leagues + ' 해리 — 식량·물이 예상 항해에 모자랍니다.', need.est.leagues + ' nm to ' + nm + ' — you do not have enough stores for the voyage.') + '</div>' +
+    row(T('예상 항해', 'Estimated voyage'), tripTxt) +
+    row(T('식량', 'Food'), fCurTxt + ' → ' + T('필요 ', 'need ') + need.needF + ' (' + (need.needF / Math.max(0.01, need.fpd)).toFixed(1) + T('일)', 'd)'), '#ffb07a') +
+    row(T('물', 'Water'), wCurTxt + ' → ' + T('필요 ', 'need ') + need.needW + ' (' + (need.needW / Math.max(0.01, need.wpd)).toFixed(1) + T('일)', 'd)'), '#ffb07a') +
+    row(T('부족분', 'Short by'), T('식량 +' + need.buyF + ' · 물 +' + need.buyW, 'food +' + need.buyF + ' · water +' + need.buyW), '#ffd980') +
+    row(T('보급 비용', 'Resupply cost'), num(cost) + ' G ' + T('(식량 5 G · 물 4 G / 1칸)', '(food 5 G · water 4 G each)'), '#ffe6ab') +
+    row(T('보유 금화', 'Gold on hand'), num(gold) + ' G', canPay ? '#8ee39a' : '#ff9d7a') +
+    '<div style="font-size:calc(var(--u)*14.5);color:#a99a76;line-height:1.4;margin-top:calc(var(--u)*5)">' +
+      T('안전 여유분: 최소 +1.0일, 도착 뒤에도 20% 이상 남도록(지금 배 기준 식량 +' + need.marginF.toFixed(1) + '일 · 물 +' + need.marginW.toFixed(1) + '일). 「채우고 출항」을 누르면 필요한 양을 채우고 곧바로 자동항해를 시작합니다.',
+        'Safety margin: at least +1.0 day, and enough to arrive with 20% left (for this ship: food +' + need.marginF.toFixed(1) + ' d · water +' + need.marginW.toFixed(1) + ' d). “Restock & Sail” fills to that target and sets sail at once.') + '</div>';
+  if (!canPay) {
+    html += canPartial
+      ? '<div style="color:#ffb07a;font-weight:700;font-size:calc(var(--u)*16);line-height:1.4;margin-top:calc(var(--u)*6)">⚠ ' + T('금화가 부족합니다 — ' + num(cost) + ' G 필요, 보유 ' + num(gold) + ' G. 가능한 만큼(식량 +' + aff.buyF + ' · 물 +' + aff.buyW + ')만 채우고 출항합니다.',
+          'Not enough gold — ' + num(cost) + ' G needed, ' + num(gold) + ' G on hand. Only food +' + aff.buyF + ' · water +' + aff.buyW + ' can be bought; restock that much and sail.') + '</div>'
+      : '<div style="color:#ff9d7a;font-weight:700;font-size:calc(var(--u)*16);line-height:1.4;margin-top:calc(var(--u)*6)">⚠ ' + T('금화가 부족해 보급할 수 없습니다 — ' + num(cost) + ' G 필요 (보유 ' + num(gold) + ' G).',
+          'Not enough gold to resupply — ' + num(cost) + ' G needed (' + num(gold) + ' G on hand).') + '</div>';
+  }
+  const btns = [];
+  if (canPay) btns.push([T('🍗 채우고 출항 (' + num(cost) + ' G)', '🍗 Restock & Sail (' + num(cost) + ' G)'), () => seaRestockAndSail(tg), 'primary']);
+  else if (canPartial) btns.push([T('🍗 가능한 만큼 채우고 출항 (' + num(aff.cost) + ' G)', '🍗 Restock what you can & Sail (' + num(aff.cost) + ' G)'), () => seaRestockAndSail(tg), 'primary']);
+  btns.push([T('그대로 출항', 'Sail as we are'), () => seaAutoSailGo(tg), (canPay || canPartial) ? 'ghost' : 'primary']);
+  btns.push([T('닫기', 'Close'), closeSheet, 'ghost']);
+  openSheet(T('출발 전 보급 확인', 'Stores before sailing'), html, btns);
+}
+function seaRestockAndSail(tg) {
+  let need = null; try { need = seaTripSupplyNeed(tg); } catch (e) { need = null; }
+  if (!need) { seaAutoSailGo(tg); return false; }
+  let buyF = need.buyF, buyW = need.buyW, cost = need.cost;
+  const gold = Math.floor(S.gold || 0);
+  if (gold < cost) { const aff = seaAffordableFill(need, gold); buyF = aff.buyF; buyW = aff.buyW; cost = aff.cost; }
+  if (buyF + buyW <= 0 || cost <= 0) { toast(T('금화가 부족해 보급할 수 없습니다', 'Not enough gold to resupply')); return false; }
+  if (S.gold < cost) { toast(T('금화가 부족해 보급할 수 없습니다', 'Not enough gold to resupply')); return false; }
+  S.gold -= cost;
+  S.food = Math.min(need.fm, Math.max(S.food || 0, (S.food || 0) + buyF));
+  S.water = Math.min(need.wm, Math.max(S.water || 0, (S.water || 0) + buyW));
+  try { if (typeof goldWhy === 'function') goldWhy('보급', 'resupply'); } catch (e) { }
+  try { syncHUD(); } catch (e) { }
+  SEA.lastRestock = { gold: cost, food: buyF, water: buyW, target: tg && (tg.id || tg.ko), goldLeft: S.gold };
+  try { closeSheet(); } catch (e) { }
+  seaAutoSailGo(tg, true);
+  const nm = T(tg.name || tg.ko || '미지항', tg.en || tg.name || tg.ko || 'Unknown port');
+  const rmsg = T('🍗 채우고 출항 — −' + num(cost) + ' G · 식량 +' + buyF + ' · 물 +' + buyW + ' · 🧭 ' + nm + ' 방향 자동항해 (' + daysTxt(foodDays()) + ' / ' + daysTxt(waterDays()) + ')',
+    '🍗 Restocked & sailing — −' + num(cost) + ' G · food +' + buyF + ' · water +' + buyW + ' · 🧭 course set for ' + nm + ' (' + daysTxt(foodDays()) + ' / ' + daysTxt(waterDays()) + ')');
+  if (S.mode === 'sea') toast(rmsg, 2800);
+  else { try { window.__seaRestockToast = rmsg; } catch (e) { } }
+  return true;
+}
 function openAutoSailSheet() {
   /* 2026-12-23(4차) — 해전 중에는 자동항해 창을 열 수 없다 */
   if (S.mode === 'battle' || S.mode === 'title') { toast(T('해전 중에는 자동항해를 열 수 없습니다', 'No auto-sail during a battle'), 2000); return; }
   try { if (typeof m7SyncSeen === 'function') m7SyncSeen(); } catch (e) { }
-  const here = SEA.near ? SEA.near.id : null;
+  const here = (S.mode === 'sea') ? (SEA.near ? SEA.near.id : null) : (((typeof m9PortId === 'function') ? m9PortId() : '') || null);
   const list = SEA.ports.filter(p => p.seen && p.id !== here);
   /* 2026-12-24(6차) — 퀘스트 목적지 항구가 아직 미발견이어도(예: 2부 4-2 닫힌 항구의 리스본) 자동항해 목록 맨 위에 넣는다 */
   let questP = null;
@@ -2711,8 +2866,9 @@ function openAutoSailSheet() {
       (() => { const e = seaTripEstimate({ id: 'serpent', dx: M7_RUIN.x, dy: M7_RUIN.y, x: M7_RUIN.x, y: M7_RUIN.y }); return '<div class="pmeta"><span>' + T('거리', 'Distance') + ' <b>' + seaNmTxt(e.leagues) + ' · ' + seaTripEtaTxt(e) + '</b></span></div></div>'; })();
   }
   const head = '<p style="font-size:calc(var(--u)*16);color:#d8c8a4;line-height:1.45;margin-bottom:calc(var(--u)*8)">' +
-    T('발견한 항구 가운데 목적지를 고르면 자동항해를 시작합니다. 조타륜·D패드를 누르면 수동 조타로 돌아옵니다.',
-      'Pick a discovered harbour and the ship sails herself there. Touching the helm resumes manual steering.') +
+    T('발견한 항구 가운데 목적지를 고르면 자동항해를 시작합니다. 조타륜·D패드를 누르면 수동 조타로 돌아옵니다. 식량·물이 모자라면 「채우고 출항」으로 한 번에 채워 출발합니다.',
+      'Pick a discovered harbour and the ship sails herself there. Touching the helm resumes manual steering. Short on stores? “Restock & Sail” fills up and sets off in one tap.') +
+    (S.mode !== 'sea' ? T(' 지금은 항구 — 목적지를 고르면 출항과 함께 그 항구로 자동항해합니다.', ' You are in port — picking a harbour sails out and straight on to her.') : '') +
     '</p>';
   const body = cards || ('<p style="color:#c8b78e;font-size:calc(var(--u)*16)">' +
     T('아직 자동항해로 갈 수 있는 발견 항구가 없습니다.', 'No discovered harbour to sail for yet.') + '</p>');
@@ -2724,10 +2880,7 @@ function openAutoSailSheet() {
       const tg = (id === 'serpent' && typeof M7_RUIN !== 'undefined') ? M7_RUIN : SEA.ports.find(p => p.id === id);
       if (!tg) return;
       if (!tg.seen) { tg.seen = true; }   /* 퀘스트 목적지로 골랐으면 항구를 연다(입항·도착 판정이 발견 항구만 보므로) */
-      setAutoSail(tg);
-      closeSheet();
-      seaSetActs(); updateAutoBanner();
-      toast(T('🧭 자동항해 — ' + (tg.name || tg.ko) + ' 방향으로 키를 잡습니다', '🧭 Auto-sail — course set for ' + (tg.en || tg.name)), 2400);
+      seaAutoSailAsk(tg);                 /* 9차 — 보급이 모자라면 출발 확인 시트(「채우고 출항」)를 거친다 */
     };
   });
 }
@@ -2896,10 +3049,9 @@ function chartPortsList() {
       if (typeof M7_RUIN === 'undefined') return;
       if (S.mode !== 'sea') { toast(T('지금은 항해 중이 아닙니다 — 바다에서만 자동항해를 시작할 수 있습니다. 먼저 출항하세요.', 'Not at sea — auto-sail works only while sailing. Set sail first.'), 2200); return; }
       CHART.sel = 'serpent';
-      setAutoSail(M7_RUIN);
+      seaAutoSailAsk(M7_RUIN);
       drawChart(); chartPortsList();
-      toast(T('🧭 자동항해 출발 — ' + M7_RUIN.ko + ' 방향으로 키를 잡습니다', '🧭 Auto-sail — course set for ' + M7_RUIN.en), 2200);
-      closeSheet();
+      if (S.mode === 'sea') closeSheet();
     };
   });
   box.querySelectorAll('[data-chartport]').forEach(b => {
@@ -2907,10 +3059,9 @@ function chartPortsList() {
       const p = SEA.ports.find(x => x.id === b.getAttribute('data-chartport')); if (!p) return;
       if (S.mode !== 'sea') { toast(T('지금은 항해 중이 아닙니다 — 바다에서만 자동항해를 시작할 수 있습니다. 먼저 출항하세요.', 'Not at sea — auto-sail works only while sailing. Set sail first.'), 2200); return; }
       CHART.sel = p.id;
-      setAutoSail(p);
+      seaAutoSailAsk(p);
       drawChart(); chartPortsList();
-      toast(T('🧭 자동항해 출발 — ' + p.name + ' 방향으로 키를 잡습니다', '🧭 Auto-sail — course set for ' + (p.en || p.name)), 2200);
-      closeSheet();
+      if (S.mode === 'sea') closeSheet();
     };
   });
 }
