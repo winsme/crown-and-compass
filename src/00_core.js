@@ -799,6 +799,8 @@ function toastClear() {
   clearTimeout(t._t); t.classList.remove('show'); t._mode = null;
 }
 function toast(msg, ms) {
+  /* 2026-12-24(8차) — 부 선택 시작 준비 중(이전 부 fx 재생)에는 토스트를 띄우지 않는다 */
+  try { if (window.__m9QuietUntil && performance.now() < window.__m9QuietUntil) return; } catch (e) { }
   const t = $('#toast');
   /* 2026-12-22 — 모달 시트(교역 등)가 열려 있으면 토스트를 화면 맨 위로 올려 "예상 순익" 같은 수치를 가리지 않게 */
   try { t.classList.toggle('overmodal', !!document.querySelector('.modal:not(.hidden)')); } catch (e) { }

@@ -2418,16 +2418,42 @@ function seaStraightPx(ax, ay, bx, by) {
   if (dx > SEA.W / 2) dx -= SEA.W; else if (dx < -SEA.W / 2) dx += SEA.W;
   return Math.hypot(dx, by - ay);
 }
+/* 2026-12-24(8차) — 자동항해·세계 해도 예상 소요 시간: 예전에는 px ÷ 72,000(게임 달력 '하루')을 최소 0.1일로 잘라
+   가까운 항구가 전부 「약 0.1일」로 같아 보였다(노광민 님 실기기 스크린샷). 실제 항해 속도(px/실초)로 걸리는 게임 시계
+   시간을 계산한다. 바다에서는 1초에 게임 4분이 흐르므로(advanceTime(step*4)) 게임 시간 = px ÷ 평균속도 × 4분. */
+function seaNominalV() {
+  /* 자동항해는 돛을 끝까지 올리고(sh.sail→1) 항로마다 순풍(1.16)·역풍(0.30)을 오가므로 평균 풍효율 ≈ 0.57 */
+  try {
+    let v = (48 + 148 * 0.57) * (SEA.speedK || 1);
+    if (typeof shipSpeedFactor === 'function') v *= (shipSpeedFactor() || 1);
+    if (typeof fleetSpeedMult === 'function') v *= (fleetSpeedMult() || 1);
+    if (!(v > 0)) v = 200;
+    return v;
+  } catch (e) { return 200; }
+}
 function seaTripEstimate(p) {
   seaDockPoint(p);
   const o = seaOrigin();
-  const key = p.id + '|' + Math.round(o.x / 60) + '|' + Math.round(o.y / 60);
+  const key = p.id + '|' + Math.round(o.x / 60) + '|' + Math.round(o.y / 60) + '|' + ((typeof shipClassNow === 'function') ? shipClassNow() : 'caravel') + '|' + ((S && S.fleetShips) ? S.fleetShips.length : 0);
   if (SEA_TRIP_CACHE[key]) return SEA_TRIP_CACHE[key];
   const px = seaStraightPx(o.x, o.y, p.dx, p.dy);
   const days = Math.max(0.1, px / (typeof SUPPLY_DAY_PX === 'number' ? SUPPLY_DAY_PX : 72000));
-  const out = { px: Math.round(px), leagues: Math.max(0, Math.round(px / 6)), days: days };
+  /* 게임 시계 기준 예상 항해 시간(시간) = px ÷ 평균속도(px/실초) × 4(게임 분/실초) ÷ 60 */
+  const hours = Math.max(0.05, px / (15 * seaNominalV()));
+  const out = { px: Math.round(px), leagues: Math.max(0, Math.round(px / 6)), days: days, hours: hours };
   SEA_TRIP_CACHE[key] = out;
   return out;
+}
+/* 예상 소요 시간 표기 — 1시간 미만은 분 단위(10분 미만은 1분, 그 이상은 5분 단위), 그 이상은 0.1시간 단위 */
+function seaTripEtaTxt(e) {
+  const h = (e && e.hours) || 0;
+  if (h < 0.95) {
+    let m = Math.max(1, Math.round(h * 60));
+    if (m >= 10) m = Math.round(m / 5) * 5;
+    if (m >= 60) return T('약 1.0시간', '~1.0 h');
+    return T('약 ' + m + '분', '~' + m + ' min');
+  }
+  return T('약 ' + h.toFixed(1) + '시간', '~' + h.toFixed(1) + ' h');
 }
 function seaLegLeagues(pa, pb) {
   /* 항구 → 항구 직선거리(정박지↔정박지) ÷ 6 = 해리 — 교역 항차·해도·자동항해 공용 단일 계산 */
@@ -2460,7 +2486,7 @@ function openAutoSailSheet() {
       '<div class="prow"><span class="pname">' + T(p.name, p.en || p.name) + (tag ? ' <span style="color:#ffcf7a;font-size:.82em">' + T('🎯 목표', '🎯 Goal') + '</span>' : '') + '</span>' +
       '<span class="pstar">' + (sailing ? '🧭' : '⚓') + '</span></div>' +
       '<div class="psub">' + T(p.sub, p.subEn || p.sub) + (p.home ? T(' · 본거지', ' · home port') : '') + '</div>' +
-      (() => { const e = seaTripEstimate(p); return '<div class="pmeta"><span>' + T('거리', 'Distance') + ' <b>' + seaNmTxt(e.leagues) + ' · ' + T('약 ', '~') + e.days.toFixed(1) + T('일', ' days') + '</b></span>'; })() +
+      (() => { const e = seaTripEstimate(p); return '<div class="pmeta"><span>' + T('거리', 'Distance') + ' <b>' + seaNmTxt(e.leagues) + ' · ' + seaTripEtaTxt(e) + '</b></span>'; })() +
       (sailing ? '<span>' + T('자동항해 중', 'Now sailing') + '</span>' : '') + '</div></div>';
   };
   if (questP) cards += cardFor(questP, true);
@@ -2470,7 +2496,7 @@ function openAutoSailSheet() {
       '<div class="prow"><span class="pname">' + T(p.name, p.en || p.name) + '</span>' +
       '<span class="pstar">' + (sailing ? '🧭' : '⚓') + '</span></div>' +
       '<div class="psub">' + T(p.sub, p.subEn || p.sub) + (p.home ? T(' · 본거지', ' · home port') : '') + '</div>' +
-      (() => { const e = seaTripEstimate(p); return '<div class="pmeta"><span>' + T('거리', 'Distance') + ' <b>' + seaNmTxt(e.leagues) + ' · ' + T('약 ', '~') + e.days.toFixed(1) + T('일', ' days') + '</b></span>'; })() +
+      (() => { const e = seaTripEstimate(p); return '<div class="pmeta"><span>' + T('거리', 'Distance') + ' <b>' + seaNmTxt(e.leagues) + ' · ' + seaTripEtaTxt(e) + '</b></span>'; })() +
       (sailing ? '<span>' + T('자동항해 중', 'Now sailing') + '</span>' : '') + '</div></div>';
   }
   if (ruinOn) {
@@ -2479,7 +2505,7 @@ function openAutoSailSheet() {
       '<div class="prow"><span class="pname">' + T(M7_RUIN.ko, M7_RUIN.en) + '</span>' +
       '<span class="pstar">' + (sailing ? '🧭' : '🏛') + '</span></div>' +
       '<div class="psub">' + T(M7_RUIN.subKo + ' · 유적', M7_RUIN.subEn + ' · ruin') + '</div>' +
-      (() => { const e = seaTripEstimate({ id: 'serpent', dx: M7_RUIN.x, dy: M7_RUIN.y, x: M7_RUIN.x, y: M7_RUIN.y }); return '<div class="pmeta"><span>' + T('거리', 'Distance') + ' <b>' + seaNmTxt(e.leagues) + ' · ' + T('약 ', '~') + e.days.toFixed(1) + T('일', ' days') + '</b></span></div></div>'; })();
+      (() => { const e = seaTripEstimate({ id: 'serpent', dx: M7_RUIN.x, dy: M7_RUIN.y, x: M7_RUIN.x, y: M7_RUIN.y }); return '<div class="pmeta"><span>' + T('거리', 'Distance') + ' <b>' + seaNmTxt(e.leagues) + ' · ' + seaTripEtaTxt(e) + '</b></span></div></div>'; })();
   }
   const head = '<p style="font-size:calc(var(--u)*16);color:#d8c8a4;line-height:1.45;margin-bottom:calc(var(--u)*8)">' +
     T('발견한 항구 가운데 목적지를 고르면 자동항해를 시작합니다. 조타륜·D패드를 누르면 수동 조타로 돌아옵니다.',
@@ -2640,8 +2666,7 @@ function chartPortsList() {
     /* 2026-12-23 — 항구(또는 어느 화면)에서 열어도 항로 기반 단일 계산(seaTripEstimate)을 써서
        세계해도 예상 일수 = 자동항해 예상 일수 · 거리도 같은 값으로 보여 준다 */
     const _te = seaTripEstimate(p);
-    const days = _te.days;
-    const dstr = days < 0.05 ? '0.0' : days.toFixed(1);
+    const etastr = seaTripEtaTxt(_te);
     const big = (p.tier === 'big' || p.home), sup = (p.tier === 'supply');
     const on = (CHART.sel === p.id) || (SEA.auto && SEA.target && SEA.target.id === p.id);
     const bc = on ? '#ffd980' : (big ? 'rgba(232,200,120,.85)' : 'rgba(96,112,148,.72)');
@@ -2649,7 +2674,7 @@ function chartPortsList() {
     html += '<button type="button" data-chartport="' + p.id + '" style="display:flex;align-items:center;gap:calc(var(--u)*5);width:100%;min-height:calc(var(--u)*56);padding:calc(var(--u)*8) calc(var(--u)*9);border-radius:calc(var(--u)*9);border:calc(var(--u)*1.5) solid ' + bc + ';background:' + bg + ';color:#ffe8b6;font-family:Hahmlet,serif;font-weight:700;font-size:calc(var(--u)*16.5);text-align:left;cursor:pointer;box-sizing:border-box">' +
       '<i style="flex:0 0 auto;font-style:normal;font-size:calc(var(--u)*14);color:' + (sup ? '#9fd4ff' : '#ffd980') + '">' + (sup ? '⚓' : (big ? '◆' : '•')) + '</i>' +
       '<span style="flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + T(p.name, p.en || p.name) + '</span>' +
-      '<span style="flex:0 0 auto;font-size:calc(var(--u)*13);color:#cdb98c;white-space:nowrap">' + T('· ' + _te.leagues + ' 해리 · ' + dstr + '일', '· ' + _te.leagues + ' nm · ' + dstr + 'd') + '</span></button>';
+      '<span style="flex:0 0 auto;font-size:calc(var(--u)*13);color:#cdb98c;white-space:nowrap">' + T('· ' + _te.leagues + ' 해리 · ', '· ' + _te.leagues + ' nm · ') + etastr + '</span></button>';
   }
   if (ruinSeen) {
     /* 2026-12-23 — 뱀의 계단을 세계해도 목록에도 넣는다 (4-3 목적지가 목록에서 사라지던 것) */
@@ -2658,7 +2683,7 @@ function chartPortsList() {
     html += '<button type="button" data-chartruin="serpent" style="display:flex;align-items:center;gap:calc(var(--u)*5);width:100%;min-height:calc(var(--u)*56);padding:calc(var(--u)*8) calc(var(--u)*9);border-radius:calc(var(--u)*9);border:calc(var(--u)*1.5) solid ' + (rOn ? '#ffd980' : 'rgba(226,192,126,.82)') + ';background:' + (rOn ? 'linear-gradient(180deg,#5a3d14,#2a1c08)' : 'linear-gradient(180deg,#2c2415,#14110b)') + ';color:#ffe8b6;font-family:Hahmlet,serif;font-weight:700;font-size:calc(var(--u)*16.5);text-align:left;cursor:pointer;box-sizing:border-box">' +
       '<i style="flex:0 0 auto;font-style:normal;font-size:calc(var(--u)*14);color:#ffd980">🏛</i>' +
       '<span style="flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + T(M7_RUIN.ko, M7_RUIN.en) + '</span>' +
-      '<span style="flex:0 0 auto;font-size:calc(var(--u)*13);color:#cdb98c;white-space:nowrap">' + T('· ' + _re.leagues + ' 해리 · ' + _re.days.toFixed(1) + '일', '· ' + _re.leagues + ' nm · ' + _re.days.toFixed(1) + 'd') + '</span></button>';
+      '<span style="flex:0 0 auto;font-size:calc(var(--u)*13);color:#cdb98c;white-space:nowrap">' + T('· ' + _re.leagues + ' 해리 · ', '· ' + _re.leagues + ' nm · ') + seaTripEtaTxt(_re) + '</span></button>';
   }
   html += '</div>';
   box.innerHTML = html;

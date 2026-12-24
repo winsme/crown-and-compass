@@ -1227,44 +1227,199 @@ function m9StartNew() {
     '<p>' + T('「새 항해」를 시작하면 지금의 저장과 진행 상황을 <b class="bad">덮어씁니다</b>. 되돌릴 수 없습니다.',
       'Starting a new voyage will <b class="bad">overwrite</b> your current save and progress. This cannot be undone.') + '</p>',
     [[T('새로 시작 (덮어쓰기)', 'Start new (overwrite)'), () => { closeSheet(); m9NewGame(); }, 'primary'],
-     ...(m9CanStartPart2() ? [[T('2부부터 시작 (덮어쓰기)', 'Start from Part Two (overwrite)'), () => { closeSheet(); m9StartPart2Fresh(); }, 'ghost']] : []),
+     ...(m9PartUnlocked(2) ? [[T('챕터 선택 (덮어쓰기)', 'Chapter Select (overwrite)'), () => { closeSheet(); m9OpenPartSelect(); }, 'ghost']] : []),
      [T('취소', 'Cancel'), closeSheet, 'ghost']]);
 }
-/* 2026-12-24(6차) — 「2부부터 시작」 입구: 1부를 끝낸 저장(beat ≥ P2_START)이나 엔딩 도감이 있으면
-   1부를 건너뛰고 2부 Ch4-1(리스본 앞바다)부터 바로 시작할 수 있다. 1부 완결 보상(청동 열쇠·유적 지도·각인 3·유물 2)과
-   발견 항구(런던·플리머스·도버·브리스톨)를 1부 완결 상태와 똑같이 세팅한다. */
-function m9CanStartPart2() {
+/* ---------------- 챕터 선택해서 시작 (2부 · 3부 · 4부) ----------------
+   2026-12-24(8차) — 노광민 님 「엔딩까지 봤으면 2부 3부 4부 선택해서 시작하게 해줘」 → 문구 「챕터 선택 / Chapter Select」 확정.
+   · 해금:  2부 = 1부 완결 저장(beat ≥ P2_START 또는 2부 이후 진입 기록)
+            3부 = 2부 완결 저장(beat ≥ P3_START 또는 3부 이후 진입 기록)
+            4부 = 3부 완결 저장(beat ≥ P4_START 또는 4부 진입 기록)
+            엔딩까지 본 기록(cac.p4endings 1개 이상 · 저장의 p4_done · beat ≥ 씬 수)이 있으면 2·3·4부 모두 열림.
+   · 시작 상태: m9ResetRun 뒤 1부 완결 보상(청동 열쇠·유적 지도·각인 3·유물 2)을 주고,
+            3부는 2부(Ch4~Ch6), 4부는 2·3부(Ch4~Ch10) 장면의 fx(증언·단서·각인·깃·함대 지령 등, 선택 장면은 첫 갈래)를
+            순서대로 적용해 그 부에 막 도달했을 때와 같은 상태를 만들고, 그 부에서 거쳐 간 항구를 발견 처리한다.
+   · 각 부 시작은 기존 연결(p2StartPart2 · p3StartPart3 · p4StartPart4)을 그대로 쓴다. */
+function m9SaveListAll() {
+  const out = [];
+  for (const sl of [null, 1, 2, 3]) {
+    try { const info = m9SaveInfo(sl); if (info && info.d) out.push(info.d); } catch (e) { }
+  }
+  return out;
+}
+function m9EndingSeen() {
   try {
     if (typeof P4_ENDINGS_KEY !== 'undefined') {
       const a = JSON.parse(localStorage.getItem(P4_ENDINGS_KEY) || '[]');
       if (Array.isArray(a) && a.length) return true;
     }
-    const P2S = window.P2_START || 25;
-    for (const sl of [null, 1, 2, 3]) {
-      const info = m9SaveInfo(sl);
-      if (!info || !info.d) continue;
-      const d = info.d, fl = d.flags || {};
-      if ((d.beat | 0) >= P2S || fl.p2 || fl.p2_start || fl.p2_started || fl.p3_started || fl.p4_started || fl.p4_done) return true;
+  } catch (e) { }
+  const total = (typeof m9Scenes === 'function') ? m9Scenes().length : 115;
+  for (const d of m9SaveListAll()) {
+    const fl = d.flags || {};
+    if (fl.p4_done || fl.p4_ending) return true;
+    if ((d.beat | 0) >= total) return true;
+  }
+  return false;
+}
+function m9PartUnlocked(part) {
+  try {
+    part = part | 0;
+    if (part <= 1) return true;
+    if (m9EndingSeen()) return true;
+    const P2S = window.P2_START || 25, P3S = window.P3_START || 55, P4S = window.P4_START || 95;
+    const total = (typeof m9Scenes === 'function') ? m9Scenes().length : 115;
+    for (const d of m9SaveListAll()) {
+      const fl = d.flags || {}, beat = d.beat | 0;
+      if (beat >= total) return true;
+      if (part === 2) {
+        if (beat >= P2S || fl.p2 || fl.p2_start || fl.p2_started || fl.p3_started || fl.p4_started || fl.p4_done) return true;
+      } else if (part === 3) {
+        if (beat >= P3S || fl.p3_started || fl.p3_ch7 || fl.p3_done || fl.p4_started || fl.p4_done) return true;
+      } else if (part === 4) {
+        if (beat >= P4S || fl.p4_started || fl.p4_done) return true;
+      }
     }
   } catch (e) { }
   return false;
 }
-function m9StartPart2Fresh() {
+function m9CanStartPart2() { return m9PartUnlocked(2); }
+function m9PartStartInfo(part) {
+  if (part === 3) return {
+    n: 3, en: 'Three',
+    title: { ko: '3부 · 은과 화약의 동쪽', en: 'Part Three · Silver and Powder in the East' },
+    sub: { ko: 'Ch7~Ch10 · 마카오 밀수선에서 아조레스의 일곱 번째 증언까지', en: 'Ch7–Ch10 · from the Macao smugglers to the seventh testimony at the Azores' },
+    desc: { ko: '1588년 11월. 2부까지의 증언·단서·거울의 각인·발견 항구를 그대로 안고 인도양 고아 앞바다에서 돛을 올립니다.', en: 'November 1588. Carrying every testimony, clue, mirror clause and discovered harbour of Parts One–Two, set sail off Goa in the Indian Ocean.' },
+    carry: { ko: '2부까지의 증언 · 단서 · 거울의 각인 · 발견 항구 · 함대 지령이 함께 주어집니다.', en: 'The testimony, clues, mirror clauses, discovered harbours and fleet decree of Parts One–Two come with you.' },
+    meta: { ko: '7-1 동방으로 · 고아 앞바다', en: '7-1 Eastward · off Goa' },
+    need: { ko: '2부를 완료', en: 'Part Two is complete' }
+  };
+  if (part === 4) return {
+    n: 4, en: 'Four',
+    title: { ko: '4부 · 닻의 계절', en: 'Part Four · The Season of the Anchor' },
+    sub: { ko: 'Ch11~Ch12 · 리스본 청산소에서 최종 봉쇄전과 4대 엔딩까지', en: 'Ch11–Ch12 · from the Lisbon clearing house to the final blockade and four endings' },
+    desc: { ko: '1589년 겨울. 3부까지의 증언·단서·거울의 각인·발견 항구를 그대로 안고 리스본 앞바다에서 돛을 올립니다.', en: 'Winter 1589. Carrying every testimony, clue, mirror clause and discovered harbour of Parts One–Three, set sail off Lisbon.' },
+    carry: { ko: '3부까지의 증언 · 단서 · 거울의 각인 · 발견 항구 · 함대 지령이 함께 주어집니다.', en: 'The testimony, clues, mirror clauses, discovered harbours and fleet decree of Parts One–Three come with you.' },
+    meta: { ko: '11-1 겨울의 리스본 · 리스본 앞바다', en: '11-1 Lisbon in Winter · off Lisbon' },
+    need: { ko: '3부를 완료', en: 'Part Three is complete' }
+  };
+  return {
+    n: 2, en: 'Two',
+    title: { ko: '2부 · 같은 바다, 다른 거울', en: 'Part Two · The Same Sea, Other Mirrors' },
+    sub: { ko: 'Ch4~Ch6 · 봉쇄의 바다에서 닻의 이름까지', en: 'Ch4–Ch6 · from the sea under blockade to the Anchor’s name' },
+    desc: { ko: '1588년 5월. 1부를 건너뛰고 봉쇄된 리스본 남서 앞바다에서 돛을 올립니다.', en: 'May 1588. Skips Part One and begins off south-west Lisbon, under blockade.' },
+    carry: { ko: '1부 완결 보상(청동 열쇠 · 유적 지도 · 각인 · 유물)과 발견 항구가 함께 주어집니다.', en: 'Part One’s completion rewards (bronze key · ruin chart · imprints · relics) and discovered harbours come with you.' },
+    meta: { ko: '4-1 봉쇄의 바다 · 리스본 남서 앞바다', en: '4-1 A Sea Under Blockade · off south-west Lisbon' },
+    need: { ko: '1부를 완료', en: 'Part One is complete' }
+  };
+}
+/* 이전 부 장면에 적힌 항구(city:/port:/room:<id>_xxx) — 그 부에서 거쳐 간 발견 항구 */
+function m9PortsFromScenes(from, to) {
+  const out = {};
+  try {
+    const ALL = m9Scenes();
+    for (let i = from; i < to && i < ALL.length; i++) {
+      const at = String((ALL[i] && ALL[i].at) || '');
+      let mm = at.match(/^(?:city|port):([a-z_0-9]+)$/);
+      if (!mm) mm = at.match(/^room:([a-z_0-9]+)_(?:inn|trade|ship|guild|temple|throne|tavern|shipyard|customs|bank|exchange|insurance|chandlery|coffeehouse|tailor|blackmarket|warehouse)$/);
+      if (mm) out[mm[1]] = 1;
+    }
+  } catch (e) { }
+  return out;
+}
+/* 이전 부 장면의 fx 를 순서대로 적용 — 증언·단서·깃·각인·보상·함대 지령이 실제 플레이와 같게 쌓인다.
+   if 조건 스텝은 조건이 맞을 때만, 선택 장면(c)은 첫 번째 갈래를 기본으로 적용한다. */
+function m9ReplayFxRange(from, to) {
+  try {
+    const ALL = m9Scenes();
+    try { window.__m9QuietUntil = performance.now() + 5000; } catch (e) { }
+    for (let i = from; i < to && i < ALL.length; i++) {
+      const sc = ALL[i]; if (!sc) continue;
+      for (const st of (sc.steps || [])) {
+        if (!st) continue;
+        if (st.if && !(M9.flags && M9.flags[st.if])) continue;
+        if (st.t === 'fx' && st.fx) { try { m9Fx(st.fx); } catch (e) { } }
+        else if (st.t === 'c') { const o = (st.o || [])[0]; if (o && o.fx) { try { m9Fx(o.fx); } catch (e) { } } }
+      }
+    }
+  } catch (e) { }
+  try { toastClear(); } catch (e) { }
+}
+function m9StartPart2Fresh() { m9StartPartFresh(2); }
+function m9StartPartFresh(part) {
+  part = clamp(part | 0, 2, 4);
+  /* 나머지 모듈(2·3·4부 시스템)이 아직 받아지는 중이면 다 실린 뒤에 시작한다 */
+  if (!window.__SCRIPTS_READY_DONE && typeof window.__whenScriptsReady === 'function') {
+    try { voyageLoadUI(true, T('항해를 준비하는 중…', 'Preparing the voyage…')); } catch (e) { }
+    window.__whenScriptsReady(() => { try { voyageLoadUI(false); } catch (e) { } m9StartPartFresh(part); });
+    return;
+  }
   m9ResetRun();
   M9.started = true;
-  try {
-    const ALL = m9Scenes(), P2S = window.P2_START || 25;
-    for (let i = 0; i < P2S && i < ALL.length; i++) { if (ALL[i] && ALL[i].id) M9.seen[ALL[i].id] = 1; }
-  } catch (e) { }
+  const ALL = m9Scenes();
+  const P2S = window.P2_START || 25, P3S = window.P3_START || 55, P4S = window.P4_START || 95;
+  const start = part === 2 ? P2S : (part === 3 ? P3S : P4S);
+  for (let i = 0; i < start && i < ALL.length; i++) { if (ALL[i] && ALL[i].id) M9.seen[ALL[i].id] = 1; }
+  /* 1부 완결 보상 — 2부부터 시작과 같은 기본 상태 (청동 열쇠·유적 지도·각인 3·유물 2) */
   M9.flags = M9.flags || {};
   M9.flags.imprint = 3; M9.flags.bronzeKey = 1; M9.flags.ruinChart = 1; M9.flags.p1_done = 1;
   S.flags = S.flags || {}; S.flags.m9_bronzeKey = 1; S.flags.m9_ruinChart = 1;
   try { if (typeof M7_RUIN !== 'undefined') M7_RUIN.seen = true; } catch (e) { }
   try { if (typeof m6AddRelic === 'function') { m6AddRelic(); m6AddRelic(); } } catch (e) { }
-  try { for (const pid of ['london', 'plymouth', 'dover', 'bristol']) { const p = SEA.ports.find(q => q.id === pid); if (p && !p.seen) { p.seen = true; } } SEA.discovered = SEA.ports.filter(p => p.seen).length; } catch (e) { }
+  const disc = { london: 1, plymouth: 1, dover: 1, bristol: 1 };
+  if (part >= 3) {
+    try { if (typeof p2Begin === 'function') p2Begin(); } catch (e) { }
+    m9ReplayFxRange(P2S, start);
+    const pp = m9PortsFromScenes(0, start);
+    for (const k in pp) disc[k] = 1;
+    disc.goa = 1;                       /* 3부 시작 정박지 */
+  }
+  if (part >= 4) { try { if (typeof p3Begin === 'function') p3Begin(); } catch (e) { } }
+  try {
+    for (const pid in disc) { const p = SEA.ports.find(q => q.id === pid); if (p && !p.seen) p.seen = true; }
+    SEA.discovered = SEA.ports.filter(p => p.seen).length;
+  } catch (e) { }
   const tt0 = $('#title'); if (tt0) tt0.classList.add('hidden');
-  $('#m9obj').classList.add('hidden');
-  try { p2StartPart2(); } catch (e) { }
+  try { $('#m9obj').classList.add('hidden'); } catch (e) { }
+  try { toastClear(); } catch (e) { }
+  if (part === 2) { try { p2StartPart2(); } catch (e) { } return; }
+  if (part === 3) { try { if (typeof p3StartPart3 === 'function') p3StartPart3(); } catch (e) { } return; }
+  try { if (typeof p4StartPart4 === 'function') p4StartPart4(); } catch (e) { }
+}
+/* 부 선택 시트 — 열린 부는 카드로 고르고, 잠긴 부는 🔒 와 해금 조건을 보여 준다 */
+function m9OpenPartSelect() {
+  const rows = [2, 3, 4].map(n => {
+    const i = m9PartStartInfo(n), un = m9PartUnlocked(n);
+    return '<div class="pcard" data-pickpart="' + n + '" style="' + (un ? 'cursor:pointer' : 'cursor:default;opacity:.72;filter:grayscale(.55)') + '">' +
+      '<div class="prow"><span class="pname">' + T(i.title.ko, i.title.en) + '</span><span class="pstar">' + (un ? '⚓' : '🔒') + '</span></div>' +
+      '<div class="psub">' + T(i.sub.ko, i.sub.en) + '</div>' +
+      (un
+        ? ('<div class="pdesc">' + T(i.desc.ko, i.desc.en) + '</div><div class="pmeta"><span>' + T(i.meta.ko, i.meta.en) + '</span></div>')
+        : ('<div class="psub" style="margin-top:calc(var(--u)*3);color:#8a2a12;font-weight:700">' + T(i.need.ko + '야 열립니다.', 'Opens once ' + i.need.en + '.') + '</div>')) +
+      '</div>';
+  }).join('');
+  const head = '<p style="font-size:calc(var(--u)*16);color:#d8c8a4;line-height:1.45;margin-bottom:calc(var(--u)*8)">' +
+    T('이전 부를 건너뛰고 고른 부의 첫 장면부터 시작합니다. 이전 부의 진행(증언·단서·각인·발견 항구·보상)은 그대로 이어집니다.',
+      'Skip the earlier parts and begin at the first scene of the part you choose. Your progress from the earlier parts (testimony, clues, clauses, harbours, rewards) carries over.') + '</p>';
+  openSheet(T('챕터 선택', 'Chapter Select'), head + rows, [[T('닫기', 'Close'), closeSheet, 'ghost']]);
+  document.querySelectorAll('#modalBody [data-pickpart]').forEach(el => {
+    el.onclick = () => {
+      const n = parseInt(el.getAttribute('data-pickpart'), 10);
+      if (!n || !m9PartUnlocked(n)) return;
+      try { sfx('click', .3); } catch (e) { }
+      m9ConfirmPartStart(n);
+    };
+  });
+}
+function m9ConfirmPartStart(part) {
+  const i = m9PartStartInfo(part || 2);
+  const titleKo = i.n + '부부터 시작', titleEn = 'Start from Part ' + ({ 2: 'Two', 3: 'Three', 4: 'Four' }[i.n] || 'Two');
+  openSheet(T(titleKo, titleEn),
+    '<p>' + T('이전 부를 건너뛰고 ' + i.title.ko + ' — ' + i.meta.ko + ' — 에서 시작합니다.', 'Skips the earlier parts and begins ' + i.title.en + ' — ' + i.meta.en + '.') + '</p>' +
+    '<p style="font-size:calc(var(--u)*18);color:#c9b78f">' + T(i.carry.ko, i.carry.en) + '</p>' +
+    '<div class="sep"></div><p>' + T('지금의 저장은 <b class="bad">덮어씁니다</b>.', 'Your current save will be <b class="bad">overwritten</b>.') + '</p>',
+    [[T(i.n + '부부터 시작 (덮어쓰기)', titleEn + ' (overwrite)'), () => { closeSheet(); m9StartPartFresh(i.n); }, 'primary'],
+     [T('취소', 'Cancel'), closeSheet, 'ghost']]);
 }
 function m9ResetRun() {
   S.gold = 1200; S.food = 80; S.water = 90;
@@ -1394,26 +1549,24 @@ setInterval(() => {
   if (m !== M9.lastMode) { M9.lastMode = m; M9.modeT = 0; }
   else M9.modeT += 0.15;
 }, 150);
-/* 2026-12-24(6차) — 타이틀 「2부부터 시작」 버튼: m9Tick 은 M9.started 전엔 일찍 빠지므로 따로 묶는다 */
-function m9BindTitleP2() {
-  const bp2 = $('#btnStartP2');
-  if (bp2) {
-    const can = m9CanStartPart2();
-    bp2.style.display = can ? '' : 'none';
-    bp2.onclick = () => {
-      const info = m9SaveInfo();
-      if (!info) { m9StartPart2Fresh(); return; }
-      openSheet(T('2부부터 시작', 'Start from Part Two'),
-        '<p>' + T('1부를 건너뛰고 2부 「같은 바다, 다른 거울」 — 봉쇄된 리스본 앞바다 — 에서 시작합니다.', 'Skips Part One and begins Part Two — The Same Sea, Other Mirrors — off blockaded Lisbon.') + '</p>' +
-        '<p style="font-size:calc(var(--u)*18);color:#c9b78f">' + T('1부 완결 보상(청동 열쇠 · 유적 지도 · 각인 · 유물)과 발견 항구가 함께 주어집니다.', 'Part One’s completion rewards and discovered ports come with you.') + '</p>' +
-        '<div class="sep"></div><p>' + T('지금의 저장은 <b class="bad">덮어씁니다</b>.', 'Your current save will be <b class="bad">overwritten</b>.') + '</p>',
-        [[T('2부부터 시작 (덮어쓰기)', 'Start from Part Two (overwrite)'), () => { closeSheet(); m9StartPart2Fresh(); }, 'primary'],
-         [T('취소', 'Cancel'), closeSheet, 'ghost']]);
+/* 2026-12-24(8차) — 타이틀 「챕터 선택」 버튼: m9Tick 은 M9.started 전엔 일찍 빠지므로 따로 묶는다.
+   해금된 부가 하나라도 있으면(2부 해금) 보이고, 누르면 2·3·4부 선택 시트를 연다. */
+function m9BindTitleParts() {
+  const b = $('#btnPartPick');
+  if (!b) return;
+  const can = m9PartUnlocked(2);
+  const want = can ? '' : 'none';
+  if (b.style.display !== want) b.style.display = want;
+  if (!b._partBound) {
+    b._partBound = 1;
+    b.onclick = () => {
+      try { sfx('click', .3); } catch (e) { }
+      try { m9OpenPartSelect(); } catch (e) { }
     };
   }
 }
-setInterval(() => { try { m9BindTitleP2(); } catch (e) { } }, 250);
-try { m9BindTitleP2(); } catch (e) { }
+setInterval(() => { try { m9BindTitleParts(); } catch (e) { } }, 250);
+try { m9BindTitleParts(); } catch (e) { }
 setInterval(m9Tick, 150);
 
 /* ---------------- 입력 연결 ---------------- */
@@ -1435,7 +1588,7 @@ setInterval(m9Tick, 150);
   if (eb) eb.onclick = e => { e.stopPropagation(); m9EndingClose(false); };
   if (et) et.onclick = e => { e.stopPropagation(); m9EndingClose(true); };
   /* 타이틀 버튼 — 새 항해는 1-1 부터, 이어서 하기는 세이브 복원 */
-  const bs = $('#btnStart'), bc = $('#btnCont'), bp2 = $('#btnStartP2');
+  const bs = $('#btnStart'), bc = $('#btnCont');
   if (bs) bs.onclick = () => m9StartNew();
   if (bc) bc.onclick = () => m9Continue();
   /* 2026-12-18 — 타이틀이 뜨자마자(스크립트가 다 받아지기 전에) 누른 클릭은 셸 선행 로더가
