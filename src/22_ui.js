@@ -4,6 +4,8 @@ function say(name, text, opts, role) {
   const d = $('#dlg');
   d.classList.remove('hidden');
   try { const stg = $('#stage'); if (stg) stg.classList.add('dlg-open'); } catch (e) { }
+  /* 2026-12-24(8차) — 대화창이 열려 있으면 토스트를 화면 맨 위로 올려 선택지 버튼을 가리지 않게 한다 */
+  try { const tt = $('#toast'); if (tt && tt.classList.contains('show')) tt.classList.add('overdlg'); } catch (e) { }
   $('#dlgName').textContent = tr(name);
   $('#dlgRole').textContent = tr(role || '');
   $('#dlgRole').style.display = role ? 'block' : 'none';
@@ -40,6 +42,7 @@ function renderOpts(opts) {
 function closeDialog() {
   clearInterval(dlgState.typing);
   $('#dlg').classList.add('hidden');
+  try { const tt = $('#toast'); if (tt) tt.classList.remove('overdlg'); } catch (e) { }
   try { const stg = $('#stage'); if (stg) stg.classList.remove('dlg-open'); } catch (e) { }
   if (S.mode === 'port') lonSetActs();
   if (S.mode === 'tavern') tavernSetActs();
@@ -87,7 +90,7 @@ function openSheet(title, html, buttons) {
   window.__reopenSheet = null;
   try {
     const stg = $('#stage'); if (stg) stg.classList.add('sheetopen');
-    const tt = $('#toast'); if (tt && tt.classList.contains('show')) tt.classList.add('overmodal');
+    const tt = $('#toast'); if (tt && tt.classList.contains('show')) { tt.classList.add('overmodal'); tt.style.top = ''; }   /* 2026-12-24(8차) — 바다 배너 정렬이 남긴 인라인 top 을 지워 오버레이 규칙이 먹게 */
   } catch (e) { }
   /* 2026-12-24(5차) — 시트 내용이 화면보다 길면 아래쪽이 '잘린' 것처럼 보이지 않게 흐림 처리로 더 있음을 알린다 */
   try { sheetScrollCue(b); } catch (e) { }

@@ -727,6 +727,9 @@ function setActs(list) {
 function refreshActsLang() {
   try {
     const m = (typeof S !== 'undefined' && S) ? (S.mode || '') : '';
+    /* 2026-12-24(8차) — 해전·타이틀에서는 하단 행동 버튼(지도·메뉴 등)을 다시 그리지 않는다.
+       (해전 중 영문 전환 시 setActs(LAST_ACTS) 가 바다 버튼을 되살려 해전 지휘 패널 뒤로 비쳐 보이던 것) */
+    if (m === 'battle' || m === 'title') { try { if (typeof batUpdateCmd === 'function' && m === 'battle') batUpdateCmd(); } catch (e) { } return; }
     if (/^ruin[123]$/.test(m) && typeof m7Acts === 'function') { m7Acts(); return; }
     if (m === 'sea' && typeof seaSetActs === 'function') { seaSetActs(); return; }
     if (m === 'shipyard' && typeof shipyardActs === 'function') { shipyardActs(); return; }
@@ -807,6 +810,10 @@ function toast(msg, ms) {
   const t = $('#toast');
   /* 2026-12-22 — 모달 시트(교역 등)가 열려 있으면 토스트를 화면 맨 위로 올려 "예상 순익" 같은 수치를 가리지 않게 */
   try { t.classList.toggle('overmodal', !!document.querySelector('.modal:not(.hidden)')); } catch (e) { }
+  /* 2026-12-24(8차) — 대화창이 열려 있을 때도 토스트를 맨 위로(대화 선택지 가림 방지) */
+  try { t.classList.toggle('overdlg', !!document.querySelector('#dlg:not(.hidden)')); } catch (e) { }
+  /* 2026-12-24(8차) — 바다 배너 정렬(seaBannerLayout)이 남긴 인라인 top 이 overmodal·overdlg 규칙을 덮지 않게 지운다 */
+  try { if (t.classList.contains('overmodal') || t.classList.contains('overdlg')) t.style.top = ''; } catch (e) { }
   /* 2026-12-20 — 스토리 중이면 목표 배지(#m9goal) 아래로 내려 겹치지 않게 */
   try { const gb = document.getElementById('m9goal'); if (gb) t.classList.toggle('m9down', !gb.classList.contains('hidden') && !gb.classList.contains('sea') && (typeof S === 'undefined' || S.mode !== 'sea')); } catch (e) { }
   t.textContent = tr(msg); t.classList.add('show');

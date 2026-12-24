@@ -21,7 +21,7 @@ window.M9_SCENES.push(
         ko: '호크 선장. 잔지바르에서 전갈이 왔소. 당신이 장부를 챙겨 왔다고 하더군. 여기까지 오다니 — 대단한 고집이오.',
         en: 'Captain Hawk. Word came from Zanzibar that you took the ledger. And you came all this way — remarkable persistence.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '이 부두에서 검은 돛 배들이 무엇을 나릅니까.',
+        ko: '이 부두에서 검은 돛 배들이 무엇을 나릅니까?',
         en: 'What do the black-sailed ships carry out of this quay?' },
       { t: 's', w: '유수프', we: 'Yusuf', r: '성벽 여관 주인 · 밀수 부두', re: 'Keeper of the Wall Inn · smuggling quay',
         ko: '사람, 곡물, 화약… 값이 되는 것이면 다. 하지만 나는 장부를 넘기는 장사만 해요. 여관으로 오시오. 당신이 찾는 이름이 거기 있으니.',
@@ -45,7 +45,7 @@ window.M9_SCENES.push(
       { t: 's', w: '유수프', we: 'Yusuf', r: '성벽 여관 주인 · 밀수 부두', re: 'Keeper of the Wall Inn · smuggling quay',
         ko: '하지만 조심하시오. 그 이름을 부르는 자는 그들의 셈에 들어가 있소. 집행이사 마르턴 반 데이크 — 이 겨울에 이 부두로 온다는 소문이 있소.',
         en: 'But be careful. Whoever speaks that name is already in their arithmetic. Maarten van Dijk, their executive director — word says he is coming to this quay this winter.' },
-      { t: 'c', ko: '유수프에게 어떻게 할까.', en: 'What will you do with Yusuf?', o: [
+      { t: 'c', ko: '유수프에게 어떻게 할까?', en: 'What will you do with Yusuf?', o: [
         { ko: '장부 세 권의 사본을 산다 (400 G)', en: 'Buy copies of all three (400 G)', fx: 'gold:-400|clue:c6_name|flag:p2_yusuf_buy' },
         { ko: '유수프의 신뢰를 얻어 함께 나누겠다고 말한다', en: 'Win Yusuf’s trust and promise to share', fx: 'clue:c6_name|fame:5|flag:p2_yusuf_friend' }
       ] },
@@ -67,12 +67,12 @@ window.M9_SCENES.push(
         ko: '호크 선장. 화이트홀에서 뵌 얼굴이군요. 지금은 여왕 폐하의 사절로 오스만에 와 있소. …베네치아로 밀서를 하나 가져가야 하는데, 내 배는 이 항구에서 붙잡혔소.',
         en: 'Captain Hawk. A face I saw at Whitehall. I am here as Her Majesty’s envoy to the Porte. …I must get a sealed letter to Venice, and my ship is held in this harbour.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '무슨 내용의 밀서입니까.',
+        ko: '무슨 내용의 밀서입니까?',
         en: 'What does the letter say?' },
       { t: 's', w: '체임벌린 윈덤', we: 'Chamberlain Wyndham', r: '여왕의 사절', re: 'Envoy of the Queen',
         ko: '왕실이 보험과 창고의 주인을 조사하기로 했소. 베네치아 상회에 있는 그들의 장부와, 수리사라는 여자의 명단을 가져와야 하지. 당신이 그 이름을 쫓고 있다는 말을 들었소.',
         en: 'The Crown has resolved to look into who owns the insurance and the warehouses. Their ledgers at the Venetian guild, and the list of a woman they call the actuary, must be brought back. I hear you are already hunting that name.' },
-      { t: 'c', ko: '어떻게 할까.', en: 'What will you do?', o: [
+      { t: 'c', ko: '어떻게 할까?', en: 'What will you do?', o: [
         { ko: '사절의 밀서를 거둔다', en: 'Take the envoy’s sealed letter', fx: 'royal:8|flag:p2_envoy|flag:p2_letter' },
         { ko: '밀서 대신 함께 가자고 청한다', en: 'Decline the letter, but ask him to come along', fx: 'fame:5|flag:p2_envoy_free' }
       ] },
@@ -92,7 +92,7 @@ window.M9_SCENES.push(
       { t: 's', w: '로렌초 모로시니', we: 'Lorenzo Morosini', r: '베네치아 책략가', re: 'Venetian schemer',
         ko: '호크. 자네가 희망봉의 장부를 갖고 왔다지. 나도 한몫 끼워 주지. 모로시니 가문의 이름 — 내 이름을 되찾아 주면, 상회의 수리사 명단을 넘기겠네.',
         en: 'Hawk. They say you carry the Cape ledger. Cut me a share. Restore the name of Morosini — my name — and I will hand you the guild’s list of actuaries.' },
-      { t: 'c', ko: '로렌초의 제안을 어떻게 할까.', en: 'How do you answer Lorenzo?', o: [
+      { t: 'c', ko: '로렌초의 제안을 어떻게 할까?', en: 'How do you answer Lorenzo?', o: [
         { ko: '이름을 되찾아 주겠다고 약속하고 거래한다', en: 'Promise to restore his name and deal', fx: 'flag:p2_lorenzo_pact|test:E2-lorenzo:owned' },
         { ko: '약속 대신 유언장의 진실을 그대로 알려 준다', en: 'No promises — tell him the truth in the will', fx: 'fame:5|test:E2-lorenzo:owned|flag:p2_lorenzo_truth' }
       ] },
@@ -114,12 +114,12 @@ window.M9_SCENES.push(
         ko: '호크 선장. 당신 배는 수리사가 열둘. 선체 두께, 돛의 나이, 선원의 급여 — 그 모든 것을 숫자로 적어 두었지요. 바다는 확률입니다. 우리는 그 확률을 미리 삽니다.',
         en: 'Captain Hawk. You are actuary class twelve. Hull thickness, age of sails, crew wages — all set down as numbers. The sea is probability. We buy probability in advance.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '아버지의 배도 그렇게 계산하셨습니까.',
+        ko: '아버지의 배도 그렇게 계산하셨습니까?',
         en: 'Did you calculate my father’s ship the same way?' },
       { t: 's', w: '아녜스 뒤부아', we: 'Agnès Dubois', r: '수리사 · 검은 닻 연맹', re: 'Actuary · Black Anchor League',
         ko: '…리처드 호크는 계산 밖이었지요. 그는 보험을 들어 달라고 하지 않았습니다. 증서를 들고 왔어요. 그래서 그 배는 손실이 아니라 — 지워야 할 숫자가 되었습니다.',
         en: '…Richard Hawk was outside the arithmetic. He did not ask for cover. He came carrying a deed. So his ship was not a loss — it became a number to be erased.' },
-      { t: 'c', ko: '수리사에게 어떻게 할까.', en: 'How do you answer the actuary?', o: [
+      { t: 'c', ko: '수리사에게 어떻게 할까?', en: 'How do you answer the actuary?', o: [
         { ko: '그녀의 계산을 받아들여 명단을 받아 낸다', en: 'Accept her arithmetic and take the list', fx: 'clue:c6_actuary|flag:p2_agnes_deal' },
         { ko: '계산이 틀렸음을 증명하겠다고 선언한다', en: 'Declare that her arithmetic will be proved wrong', fx: 'clue:c6_actuary|fame:6|flag:p2_agnes_defy' }
       ] },
@@ -178,12 +178,12 @@ window.M9_SCENES.push(
         ko: '호크 선장. 드디어 얼굴을 보는군. 아버지와는 서류로만 이야기했지. …당신 아버지는 훌륭한 분이었소. 다만 계산을 거부했을 뿐.',
         en: 'Captain Hawk. At last face to face. Your father and I spoke only by paper. …He was a fine man. He merely refused to count.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '아버지의 배를 가라앉힌 것은 당신들입니까.',
+        ko: '아버지의 배를 가라앉힌 것은 당신들입니까?',
         en: 'Was it you who sank my father’s ship?' },
       { t: 's', w: '마르턴 반 데이크', we: 'Maarten van Dijk', r: '검은 닻 연맹 집행이사', re: 'Executive Director, Black Anchor League',
         ko: '바다는 배를 가라앉히지. 우리는 계산만 했소. …제안하지. 우리와 함께 앉으시오. 봉쇄도, 유실도 당신 손으로 계산하게 해 주겠소. 거절한다면 — 당신의 배도 계산서 한 줄로 남을 뿐.',
         en: 'The sea sinks ships. We only did the arithmetic. …An offer: sit with us. Blockades and losses you would reckon with your own hand. Refuse, and your ship becomes one line on an invoice.' },
-      { t: 'c', ko: '어떻게 답할까.', en: 'How do you answer?', o: [
+      { t: 'c', ko: '어떻게 답할까?', en: 'How do you answer?', o: [
         { ko: '연맹에 가입한다 — 계산석에 앉는다', en: 'Join the League — take a seat at the reckoning', fx: 'flag:p2_choose_join|gold:12000|fame:20|heg:med:anchor:+6|heg:iberia:anchor:+4|test:E2-hawk:owned' },
         { ko: '거절한다 — 내 배는 내가 계산한다', en: 'Refuse — I count my own ship', fx: 'flag:p2_choose_refuse|flag:p2_fight|royal:10|fame:15' },
         { ko: '증언을 세상에 공개하겠다고 선언한다', en: 'Declare that you will publish the testimony', fx: 'flag:p2_choose_expose|flag:p2_fight|fame:25|heg:med:grey:+4|heg:iberia:anchor:-4|heg:africa:anchor:-4' }
@@ -240,7 +240,7 @@ window.M9_SCENES.push(
       { t: 'n', ko: '희망봉의 난파 현장에는 이제 아무것도 없다. 다만 선원들 사이에 — 「보험 걸린 배는 폭풍 없이도 가라앉는다」는 말이 돈다.',
         en: 'Nothing is left at the wreck site off the Cape. Only a saying runs among sailors: “An insured ship can sink without a storm.”' },
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
-        ko: '선장님, 「{ship}」의 돛은 아직 멀쩡합니다. 다음 항로는 어디로 잡을까요.',
+        ko: '선장님, 「{ship}」의 돛은 아직 멀쩡합니다. 다음 항로는 어디로 잡을까요?',
         en: 'Captain, the {ship}’s canvas is still sound. Where shall we set the next course?' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '동쪽이다. 거울의 방 — 일곱 줄의 나머지가 동쪽에서 기다리고 있다.',

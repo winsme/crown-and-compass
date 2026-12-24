@@ -39,7 +39,7 @@ window.M9_SCENES = [
         ko: '못 갚으면 이 배는 경매에 붙소. 배 이름까지 함께 팔리겠지.',
         en: 'Fail, and this ship goes to auction. The name on her stern goes with her.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '아버지의 빚을, 제가 갚아야 합니까.',
+        ko: '아버지의 빚을, 제가 갚아야 합니까?',
         en: 'My father’s debt — am I the one to pay it?' },
       { t: 's', w: '마틴스', we: 'Martins', r: '채권자', re: 'Creditor',
         ko: '바다는 빚을 물려주지 않는다더군. 사람만 물려받는다는 말이었지. …틀린 말이었어.',
@@ -82,7 +82,7 @@ window.M9_SCENES = [
       { t: 's', w: '교역 중개인', we: 'Trade broker', r: '플리머스 교역소', re: 'Plymouth trade house',
         ko: '청어절임 스무 통, 306 G. 수수료까지 포함한 값이오.',
         en: 'Twenty barrels of pickled herring. Three hundred and six gold, fees included.' },
-      { t: 'c', ko: '어떻게 할까.', en: 'What will you do?', o: [
+      { t: 'c', ko: '어떻게 할까?', en: 'What will you do?', o: [
         { ko: '스무 통을 산다 (306 G)', en: 'Take all twenty (306 G)', fx: 'buy:pickled_herring:20:306' },
         { ko: '값을 조금 깎아 본다', en: 'Try to talk him down', fx: 'buy:pickled_herring:20:292' }
       ] },
@@ -102,7 +102,7 @@ window.M9_SCENES = [
         ko: '용골이 두 뼘쯤 상했어. 돛대는 아직 버텨. 예비 목재 다섯이면 이번 항차는 나갈 만해.',
         en: 'The keel is damaged by two spans. The mast still holds. Five spare timbers and she will make this voyage.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '값은 얼마입니까.',
+        ko: '값은 얼마입니까?',
         en: 'What do I owe you?' },
       { t: 's', w: '톰 애스크', we: 'Tom Aske', r: '조선공', re: 'Shipwright',
         ko: '아버지가 외상 장부에 남긴 게 있어. 이번엔 무료야. 대신 돌아와서 갚아.',
@@ -124,7 +124,7 @@ window.M9_SCENES = [
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
         ko: '바람은 {wind}, 물결은 잔잔합니다. 템스까지 하루면 닿아요.',
         en: '{wind}; swell easy. A day to the Thames.' },
-      { t: 'n', ko: '바다가 배를 들어 올린다. 아버지가 매일 보았던 것이 이것이었을까.',
+      { t: 'n', ko: '바다가 배를 들어 올린다. 아버지가 매일 보았던 것이 이것이었을까?',
         en: 'The sea lifts the hull. Is this what your father saw every day?' }
     ]
   },
@@ -163,7 +163,7 @@ window.M9_SCENES = [
         ko: '실례합니다, 선장님. 아버지 배에서 일했던 마틴 홀이라고 합니다.',
         en: 'Forgive me, Captain. My name is Martin Hall. I served aboard your father’s ship.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '아버지 배를 기억하는 사람이 아직 있었나요.',
+        ko: '아버지 배를 기억하는 사람이 아직 있었나요?',
         en: 'There are still people who remember my father’s ship?' },
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '젊은 항해사', re: 'Young navigator',
         ko: '용골이 두 뼘 상해도 그 배는 런던까지 갔습니다. 저도 그렇게 갈 수 있습니다. 데려가 주십시오.',
@@ -185,15 +185,15 @@ window.M9_SCENES = [
       { t: 'n', ko: '도버의 절벽은 회색이다. 세관 검문소에는 서류 냄새와 잉크 냄새가 가득하다.',
         en: 'The cliffs at Dover are grey. The customs house smells of paper and ink.' },
       { t: 's', w: '크로퍼드', we: 'Crawford', r: '세관원', re: 'Customs officer',
-        ko: '청어절임? …런던에서 내렸다면서 왜 도버에 서류가 없지.',
+        ko: '청어절임? …런던에서 내렸다면서 왜 도버에 서류가 없지?',
         en: 'Pickled herring? You landed at London, so why are there no Dover papers?' },
       { t: 's', w: '크로퍼드', we: 'Crawford', r: '세관원', re: 'Customs officer',
-        ko: '한 가지만 묻지. 이 통 안에 비단이 몇 필 섞여 있나.',
+        ko: '한 가지만 묻지. 이 통 안에 비단이 몇 필 섞여 있나?',
         en: 'One question only. How many bolts of silk are hidden in those barrels?' },
       { t: 's', w: '크로퍼드', we: 'Crawford', r: '세관원', re: 'Customs officer',
         ko: '내가 눈을 감아 주면 600 G. 왕실 평판은 조금 잃겠지만, 바다는 넓으니까.',
         en: 'Look away, and it is six hundred gold. You lose a little royal favour — but the sea is wide.' },
-      { t: 'c', ko: '어떻게 할까.', en: 'What will you do?', o: [
+      { t: 'c', ko: '어떻게 할까?', en: 'What will you do?', o: [
         { ko: '밀수를 받아들인다 (+600 G)', en: 'Take the smuggle (+600 G)', fx: 'gold:600|royal:-8|flag:smuggle' },
         { ko: '정직하게 신고한다', en: 'Declare it honestly', fx: 'royal:2|flag:honest' }
       ] },
@@ -229,7 +229,7 @@ window.M9_SCENES = [
         ko: '호크? …어제 서류가 올라왔습니다. 다음 항차는 인수 거절입니다.',
         en: 'Hawk? …Your papers came up yesterday. The next voyage is refused cover.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '이유가 무엇입니까.',
+        ko: '이유가 무엇입니까?',
         en: 'On what grounds?' },
       { t: 's', w: '오스윈', we: 'Oswin', r: '보험 서기', re: 'Insurance clerk',
         ko: '이유는 적혀 있지 않습니다. 다만 결재란에 이런 인장이 찍혀 있어요. 거울이 새겨진.',
@@ -374,7 +374,7 @@ window.M9_SCENES = [
       { t: 's', w: '마틴스', we: 'Martins', r: '채권자', re: 'Creditor',
         ko: '스물아흐레째요, 호크 선장. 1,800 G. 오늘로 끝냅시다.',
         en: 'Day twenty-nine, Captain Hawk. Eighteen hundred gold. Let us finish it today.' },
-      { t: 'c', ko: '빚을 어떻게 할까.', en: 'What will you do about the debt?', o: [
+      { t: 'c', ko: '빚을 어떻게 할까?', en: 'What will you do about the debt?', o: [
         { ko: '빚을 갚는다 (1,800 G)', en: 'Pay the debt (1,800 G)', fx: 'paydebt' },
         { ko: '만기를 연장한다 (+240 G, 15일)', en: 'Extend it (+240 G, 15 days)', fx: 'extend' }
       ] },
@@ -460,7 +460,7 @@ window.M9_SCENES = [
         ko: '아버지가 마지막으로 남긴 말이 있습니다. 뱀의 계단에 세 번째 증언이 있다고.',
         en: 'The last thing your father said to me: the third testimony lies at the Serpent’s Stair.' },
       { t: 's', w: '그레타', we: 'Greta', r: '주모 · 소금과 그물', re: 'Innkeeper · The Salt & Net',
-        ko: '그 바다로 가려면 해도가 필요해. 길드에서 1,200 G에 판다더라. …이번엔 내가 사 둘까.',
+        ko: '그 바다로 가려면 해도가 필요해. 길드에서 1,200 G에 판다더라. …이번엔 내가 사 둘까?',
         en: 'You will need a chart for that water. The guild sells one for twelve hundred. …Shall I stand you this one?' },
       { t: 'fx', fx: 'ruin:unlock' },
       { t: 'n', ko: '그레타가 해도를 밀어 온다. 크레타 남부 해안에 작은 표식 하나가 찍혀 있다.',
@@ -479,7 +479,7 @@ window.M9_SCENES = [
         ko: '리스본이… 막혔습니다. 바다가 거울로 덮였어요. 일곱 개의 거울이…',
         en: 'Lisbon is… closed. The sea is covered with mirrors. Seven of them…' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '아버지의 거울은 하나였다. 나머지 여섯은 어디에 있나.',
+        ko: '아버지의 거울은 하나였다. 나머지 여섯은 어디에 있나?',
         en: 'My father had one mirror. Where are the other six?' },
       { t: 'n', ko: '1부의 마지막 항로가 열린다. 크레타의 계단, 그리고 리스본의 봉쇄.',
         en: 'The last course of Part One opens: the stair on Crete, and the blockade at Lisbon.' }

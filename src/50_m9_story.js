@@ -648,7 +648,7 @@ function m9HeroPick() {
   box.classList.add('ch');
   $('#m9cWho').textContent = T('항해 일지', 'Ship’s log');
   $('#m9cRole').textContent = T('1588년 4월 · 플리머스', 'April 1588 · Plymouth');
-  $('#m9cTx').textContent = T('어느 이름으로 바다를 건너시겠습니까.', 'Under which name will you cross the sea?');
+  $('#m9cTx').textContent = T('어느 이름으로 바다를 건너시겠습니까?', 'Under which name will you cross the sea?');
   const opts = $('#m9cOpts');
   opts.innerHTML = '';
   /* 2026-12-22 — 주인공 초상화·능력치·특기를 선택 화면에 표시 */
@@ -1030,8 +1030,14 @@ function m9Snapshot() {
       depart: SEA.departPort || SEA.lastPort || null, target: (SEA.auto && SEA.target) ? SEA.target.id : null
     } : null;
     const d = {
-      v: 5, t: Date.now(), beat: M9.beat, hero: M9.hero, flags: M9.flags, seen: M9.seen, tut: M9.tut,
+      v: 6, t: Date.now(), beat: M9.beat, hero: M9.hero, flags: M9.flags, seen: M9.seen, tut: M9.tut,
+      /* 2026-12-24(8차) — 해전 중 새로고침·이어하기: 대본 스텝 위치(si)와 기다리던 해전(awaitB)을 함께 저장.
+         예전에는 si·awaitBattle 이 빠져서, 이어하기로 마지막 해전을 끝내면 다음 스텝이 아니라 대본 도입부부터
+         다시 시작했고(도주 루프) 최종전은 BAT.story=false 로 되살아나 도주가 가능했다. */
+      si: M9.si | 0,
+      awaitB: (M9.awaitBattle && M9.awaitBattle.kind) ? { kind: M9.awaitBattle.kind } : null,
       obj: M9.obj, where: m9Where(), mode: S.mode, port: m9PortId(),
+      p4boss: (S.mode === 'battle' && typeof BAT !== 'undefined' && BAT.p4Boss) ? { phase: BAT.p4Boss.phase, trans: BAT.p4Boss.trans, base: BAT.p4Boss.base } : null,
       /* 2026-12-23 — 유적 상태·위치·발견 플래그, 바다 좌표 */
       r: S.ruin || null, rm: rm, rp: rp,
       rs: (typeof M7_RUIN !== 'undefined' && M7_RUIN.seen) ? 1 : 0,
@@ -1099,7 +1105,8 @@ function m9Continue(slot) {
   /* 2026-12-23 — 수동 슬롯에서 불러오면 그 항해를 자동 슬롯(이어하기)으로도 맞춰 둔다 */
   try { if (slot != null && slot !== 'auto' && slot !== 0 && slot !== '0') localStorage.setItem('cac.m9save', JSON.stringify(d)); } catch (e) { }
   M9.beat = clamp(d.beat | 0, 0, m9Scenes().length);
-  M9.hero = d.hero === 'evelyn' ? 'evelyn' : 'edward';
+  M9.si = Math.max(0, d.si | 0);
+  M9.hero = d.hero === 'evelyn' ? 'evelyn' : 'edward';   /* 2026-12-24(8차) — 대본 스텝 위치 복원 */
   M9.flags = d.flags || {}; M9.seen = d.seen || {}; M9.tut = d.tut || {}; M9.obj = d.obj || null;
   M9.started = true;
   const s = d.s || {};
@@ -1173,7 +1180,23 @@ function m9Continue(slot) {
               S.year = keepS.year; S.mon = keepS.mon; S.day = keepS.day; S.min = keepS.min;
               toastClear(); syncHUD();
             } catch (e) { }
+            /* 2026-12-24(8차) — 대본 해전(최종전 등) 복원: 기다리던 해전과 스텝 위치를 되살린다.
+               이게 없으면 BAT.story=false 가 되어 최종전에서 도주가 열리고, 도주·승리 뒤 대본 도입부가 다시 떠서
+               항구로 빠져나가지 못하는 루프가 됐다(영문 실기기 보고). 구세이브(awaitB 없음)도 현재 씬의 해전 스텝으로 추정. */
+            try {
+              const kind = (d.bat && d.bat.testKind) || '';
+              if (d.awaitB && d.awaitB.kind) M9.awaitBattle = { kind: d.awaitB.kind };
+              else if (kind) {
+                const st = (typeof m9BattleStepAtBeat === 'function') ? m9BattleStepAtBeat(kind) : null;
+                if (st) M9.awaitBattle = { kind: st.kind || kind };
+              }
+              if (kind) {
+                const st2 = (typeof m9BattleStepAtBeat === 'function') ? m9BattleStepAtBeat(kind) : null;
+                if (st2 && (d.si == null || !(d.si > 0))) M9.si = st2.si;
+              }
+            } catch (e) { }
             if (d.bat && typeof batResume === 'function') { try { batResume(d.bat); } catch (e) { } }
+            try { if (d.p4boss && typeof BAT !== 'undefined' && BAT.p4Boss) { BAT.p4Boss.phase = clamp(d.p4boss.phase | 0, 1, 3); BAT.p4Boss.trans = d.p4boss.trans | 0; if (d.p4boss.base) Object.assign(BAT.p4Boss.base, d.p4boss.base); try { batUpdateCmd(); batHUD(); } catch (e) { } } } catch (e) { }
           };
           SCENES.sea.enter({ depart: port || 'plymouth' });
           if (S.mode === 'sea') resumeBat();
@@ -1485,6 +1508,18 @@ function m9AtMatch(sc, w) {
     if (a[1] === b[1] && ((a[0] === 'port' && b[0] === 'city') || (a[0] === 'city' && b[0] === 'port'))) return true;
   }
   return false;
+}
+/* 2026-12-24(8차) — 현재 대본 beat(씬) 안에서 kind 와 같은 해전 스텝을 찾는다 (해전 중 새로고침 복원용) */
+function m9BattleStepAtBeat(kind) {
+  try {
+    if (!M9 || !M9.started) return null;
+    const sc = m9Scene(M9.beat); if (!sc || !sc.steps) return null;
+    for (let i = 0; i < sc.steps.length; i++) {
+      const st = sc.steps[i];
+      if (st && st.t === 'b' && (!kind || (st.kind || 'sloop') === kind)) return { kind: st.kind || 'sloop', si: i };
+    }
+  } catch (e) { }
+  return null;
 }
 function m9Tick() {
   if (!M9.started) return;

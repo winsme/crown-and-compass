@@ -41,7 +41,7 @@ window.M9_SCENES.push(
         ko: '같은 탁자에 앉아 본 적이 있지. 나도, 너도. 은 거래의 중개인 자리에 연맹의 대리인이 마주 앉아 있던 밤 — 그때 나는 마다가스카르의 은을 두 번 세어 팔았어.',
         en: 'We have both sat at that same table. The night a League agent sat across the silver broker’s table from me, I sold Madagascar silver counted twice.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '로렌초, 당신의 가문이 그 장부에 서명했다. 지금은 어느 쪽입니까.',
+        ko: '로렌초, 당신의 가문이 그 장부에 서명했다. 지금은 어느 쪽입니까?',
         en: 'Lorenzo, your house signed that ledger. Whose side are you on now?' },
       { t: 's', w: '로렌초 모로시니', we: 'Lorenzo Morosini', r: '베네치아 책략가', re: 'Venetian schemer',
         ko: '내 가문의 도시가 오늘 저녁 연맹의 창고로 변한다면, 내 서명은 이미 끝난 셈이지. 베네치아 상단은 내가 설득하겠다. 호크, 상회로 가자.',
@@ -80,7 +80,7 @@ window.M9_SCENES.push(
       { t: 's', w: '체임벌린 윈덤', we: 'Chamberlain Wyndham', r: '궁정 서기 · 여왕의 사절', re: 'Court secretary · the Queen’s envoy',
         ko: '호크 선장. 궁정은 검은 닻 연맹의 「청산」을 알고 있소. 왕실은 감찰관을 보내 항구들의 장부를 조사할 수 있지만 — 선장이 감찰 수락의 서명을 해야 그 명분이 선다.',
         en: 'Captain Hawk. The court knows of the Black Anchor League’s Clearing. The Crown may send inspectors to examine the ports’ ledgers — but the warrant has force only if you sign to accept the royal inspection.' },
-      { t: 'c', ko: '왕실의 감찰을 어떻게 할까.', en: 'What will you do about the royal inspection?', o: [
+      { t: 'c', ko: '왕실의 감찰을 어떻게 할까?', en: 'What will you do about the royal inspection?', o: [
         { ko: '왕실 감찰을 수락한다 — 왕실의 이름으로 연맹의 청산을 조사한다', en: 'Accept the royal inspection — examine the clearing in the Crown’s name', fx: 'flag:p3_royal_accept|royal:10|fame:8|heg:west_eu:crown:+4|heg:west_eu:anchor:-3' },
         { ko: '거절한다 — 항구의 신용은 항구가 스스로 세운다', en: 'Refuse — the ports will stand up their own credit', fx: 'flag:p3_royal_refuse|fame:8|heg:west_eu:grey:+4|heg:west_eu:anchor:-2' }
       ] },

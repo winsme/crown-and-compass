@@ -115,13 +115,19 @@ function p4BossNextPhase() {
   E.def.shots = Math.max(3, base.shots + pm.shots);
   E.def.reloadTurns = Math.max(1, base.reloadTurns + pm.reload);
   E.reload = B.phase === 2 ? 0 : 1;
+  /* 2026-12-24(8차) P0-1 — 페이즈 전환 소프트락 수정.
+     예전에는 state='anim' · lock=1.25 · pending=null 로만 두어 lock 이 끝난 뒤 아무도 턴을 시작하지 않았다 →
+     state 가 'anim' 에 머문 채 모든 행동 버튼 비활성 + 턴 정지(2페이즈 부활 후 엔딩 도달 불가).
+     이제 전환 배너 뒤에 batNextTurn 을 예약하고, 플레이어 재장전·회피 상태를 풀어 새 페이즈의 첫 플레이어 턴을 정상 시작한다. */
   BAT.over = false; BAT.result = null; BAT.state = 'anim'; BAT.lock = 1.25; BAT.pending = null;
+  if (BAT.P) { BAT.P.reload = 0; BAT.P.evadeNext = false; BAT.P.maneuver = false; BAT.P.evadeMul = 0; BAT.P.burn = 0; }
   BAT.shake = 0.75;
+  batSchedule('next', 1.25);
   B.trans = (B.trans || 0) + 1;
   B.phaseLog.push({ phase: B.phase, hull: E.hull, hullMax: E.hullMax, gun: E.def.gun, acc: E.def.acc, shots: E.def.shots, reload: E.def.reloadTurns });
   p4BossPhaseBanner(B.phase, ph);
   try { batFxText(m9L(ph.short), E.x, E.y - 120, '#ffd980'); } catch (e) { }
-  try { bLog('「검은 닻」 ' + ph.ko + ' — ' + ph.line.ko, '“Black Anchor” ' + ph.en + ' — ' + ph.line.en); } catch (e) { }
+  try { bLog('「검은 닻」 ' + ph.ko, '“Black Anchor” ' + ph.en); } catch (e) { }   /* 2026-12-24(8차) — 해전 로그 한 줄을 넘겨 잘리던 긴 문장을 짧은 페이즈 이름으로(안내는 배너·토스트가 맡는다) */
   try { toast('⚠ ' + m9L(ph), 2400); } catch (e) { }
   try { batUpdateCmd(); batHUD(); } catch (e) { }
 }
@@ -186,10 +192,12 @@ function p4BossNextPhase() {
         /* 제2페이즈 — 접현 돌격: 갑판 백병전 (선원·선체 동시 압박) */
         const dmg = Math.max(4, Math.round(BAT.E.def.gun * batRand(9, 15) * 0.6));
         const cl = Math.max(1, Math.round(3 * (typeof m6CrewLossMul === 'function' ? m6CrewLossMul() : 1)));
+        const _h0 = BAT.P.hull, _c0 = BAT.P.crew;
         BAT.P.hull = Math.max(0, BAT.P.hull - dmg);
         BAT.P.crew = Math.max(1, BAT.P.crew - cl);
-        bLog('적의 접현 돌격 — 갑판 백병전! 내 선원 -' + cl + ' · 선체 -' + dmg,
-          'Enemy boarding rush — deck melee! crew -' + cl + ' · hull -' + dmg);
+        const _dR = Math.round(_h0 - BAT.P.hull), _cR = _c0 - BAT.P.crew;
+        bLog('적의 접현 돌격 — 갑판 백병전! 내 선원 -' + _cR + ' · 선체 -' + _dR,
+          'Enemy boarding rush — deck melee! crew -' + _cR + ' · hull -' + _dR);
         batFxText(T('접현 돌격!', 'Boarding!'), BAT.P.x, BAT.P.y - 92, '#ff9d7a');
         BAT.shake = Math.max(BAT.shake, 0.3);
         try { if (typeof haptic === 'function') haptic(36); } catch (e) { }   /* 아군 피격 36ms */
@@ -203,15 +211,16 @@ function p4BossNextPhase() {
         for (let i = 0; i < shots; i++) if (batRand() < hc) { hits++; dmg += per * batRand(0.8, 1.1); }
         dmg = Math.round(dmg * (BAT.P.evadeNext ? 0.5 : 1));
         if (S.cheat && S.cheat.inv) dmg = 0;
+        const _fh0 = BAT.P.hull;
         if (dmg > 0) {
           BAT.P.hull = Math.max(0, BAT.P.hull - dmg);
           batFxVolley(BAT.E, BAT.P, shots, hits, 'fire');
-          batFxText('-' + dmg, BAT.P.x, BAT.P.y - 80, '#ff9d7a');
+          batFxText('-' + Math.round(_fh0 - BAT.P.hull), BAT.P.x, BAT.P.y - 80, '#ff9d7a');
           BAT.shake = Math.max(BAT.shake, 0.34);
           try { if (typeof haptic === 'function') haptic(36); } catch (e) { }   /* 아군 피격 36ms */
         }
-        bLog('탄막 총공세 — 화염탄 ' + shots + '발 · ' + hits + '발 명중 · 내 선체 -' + dmg,
-          'Firestorm barrage — ' + shots + ' fire shots · ' + hits + ' hit · our hull -' + dmg);
+        bLog('탄막 총공세 — 화염탄 ' + shots + '발 · ' + hits + '발 명중 · 내 선체 -' + Math.round(_fh0 - BAT.P.hull),
+          'Firestorm barrage — ' + shots + ' fire shots · ' + hits + ' hit · our hull -' + Math.round(_fh0 - BAT.P.hull));
         if (BAT.P.hull <= 0) batSchedule('defeat', 0.9);
         batHUD(); batUpdateCmd();
       }

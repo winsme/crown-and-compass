@@ -42,7 +42,7 @@ window.M9_SCENES.push(
         ko: '이자벨라 부인은 이 골목에서 사십 년을 버텼어요. 1571년에 아버지가 거울을 주조하고 돌아가신 뒤로, 공방 문을 닫고 아버지의 주형과 문서를 숨겨 왔지요.',
         en: 'Madame Isabela has held this alley for forty years. After her father cast the mirrors in 1571 and died, she shut the workshop and hid his mould and papers.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '연맹은 그 공방을 알고 있습니까.',
+        ko: '연맹은 그 공방을 알고 있습니까?',
         en: 'Does the League know of that workshop?' },
       { t: 's', w: '베아트리스 로보', we: 'Beatriz Loubo', r: '주모 · 「소금그릇」', re: 'Innkeeper · The Salt Bowl',
         ko: '어제부터 검은 외투들이 골목 어귀에 서 있어요. 오늘 밤이 지나면 그 집 문을 두드릴 거예요. …상회에 가 보세요. 로드리고가 오늘 아침 압류 명령서를 받았어요.',
@@ -143,7 +143,7 @@ window.M9_SCENES.push(
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '계산에 없는 변수가 하나 있다. 내 배다.',
         en: 'There is one variable your arithmetic lacks. My ship.' },
-      { t: 'c', ko: '어떻게 할까.', en: 'What will you do?', o: [
+      { t: 'c', ko: '어떻게 할까?', en: 'What will you do?', o: [
         { ko: '이자벨라를 내 배에 태워 피신시킨다', en: 'Take Isabela aboard and shelter her', fx: 'flag:p3_guard_isabela|flag:p3_guard_ship|fame:5' },
         { ko: '골목 앞을 정면으로 막아선다', en: 'Stand straight across the alley mouth', fx: 'flag:p3_guard_isabela|flag:p3_guard_stand|royal:5' }
       ] },

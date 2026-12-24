@@ -18,10 +18,10 @@ window.M9_SCENES.push(
       { t: 'n', ko: '1588년 8월. 엘미나. 성 조지 요새의 흰 성벽 아래로 붉은 흙 부두가 이어진다. 정박지에는 돛대가 부러진 배 한 척이 간신히 기대어 있고, 선원들이 사슬과 밧줄을 나르며 무엇인가를 숨기고 있다.',
         en: 'August, 1588. Elmina. A red-earth quay runs below the white walls of St George’s Castle. In the anchorage a ship with a snapped mast leans against the pier, and sailors haul chain and rope as if hiding something.' },
       { t: 's', w: '아마라', we: 'Amara', r: '별의 제단의 지기', re: 'Keeper of the Altar of Stars',
-        ko: '호크 가문의 선장. 별이 늦게 오는 밤이지요. …저 배를 보셨나요. 봉쇄를 피해 돌아가던 배가 표류해 왔어요. 선창에 실린 것이 곡물이 아니라 사람이었소.',
+        ko: '호크 가문의 선장. 별이 늦게 오는 밤이지요. …저 배를 보셨나요? 봉쇄를 피해 돌아가던 배가 표류해 왔어요. 선창에 실린 것이 곡물이 아니라 사람이었소.',
         en: 'Captain of the Hawk line. A night when the stars come late. …Did you see that ship? She drifted in running from the blockade. What lay in her hold was not grain — it was people.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '사람들은 어디로 갔습니까.',
+        ko: '사람들은 어디로 갔습니까?',
         en: 'Where have the people gone?' },
       { t: 's', w: '아마라', we: 'Amara', r: '별의 제단의 지기', re: 'Keeper of the Altar of Stars',
         ko: '이미 내려졌소. 자유인으로 남은 이는 한 사람뿐 — 여관 「금가루 잔」에 숨어 있소. 그가 당신에게 말해 줄 게 있대요.',
@@ -40,7 +40,7 @@ window.M9_SCENES.push(
       { t: 's', w: '표류선 선원', we: 'Drifting ship’s sailor', r: '봉쇄선에서 풀려난 선원', re: 'Sailor freed from a blockade ship',
         ko: '봉쇄선에서 사람을 실어 내렸습니다. 창고가 비면 우리를 곡물 대신 채워 넣었어요. …리스본의 창고는 이미 비어 있었습니다.',
         en: 'They loaded people off the blockade ships. When a store ran empty they put us in instead of grain. …The Lisbon stores were already empty.' },
-      { t: 'c', ko: '어떻게 할까.', en: 'What will you do?', o: [
+      { t: 'c', ko: '어떻게 할까?', en: 'What will you do?', o: [
         { ko: '선원의 증언을 장부에 적는다', en: 'Enter the sailor’s account in the ledger', fx: 'clue:e1_elmina|test:E1-toure:part|fame:4' },
         { ko: '그를 항구 당국에 넘기겠다고 약속한다', en: 'Promise to bring him before the port authority', fx: 'clue:e1_elmina|test:E1-toure:part|royal:4' }
       ] },
@@ -64,7 +64,7 @@ window.M9_SCENES.push(
         ko: '폭풍? 이 늙은이가 사십 년을 이 만에서 보았는데 — 그날 밤 여기엔 폭풍이 없었어. 관측소 장부에도 없다고 적혀 있고.',
         en: 'Storm? I have kept this bay forty years — that night there was no storm here. The observatory ledger says so too.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '네 척이 폭풍 없이 사라졌다면, 배들은 어디로 갔습니까.',
+        ko: '네 척이 폭풍 없이 사라졌다면, 배들은 어디로 갔습니까?',
         en: 'If four ships vanished without a storm — where did they go?' },
       { t: 's', w: '마르타', we: 'Marta', r: '주인 노파 · 「폭풍의 정박」', re: 'Old proprietress · The Storm’s Anchorage',
         ko: '희망봉 앞바다. 파도가 아니라 「서류」를 건지러 그 쪽에 검은 배들이 먼저 갔더라고. …우리 여관으로 와요. 따뜻한 거 한 잔 주면서 얘기하지.',
@@ -85,7 +85,7 @@ window.M9_SCENES.push(
       { t: 's', w: '마르타', we: 'Marta', r: '주인 노파 · 「폭풍의 정박」', re: 'Old proprietress · The Storm’s Anchorage',
         ko: '어부가 달려갔더니 사람은 없고 배만 불타고 있었대. 연기는 아래에서 위로 피어올랐다고 — 선창에서 불을 지른 거지. 보험 걸린 배를 구조하려 간 게 아니라, 보험을 태우러 간 배가 있어.',
         en: 'He rowed out and found no one — only a ship burning, smoke rising from below. Someone had fired the hold. Whoever went out there did not go to rescue an insured ship; they went to burn one.' },
-      { t: 'c', ko: '어떻게 할까.', en: 'What will you do?', o: [
+      { t: 'c', ko: '어떻게 할까?', en: 'What will you do?', o: [
         { ko: '관측소 장부의 사본을 받는다', en: 'Take a copy of the observatory ledger', fx: 'clue:e2_storm|test:E2-reed:part|flag:p2_ledger_copy' },
         { ko: '어부를 찾아가 이야기를 듣는다', en: 'Seek out the fisherman and hear him', fx: 'clue:e2_storm|test:E2-reed:part|heg:africa:grey:+2' }
       ] },
@@ -109,7 +109,7 @@ window.M9_SCENES.push(
         ko: '밤에 검은 배 하나가 들어왔다가 다시 나갔어요. 돛에 거울이 그려져 있었죠. 이튿날 아침, 바다에는 그 배들의 깃발만 떠 있었습니다.',
         en: 'A black ship came in at night and went straight out again — a mirror on her canvas. By morning only their colours were left floating on the water.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '검은 배는 어느 쪽으로 갔습니까.',
+        ko: '검은 배는 어느 쪽으로 갔습니까?',
         en: 'Which way did the black ship go?' },
       { t: 's', w: '천막 대피소의 노선원', we: 'Old sailor at the shelter', r: '희망봉 정박지', re: 'Cape Anchorage',
         ko: '그대로 바다 쪽이요. 아직도 나뭇조각을 건지고 있을 거예요. …선장, 저놈들은 사람을 구하러 온 게 아니에요. 찾아온 게 따로 있지.',
@@ -129,7 +129,7 @@ window.M9_SCENES.push(
         ko: '호크 가문의 배? 여기는 우리 일터다. 물러서라. 이 난파선의 모든 것은 이미 우리 것이오.',
         en: 'A Hawk ship? This is our workplace. Stand off. All that lies in this wreck is already ours.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '무엇을 찾아왔습니까. 곡물입니까, 아니면 서류입니까.',
+        ko: '무엇을 찾아왔습니까? 곡물입니까, 아니면 서류입니까?',
         en: 'What did you come for — grain, or papers?' },
       { t: 's', w: '인양선 선장', we: 'Salvage captain', r: '연맹 인양선', re: 'League salvage ship',
         ko: '…네가 무엇을 보았든, 그걸 나눌 수 있는 건 이 배의 포문뿐이다.',
@@ -157,12 +157,12 @@ window.M9_SCENES.push(
         ko: '당신이 희망봉의 난파선을 뒤진 선장이군요. 나는 음바레. 그날 밤 그 선단의 키를 잡았던 배가 나였소.',
         en: 'You are the captain who searched the wreck at the Cape. I am Mbare. I was at the helm of that convoy that night.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '당신이 키를 잡고 있었는데 폭풍이었단 말입니까.',
+        ko: '당신이 키를 잡고 있었는데 폭풍이었단 말입니까?',
         en: 'You had the helm, and they call it a storm?' },
       { t: 's', w: '음바레', we: 'Mbare', r: '항해사 · 몸바사', re: 'Navigator · Mombasa',
         ko: '폭풍은 없었소. 그날 밤 조류는 북쪽으로 흘렀고, 남십자성은 제자리에 있었지. 파도 한 점 일지 않았소. 나는 이틀 뒤 다른 배로 옮겨 탔고 — 그 밤에 배 네 척이 물속으로 들어갔소.',
         en: 'There was no storm. That night the current ran north and the Southern Cross held its place. Not a ripple. Two days later I was put aboard another ship — and that night four went under.' },
-      { t: 'c', ko: '어떻게 할까.', en: 'What will you do?', o: [
+      { t: 'c', ko: '어떻게 할까?', en: 'What will you do?', o: [
         { ko: '음바레의 증언을 기록한다', en: 'Record Mbare’s testimony', fx: 'clue:e2_tide|test:E2-toure:part|flag:p2_mbare' },
         { ko: '그를 내 항해사로 청한다', en: 'Ask him to sail with you', fx: 'clue:e2_tide|test:E2-toure:part|flag:p2_mbare|fame:5' }
       ] },
@@ -184,7 +184,7 @@ window.M9_SCENES.push(
         ko: '선장님이 찾는 게 그 장부겠지요. 방금 그 서기가 같은 걸 찾다가 비어 갔어요. 제가 먼저 챙겨 두었습니다.',
         en: 'The ledger, I suppose. The clerk in black came hunting the same thing and left empty-handed. I had put it aside first.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '왜 우리를 도와주는 겁니까.',
+        ko: '왜 우리를 도와주는 겁니까?',
         en: 'Why help us?' },
       { t: 's', w: '네피사', we: 'Nepisa', r: '통역 · 정향 건조장 여관', re: 'Interpreter · Clove-drying inn',
         ko: '이 섬에서 정향을 사 가는 자들이 정해져 있어요. 연맹이 값의 주인이 되면, 우리는 향료를 팔 수 없게 됩니다. …여관으로 오세요. 거기서 보여 드리지요.',
@@ -203,12 +203,12 @@ window.M9_SCENES.push(
         ko: '사본 장부입니다. 보세요 — 선단 네 척은 침몰하기 한 달 전에 이미 「손실」로 적혀 있어요. 침몰은 손실이 아니라 청구서였던 거죠. 그리고 이 유언장 — 서명자는 베네치아 모로시니 가문의 이름입니다.',
         en: 'The copy ledger. Look — the four ships were entered as “losses” a month before they sank. They were an invoice, not a loss. And this will: its signatory bears the Morosini name of Venice.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '선단에 화약을 싣고 있던 배도 있었습니까.',
+        ko: '선단에 화약을 싣고 있던 배도 있었습니까?',
         en: 'Was there a ship carrying powder in the convoy?' },
       { t: 's', w: '네피사', we: 'Nepisa', r: '통역 · 정향 건조장 여관', re: 'Interpreter · Clove-drying inn',
         ko: '한 척요. 화물 명세에 「조선행 화약 — 상관 성명」이라고 적혀 있더군요. 그리고 장부 끝에는… 이상한 항로 표시가 하나 있습니다. 흑해의 카파 — 「성벽 밀수 부두」.',
         en: 'One. The manifest reads “Powder bound for Joseon — the officer’s name.” And at the end of the ledger is… an odd course mark. Kaffa, on the Black Sea — “the walled smuggling quay”.' },
-      { t: 'c', ko: '어떻게 할까.', en: 'What will you do?', o: [
+      { t: 'c', ko: '어떻게 할까?', en: 'What will you do?', o: [
         { ko: '장부와 유언장을 모두 챙긴다', en: 'Take both the ledger and the will', fx: 'clue:e2_envelope|clue:e2_ledger|test:E2-helena:part|test:E2-lorenzo:part|test:E2-doyun:part|flag:p2_copy_ledger' },
         { ko: '유언장을 네피사에게 맡기고 장부 사본만 뜬다', en: 'Leave the will with Nepisa and copy only the ledger', fx: 'clue:e2_envelope|clue:e2_ledger|test:E2-helena:part|test:E2-doyun:part|fame:6|flag:p2_copy_ledger2' }
       ] },

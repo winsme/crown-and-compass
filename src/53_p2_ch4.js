@@ -22,7 +22,7 @@ window.M9_SCENES.push(
         ko: '선장님, 리스본에서 올라온 소식이 있습니다. 항구가 막혔습니다. 배 한 척도 드나들지 못합니다.',
         en: 'Captain — word has come up from Lisbon. The port is closed. Not a ship in or out.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '막혔다고? 누가, 무슨 권한으로.',
+        ko: '막혔다고? 누가, 무슨 권한으로?',
         en: 'Closed? By whom, and on what authority?' },
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
         ko: '권한이 아니라 보험입니다. 곡물 선단이 묶여 있고, 값을 매기는 자들이 타구스 강 어귀에 다리를 놓았다고 합니다. 왕실도 손을 쓰지 않습니다.',
@@ -51,7 +51,7 @@ window.M9_SCENES.push(
         ko: '호크 선장? 런던에서 이름을 들었어요. 여기서는 큰 소리치지 마세요 — 봉쇄선이 부두마다 눈을 달았어요.',
         en: 'Captain Hawk? Your name reached London. Keep your voice down here — the blockade ships have an eye on every quay.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '저 봉쇄선은 누구의 배입니까.',
+        ko: '저 봉쇄선은 누구의 배입니까?',
         en: 'Whose ships are those?' },
       { t: 's', w: '베아트리스 로보', we: 'Beatriz Loubo', r: '주모 · 「소금그릇」', re: 'Innkeeper · The Salt Bowl',
         ko: '검은 돛에 거울이 그려진 배들이에요. 왕실 세관은 손도 못 대요. …여관 「소금그릇」으로 오세요. 말은 사람 없는 데서 해요.',
@@ -78,7 +78,7 @@ window.M9_SCENES.push(
       { t: 's', w: '베아트리스 로보', we: 'Beatriz Loubo', r: '주모 · 「소금그릇」', re: 'Innkeeper · The Salt Bowl',
         ko: '목적지가 어디든, 봉쇄선 창고 명세에는 그냥 「인부」라고 적혀 있어요. 교역소의 누녜스가 한 달 전부터 그 종이를 따로 모은다고 했어요.',
         en: 'Wherever they are bound, the blockade’s warehouse lists just call them “labourers”. Nunes at the trade house says he has been putting those sheets aside for a month.' },
-      { t: 'c', ko: '어떻게 할까.', en: 'What will you do?', o: [
+      { t: 'c', ko: '어떻게 할까?', en: 'What will you do?', o: [
         { ko: '하역장의 사슬을 직접 확인한다', en: 'See the chains at the quay yourself', fx: 'clue:e1_people|test:E1-salazar:part|royal:3|flag:p2_witness' },
         { ko: '베아트리스에게 증언을 부탁한다', en: 'Ask Beatriz to tell it for the record', fx: 'clue:e1_people|flag:p2_record|fame:5' }
       ] },
@@ -106,7 +106,7 @@ window.M9_SCENES.push(
       { t: 's', w: '누녜스', we: 'Nunes', r: '리스본 교역소 서기', re: 'Clerk, Lisbon trade house',
         ko: '그 종이를 센 사람이 아무도 없어요. 보험 증서에는 「화물」로 적혀 있으니까요. …그런데 이달에만 조합 쪽 창고가 헐값에 나온 증권을 사들였습니다.',
         en: 'Nobody has ever counted them. On the insurance papers they are only “cargo”. …Though this month the Guild’s warehouse has been buying up policies sold off cheap.' },
-      { t: 'c', ko: '명세서를 어떻게 할까.', en: 'What will you do with the manifest?', o: [
+      { t: 'c', ko: '명세서를 어떻게 할까?', en: 'What will you do with the manifest?', o: [
         { ko: '사본을 몰래 베낀다', en: 'Copy it by stealth', fx: 'clue:e1_manifest|clue:e1_anchor|test:E1-helena:part|flag:p2_copy' },
         { ko: '정식으로 열람을 요청한다', en: 'Demand to read it openly', fx: 'clue:e1_manifest|clue:e1_anchor|royal:4|flag:p2_open' }
       ] },
@@ -130,12 +130,12 @@ window.M9_SCENES.push(
         ko: '「{ship}」. 호크 가문의 배군. 이 해협은 봉쇄되었다. 화물 명세와 보험 증권을 내놓아라. 없으면 통과할 수 없다.',
         en: 'The {ship}. A Hawk ship. This strait is under blockade. Show your manifest and your policy — or you do not pass.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '바다가 언제부터 당신들의 것이었습니까.',
+        ko: '바다가 언제부터 당신들의 것이었습니까?',
         en: 'Since when is the sea yours?' },
       { t: 's', w: '루카스 브란트', we: 'Lucas Brandt', r: '연맹 봉쇄선 사령', re: 'League blockade commander',
         ko: '바다가 아니라 위험이야말로 우리 것이지. 오늘 밤 이 해협을 지나려면 선택은 둘뿐이다 — 보험을 사거나, 뚫거나.',
         en: 'Not the sea — the risk is ours. To pass tonight you have two choices: buy the policy, or break through.' },
-      { t: 'c', ko: '어떻게 할까.', en: 'What will you do?', o: [
+      { t: 'c', ko: '어떻게 할까?', en: 'What will you do?', o: [
         { ko: '봉쇄선을 뚫는다 — 현측을 열어라!', en: 'Break the blockade — open the gunports!', fx: 'flag:p2_break' },
         { ko: '보험 증권을 산다 (700 G)', en: 'Buy the policy (700 G)', fx: 'gold:-700|flag:p2_insure|clue:e1_anchor' }
       ] },
@@ -169,12 +169,12 @@ window.M9_SCENES.push(
         ko: '보험을 샀군. 똑똑한 선택이야. 자네가 산 증권은 내가 세 놓은 곡물선의 것이었어 — 그리고 그 배는 곡물만 실지 않았지.',
         en: 'You bought the policy. A clever choice — it belonged to my chartered grain ship, and she carried more than grain.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '무슨 뜻입니까.',
+        ko: '무슨 뜻입니까?',
         en: 'What do you mean?' },
       { t: 's', w: '로렌초 모로시니', we: 'Lorenzo Morosini', r: '베네치아 곡물 중개인', re: 'Venetian grain broker',
         ko: '곡물 중계를 살리려고 봉쇄선과 앉았지. 그런데 그들이 요구한 건 곡물 값이 아니라 「인부」의 목록이었어. 사람을 실어 나르는 건 곡물보다 남는 장사거든. 나는 봉쇄를 이용했고, 그들은 나를 이용했지.',
         en: 'I sat down with the blockade to save my brokerage. What they wanted was not the price of grain but the list of “labourers”. Shipping people pays better than grain. I used the blockade — and they used me.' },
-      { t: 'c', ko: '로렌초를 어떻게 할까.', en: 'How do you answer Lorenzo?', o: [
+      { t: 'c', ko: '로렌초를 어떻게 할까?', en: 'How do you answer Lorenzo?', o: [
         { ko: '증언을 달라고 요구한다', en: 'Demand his testimony', fx: 'test:E1-lorenzo:part|flag:p2_lorenzo_demand' },
         { ko: '세비야의 곡물 중계를 거래로 받아낸다', en: 'Bargain for his Seville brokerage', fx: 'test:E1-lorenzo:part|gold:400|flag:p2_lorenzo_deal' }
       ] },
@@ -241,7 +241,7 @@ window.M9_SCENES.push(
       { t: 's', w: '교역소 서기', we: 'Trade house clerk', r: '알렉산드리아 교역소', re: 'Alexandria trade house',
         ko: '수리사란 뜻은… 손해가 얼마나 날지 미리 계산하는 사람이지요. 이 서류에는 「청산은 봉쇄 해제와 동시에. 손실은 보험료를 낸 자에게」라고 적혀 있어요.',
         en: 'An actuary means… one who works out in advance how much will be lost. This paper says: “Clearing upon the lifting of the blockade. The loss to fall on those who paid the premium.”' },
-      { t: 'c', ko: '어떻게 할까.', en: 'What will you do?', o: [
+      { t: 'c', ko: '어떻게 할까?', en: 'What will you do?', o: [
         { ko: '계약서 사본을 빼낸다', en: 'Take a copy of the contract', fx: 'clue:e1_actuary|test:E1-doyun:part|flag:p2_alex_copy' },
         { ko: '청산인 자리를 제안받아 본다', en: 'Let them offer you the clearing seat', fx: 'clue:e1_actuary|gold:300|flag:p2_alex_seat' }
       ] },

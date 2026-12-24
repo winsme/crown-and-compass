@@ -442,9 +442,13 @@ function batPlayerFire() {
     crewDmg += 3.2 * P.gun * (spec.crewMul == null ? am.crew : spec.crewMul) * roll;
   }
   hullDmg = Math.max(0, Math.round(hullDmg)); sailDmg = Math.round(sailDmg); crewDmg = Math.round(crewDmg);
+  /* 2026-12-24(8차) — 적 선체가 남은 양보다 큰 피해를 받을 때 로그·토스트·전리품 표시가 실제 반영량과
+     같도록 실제 감소량 기준으로 기록한다 */
+  const _eH0 = E.hull, _eS0 = E.sailHp, _eC0 = E.crew;
   E.hull = Math.max(0, E.hull - hullDmg);
   E.sailHp = Math.max(0, E.sailHp - sailDmg);
   E.crew = Math.max(0, E.crew - crewDmg);
+  hullDmg = Math.round(_eH0 - E.hull); sailDmg = Math.round(_eS0 - E.sailHp); crewDmg = Math.round(_eC0 - E.crew);
   let burn = false;
   if (am.id === 'fire' && hits > 0) { E.burnTurns = Math.max(E.burnTurns, 2); burn = true; }
   P.reload = P.reloadMax;
@@ -496,13 +500,15 @@ function batPlayerBoard() {
   const frac = E.hull / E.hullMax;
   if (frac > 0.72 && !E.surrendered) {
     const dmg = Math.max(6, Math.round(E.def.gun * batRand(8, 14) * 1.9));
+    const _ph0 = P.hull, _pc0 = P.crew;
     P.hull = Math.max(0, P.hull - dmg);
     P.crew = Math.max(1, P.crew - Math.max(1, Math.round(1 * (typeof m6CrewLossMul === 'function' ? m6CrewLossMul() : 1))));
-    bLog('접현 실패 — 적의 현측 포화에 밀려났습니다 · 내 선체 -' + dmg, 'Grapple failed — driven back by her broadside · our hull -' + dmg);
+    const _dmgR = Math.round(_ph0 - P.hull), _clR = _pc0 - P.crew;
+    bLog('접현 실패 — 적의 현측 포화에 밀려났습니다 · 내 선체 -' + _dmgR + (_clR > 0 ? ' · 선원 -' + _clR : ''), 'Grapple failed — driven back by her broadside · our hull -' + _dmgR + (_clR > 0 ? ' · crew -' + _clR : ''));
     BAT.lastBoard = { win: false, approach: false, myCrew: P.crew, enemyCrew: E.crew, hull: P.hull };
     batFxVolley(E, P, 3, 2, 'ball');
     try { if (typeof haptic === 'function') haptic(36); } catch (e) { }   /* 아군 피격 — 묵직한 충격 36ms */
-    batFxText('-' + dmg, P.x, P.y - 84, '#ff9d7a');
+    batFxText('-' + _dmgR, P.x, P.y - 84, '#ff9d7a');
     BAT.shake = 0.25;
     if (P.hull <= 0) batSchedule('defeat', 0.9); else batSchedule('enemy', 0.85);
     batUpdateCmd(); return true;
@@ -513,25 +519,31 @@ function batPlayerBoard() {
   const win = atk >= def;
   if (win) {
     const kill = Math.ceil(E.crew * 0.58) + 3;
+    const _ec0 = E.crew, _eh0 = E.hull, _pc0 = P.crew;
     E.crew = Math.max(0, E.crew - kill);
     const hd = Math.round(E.hullMax * 0.08);
     E.hull = Math.max(0, E.hull - hd);
     const loss = Math.max(1, Math.round(Math.ceil(P.crew * 0.07) * (typeof m6CrewLossMul === 'function' ? m6CrewLossMul() : 1)));
     P.crew = Math.max(1, P.crew - loss);
-    bLog('백병전 승리! 갑판을 장악했습니다 — 적 선원 -' + kill + ' · 내 선원 -' + loss,
-         'Boarding won! Deck taken — enemy crew -' + kill + ' · our crew -' + loss);
+    const _killR = _ec0 - E.crew, _hdR = Math.round(_eh0 - E.hull), _lossR = _pc0 - P.crew;
+    bLog('백병전 승리! 갑판을 장악했습니다 — 적 선원 -' + _killR + ' · 적 선체 -' + _hdR + ' · 내 선원 -' + _lossR,
+         'Boarding won! Deck taken — enemy crew -' + _killR + ' · enemy hull -' + _hdR + ' · our crew -' + _lossR);
     batFxText(T('백병전 승리', 'Board won'), E.x, E.y - 92, '#ffe6ab');
+    BAT.lastBoard = { win: win, approach: true, atk: Math.round(atk), def: Math.round(def), kill: _killR, hullDmg: _hdR, loss: _lossR, myCrew: P.crew, enemyCrew: E.crew };
     BAT.shake = 0.3;
   } else {
+    const _pc0 = P.crew, _ec0 = E.crew;
     const loss = Math.max(1, Math.round(Math.ceil(P.crew * 0.16) * (typeof m6CrewLossMul === 'function' ? m6CrewLossMul() : 1)));
     const ek = Math.max(1, Math.ceil(E.crew * 0.05));
     P.crew = Math.max(1, P.crew - loss);
     E.crew = Math.max(0, E.crew - ek);
-    bLog('백병전 패배 — 적에게 밀려났습니다 · 내 선원 -' + loss, 'Boarding lost — pushed back · our crew -' + loss);
+    const _lossR = _pc0 - P.crew, _ekR = _ec0 - E.crew;
+    bLog('백병전 패배 — 적에게 밀려났습니다 · 내 선원 -' + _lossR + ' · 적 선원 -' + _ekR, 'Boarding lost — pushed back · our crew -' + _lossR + ' · enemy crew -' + _ekR);
     batFxText(T('백병전 패배', 'Board lost'), P.x, P.y - 92, '#ff9d7a');
+    BAT.lastBoard = { win: win, approach: true, atk: Math.round(atk), def: Math.round(def), loss: _lossR, myCrew: P.crew, enemyCrew: E.crew };
     BAT.shake = 0.25;
   }
-  BAT.lastBoard = { win: win, approach: true, atk: Math.round(atk), def: Math.round(def), myCrew: P.crew, enemyCrew: E.crew };
+  if (win) { /* lastBoard 은 위에서 이미 채웠다 */ }
   if (E.crew <= 0 || batEnemySurrenders()) { E.surrendered = true; batSchedule('surrender', 0.95); }
   else if (E.hull <= 0) batSchedule('sunk', 0.95);
   else batSchedule('enemy', 0.9);
@@ -604,9 +616,10 @@ function batEnemyTurn(counter) {
   /* 화재 지속 피해 */
   if (E.burnTurns > 0) {
     const bd = 10 + Math.round(E.hullMax * 0.02);
+    const _bh0 = E.hull;
     E.hull = Math.max(0, E.hull - bd); E.burnTurns--;
-    bLog('적선에 불이 번집니다 — 적 선체 -' + bd, 'Fire spreads aboard the enemy — hull -' + bd);
-    batFxText('-' + bd, E.x, E.y - 84, '#ff9d7a');
+    bLog('적선에 불이 번집니다 — 적 선체 -' + Math.round(_bh0 - E.hull), 'Fire spreads aboard the enemy — hull -' + Math.round(_bh0 - E.hull));
+    batFxText('-' + Math.round(_bh0 - E.hull), E.x, E.y - 84, '#ff9d7a');
     if (E.hull <= 0) { batWinSunk(); return; }
     if (batEnemySurrenders()) { E.surrendered = true; batCapturePrompt(); return; }
   }
@@ -633,15 +646,17 @@ function batEnemyTurn(counter) {
     dmg = Math.round(dmg * (P.evadeNext ? (P.evadeMul || 0.5) : 1));
     if (typeof regIncomingMul === 'function') { try { dmg = Math.round(dmg * regIncomingMul()); } catch (e) { } }
     if (S.cheat && S.cheat.inv) dmg = 0;
+    const _ph0 = P.hull;
     P.hull = Math.max(0, P.hull - dmg);
+    const _dmgR = Math.round(_ph0 - P.hull);   /* 2026-12-24(8차) — 실제 반영된 선체 피해만 표시 */
     E.reload = Math.max(0, (E.def.reloadTurns || 1) - 1);
     if (S.cheat && S.cheat.inv) bLog('적의 ' + shots + '문 포격 — 무적, 포탄이 튕겨 나갑니다', 'Enemy ' + shots + '-gun broadside — invincible, shot glances off');
-    else bLog('적의 ' + shots + '문 포격 — ' + hits + '발 명중 · 내 선체 -' + dmg + (P.evadeNext ? ' (기동 회피)' : ''),
-              'Enemy ' + shots + '-gun broadside — ' + hits + ' hit · our hull -' + dmg + (P.evadeNext ? ' (evaded)' : ''));
-    BAT.lastEnemy = { turn: BAT.turn, counter: !!counter, shots: shots, hits: hits, dmg: dmg, evaded: !!P.evadeNext };
+    else bLog('적의 ' + shots + '문 포격 — ' + hits + '발 명중 · 내 선체 -' + _dmgR + (P.evadeNext ? ' (기동 회피)' : ''),
+              'Enemy ' + shots + '-gun broadside — ' + hits + ' hit · our hull -' + _dmgR + (P.evadeNext ? ' (evaded)' : ''));
+    BAT.lastEnemy = { turn: BAT.turn, counter: !!counter, shots: shots, hits: hits, dmg: _dmgR, evaded: !!P.evadeNext };
     batFxVolley(E, P, shots, hits, 'ball');
-    if (hits > 0 || dmg > 0) { try { if (typeof haptic === 'function') haptic(36); } catch (e) { } }   /* 아군 피격 36ms */
-    batFxText(dmg ? '-' + dmg : T('빗나감', 'Miss'), P.x, P.y - 84, dmg ? '#ff9d7a' : '#bcd8ee');
+    if (hits > 0 || _dmgR > 0) { try { if (typeof haptic === 'function') haptic(36); } catch (e) { } }   /* 아군 피격 36ms */
+    batFxText(_dmgR ? '-' + _dmgR : T('빗나감', 'Miss'), P.x, P.y - 84, _dmgR ? '#ff9d7a' : '#bcd8ee');
     BAT.shake = hits ? (P.evadeNext ? 0.18 : 0.36) : 0.1;
     P.evadeNext = false; P.maneuver = false; P.evadeMul = 0;
     if (P.hull <= 0) { batSchedule('defeat', 0.9); batUpdateCmd(); return; }
@@ -695,8 +710,13 @@ function batWinSunk() {
   if (def.bountyId) gold = Math.round(gold * 0.5);
   if (typeof m6MarqueLootMul === 'function') { try { gold = Math.round(gold * m6MarqueLootMul()); } catch (e) { } }
   S.gold += gold;
-  if (def.kind === 'sloop' || def.kind === 'brig' || def.kind === 'galleon' || def.kind === 'boss') {
+  let _dFood = 0, _dWater = 0;
+  const _getsStores = (def.kind === 'sloop' || def.kind === 'brig' || def.kind === 'galleon' || def.kind === 'boss' || def.kind === 'black_anchor_final');
+  if (_getsStores) {
+    /* 2026-12-24(8차) — 최대치에 걸렸을 때도 실제 늘어난 양만 표시(예전에는 +10/+8 고정 표기) */
+    const _f0 = S.food || 0, _w0 = S.water || 0;
     S.food = Math.min(foodMax(), S.food + 10); S.water = Math.min(waterMax(), S.water + 8);
+    _dFood = (S.food - _f0); _dWater = (S.water - _w0);
   }
   const noto = (typeof m5CombatNotoriety === 'function') ? m5CombatNotoriety(def, 'sunk') : 0;
   let bounty = null;
@@ -705,7 +725,9 @@ function batWinSunk() {
   BAT.lastReward = { gold: gold, bounty: bounty, noto: noto, mode: 'sunk' };
   syncHUD();
   let h = '<p><b class="gold">' + num(gold) + ' G</b>' + T('를 획득했습니다.', ' taken from the wreck.') + '</p>';
-  if (def.kind === 'sloop' || def.kind === 'brig' || def.kind === 'galleon' || def.kind === 'boss') h += '<p>' + T('식량 +10 · 물 +8', 'Food +10 · water +8') + '</p>';
+  const _dv = (v) => { const r = Math.round(v * 10) / 10; return (Math.abs(r - Math.round(r)) < 0.05) ? String(Math.round(r)) : r.toFixed(1); };
+  if (_getsStores && (_dFood > 0.05 || _dWater > 0.05)) h += '<p>' + T('식량 +' + _dv(_dFood) + ' · 물 +' + _dv(_dWater), 'Food +' + _dv(_dFood) + ' · water +' + _dv(_dWater)) + '</p>';
+  else if (_getsStores) h += '<p style="font-size:calc(var(--u)*15);color:#a99a76">' + T('보급은 이미 가득 차 있습니다', 'Stores are already full') + '</p>';
   if (bounty) h += '<p>' + T('현상금 수배 「' + bounty.ko + '」 해결 — <b class="gold">+' + num(bounty.gold) + ' G</b> · 명성 <b class="gold">+' + bounty.fame + '</b>',
     'Bounty “' + bounty.en + '” taken — <b class="gold">+' + num(bounty.gold) + ' G</b> · fame <b class="gold">+' + bounty.fame + '</b>') + '</p>';
   if (bounty && bounty.gear) h += upBountyGearLineHTML(bounty.gear);
@@ -730,8 +752,12 @@ function batCapturePrompt() {
   if (typeof m6MarqueLootMul === 'function') {
     try { const m = m6MarqueLootMul(); lootGold = Math.round(lootGold * m); sellGold = Math.round(sellGold * m); } catch (e) { }
   }
+  /* 2026-12-24(8차) — 라파엘 몬토야 나포 보상 +15% 를 안내 시트에 표시되는 값에 미리 반영한다.
+     (예전에는 시트를 닫은 뒤에야 +15% 가 적용돼, 약탈 보상 표시와 실제 금화가 달랐다) */
+  let _prizeB = 0; try { _prizeB = (typeof m6PrizeBonus === 'function') ? m6PrizeBonus() : 0; } catch (e) { }
+  if (_prizeB > 0) { lootGold = Math.round(lootGold * (1 + _prizeB)); sellGold = Math.round(sellGold * (1 + _prizeB)); }
   const capClass = def.capClass || 'bark';
-  BAT.captureInfo = { lootGold: lootGold, sellGold: sellGold, capClass: capClass,
+  BAT.captureInfo = { lootGold: lootGold, sellGold: sellGold, capClass: capClass, _p4Prize: _prizeB > 0 ? 1 : 0,
     def: { kind: def.kind, ko: def.ko, en: def.en, prize: def.prize }, bountyId: def.bountyId || null };
   const capName = shipClassName(capClass);
   const claimed = !!(S.shipOwned && S.shipOwned[capClass]);
@@ -770,9 +796,13 @@ function batCaptureChoose(mode) {
   let h = '';
   if (mode === 'loot') {
     S.gold += ci.lootGold;
+    const _f0 = S.food || 0, _w0 = S.water || 0;
     S.food = Math.min(foodMax(), S.food + 10); S.water = Math.min(waterMax(), S.water + 8);
+    const _df = S.food - _f0, _dw = S.water - _w0;
+    const _dv2 = (v) => { const r = Math.round(v * 10) / 10; return (Math.abs(r - Math.round(r)) < 0.05) ? String(Math.round(r)) : r.toFixed(1); };
     h += '<p>' + T('적선에서 <b class="gold">' + num(ci.lootGold) + ' G</b>를 약탈하고 배를 불태워 침몰시켰습니다.',
-      'Plundered <b class="gold">' + num(ci.lootGold) + ' G</b> and burned the hull to the waterline.') + '</p>';
+      'Plundered <b class="gold">' + num(ci.lootGold) + ' G</b> and burned the hull to the waterline.') +
+      ((_df > 0.05 || _dw > 0.05) ? T(' <span style="color:#c9bb99">(식량 +' + _dv2(_df) + ' · 물 +' + _dv2(_dw) + ')</span>', ' <span style="color:#c9bb99">(food +' + _dv2(_df) + ' · water +' + _dv2(_dw) + ')</span>') : '') + '</p>';
   } else if (mode === 'sell') {
     S.gold += ci.sellGold;
     h += '<p>' + T('나포선을 항구 조선소에 넘겨 <b class="gold">' + num(ci.sellGold) + ' G</b> 를 받았습니다.',
@@ -1042,9 +1072,14 @@ function batUpdateCmd() {
     let lootMul = 1; try { if (typeof m6MarqueLootMul === 'function') lootMul = m6MarqueLootMul(); } catch (e) { }
     const bMul = def.bountyId ? 0.5 : 1;
     const L0 = (def.loot && def.loot[0]) || 0, L1 = (def.loot && def.loot[1]) || 0;
-    const lootLo = Math.round(L0 * bMul * lootMul), lootHi = Math.round(L1 * bMul * lootMul);
+    /* 2026-12-24(8차) — 격파·나포 실제 지급식과 같은 순서로 끝값을 계산한다.
+       격파: round(round(rand×현상금0.5)×전리품배수) / 나포: round(round(rand+상금×0.35)×배수×(1+나포보너스)) */
+    const _sunkG = (L) => Math.round(Math.round(L * bMul) * lootMul);
+    const lootLo = _sunkG(L0), lootHi = _sunkG(L1);
     const prize = def.prize || 0;
-    const capLo = Math.round((L0 + prize * 0.35) * lootMul), capHi = Math.round((L1 + prize * 0.35) * lootMul);   /* 나포 약탈은 현상금 0.5배가 붙지 않는다 */
+    let _pBonus = 0; try { if (typeof m6PrizeBonus === 'function') _pBonus = m6PrizeBonus(); } catch (e) { }
+    const _capG = (L) => Math.round(Math.round(Math.round(L + prize * 0.35) * lootMul) * (1 + _pBonus));
+    const capLo = _capG(L0), capHi = _capG(L1);   /* 나포 약탈은 현상금 0.5배가 붙지 않는다 */
     let notoFire = 0, notoBoard = 0;
     try {
       if (typeof m5NotorietyPreview === 'function') {

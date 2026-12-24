@@ -1324,6 +1324,8 @@ SCENES.sea = {
     // 자동항해 — A* 항로를 따라 장애물을 돌아간다
     if (SEA.auto) {
       let tg = SEA.target;
+      /* 2026-12-24(8차) — 목적지 객체가 아니거나 정박지 좌표가 없으면 자동 목적지 선택으로 되돌린다 */
+      if (tg && (typeof tg !== 'object' || !isFinite(tg.dx) || !isFinite(tg.dy))) { SEA.target = null; tg = null; }
       if (!tg) {
         let bd = 1e9;
         for (const p of SEA.ports) {
@@ -2250,6 +2252,9 @@ const SEA_DEPART = {
 };
 function navPlanTo(tg, sx, sy) {
   const out = [];
+  if (!tg || typeof tg !== 'object') return out;
+  try { if (!isFinite(tg.dx) || !isFinite(tg.dy)) seaDockPoint(tg); } catch (e) { }
+  if (!isFinite(tg.dx) || !isFinite(tg.dy)) return out;
   let cx = sx, cy = sy;
   /* 1) 출항 웨이포인트 — 방금 출항한 항구(정박지 근처)이거나 출항 순서 위에 있으면 남은 순서를 먼저 */
   for (const id in SEA_DEPART) {
@@ -2282,6 +2287,9 @@ function navPlanTo(tg, sx, sy) {
 }
 function navNextWaypoint(tg) {
   const sh = SEA.ship;
+  if (!tg || typeof tg !== 'object') return { x: sh.x, y: sh.y };
+  try { if (!isFinite(tg.dx) || !isFinite(tg.dy)) seaDockPoint(tg); } catch (e) { }
+  if (!isFinite(tg.dx) || !isFinite(tg.dy)) return { x: sh.x, y: sh.y };
   const now = performance.now();
   seaDockPoint(tg);
   if (!NAV.path || NAV.tg !== tg || now - NAV.built > 6000) {
@@ -2293,6 +2301,7 @@ function navNextWaypoint(tg) {
   const nearX = (wx) => { let d = wx - sh.x; if (d > SEA.W / 2) return wx - SEA.W; if (d < -SEA.W / 2) return wx + SEA.W; return wx; };
   while (NAV.pi < NAV.path.length - 1 && Math.hypot(nearX(NAV.path[NAV.pi].x) - sh.x, NAV.path[NAV.pi].y - sh.y) < 70) NAV.pi++;
   const wp = NAV.path[NAV.pi];
+  if (!wp || !isFinite(wp.x) || !isFinite(wp.y)) return { x: tg.dx, y: tg.dy };
   return { x: nearX(wp.x), y: wp.y };
 }
 function seaAutoOff(msg) {
@@ -2357,11 +2366,16 @@ function drawSeaCompass() {
   g.beginPath(); g.arc(cx, cy, 4, 0, TAU); g.fillStyle = '#ffe6ab'; g.fill();
   const sw = document.getElementById('seawind');
   if (sw) {
-    const kn = (SEA.ship.v / (26 * (SEA.speedK || 1))).toFixed(1);
+    const kn = (((SEA.ship && isFinite(SEA.ship.v)) ? SEA.ship.v : 0) / (26 * ((isFinite(SEA.speedK) && SEA.speedK) ? SEA.speedK : 1))).toFixed(1);
     const head = Math.cos(SEA.ship.a - S.wind.a) < -0.2;
     const wxn = (typeof seaWeatherName === 'function' && SEA.wx) ? seaWeatherName() : '';
     /* 2026-12-23 — 나침반 프레임 테두리 겹침 수정: 세 줄로 나눈다
        1줄: 풍향·풍속 / 2줄: 속도·역풍 / 3줄: 날씨 — 긴 날씨 문구(Sea fog·Heavy storm 등)도 박스 안쪽에 들어온다 */
+    /* 2026-12-24(8차) — NaNkn 방지: 속도·풍속·방향 중 하나라도 수가 아니면 0.0kn / 기본값으로 표시하고
+       조타 방향이 NaN 이면 즉시 선체 각도를 유지한다(바다가 NaN 이 되면 배가 영영 못 움직인다) */
+    if (!isFinite(SEA.ship.a)) SEA.ship.a = 0;
+    if (!isFinite(SEA.ship.v)) SEA.ship.v = 0;
+    if (!S.wind || !isFinite(S.wind.s)) { S.wind = S.wind || {}; S.wind.s = 0; if (!isFinite(S.wind.a)) S.wind.a = 0; }
     const l1 = windNameShort() + ' ' + S.wind.s.toFixed(1);
     const l2 = kn + 'kn' + (head ? ' · ' + T('역풍', 'head') : '');
     const lines = [l1, l2]; if (wxn) lines.push(wxn);
@@ -3256,6 +3270,14 @@ window.chartQA = {
 };
 
 function setAutoSail(port) {
+  /* 2026-12-24(8차) — 항구 id 문자열·잘못된 목적지가 들어와도 항구 객체로 바꾼다.
+     (문자열이 그대로 SEA.target 이 되면 tg.dx/dy 가 없어 방향이 NaN → 나침반 NaNkn·조타 정지) */
+  if (typeof port === 'string' && port) {
+    const _pid = port;
+    port = (_pid === 'serpent' && typeof M7_RUIN !== 'undefined') ? M7_RUIN : (SEA.ports.find(q => q.id === _pid) || null);
+  }
+  if (port && typeof port === 'object') { try { seaDockPoint(port); } catch (e) { } }
+  if (port && !(isFinite(port.dx) && isFinite(port.dy))) port = null;
   if (port && S.mode === 'battle') { toast(T('해전 중에는 자동항해를 켤 수 없습니다', 'No auto-sail during a battle'), 2000); return; }
   SEA.dockLock = null;
   SEA.arrivedId = null;

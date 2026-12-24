@@ -157,7 +157,7 @@ window.M9_SCENES.push(
       { t: 'n', if: 'p4_end_nameless', ko: '이름 없는 선장은 리스본을 떠나 바다로 돌아갔다. 일곱 가문은 각자의 항구로 돌아가고, 바다는 잠시 그를 잊는다. 그러나 그를 알아보는 선원들은 여전히 부두에서 손을 흔든다.',
         en: 'The nameless captain left Lisbon and returned to the sea. Seven houses went back to their ports, and the sea forgot him for a while. Yet the sailors who know him still wave from the quay.' },
       { t: 's', if: 'p4_end_nameless', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
-        ko: '선장님, 다음 항해는 어디로 잡을까요. 저는 아직 항해 일지의 마지막 장을 비워 두었습니다.',
+        ko: '선장님, 다음 항해는 어디로 잡을까요? 저는 아직 항해 일지의 마지막 장을 비워 두었습니다.',
         en: 'Captain, where shall we set the next course? I have still left the last page of the log blank.' },
       { t: 'fx', fx: 'flag:p4_epi2' }
     ]

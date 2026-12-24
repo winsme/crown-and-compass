@@ -82,7 +82,7 @@ window.M9_SCENES.push(
       { t: 's', w: '엘레오노라 반 데르 베르흐', we: 'Eleonora van der Bergh', r: '연맹 창립자 · 대장부', re: 'Founder of the League · the Grand Ledger',
         ko: '고르라, 호크. 이 바다에 남길 네 태도를. 나는 그 태도가 어떤 원장보다 정직하다고 믿는다.',
         en: 'Choose, Hawk. The stand you would leave on this sea. I believe that stand is more honest than any ledger.' },
-      { t: 'c', ko: '어떻게 답할까.', en: 'How do you answer?', o: [
+      { t: 'c', ko: '어떻게 답할까?', en: 'How do you answer?', o: [
         { ko: '봉쇄선을 돌파한다 — 왕실의 이름으로 연맹의 봉쇄선을 바다에서 지운다', en: 'Break the blockade — wipe the League’s blockade from the sea in the Crown’s name',
           fx: 'flag:p4_att_break|royal:25|fame:15|heg:west_eu:crown:+4|heg:iberia:anchor:-3' },
         { ko: '청산에 입찰한다 — 연맹의 장부를 내 손으로 사서 공동 상회를 세운다', en: 'Bid in the clearing — buy the League’s ledger with my own hands and found a common company',
@@ -149,7 +149,7 @@ window.M9_SCENES.push(
         ko: '원장은 오늘 바다에 떠 있을 뿐이다. 포문을 열어라.',
         en: 'Today your ledger floats on the water. Open the gun ports.' },
       { t: 's', if: 'p4_polar_evidence', w: '코르넬리스 드 비트', we: 'Cornelis de Witt', r: '검은 닻 연맹 청산소 집행관', re: 'Clearing-house enforcer, Black Anchor League',
-        ko: '…그 나침반! 남극에서 1571년의 항해 일지를 꺼내 왔다는 말인가. 장갑 배치까지 적힌 그 일지를… 태워 버렸어야 했다.',
+        ko: '…그 나침반! 남극에서 1571년의 항해 일지를 꺼내 왔다는 말인가? 장갑 배치까지 적힌 그 일지를… 태워 버렸어야 했다.',
         en: '…That compass! You mean you dug the 1571 log out of Antarctica — the one that lists even our armour? I should have burned it.' },
       { t: 'fx', fx: 'flag:p4_boss_seen|fame:10' }
     ]

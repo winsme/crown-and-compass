@@ -24,7 +24,7 @@ window.M9_SCENES.push(
         ko: '우리가 같은 바다를 보면서 서로 다른 거울을 들고 있었다는 게 참 우습지. 오늘 그 거울들을 한 탁자에 펼쳐 놓을 거다.',
         en: 'How strange that we watched the same sea through different mirrors. Tonight those mirrors will be spread on one table.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '일곱 사람 전부가 모였습니까.',
+        ko: '일곱 사람 전부가 모였습니까?',
         en: 'Have all seven come?' },
       { t: 's', w: '헬레나 반 데이크', we: 'Helena van Dijk', r: '북유럽 · 암스테르담', re: 'North Europe · Amsterdam',
         ko: '엘미나의 투레, 부산포의 도윤, 보스턴의 리드, 아바나의 살라자르까지 — 전부 여관에 들어가 있다. 호크, 당신이 마지막이야.',
@@ -108,7 +108,7 @@ window.M9_SCENES.push(
       { t: 's', w: '헬레나 반 데이크', we: 'Helena van Dijk', r: '북유럽 · 암스테르담', re: 'North Europe · Amsterdam',
         ko: '호크. 마지막 결정은 당신이 해. 우리가 같은 배를 타고 일곱 번째 증언을 세상에 내놓을 것인지.',
         en: 'Hawk. The last decision is yours. Whether we sail together and bring the seventh testimony before the world.' },
-      { t: 'c', ko: '어떻게 답할까.', en: 'How do you answer?', o: [
+      { t: 'c', ko: '어떻게 답할까?', en: 'How do you answer?', o: [
         { ko: '동맹을 맺는다 — 일곱 개의 거울로 하나의 함대를 이룬다', en: 'Forge the alliance — seven mirrors as one fleet', fx: 'flag:p3_alliance|flag:p3_choice_alliance|fame:15|royal:5|heg:atlantic:crown:+3|heg:iberia:anchor:-3|heg:west_eu:anchor:-3' },
         { ko: '각자의 길을 간다 — 증언은 공개하되 함대는 나누기로 한다', en: 'Go our own ways — the testimony is published, the fleets stay separate', fx: 'flag:p3_split|flag:p3_choice_split|fame:10|heg:atlantic:grey:+3|heg:iberia:anchor:-2' }
       ] },
@@ -221,7 +221,7 @@ window.M9_SCENES.push(
       { t: 'n', ko: '리스본의 낡은 공방에는 다시 촛불이 켜지고, 이자벨라 코스타는 거울 주형을 공개된 선반에 올려 두었다. 일곱 가문의 이름은 장부가 아니라 바다의 이야기 속에 남았다.',
         en: 'Candles burn once more in the old Lisbon workshop, and Isabela Costa has set the mirror mould on an open shelf. The names of seven houses remain not in a ledger but in the tales of the sea.' },
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
-        ko: '선장님, 「{ship}」의 돛은 아직 멀쩡합니다. 다음 항로는 어디로 잡을까요.',
+        ko: '선장님, 「{ship}」의 돛은 아직 멀쩡합니다. 다음 항로는 어디로 잡을까요?',
         en: 'Captain, the {ship}’s canvas is still sound. Where shall we set the next course?' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '리스본이다. 대장부의 청산 회의 — 거기서 이 계산의 끝을 보자.',
