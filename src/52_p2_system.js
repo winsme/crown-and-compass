@@ -185,7 +185,7 @@ const P2_CLUES = [
       en: 'The blockade manifest reads: “grain, four hundred measures — labourers, 180.”' } },
   { id: 'e1_anchor', ev: 1, title: { ko: '눈금 없는 닻', en: 'The Anchor Without a Scale' },
     text: { ko: '봉쇄 지시서와 보험 증권의 인장은 눈금 없는 닻이다. 「재지 않는 자가 값을 매긴다」.',
-      en: 'The seal on both the blockade orders and the policies is an anchor without a scale — “the one who does not weigh sets the price.”' } },
+      en: 'The seal on both the blockade orders and the policies is a scale-less anchor — “the one who does not weigh sets the price.”' } },
   { id: 'e1_clearing', ev: 1, title: { ko: '알렉산드리아 청산', en: 'The Alexandria Clearing' },
     text: { ko: '봉쇄가 풀리기 전에 알렉산드리아에서 곡물을 청산한다. 폭등한 곡물가를 누가 가져가는지가 계약서에 적혀 있다.',
       en: 'Before the blockade lifts, grain will be cleared at Alexandria. The contract names who collects the spiked price.' } },
@@ -224,7 +224,7 @@ for (const c of P2_CLUES) P2_CLUE_BY_ID[c.id] = c;
 const P2_TRUTH = {
   1: [
     { ko: '봉쇄선은 곡물만이 아니라 사람을 실었다', en: 'The blockade ships carried people, not only grain', need: ['e1_people', 'e1_manifest', 'e1_elmina'] },
-    { ko: '인장은 눈금 없는 닻 — 값의 주인이 따로 있다', en: 'The seal is an anchor without a scale — someone else sets the price', need: ['e1_anchor', 'c6_name'] },
+    { ko: '인장은 눈금 없는 닻 — 값의 주인이 따로 있다', en: 'The seal is a scale-less anchor — someone else sets the price', need: ['e1_anchor', 'c6_name'] },
     { ko: '폭등한 곡물값은 알렉산드리아 청산 계약으로 흘러간다', en: 'The spiked grain price flows to the Alexandria clearing contract', need: ['e1_clearing', 'c6_actuary'] }
   ],
   2: [
@@ -591,7 +591,7 @@ function m9Journal() {
   try { if (typeof p4CollectionBoardHTML === 'function') h += p4CollectionBoardHTML(); } catch (e) { }
   try { if (typeof p4EndingBoardHTML === 'function') h += p4EndingBoardHTML(); } catch (e) { }
   h += '<div class="sep"></div>';
-  if (M9.obj) h += '<div class="m9jobj"><b>' + T('현재 할 일', 'Now') + '</b><span>' + m9Tokens(m9L(M9.obj)) + '</span></div>';
+  if (M9.obj) h += '<div class="m9jobj"><b>' + T('현재 할 일', 'Current task') + '</b><span>' + m9Tokens(m9L(M9.obj)) + '</span></div>';
   h += '<p style="font-size:calc(var(--u)*20);color:#d3c2a0;line-height:1.6">' +
     T('증언 확정 ' + p2TestCount() + ' · 불완전 ' + p2TestPartCount() + ' / 21 · 단서 ' + p2ClueCount() + '/' + P2_CLUES.length + ' · 각인 ' + p2ClauseCount() + '/7',
       'Testimony ' + p2TestCount() + ' firm · ' + p2TestPartCount() + ' partial / 21 · clues ' + p2ClueCount() + '/' + P2_CLUES.length + ' · clauses ' + p2ClauseCount() + '/7') + '</p>' +
@@ -953,7 +953,7 @@ function m9Ending() {
       '<div class="next">' +
       '<div class="nh">' + T('2부 · 같은 바다, 다른 거울', 'Part Two · The Same Sea, Other Mirrors') + '</div>' +
       '<ul>' +
-      '<li>' + T('봉쇄된 리스본 — 곡물과 사슬, 그리고 눈금 없는 닻', 'Lisbon under blockade — grain and chains, and an anchor without a scale') + '</li>' +
+      '<li>' + T('봉쇄된 리스본 — 곡물과 사슬, 그리고 눈금 없는 닻', 'Lisbon under blockade — grain and chains, and a scale-less anchor') + '</li>' +
       '<li>' + T('희망봉에서 사라진 네 척 — 오지 않은 폭풍', 'Four ships lost off the Cape — the storm that never came') + '</li>' +
       '<li>' + T('닻의 이름 — 검은 닻 연맹과의 첫 대면', 'The anchor’s name — the first meeting with the Black Anchor League') + '</li>' +
       '</ul></div>' +

@@ -740,7 +740,7 @@ const UP_BOUNTIES = [
     look: { paint: 'black', sail: 'anchor', figure: 'sea_serpent', flag: 'royal' },
     descKo: '동아시아 해협의 안개를 타고 나타난다는 유령 같은 전열함 선장.', descEn: 'A ghostly ship-of-the-line captain said to ride the East Asian mists.' }),
   upMkPoster({ id: 'leviathan', ko: '그레고어', en: 'Gregor', epiKo: '심연의 포식자', epiEn: 'Abyssal Maw', tier: 5, region: 'atlantic',
-    regLineKo: '대서양 · 세인트헬레나 ~ 케이프타운', regLineEn: 'Atlantic · St. Helena – Cape Town', spawn: [21000, 25000],
+    regLineKo: '대서양 · 세인트헬레나 ~ 케이프타운', regLineEn: 'Atlantic · St Helena – Cape Town', spawn: [21000, 25000],
     reward: 30000, fame: 100, gear: 'dragon_maw', portrait: 'halloway', kind: 'boss', capClass: 'ship_of_line',
     shipKo: '전열함', shipEn: 'Ship of the line', shipNameKo: '심연의 포식자', shipNameEn: 'Abyssal Maw',
     look: { paint: 'black', sail: 'dragon', figure: 'sea_god', flag: 'royal' },

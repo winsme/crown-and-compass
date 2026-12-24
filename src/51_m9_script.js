@@ -43,7 +43,7 @@ window.M9_SCENES = [
         en: 'My father’s debt — am I the one to pay it?' },
       { t: 's', w: '마틴스', we: 'Martins', r: '채권자', re: 'Creditor',
         ko: '바다는 빚을 물려주지 않는다더군. 사람만 물려받는다는 말이었지. …틀린 말이었어.',
-        en: 'They say the sea leaves no debts to inherit. Only people do. …A poor saying.' },
+        en: 'They say the sea does not pass on debts. Only people pass them on. …A poor saying.' },
       { t: 'n', ko: '그가 어음을 접어 품에 넣는다. 30일. 바람이 좋으면 세 항차면 닿는 시간이다.',
         en: 'He folds the note into his coat. Thirty days. With a fair wind, three voyages could fit inside it.' },
       { t: 'fx', fx: 'flag:debt' }
@@ -123,7 +123,7 @@ window.M9_SCENES = [
         en: 'The anchor leaves the seabed. The sail fills, and the roofs of Plymouth slide astern.' },
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
         ko: '바람은 {wind}, 물결은 잔잔합니다. 템스까지 하루면 닿아요.',
-        en: '{wind} wind, swell easy. A day to the Thames.' },
+        en: '{wind}; swell easy. A day to the Thames.' },
       { t: 'n', ko: '바다가 배를 들어 올린다. 아버지가 매일 보았던 것이 이것이었을까.',
         en: 'The sea lifts the hull. Is this what your father saw every day?' }
     ]

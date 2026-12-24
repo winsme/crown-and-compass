@@ -16,16 +16,16 @@ window.M9_SCENES.push(
       { t: 'ch', ko: 'Ch6 · 닻의 이름', en: 'Ch6 · The Anchor’s Name' },
       { t: 'ti', ko: '6-1 · 흑해의 성벽 항구', en: '6-1 · The Walled Port on the Black Sea' },
       { t: 'n', ko: '1588년 겨울. 카파. 제노바 사람들이 쌓은 성벽이 검은 바다를 등지고 서 있다. 성벽 아래 밀수 부두에는 깃 없는 배들이 밤낮없이 드나들고, 창고마다 눈금 없는 닻의 봉인이 찍혀 있다.',
-        en: 'Winter, 1588. Kaffa. The walls the Genoese raised stand with the Black Sea at their back. Below them flagless ships come and go at the smuggling quay by day and night, and every warehouse door carries the seal of the anchor without a scale.' },
+        en: 'Winter, 1588. Kaffa. The walls the Genoese raised stand with the Black Sea at their back. Below them flagless ships come and go at the smuggling quay by day and night, and every warehouse door carries the seal of the scale-less anchor.' },
       { t: 's', w: '유수프', we: 'Yusuf', r: '성벽 주막 주인 · 밀수 부두', re: 'Keeper of the Wall Tavern · smuggling quay',
         ko: '호크 선장. 잔지바르에서 전갈이 왔소. 당신이 장부를 챙겨 왔다고 하더군. 여기까지 오다니 — 대단한 고집이오.',
-        en: 'Captain Hawk. Word came from Zanzibar that you took the ledger. And you came all this way — a remarkable stubbornness.' },
+        en: 'Captain Hawk. Word came from Zanzibar that you took the ledger. And you came all this way — remarkable persistence.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '이 부두에서 검은 돛 배들이 무엇을 나릅니까.',
         en: 'What do the black-sailed ships carry out of this quay?' },
       { t: 's', w: '유수프', we: 'Yusuf', r: '성벽 주막 주인 · 밀수 부두', re: 'Keeper of the Wall Tavern · smuggling quay',
         ko: '사람, 곡물, 화약… 값이 되는 것이면 다. 하지만 나는 장부를 넘기는 장사만 해요. 주막으로 오시오. 당신이 찾는 이름이 거기 있으니.',
-        en: 'People, grain, powder… whatever fetches a price. But I only deal in passing ledgers along. Come to the tavern. The name you are looking for is there.' }
+        en: 'People, grain, powder… whatever fetches a price. But I deal in one thing only: passing ledgers on. Come to the tavern. The name you are looking for is there.' }
     ]
   },
   {
@@ -38,13 +38,13 @@ window.M9_SCENES.push(
         en: 'The Wall Tavern. On an old table by the hearth three ledgers lie open — the blockade manifest, the Cape copy ledger, and the half clause you brought out of Part One.' },
       { t: 's', w: '유수프', we: 'Yusuf', r: '성벽 주막 주인 · 밀수 부두', re: 'Keeper of the Wall Tavern · smuggling quay',
         ko: '보시오. 세 문서의 인장이 모두 같아요. 눈금 없는 닻. 동료들은 스스로를 「닻지기」라 부르고, 밖에서는 「검은 닻 연맹」이라 하지. 보험과 신용 — 바다의 위험 그 자체를 사고파는 자들이오.',
-        en: 'Look. All three papers bear the same seal: an anchor without a scale. Among themselves they call themselves the Anchor-keepers; outside, men say the Black Anchor League. Insurance and credit — they buy and sell the risk of the sea itself.' },
+        en: 'Look. All three papers bear the same seal: a scale-less anchor. Among themselves they call themselves the Anchor-keepers; outside, men say the Black Anchor League. Insurance and credit — they buy and sell the risk of the sea itself.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '검은 돛 연맹은 이제 이름을 버릴 때가 된 것 같군요.',
-        en: 'The Black Anchor League has a name now. It is time they wore it.' },
+        ko: '검은 닻 연맹 — 이제 그 이름을 드러낼 때가 된 것 같군요.',
+        en: 'The Black Anchor League — it is time that name came out into the open.' },
       { t: 's', w: '유수프', we: 'Yusuf', r: '성벽 주막 주인 · 밀수 부두', re: 'Keeper of the Wall Tavern · smuggling quay',
         ko: '하지만 조심하시오. 그 이름을 부르는 자는 그들의 셈에 들어가 있소. 집행이사 마르턴 반 데이크 — 이 겨울에 이 부두로 온다는 소문이 있소.',
-        en: 'But be careful. Whoever speaks that name is already in their arithmetic. Maarten van Dijck, their executive director — word says he is coming to this quay this winter.' },
+        en: 'But be careful. Whoever speaks that name is already in their arithmetic. Maarten van Dijk, their executive director — word says he is coming to this quay this winter.' },
       { t: 'c', ko: '유수프에게 어떻게 할까.', en: 'What will you do with Yusuf?', o: [
         { ko: '장부 세 권의 사본을 산다 (400 G)', en: 'Buy copies of all three (400 G)', fx: 'gold:-400|clue:c6_name|flag:p2_yusuf_buy' },
         { ko: '유수프의 신뢰를 얻어 함께 나누겠다고 말한다', en: 'Win Yusuf’s trust and promise to share', fx: 'clue:c6_name|fame:5|flag:p2_yusuf_friend' }
@@ -93,7 +93,7 @@ window.M9_SCENES.push(
         ko: '호크. 자네가 희망봉의 장부를 갖고 왔다지. 나도 한몫 끼워 주지. 모로시니 가문의 이름 — 내 이름을 되찾아 주면, 상회의 수리사 명단을 넘기겠네.',
         en: 'Hawk. They say you carry the Cape ledger. Cut me a share. Restore the name of Morosini — my name — and I will hand you the guild’s list of actuaries.' },
       { t: 'c', ko: '로렌초의 제안을 어떻게 할까.', en: 'How do you answer Lorenzo?', o: [
-        { ko: '복권을 약속하고 거래한다', en: 'Promise the restitution and deal', fx: 'flag:p2_lorenzo_pact|test:E2-lorenzo:owned' },
+        { ko: '이름을 되찾아 주겠다고 약속하고 거래한다', en: 'Promise to restore his name and deal', fx: 'flag:p2_lorenzo_pact|test:E2-lorenzo:owned' },
         { ko: '약속 대신 유언장의 진실을 그대로 알려 준다', en: 'No promises — tell him the truth in the will', fx: 'fame:5|test:E2-lorenzo:owned|flag:p2_lorenzo_truth' }
       ] },
       { t: 's', w: '로렌초 모로시니', we: 'Lorenzo Morosini', r: '베네치아 책략가', re: 'Venetian schemer',
@@ -136,7 +136,7 @@ window.M9_SCENES.push(
     steps: [
       { t: 'ti', ko: '6-6 · 검은 닻의 추격', en: '6-6 · Chased by the Black Anchor' },
       { t: 'n', ko: '베네치아를 떠난 배가 아드리아 해를 빠져나간다. 저녁 무렵, 뒤에서 검은 돛 두 장이 빠르게 따라붙는다. 돛에는 눈금 없는 닻 — 연맹의 호위 갤리온이다.',
-        en: 'Out of Venice and clear of the Adriatic. Towards evening two black sails run up fast astern — the anchor without a scale on their canvas. A League escort galleon.' },
+        en: 'Out of Venice and clear of the Adriatic. Towards evening two black sails run up fast astern — the scale-less anchor on their canvas. A League escort galleon.' },
       { t: 's', w: '연맹 호위선 선장', we: 'League escort captain', r: '검은 닻 연맹', re: 'Black Anchor League',
         ko: '호크. 수리사의 계산서가 아직 청구되지 않았다. 오늘 그것을 받으러 왔다.',
         en: 'Hawk. The actuary’s invoice has not been collected yet. We have come to collect today.' },
@@ -156,10 +156,10 @@ window.M9_SCENES.push(
     steps: [
       { t: 'ti', ko: '6-7 · 검은 닻의 초대장', en: '6-7 · An Invitation under the Black Anchor' },
       { t: 'n', ko: '작은 배가 뱃전에 닿는다. 사내가 봉랍을 찍은 편지를 올려 보낸다. 봉랍은 검은 밀랍 — 눈금 없는 닻.',
-        en: 'The small boat comes alongside. A man holds up a letter sealed in black wax — an anchor without a scale.' },
-      { t: 's', w: '마르턴 반 데이크', we: 'Maarten van Dijck', r: '검은 닻 연맹 집행이사', re: 'Executive Director, Black Anchor League',
+        en: 'The small boat comes alongside. A man holds up a letter sealed in black wax — a scale-less anchor.' },
+      { t: 's', w: '마르턴 반 데이크', we: 'Maarten van Dijk', r: '검은 닻 연맹 집행이사', re: 'Executive Director, Black Anchor League',
         ko: '「호크 선장에게. 당신 아버지와 한 번 앉았던 자리에 당신을 초대하오. 카파 밀수 부두, 겨울이 깊기 전에. — 마르턴 반 데이크」',
-        en: '“To Captain Hawk. I invite you to the seat where I once sat with your father. Kaffa smuggling quay, before the winter deepens. — Maarten van Dijck.”' },
+        en: '“To Captain Hawk. I invite you to the seat where I once sat with your father. Kaffa smuggling quay, before the winter deepens. — Maarten van Dijk.”' },
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
         ko: '선장님, 함정일 수 있습니다. …하지만 저 사내는 아버님과 만난 적이 있다고 했습니다. 가 봐야 합니다.',
         en: 'Captain, it may be a trap. …But the man says he met your father. We have to go.' },
@@ -173,14 +173,14 @@ window.M9_SCENES.push(
     steps: [
       { t: 'ti', ko: '6-8 · 밀수 부두의 대면', en: '6-8 · The Meeting at the Smuggling Quay' },
       { t: 'n', ko: '카파 밀수 부두. 검은 외투의 사내가 창고 불빛 아래 서 있다. 웃는 얼굴의 채권자 — 마르턴 반 데이크. 그 뒤로 눈금 없는 닻을 단 기함 한 척이 정박해 있다.',
-        en: 'The smuggling quay at Kaffa. A man in a black coat stands under a warehouse lamp — Maarten van Dijck, the creditor with a smiling face. Behind him lies a flagship bearing the anchor without a scale.' },
-      { t: 's', w: '마르턴 반 데이크', we: 'Maarten van Dijck', r: '검은 닻 연맹 집행이사', re: 'Executive Director, Black Anchor League',
+        en: 'The smuggling quay at Kaffa. A man in a black coat stands under a warehouse lamp — Maarten van Dijk, the creditor with a smiling face. Behind him lies a flagship bearing the scale-less anchor.' },
+      { t: 's', w: '마르턴 반 데이크', we: 'Maarten van Dijk', r: '검은 닻 연맹 집행이사', re: 'Executive Director, Black Anchor League',
         ko: '호크 선장. 드디어 얼굴을 보는군. 아버지와는 서류로만 이야기했지. …당신 아버지는 훌륭한 분이었소. 다만 계산을 거부했을 뿐.',
         en: 'Captain Hawk. At last face to face. Your father and I spoke only by paper. …He was a fine man. He merely refused to count.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '아버지의 배를 가라앉힌 것은 당신들입니까.',
         en: 'Was it you who sank my father’s ship?' },
-      { t: 's', w: '마르턴 반 데이크', we: 'Maarten van Dijck', r: '검은 닻 연맹 집행이사', re: 'Executive Director, Black Anchor League',
+      { t: 's', w: '마르턴 반 데이크', we: 'Maarten van Dijk', r: '검은 닻 연맹 집행이사', re: 'Executive Director, Black Anchor League',
         ko: '바다는 배를 가라앉히지. 우리는 계산만 했소. …제안하지. 우리와 함께 앉으시오. 봉쇄도, 유실도 당신 손으로 계산하게 해 주겠소. 거절한다면 — 당신의 배도 계산서 한 줄로 남을 뿐.',
         en: 'The sea sinks ships. We only did the arithmetic. …An offer: sit with us. Blockades and losses you would reckon with your own hand. Refuse, and your ship becomes one line on an invoice.' },
       { t: 'c', ko: '어떻게 답할까.', en: 'How do you answer?', o: [
@@ -188,12 +188,12 @@ window.M9_SCENES.push(
         { ko: '거절한다 — 내 배는 내가 계산한다', en: 'Refuse — I count my own ship', fx: 'flag:p2_choose_refuse|flag:p2_fight|royal:10|fame:15' },
         { ko: '증언을 세상에 공개하겠다고 선언한다', en: 'Declare that you will publish the testimony', fx: 'flag:p2_choose_expose|flag:p2_fight|fame:25|heg:med:grey:+4|heg:iberia:anchor:-4|heg:africa:anchor:-4' }
       ] },
-      { t: 's', if: 'p2_choose_join', w: '마르턴 반 데이크', we: 'Maarten van Dijck', r: '검은 닻 연맹 집행이사', re: 'Executive Director, Black Anchor League',
+      { t: 's', if: 'p2_choose_join', w: '마르턴 반 데이크', we: 'Maarten van Dijk', r: '검은 닻 연맹 집행이사', re: 'Executive Director, Black Anchor League',
         ko: '현명한 선택이오. 당신의 계산석은 비어 있었지. …이제 바다의 위험은 당신의 장부에 적히겠소.',
         en: 'A wise choice. Your seat at the reckoning stood empty. …Now the risk of the sea will be written in your ledger.' },
       { t: 'n', if: 'p2_choose_join', ko: '마르턴이 금화 자루와 봉랍을 건넨다. 봉랍에는 눈금 없는 닻. 손에 쥐자 차갑다 — 아버지의 거울과 같은 차가움이다.',
-        en: 'Maarten hands over a purse of gold and a seal — the anchor without a scale. It is cold in your palm, the same cold as your father’s mirror.' },
-      { t: 's', if: 'p2_fight', w: '마르턴 반 데이크', we: 'Maarten van Dijck', r: '검은 닻 연맹 집행이사', re: 'Executive Director, Black Anchor League',
+        en: 'Maarten hands over a purse of gold and a seal — the scale-less anchor. It is cold in your palm, the same cold as your father’s mirror.' },
+      { t: 's', if: 'p2_fight', w: '마르턴 반 데이크', we: 'Maarten van Dijk', r: '검은 닻 연맹 집행이사', re: 'Executive Director, Black Anchor League',
         ko: '…아쉽군. 아버지와 똑같은 대답이오. 그렇다면 계산대로 하지. — 「검은 닻」, 돛을 올려라.',
         en: '…A pity. The very answer your father gave. Then let us do it by the numbers. — “Black Anchor”, make sail.' },
       { t: 'b', kind: 'blackanchor', if: 'p2_fight' },
@@ -211,7 +211,7 @@ window.M9_SCENES.push(
     steps: [
       { t: 'ti', ko: '6-9 · 닻의 이름을 부르다', en: '6-9 · Calling the Anchor by Its Name' },
       { t: 'n', ko: '카파를 떠난 배가 흑해의 물결 위에 있다. 눈금 없는 닻 — 이제 그 이름을 안다. 검은 닻 연맹. 바다의 위험을 사고팔던 자들.',
-        en: 'Out of Kaffa, the ship rides the Black Sea swell. The anchor without a scale — now its name is known. The Black Anchor League, who bought and sold the risk of the sea.' },
+        en: 'Out of Kaffa, the ship rides the Black Sea swell. The scale-less anchor — now its name is known. The Black Anchor League, who bought and sold the risk of the sea.' },
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
         ko: '선장님. 봉쇄의 명세, 희망봉의 장부, 아버님의 쪽지… 세 증언이 다 맞물렸습니다. 이제 증언 장부에 모두 적혀 있습니다.',
         en: 'Captain. The blockade manifest, the Cape ledger, your father’s note… all three testimonies lock together. They are all in the testimony ledger now.' },

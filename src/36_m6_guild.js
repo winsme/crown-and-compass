@@ -44,7 +44,7 @@ function m6AddRoyal(n) { m6Ensure(); S.royal = clamp(Math.round((S.royal || 0) +
           · sellEa(동아시아 은·도자기 매도가) */
 const M6_GUILD_CITY = {
   london:    { ko: '런던', en: 'London', sub: { ko: '세인트 폴 성당 곁 · 런던 지부', en: 'By St Paul’s · London branch' } },
-  lisbon:    { ko: '리스본', en: 'Lisbon', sub: { ko: '테주 강 어귀 상회 거리', en: 'The guild row by the Tagus' } },
+  lisbon:    { ko: '리스본', en: 'Lisbon', sub: { ko: '타구스 강 어귀 상회 거리', en: 'The guild row by the Tagus' } },
   amsterdam: { ko: '암스테르담', en: 'Amsterdam', sub: { ko: '운하 곁 조합 회관', en: 'Chamber house by the canal' } },
   venice:    { ko: '베네치아', en: 'Venice', sub: { ko: '산 마르코 광장 북쪽 회랑', en: 'North arcade of St Mark’s' } },
   istanbul:  { ko: '이스탄불', en: 'Istanbul', sub: { ko: '대바자르 곁 상회', en: 'Guild hall by the Grand Bazaar' } },
@@ -52,7 +52,7 @@ const M6_GUILD_CITY = {
   goa:       { ko: '고아', en: 'Goa', sub: { ko: '만도비 강 어귀 상회', en: 'Guild hall on the Mandovi' } },
   malacca:   { ko: '말라카', en: 'Malacca', sub: { ko: '해협 다리 곁 상회', en: 'Guild by the strait bridge' } },
   busanpo:   { ko: '부산포', en: 'Busanpo', sub: { ko: '객사 곁 상회', en: 'Guild house beside the guest hall' } },
-  macau:     { ko: '마카오', en: 'Macau', sub: { ko: '홍등 거리 상회', en: 'Guild hall on Lantern Street' } },
+  macau:     { ko: '마카오', en: 'Macao', sub: { ko: '홍등 거리 상회', en: 'Guild hall on Lantern Street' } },
   nagasaki:  { ko: '나가사키', en: 'Nagasaki', sub: { ko: '구라 옆 상회', en: 'Guild beside the Gura' } },
   /* 2026-12-20 — 4부 북미·카리브 길드 (동료 12명) */
   boston:    { ko: '보스턴', en: 'Boston', sub: { ko: '자갈 광장 곁 개척 상회', en: 'Pioneer guild by the cobbled square' } },
@@ -69,7 +69,7 @@ const M6_COMPS = [
   { id: 'wangfu', name: '왕푸', en: 'Wang Fu', role: '조선공', roleEn: 'Shipwright',
     stat: 52, statLabel: '수리', statEn: 'Repair', fee: 420, wage: 18, spr: 'npc_shipwright', guild: 'lisbon',
     eff: { repair: 0.12 }, perk: '수리비 -12% · 응급 방수', perkEn: '−12% repair cost · emergency patching' },
-  { id: 'beatrice', name: '베아트리스 콜', en: 'Beatrice Cole', role: '회계사', roleEn: 'Quartermaster',
+  { id: 'beatrice', name: '베아트리스 콜', en: 'Beatrice Cole', role: '회계사', roleEn: 'Accountant',
     stat: 58, statLabel: '상술', statEn: 'Commerce', fee: 560, wage: 24, spr: 'npc_fortune', guild: 'amsterdam',
     eff: { trade: 0.012, sell: 0.02 }, perk: '교역 수수료 -1.2%p · 매도가 +2%', perkEn: '−1.2% trade fee · +2% sale price' },
   { id: 'hale', name: '에드먼드 헤일', en: 'Edmund Hale', role: '외과의', roleEn: 'Surgeon',
@@ -259,7 +259,7 @@ const M6_QUEST_STORY = {
   },
   iberia: {
     haul: { who: { ko: '리스본 소금 상회의 대리', en: 'Factor of the Lisbon salt house' },
-      quote: { ko: '테주 강 어귀에 소금 장부가 묶였소. 이 짐을 실어 내면 상회가 숨을 돌리오.', en: 'The salt ledgers are frozen at the mouth of the Tagus. Carry this load and the house can breathe.' },
+      quote: { ko: '타구스 강 어귀에 소금 장부가 묶였소. 이 짐을 실어 내면 상회가 숨을 돌리오.', en: 'The salt ledgers are frozen at the mouth of the Tagus. Carry this load and the house can breathe.' },
       tale: { ko: '봉쇄 이후 곡물 값이 흔들리자 소금까지 동이 나고 있습니다. 부두마다 장부를 든 사람들이 줄을 섰습니다.', en: 'Since the blockade grain prices have swung and now salt is running out. Ledger-holders queue on every quay.' } },
     escort: { who: { ko: '세비야 은 수송 사무소의 서기', en: 'Clerk of the Seville silver office' },
       quote: { ko: '은괴 상자를 싣는 배에 검은 돛이 따라붙고 있습니다. 부두까지 호위해 주십시오.', en: 'A black sail is trailing the ship carrying silver chests. Escort her to the quay.' },
@@ -316,7 +316,7 @@ const M6_QUEST_STORY = {
     haul: { who: { ko: '부산포 객주의 늙은 주인', en: 'Old keeper of the Busanpo shop-house' },
       quote: { ko: '삼베와 약초 자루가 비에 젖기 전에 실어 주십시오. 장마가 코앞입니다.', en: 'Get the hemp and herb sacks aboard before the rain. The monsoon is at the door.' },
       tale: { ko: '저잣거리 상인들이 밤새 천막 아래에서 짐을 지키고 있습니다. 배 한 척이면 숨을 돌립니다.', en: 'Market folk have guarded the bales all night under tarps. One ship lets them breathe.' } },
-    escort: { who: { ko: '마카오 홍등 거리의 상인 연합', en: 'Merchants’ league of Macau’s Lantern Street' },
+    escort: { who: { ko: '마카오 홍등 거리의 상인 연합', en: 'Merchants’ league of Macao’s Lantern Street' },
       quote: { ko: '은괴 상자를 실은 배를 잔교까지 호위해 주십시오. 검은 돛이 따라붙고 있습니다.', en: 'Escort the ship of silver chests to the pier. A black sail is following her.' },
       tale: { ko: '연맹의 밀수선이 은 값을 흔든 뒤로 상인들이 서로를 의심하기 시작했습니다.', en: 'Since League smugglers shook the silver price, the merchants suspect one another.' } },
     raid: { who: { ko: '나가사키 구라의 통역', en: 'Interpreter of the Nagasaki Gura' },
@@ -387,7 +387,7 @@ const M6_SPECIAL = {
     title: { ko: '은괴 호송선 — 나가사키까지', en: 'The Silver Convoy — to Nagasaki' },
     cond: { ko: '나가사키에 도착 — 선체 50% 이상 유지', en: 'Reach Nagasaki with hull above 50%' },
     intro: [
-      { ko: '마카오의 린웨이입니다. 은과 도자기, 그리고 장부를 저는 셈으로만 다릅니다.', en: 'Lin Wei of Macau. Silver, porcelain and ledgers — I weigh them all in sums.' },
+      { ko: '마카오의 린웨이입니다. 은과 도자기, 그리고 장부를 저는 셈으로만 다릅니다.', en: 'Lin Wei of Macao. Silver, porcelain and ledgers — I weigh them all in sums.' },
       { ko: '나가사키로 은괴 상자를 급히 보내야 합니다. 검은 돛이 뒤를 쫓고 있어요. 부두까지 무사히 호송해 주시면 제 장부를 당신 편에 두겠습니다.', en: 'A chest of silver must reach Nagasaki in haste. A black sail is following. Bring her safe to the pier and my ledger stays on your side.' }
     ],
     accept: { ko: '나가사키까지 호송하겠다 — 의뢰 수락', en: 'Escort her to Nagasaki — accept the commission' },

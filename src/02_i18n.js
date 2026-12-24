@@ -230,7 +230,7 @@ const DICT = {
   /* 2026-12-21 — 동아시아 한·일·중 현지화: 신규 교역품 5종 */
   '인삼': 'Ginseng', '청자': 'Celadon', '청화백자': 'Blue-and-white porcelain', '차': 'Tea', '칠기': 'Lacquerware',
   /* 2026-12-21 — EN 전수 검수 보완 */
-  '몰리 페어윈': 'Molly Fairwyn', '체임벌린 윈덤': 'Chamberlain Windham',
+  '몰리 페어윈': 'Molly Fairwyn', '체임벌린 윈덤': 'Chamberlain Wyndham',
   '이 골목은 바람이 좋아 류트 소리가 잘 퍼집니다.': 'The wind carries a lute well down this lane.',
   '이야기하기': 'Talk', '통관 신고': 'Clear cargo',
   'FLAG_PLACEHOLDER': 'FLAG_PLACEHOLDER'

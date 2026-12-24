@@ -46,7 +46,7 @@ window.M9_SCENES.push(
       { t: 'n', ko: '리스본. 템스의 소란과는 다른 종류의 고요가 항구를 덮고 있다. 부두마다 곡물 통이 쌓여 있고, 그 위에 「인수 거절」이라 적힌 초록빛 종이가 날려 붙어 있다.',
         en: 'Lisbon. A different sort of quiet from the Thames lies over the harbour. Grain barrels are stacked on every quay, and green slips reading “Cover Refused” flutter on top of them.' },
       { t: 'n', ko: '검은 돛 세 척이 강 어귀를 가로막고 있다. 돛에는 눈금 없는 닻과 거울이 그려져 있다. 세관 관리들은 눈을 내리깔고 부두 끝에만 서 있다.',
-        en: 'Three black sails bar the mouth of the river. Their canvas bears an anchor without a scale, and a mirror. The customs men stand at the end of the quay with their eyes lowered.' },
+        en: 'Three black sails bar the mouth of the river. Their canvas bears a scale-less anchor, and a mirror. The customs men stand at the end of the quay with their eyes lowered.' },
       { t: 's', w: '베아트리스 로보', we: 'Beatriz Loubo', r: '주모 · 「소금그릇」', re: 'Innkeeper · The Salt Bowl',
         ko: '호크 선장? 런던에서 이름을 들었어요. 여기서는 큰 소리치지 마세요 — 봉쇄선이 부두마다 눈을 달았어요.',
         en: 'Captain Hawk? Your name reached London. Keep your voice down here — the blockade ships have an eye on every quay.' },
@@ -105,13 +105,13 @@ window.M9_SCENES.push(
         en: 'Not labourers. People.' },
       { t: 's', w: '누녜스', we: 'Nunes', r: '리스본 교역소 서기', re: 'Clerk, Lisbon trade house',
         ko: '그 종이를 센 사람이 아무도 없어요. 보험 증서에는 「화물」로 적혀 있으니까요. …그런데 이달에만 조합 쪽 창고가 헐값에 나온 증권을 사들였습니다.',
-        en: 'Nobody has ever counted them. On the insurance papers they are only “cargo”. …Though this month the trading house has been buying policies from the warehouse at a pittance.' },
+        en: 'Nobody has ever counted them. On the insurance papers they are only “cargo”. …Though this month the Guild’s warehouse has been buying up policies sold off cheap.' },
       { t: 'c', ko: '명세서를 어떻게 할까.', en: 'What will you do with the manifest?', o: [
         { ko: '사본을 몰래 베낀다', en: 'Copy it by stealth', fx: 'clue:e1_manifest|clue:e1_anchor|test:E1-helena:part|flag:p2_copy' },
         { ko: '정식으로 열람을 요청한다', en: 'Demand to read it openly', fx: 'clue:e1_manifest|clue:e1_anchor|royal:4|flag:p2_open' }
       ] },
       { t: 'n', ko: '서류 끝에 인장 하나가 찍혀 있다. 눈금 없는 닻 — 그 옆에 작은 글씨로 「재지 않는 자가 값을 매긴다」.',
-        en: 'One seal sits at the foot of the papers: an anchor without a scale — and beside it in small letters, “the one who does not weigh sets the price”.' },
+        en: 'One seal sits at the foot of the papers: a scale-less anchor — and beside it in small letters, “the one who does not weigh sets the price”.' },
       { t: 'fx', fx: 'flag:p2_manifest' },
       { t: 's', w: '누녜스', we: 'Nunes', r: '리스본 교역소 서기', re: 'Clerk, Lisbon trade house',
         ko: '선장, 해협을 지나시려면 조심하세요. 봉쇄선 기함의 선장은 루카스 브란트. 사람을 타협하게 만들 줄 아는 사내입니다.',
@@ -202,13 +202,13 @@ window.M9_SCENES.push(
         en: 'The blockade drives the grain price up — yet the clearing is done at Alexandria.' },
       { t: 's', w: '오초아', we: 'Ochoa', r: '은 수송 사무소 서기', re: 'Clerk, silver office',
         ko: '누가 사고 누가 파는지는 계약서에 안 적혀 있어요. 다만 청산이 끝나면 값은 다시 내려가고, 손실은 전부 「보험료를 낸 자들」의 차지가 되지요. 그리고… 북쪽 식민지에서 대구 값을 흔들어 식량 밀수에 손을 댄 선장 이야기도 이 편지에 있습니다.',
-        en: 'The contract does not say who buys and who sells. When the clearing ends the price falls again, and the loss falls on “those who paid the premium”. And… these letters tell of a northern captain who, with cod prices shaken, put his hand to food smuggling.' },
+        en: 'The contract does not say who buys and who sells. When the clearing ends the price falls again, and the loss falls on “those who paid the premium”. And… this letter also tells of a northern captain who shook cod prices in the northern colonies and got into food smuggling.' },
       { t: 'fx', fx: 'clue:e1_clearing|test:E1-reed:part|heg:iberia:crown:+2' },
       { t: 'n', ko: '사무소 벽의 거대한 은괴 장부 옆에, 작은 종이 하나가 압정으로 박혀 있다. 「화약 — 동방행 화물 명세 발췌」. 알렉산드리아 청산항과 이어진다.',
         en: 'Beside the great ledger of silver bars, a small paper is pinned to the office wall: “Powder — extract of eastward manifests”. A line leads from it to the Alexandria clearing.' },
       { t: 's', w: '오초아', we: 'Ochoa', r: '은 수송 사무소 서기', re: 'Clerk, silver office',
-        ko: '알렉산드리아로 가십시오. 곡물 창고 지구의 서기 자이나브가 청산 계약서 원본을 갖고 있습니다.',
-        en: 'Go to Alexandria. Zainab, clerk of the grain warehouse quarter, holds the original clearing contract.' }
+        ko: '알렉산드리아로 가십시오. 곡물 창고 지구의 주점 「나일의 잔」의 주모 자이나브가 청산 계약서 원본이 어디 있는지 압니다.',
+        en: 'Go to Alexandria. Zainab, keeper of The Nile’s Cup by the grain warehouses, knows where the original clearing contract is kept.' }
     ]
   },
   {
@@ -218,7 +218,7 @@ window.M9_SCENES.push(
     steps: [
       { t: 'ti', ko: '4-8 · 곡물 청산항', en: '4-8 · The Grain Clearing Port' },
       { t: 'n', ko: '알렉산드리아. 파로스 등대가 안개 너머로 번쩍인다. 곡물 창고 지구의 큰 창고들이 죄다 자물쇠가 채워져 있고, 자물쇠마다 눈금 없는 닻의 봉인이 붙어 있다.',
-        en: 'Alexandria. The Pharos blinks beyond the haze. Every great granary in the warehouse quarter is locked, and on each lock sits the seal of the anchor without a scale.' },
+        en: 'Alexandria. The Pharos blinks beyond the haze. Every great granary in the warehouse quarter is locked, and on each lock sits the seal of the scale-less anchor.' },
       { t: 's', w: '자이나브 엘-사이드', we: 'Zainab el-Sayed', r: '주모 · 「나일의 잔」', re: 'Innkeeper · The Nile’s Cup',
         ko: '호크 선장이라고요? 세비야에서 전갈이 왔어요. …창고는 연맹 지부가 봉인했어요. 곡물은 창고에 있는데, 풀 수 있는 사람이 없지요.',
         en: 'Captain Hawk? Word came from Seville. …The League branch has sealed the granaries. The grain is there, but no one here may open them.' },

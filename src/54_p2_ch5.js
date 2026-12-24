@@ -90,7 +90,7 @@ window.M9_SCENES.push(
         { ko: '어부를 찾아가 이야기를 듣는다', en: 'Seek out the fisherman and hear him', fx: 'clue:e2_storm|test:E2-reed:part|heg:africa:grey:+2' }
       ] },
       { t: 'n', ko: '벽에 걸린 조각 하나가 눈에 띈다. 검게 탄 선미판 — 그 위에 희미하게, 눈금 없는 닻의 자국.',
-        en: 'One piece on the wall catches your eye. A scorched stern board, with on it the faint mark of an anchor without a scale.' },
+        en: 'One piece on the wall catches your eye. A scorched stern board, with on it the faint mark of a scale-less anchor.' },
       { t: 'fx', fx: 'heg:africa:anchor:-2|flag:p2_observatory' },
       { t: 's', w: '마르타', we: 'Marta', r: '주인 노파 · 「폭풍의 정박」', re: 'Old proprietress · The Storm’s Anchorage',
         ko: '희망봉 정박지로 가. 난파 현장은 그보다 조금 더 남쪽이야. 조심하라고 — 그 바다는 지금 산 자보다 죽은 자가 많은데, 산 자가 더 나쁘단다.',
@@ -124,7 +124,7 @@ window.M9_SCENES.push(
     steps: [
       { t: 'ti', ko: '5-6 · 인양꾼의 배', en: '5-6 · The Salvagers’ Ship' },
       { t: 'n', ko: '희망봉 앞바다. 부서진 선체 네 척이 검은 바위처럼 물에 걸려 있다. 그 사이를 큰 갤리온 한 척이 천천히 누비며 닻줄로 나뭇조각을 끌어 올리고 있다. 돛에는 눈금 없는 닻.',
-        en: 'Off the Cape. Four broken hulls hang in the water like black reefs. Between them a great galleon moves slowly, dragging timbers up on lines. On her canvas, an anchor without a scale.' },
+        en: 'Off the Cape. Four broken hulls hang in the water like black reefs. Between them a great galleon moves slowly, dragging timbers up on lines. On her canvas, a scale-less anchor.' },
       { t: 's', w: '인양선 선장', we: 'Salvage captain', r: '연맹 인양선', re: 'League salvage ship',
         ko: '호크 가문의 배? 여기는 우리 일터다. 물러서라. 이 난파선의 모든 것은 이미 우리 것이오.',
         en: 'A Hawk ship? This is our workplace. Stand off. All that lies in this wreck is already ours.' },
@@ -133,7 +133,7 @@ window.M9_SCENES.push(
         en: 'What did you come for — grain, or papers?' },
       { t: 's', w: '인양선 선장', we: 'Salvage captain', r: '연맹 인양선', re: 'League salvage ship',
         ko: '…네가 무엇을 보았든, 그걸 나눌 수 있는 건 이 배의 포문뿐이다.',
-        en: '…Whatever you have seen, the only thing on this ship that shares it is her guns.' },
+        en: '…Whatever you have seen, the only thing aboard that will share it is my guns.' },
       { t: 'b', kind: 'anchor_galleon' },
       { t: 'n', ko: '인양선의 돛이 물속으로 가라앉는다. 선창에서 기름 먹인 보자기 하나를 건져 올린다. 안에는 선장의 일지와 — 낯익은 필체의 쪽지 한 장.',
         en: 'The salvage ship’s canvas sinks beneath the water. From her hold you lift an oilskin packet: a captain’s log — and a single note in a hand you know.' },
@@ -155,7 +155,7 @@ window.M9_SCENES.push(
         en: 'St Helena. Beneath the cliffs of a volcanic isle alone in the sea, a lantern at the cliff tavern floats in the evening haze. At the window a man sits over a star chart.' },
       { t: 's', w: '음바레', we: 'Mbare', r: '항해사 · 몸바사', re: 'Navigator · Mombasa',
         ko: '당신이 희망봉의 난파선을 뒤진 선장이군요. 나는 음바레. 그날 밤 그 선단의 키를 잡았던 배가 나였소.',
-        en: 'You are the captain who searched the wreck at the Cape. I am Mbare. The ship I steered was with that convoy that night.' },
+        en: 'You are the captain who searched the wreck at the Cape. I am Mbare. I was at the helm of that convoy that night.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '당신이 키를 잡고 있었는데 폭풍이었단 말입니까.',
         en: 'You had the helm, and they call it a storm?' },
@@ -188,7 +188,7 @@ window.M9_SCENES.push(
         en: 'Why help us?' },
       { t: 's', w: '네피사', we: 'Nepisa', r: '통역 · 정향 건조장 주점', re: 'Interpreter · Clove-drying tavern',
         ko: '이 섬에서 정향을 사 가는 자들이 정해져 있어요. 연맹이 값의 주인이 되면, 우리는 향료를 팔 수 없게 됩니다. …주점으로 오세요. 거기서 보여 드리지요.',
-        en: 'Everyone who buys cloves here knows who sets the price. If the League owns the price, we will not be allowed to sell at all. …Come to the tavern. I will show you there.' }
+        en: 'The men who come to buy cloves on this island are a fixed few. If the League masters the price, we will have no one left to sell our spice to. …Come to the tavern. I will show you there.' }
     ]
   },
   {
@@ -207,7 +207,7 @@ window.M9_SCENES.push(
         en: 'Was there a ship carrying powder in the convoy?' },
       { t: 's', w: '네피사', we: 'Nepisa', r: '통역 · 정향 건조장 주점', re: 'Interpreter · Clove-drying tavern',
         ko: '한 척요. 화물 명세에 「조선행 화약 — 상관 성명」이라고 적혀 있더군요. 그리고 장부 끝에는… 이상한 항로 표시가 하나 있습니다. 흑해의 카파 — 「성벽 밀수 부두」.',
-        en: 'One. The manifest reads “powder for Joseon — officer named”. And at the end of the ledger is… an odd course mark. Kaffa, on the Black Sea — “the walled smuggling quay”.' },
+        en: 'One. The manifest reads “Powder bound for Joseon — the officer’s name.” And at the end of the ledger is… an odd course mark. Kaffa, on the Black Sea — “the walled smuggling quay”.' },
       { t: 'c', ko: '어떻게 할까.', en: 'What will you do?', o: [
         { ko: '장부와 유언장을 모두 챙긴다', en: 'Take both the ledger and the will', fx: 'clue:e2_envelope|clue:e2_ledger|test:E2-helena:part|test:E2-lorenzo:part|test:E2-doyun:part|flag:p2_copy_ledger' },
         { ko: '유언장을 네피사에게 맡기고 장부 사본만 뜬다', en: 'Leave the will with Nepisa and copy only the ledger', fx: 'clue:e2_envelope|clue:e2_ledger|test:E2-helena:part|test:E2-doyun:part|fame:6|flag:p2_copy_ledger2' }
@@ -225,7 +225,7 @@ window.M9_SCENES.push(
     steps: [
       { t: 'ti', ko: '5-10 · 봉쇄의 추격', en: '5-10 · The Blockade’s Pursuit' },
       { t: 'n', ko: '잔지바르를 떠난 지 반나절. 뒤에서 검은 돛 하나가 빠르게 따라온다. 돛에는 눈금 없는 닻 — 연맹 추격선이다.',
-        en: 'Half a day out of Zanzibar, a black sail comes up fast astern. An anchor without a scale on her canvas — a League chaser.' },
+        en: 'Half a day out of Zanzibar, a black sail comes up fast astern. An scale-less anchor on her canvas — a League chaser.' },
       { t: 's', w: '추격선 선장', we: 'Chaser captain', r: '연맹 추격선', re: 'League chaser',
         ko: '호크 선장. 장부를 내려놓고 가라. 그 종이는 네가 읽을 수 있는 종이가 아니다.',
         en: 'Captain Hawk. Set the ledger down and go. That paper was never yours to read.' },

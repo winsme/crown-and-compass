@@ -302,8 +302,8 @@ const M8RR_SPEC = {
             [637, 602, 46, 44], [483, 748, 110, 70], [498, 812, 84, 55], [483, 868, 110, 40],
             [628, 755, 64, 135]],
     door: [305, 795, 105, 40], spawn: [360, 742],
-    npc: { spr: 'c.afr_inn', x: 452, y: 560, z: 1.75, bob: 1 },
-    talk: { at: [452, 598], head: [452, 446], r: 220 },
+    npc: { spr: 'c.afr_inn', x: 396, y: 604, z: 1.75, bob: 1 },   /* 2026-12-24(7차) — 발판(걸상) 위에 서 보이던 자리에서 바닥으로 */
+    talk: { at: [396, 642], head: [396, 490], r: 220 },
     keeper: { ko: '여관 주인 에시', en: 'Esi the Innkeeper', role: '여관 주인', roleEn: 'Innkeeper',
       lines: [['{city} 여관에 오신 걸 환영해요. 향신료 차 한 잔 올릴까요?', 'Welcome to the {city} inn. Shall I bring a cup of spiced tea?'],
               ['발 담그고 한숨 돌리세요. 내일 배는 내일의 바람을 탑니다.', 'Rest your feet a while. Tomorrow\u2019s ship sails on tomorrow\u2019s wind.']] }

@@ -76,7 +76,7 @@ const SEA_PORT_META = {
   sofala:         ['소팔라', 'Sofala', '모잠비크 금항', 'Mozambique gold coast', 'mid', 'africa', 94, 'right'],
   mombasa:        ['몸바사', 'Mombasa', '스와힐리 산호항', 'Swahili coral port', 'mid', 'africa', 94, 'right'],
   zanzibar:       ['잔지바르', 'Zanzibar', '향료의 섬', 'Isle of cloves', 'mid', 'africa', 94, 'right'],
-  st_helena:      ['세인트헬레나', 'St. Helena', '남대서양 화산섬', 'South Atlantic isle', 'supply', 'atlantic', 75, 'left'],
+  st_helena:      ['세인트헬레나', 'St Helena', '남대서양 화산섬', 'South Atlantic isle', 'supply', 'atlantic', 75, 'left'],
   noronha:        ['페르난두 지 노로냐', 'Fernando de Noronha', '적도 대서양', 'Equatorial Atlantic', 'supply', 'atlantic', 75, 'right'],
   /* ── 3부 신규 18항구 (2026-12-20) — 인도·동남아 9 + 동아시아 9 ── */
   goa:        ['고아', 'Goa', '포르투갈령 인도 거점', 'Portuguese India', 'big', 'india_sea', 120, 'left'],
@@ -90,7 +90,7 @@ const SEA_PORT_META = {
   maldives:   ['몰디브', 'Maldives', '산호초 환초', 'Coral atoll', 'supply', 'india_sea', 75, 'left'],
   andaman:    ['안다만', 'Andaman', '인도양 동부 정글섬', 'Andaman jungle isle', 'supply', 'india_sea', 75, 'left'],
   busanpo:    ['부산포', 'Busanpo', '조선 남해 왜관', 'Joseon southern wenkan', 'big', 'east_asia', 120, 'right'],
-  macau:      ['마카오', 'Macau', '명·포르투갈 중계항', 'Ming-Portuguese entrepôt', 'big', 'east_asia', 120, 'right'],
+  macau:      ['마카오', 'Macao', '명·포르투갈 중계항', 'Ming-Portuguese entrepôt', 'big', 'east_asia', 120, 'right'],
   nagasaki:   ['나가사키', 'Nagasaki', '규슈 언덕 항구', 'Kyushu hill port', 'big', 'east_asia', 120, 'right'],
   quanzhou:   ['천주', 'Quanzhou', '명 복건성 항', 'Fujian port of Ming', 'mid', 'east_asia', 94, 'right'],
   hirado:     ['히라도', 'Hirado', '히라도 섬 정항', 'Hirado island port', 'mid', 'east_asia', 94, 'right'],

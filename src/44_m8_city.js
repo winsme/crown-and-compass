@@ -1600,14 +1600,19 @@ function m8cDraw() {
     ctx.globalAlpha = a;
     ctx.fillStyle = 'rgba(10,16,28,.86)';
     const t1 = T(z.ko, z.en);   /* 2026-12-23 — 개발용 Z1~Z5 접두사 제거, 실제 구역명만 */
-    ctx.font = '700 24px "Hahmlet",serif';
-    const w = ctx.measureText(t1).width + 44;
-    ctx.fillRect(CW / 2 - w / 2, band.top + 18, w, 46);
+    /* 2026-12-24(7차) — 구역 배너가 상단 왼쪽 목표 배지(논리 y≈band.top+31 아래)와 겹치지 않게
+       배지 아래로 내리고, 긴 구역명(영문 포함)은 칸 안에 들어오도록 글자 크기를 줄인다 */
+    let fs = 24;
+    ctx.font = '700 ' + fs + 'px "Hahmlet",serif';
+    let w = ctx.measureText(t1).width + 44;
+    while (w > CW - 24 && fs > 13) { fs -= 1; ctx.font = '700 ' + fs + 'px "Hahmlet",serif'; w = ctx.measureText(t1).width + 44; }
+    const by = band.top + 40;
+    ctx.fillRect(CW / 2 - w / 2, by, w, 46);
     ctx.strokeStyle = '#c9a353'; ctx.lineWidth = 2;
-    ctx.strokeRect(CW / 2 - w / 2, band.top + 18, w, 46);
+    ctx.strokeRect(CW / 2 - w / 2, by, w, 46);
     ctx.fillStyle = '#f6d88c';
     ctx.textAlign = 'center';
-    ctx.fillText(t1, CW / 2, band.top + 49);
+    ctx.fillText(t1, CW / 2, by + 25 + fs * 0.36);
     ctx.textAlign = 'left';
     ctx.restore();
   }

@@ -25,8 +25,8 @@ window.M9_SCENES.push(
         ko: '호크 선장? 동방에서 돌아오셨네요. …큰 소리치지 마세요. 요즘은 리스본의 모든 부두에 검은 닻의 눈이 달렸어요.',
         en: 'Captain Hawk? Back from the East. …Keep your voice down. These days every quay in Lisbon has the black anchor’s eye on it.' },
       { t: 's', w: '베아트리스 로보', we: 'Beatriz Loubo', r: '주모 · 「소금그릇」', re: 'Innkeeper · The Salt Bowl',
-        ko: '거울의 방이요? 그 공방 얘기는 나도 들었어요. 이자벨라 코스타 — 아버지가 1571년에 일곱 개의 거울을 주조한 거울공이래요. 그 집에 오면 말은 주점에서 해요.',
-        en: 'The Mirror Room? I have heard of that workshop. Isabela Costa — they say her father cast the seven mirrors of 1571. When you come, we talk at the inn.' },
+        ko: '거울의 방이요? 그 공방 얘기는 나도 들었어요. 이자벨라 코스타 — 아버지가 1571년에 일곱 개의 거울을 주조한 거울공이래요. 그 집 얘기는 주점에서 해요.',
+        en: 'The Mirror Room? I have heard of that workshop. Isabela Costa — they say her father cast the seven mirrors of 1571. We will talk about that house at my inn.' },
       { t: 'fx', fx: 'flag:p3_lisbon_seen|clue:e3_silver|heg:iberia:grey:+2' }
     ]
   },
@@ -136,7 +136,7 @@ window.M9_SCENES.push(
     steps: [
       { t: 'ti', ko: '8-7 · 증인을 지워라', en: '8-7 · Erase the Witness' },
       { t: 'n', ko: '낡은 공방 골목. 검은 외투의 사내들이 문을 부수려 하고, 그 앞에 검은 망토를 쓴 여인이 서 있다. 손에는 두꺼운 계산 장부 — 아녜스 뒤부아다.',
-        en: 'The old workshop alley. Men in black coats are about to break in the door, and before them stands a woman in a black cloak with a heavy columned ledger in her arms — Agnès Dubois.' },
+        en: 'The old workshop alley. Men in black coats are about to break in the door, and before them stands a woman in a black cloak with a heavy ledger of figures in her arms — Agnès Dubois.' },
       { t: 's', w: '아녜스 뒤부아', we: 'Agnès Dubois', r: '수리사 · 검은 닻 연맹', re: 'Actuary · Black Anchor League',
         ko: '호크 선장. 이 증인을 지우는 데 드는 비용은 이미 계산해 두었소. 당신이 개입하면 그 숫자가 달라지지.',
         en: 'Captain Hawk. I have already reckoned the cost of erasing this witness. If you interfere, the number changes.' },
@@ -148,7 +148,7 @@ window.M9_SCENES.push(
         { ko: '골목 앞을 정면으로 막아선다', en: 'Stand straight across the alley mouth', fx: 'flag:p3_guard_isabela|flag:p3_guard_stand|royal:5' }
       ] },
       { t: 'n', ko: '증인 사냥꾼의 배가 부두에 접근한다. 검은 돛에는 눈금 없는 닻 — 이자벨라를 빼앗기려는 연맹의 배다.',
-        en: 'The witness-hunters’ ship closes on the quay. On her black canvas an anchor without a scale — a League ship come to take Isabela.' },
+        en: 'The witness-hunters’ ship closes on the quay. On her black canvas a scale-less anchor — a League ship come to take Isabela.' },
       { t: 'fx', fx: 'flag:p3_raider_comes|heg:iberia:anchor:+2' }
     ]
   },
@@ -178,7 +178,7 @@ window.M9_SCENES.push(
     obj: { ko: '청산의 소식이 들려오는 바다로 나가자', en: 'Put to sea — word of the clearing is coming in' },
     steps: [
       { t: 'ti', ko: '8-9 · 이자벨라의 증언', en: '8-9 · Isabela’s Testimony' },
-      { t: 'n', ko: '리스본 부두. 이자벨라가 배에서 내려, 배웅하러 나온 시민들 앞에서 원본 약관을 펼쳐 보인다. 눌은 양피지에 일곱 서명과 여덟째 줄이 햇빛 아래 드러난다.',
+      { t: 'n', ko: '리스본 부두. 이자벨라가 배에서 내려, 배웅하러 나온 시민들 앞에서 원본 약관을 펼쳐 보인다. 낡은 양피지에 일곱 서명과 여덟째 줄이 햇빛 아래 드러난다.',
         en: 'The Lisbon quay. Isabela steps ashore and, before the townsfolk gathered to see her off, opens the original clause. On the worn parchment, seven signatures and an eighth line show in the sun.' },
       { t: 's', w: '이자벨라 코스타', we: 'Isabela Costa', r: '거울공의 딸 · 리스본', re: 'Mirror-maker’s daughter · Lisbon',
         ko: '나는 이자벨라 코스타. 1571년 거울을 주조한 거울공의 딸이다. 이 증서는 일곱 가문이 바다를 나눠 갖는 데 쓴 문서가 아니었다 — 바다의 손실을 사고팔려고 만든 문서였다.',

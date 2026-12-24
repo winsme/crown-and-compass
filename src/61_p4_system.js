@@ -826,15 +826,19 @@ function p4EndingBodyHTML(id) {
   fates.push(T('② 세계 거상 — 청산 입찰 · 증언 4+ · 총자산 40,000+ · 항구 투자 2등급+', '② World Merchant — bid in the clearing · testimony 4+ · assets 40,000+ · port investment 2+'));
   fates.push(T('③ 자유 해적왕 — 장부 소각 · 악명 45+ · 증언 5+ · 단서 20+', '③ Free Pirate King — burn the ledger · notoriety 45+ · testimony 5+ · clues 20+'));
   fates.push(T('④ 세계 일주 대탐험가 — 항로 공개 · 증언 5+ · 단서 20+ · 남극 「얼어붙은 나침반」 완료', '④ World Circumnavigator — open the lanes · testimony 5+ · clues 20+ · Antarctic “Frozen Compass” complete'));
+  /* 2026-12-24(7차) — 항목이 줄 중간에서 갈라져 「함대 1 / 척」처럼 숫자·단위가 따로 떨어지지 않게 항목별 nowrap */
+  const w1 = (m9HeroName ? m9HeroName() : '');
+  const statItems = LANG === 'en'
+    ? [w1, 'Crown ' + st.royal, 'Fame ' + st.fame, 'Notoriety ' + st.notoriety, 'Assets ' + num(st.assets) + ' G', 'Fleet ' + st.fleet + (st.fleet === 1 ? ' ship' : ' ships'),
+       'Testimony ' + st.testimony + ' / 21', 'Clues ' + st.clues, 'Clauses ' + st.clauses + ' / 7', 'Port investment ' + st.invest, 'Polar finds ' + st.polar + ' / 3'].concat(st.evidence ? ['❄ Compass evidence'] : [])
+    : [w1, '왕실 평판 ' + st.royal, '명성 ' + st.fame, '악명 ' + st.notoriety, '총자산 ' + num(st.assets) + ' G', '함대 ' + st.fleet + '척',
+       '증언 ' + st.testimony + ' / 21', '단서 ' + st.clues, '각인 ' + st.clauses + ' / 7', '항구 투자 ' + st.invest + '등급', '극지 발견물 ' + st.polar + ' / 3'].concat(st.evidence ? ['❄ 나침반 증거 확보'] : []);
+  const statLine = '<p style="font-size:calc(var(--u)*16);color:#c9bb99">' + statItems.map(function (x) { return '<span style="white-space:nowrap">' + x + '</span>'; }).join(' · ') + '</p>';
   return '<p class="ov" style="color:' + meta.color + '">' + T(meta.ov.ko, meta.ov.en) + '</p>' +
     '<h2 style="color:' + meta.color + '">' + T(meta.name.ko, meta.name.en) + ' — ' + T(meta.title.ko, meta.title.en) + '</h2>' +
     '<p>' + T(meta.desc.ko, meta.desc.en) + '</p>' +
     '<p style="font-size:calc(var(--u)*17);color:#c9bb99">' + T(meta.epilogue.ko, meta.epilogue.en) + '</p>' +
-    '<p style="font-size:calc(var(--u)*16);color:#c9bb99">' +
-      T('이름 ' + (m9HeroName ? m9HeroName() : '') + ' · 왕실 평판 ' + st.royal + ' · 명성 ' + st.fame + ' · 악명 ' + st.notoriety + ' · 총자산 ' + num(st.assets) + ' G · 함대 ' + st.fleet + '척<br>' +
-        '증언 ' + st.testimony + ' / 21 · 단서 ' + st.clues + ' · 각인 ' + st.clauses + ' / 7 · 항구 투자 ' + st.invest + '등급 · 극지 발견물 ' + st.polar + ' / 3' + (st.evidence ? ' · ❄ 나침반 증거 확보' : ''),
-        (m9HeroName ? m9HeroName() : '') + ' · Crown ' + st.royal + ' · Fame ' + st.fame + ' · Notoriety ' + st.notoriety + ' · Assets ' + num(st.assets) + ' G · Fleet ' + st.fleet + '<br>' +
-        'Testimony ' + st.testimony + ' / 21 · Clues ' + st.clues + ' · Clauses ' + st.clauses + ' / 7 · Port investment ' + st.invest + ' · Polar finds ' + st.polar + ' / 3' + (st.evidence ? ' · ❄ Compass evidence' : '')) + '</p>' +
+    statLine +
     '<div class="next" style="border-color:' + meta.color + '">' +
       '<div class="nh" style="color:' + meta.color + '">' + T('다음 회차의 바다 — 뉴게임+ 계승', 'The Next Voyage — New Game+ Legacy') + '</div>' +
       '<p style="margin:0 0 calc(var(--u)*6)">' + T(meta.world.ko, meta.world.en) + '</p>' +
