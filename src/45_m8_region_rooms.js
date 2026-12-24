@@ -182,8 +182,8 @@ const M8RR_SPEC = {
             [45, 370, 82, 210], [45, 600, 82, 200], [638, 515, 82, 110], [638, 640, 82, 170],
             [140, 240, 120, 120], [510, 240, 110, 120]],
     door: [280, 862, 150, 40], spawn: [195, 726],
-    npc: { spr: 'c.bank_clerk', x: 386, y: 405, z: 1.95, bob: 1 },
-    talk: { at: [386, 443], head: [386, 290], r: 250 },
+    npc: { spr: 'c.bank_clerk', x: 386, y: 424, z: 1.95, bob: 1 },
+    talk: { at: [386, 443], head: [386, 290], r: 300 },
     keeper: { ko: '상회 서기 로드리고', en: 'Rodrigo the Guild Clerk', role: '상회 서기', roleEn: 'Guild clerk',
       lines: [['{city}의 콘술라도 장부는 정확합니다. 계약서를 펼쳐 보시지요.', 'The Consulado of {city} keeps exact books. Let us open the contract.'],
               ['신대륙 항로의 몫은 여기 앉아 정해집니다.', 'The share of the Indies route is settled right at this table.']] }
@@ -767,6 +767,10 @@ const M8RR_SPEC = {
 
 };
 
+/* 2026-12-25 — 카운터 앞(건너편) 추가 대화점: 영역별 실내마다 보행 가능 칸이 가장 넓게 대화 반경에 드는 '카운터 위 지점'.
+   기존 talk.at(안내인 발밑)만으로는 카운터 건너편에 선 플레이어가 대화 반경 밖이던 방(68룸 중 62룸)을 보완. */
+const M8RR_TALK2 = {"m8rr_med_trade":[348,556],"m8rr_med_inn":[396,620],"m8rr_med_guild":[204,604],"m8rr_med_temple":[364,636],"m8rr_med_throne":[380,620],"m8rr_ottoman_trade":[380,492],"m8rr_ottoman_inn":[380,364],"m8rr_ottoman_ship":[300,636],"m8rr_ottoman_guild":[380,604],"m8rr_ottoman_temple":[396,604],"m8rr_ottoman_throne":[380,652],"m8rr_iberia_trade":[348,636],"m8rr_iberia_inn":[364,588],"m8rr_iberia_ship":[348,428],"m8rr_iberia_guild":[380,588],"m8rr_iberia_throne":[380,652],"m8rr_north_trade":[428,508],"m8rr_north_inn":[380,556],"m8rr_north_ship":[380,604],"m8rr_north_guild":[364,428],"m8rr_north_temple":[268,508],"m8rr_north_throne":[380,700],"m8rr_africa_ship":[364,284],"m8rr_africa_temple":[460,716],"m8rr_africa_throne":[364,748],"m8rr_india_sea_trade":[380,668],"m8rr_india_sea_inn":[364,508],"m8rr_india_sea_guild":[380,668],"m8rr_india_sea_temple":[332,668],"m8rr_india_sea_throne":[380,668],"m8rr_east_asia_trade":[284,652],"m8rr_east_asia_inn":[380,732],"m8rr_east_asia_ship":[316,732],"m8rr_east_asia_guild":[332,668],"m8rr_east_asia_temple":[364,732],"m8rr_east_asia_throne":[364,636],"m8rr_korea_trade":[284,652],"m8rr_korea_inn":[380,732],"m8rr_korea_ship":[316,732],"m8rr_korea_guild":[332,668],"m8rr_korea_temple":[364,732],"m8rr_korea_throne":[364,636],"m8rr_japan_trade":[284,652],"m8rr_japan_inn":[380,732],"m8rr_japan_ship":[316,732],"m8rr_japan_guild":[332,668],"m8rr_japan_temple":[364,732],"m8rr_japan_throne":[364,636],"m8rr_north_america_trade":[380,652],"m8rr_north_america_inn":[476,700],"m8rr_north_america_ship":[396,732],"m8rr_north_america_guild":[364,684],"m8rr_north_america_temple":[364,732],"m8rr_north_america_throne":[364,684],"m8rr_caribbean_trade":[332,684],"m8rr_caribbean_inn":[364,684],"m8rr_caribbean_ship":[348,748],"m8rr_caribbean_guild":[348,700],"m8rr_caribbean_temple":[364,748],"m8rr_caribbean_throne":[348,684],"m8rr_antarctica_trade":[364,652],"m8rr_antarctica_inn":[316,684]};
+
 function m8rrBuild() {
   if (typeof ROOMS === 'undefined' || typeof ASSETS === 'undefined' || !ASSETS.room) return false;
   const KIND_META = {
@@ -800,7 +804,14 @@ function m8rrBuild() {
         door: sp ? sp.door : [320, 786, 120, 40],
         spawn: sp ? sp.spawn : [360, 738],
         npcs: [{ spr: npc.spr, x: npc.x, y: npc.y, z: npc.z, bob: npc.bob }],
-        talks: [{ id: 'main', at: tk.at, head: tk.head, label_ko: KIND_META[kind].ko, label_en: KIND_META[kind].en }],
+        /* 2026-12-25 — 카운터 건너편(앞)에 서 있을 때도 대화가 걸리도록 방마다 '카운터 앞 대화점'을 하나 더 둔다
+           (M8RR_TALK2: 방별 추가 대화점 — 기존 안내인 발밑 대화점은 그대로 둔다) */
+        talks: (function () {
+          const arr = [{ id: 'main', at: tk.at, head: tk.head, label_ko: KIND_META[kind].ko, label_en: KIND_META[kind].en }];
+          const t2 = (typeof M8RR_TALK2 !== 'undefined' && M8RR_TALK2[key]) ? M8RR_TALK2[key] : null;
+          if (t2) arr.push({ id: 'main', at: t2, head: tk.head, label_ko: KIND_META[kind].ko, label_en: KIND_META[kind].en });
+          return arr;
+        })(),
         talkR: tk.r || 230,
         keeper: sp && sp.keeper ? sp.keeper : null,
         kind: kind, region: reg
