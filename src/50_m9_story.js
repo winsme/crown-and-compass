@@ -149,7 +149,7 @@ function m9Sell(gid, revenue) {
   if (!c || !c.qty) return;
   const q = c.qty;
   const gain = q >= 20 ? revenue : Math.round(revenue * q / 20);
-  S.gold += gain;
+  S.gold += gain; try { if (typeof goldWhy === 'function') goldWhy('청어절임 판매', 'herring sale'); } catch (e) { }
   delete S.cargo[gid];
   try { toast(T('청어절임 ' + q + '통 · ' + num(gain) + ' G', q + ' barrels · ' + num(gain) + ' G'), 2200); } catch (e) { }
 }
@@ -161,7 +161,7 @@ function m9Fx(str) {
     const k = a[0];
     try {
       switch (k) {
-        case 'gold': { const dv = parseInt(a[1], 10); S.gold = Math.max(0, S.gold + dv);
+        case 'gold': { const dv = parseInt(a[1], 10); S.gold = Math.max(0, S.gold + dv); try { if (typeof goldWhy === 'function') goldWhy(dv >= 0 ? '보상' : '지불', dv >= 0 ? 'reward' : 'payment'); } catch (e) { }
           try { toast(dv >= 0 ? T('보상 +' + num(Math.abs(dv)) + ' G', 'Reward +' + num(Math.abs(dv)) + ' G') : T('지불 −' + num(Math.abs(dv)) + ' G', 'Paid −' + num(Math.abs(dv)) + ' G'), 2200); } catch (e) { } break; }
         case 'royal': S.royal = clamp((S.royal || 0) + parseInt(a[1], 10), 0, 100); break;
         case 'fame': S.fame = Math.max(0, (S.fame || 0) + parseInt(a[1], 10)); break;
@@ -562,6 +562,7 @@ function m9Step() {
     case 'b':
       M9.awaitBattle = { kind: st.kind || 'sloop' };
       M9.battleDone = 0;
+      try { if (M9.flags) delete M9.flags.p4_boss_retry; } catch (e) { }   /* 10차 — 재도전 표시는 실제로 해전에 들어갈 때 지운다 */
       m9Close();
       try { toast(T('해전 — 적선이 접근합니다', 'Battle — an enemy closes'), 1800); } catch (e) { }
       setTimeout(() => { try { fadeTo(() => SCENES.battle.enter({ testKind: M9.awaitBattle.kind })); } catch (e) { } }, 500);
@@ -1029,6 +1030,10 @@ function m9Snapshot() {
       x: Math.round(SEA.ship.x), y: Math.round(SEA.ship.y), a: +(+SEA.ship.a || 0).toFixed(3),
       depart: SEA.departPort || SEA.lastPort || null, target: (SEA.auto && SEA.target) ? SEA.target.id : null
     } : null;
+    /* 2026-12-25(10차) — 최종전 패배 시트가 열린 채 저장(8초 자동 저장 포함)되면 전투 중간 상태로 굳었다.
+       패배 직후의 저장은 「항구에서 정비 중」 상태로 남긴다(새로고침·이어하기 → 항구 복귀). */
+    const _p4LoseSave = !!(S.mode === 'battle' && typeof BAT !== 'undefined' && BAT && BAT.over && BAT.p4Boss && BAT.result === 'defeat');
+    const _snapPort = _p4LoseSave ? (((typeof SEA !== 'undefined' && SEA && (SEA.lastPort || SEA.departPort)) || m9PortId())) : m9PortId();
     const d = {
       v: 6, t: Date.now(), beat: M9.beat, hero: M9.hero, flags: M9.flags, seen: M9.seen, tut: M9.tut,
       /* 2026-12-24(8차) — 해전 중 새로고침·이어하기: 대본 스텝 위치(si)와 기다리던 해전(awaitB)을 함께 저장.
@@ -1036,8 +1041,8 @@ function m9Snapshot() {
          다시 시작했고(도주 루프) 최종전은 BAT.story=false 로 되살아나 도주가 가능했다. */
       si: M9.si | 0,
       awaitB: (M9.awaitBattle && M9.awaitBattle.kind) ? { kind: M9.awaitBattle.kind } : null,
-      obj: M9.obj, where: m9Where(), mode: S.mode, port: m9PortId(),
-      p4boss: (S.mode === 'battle' && typeof BAT !== 'undefined' && BAT.p4Boss) ? { phase: BAT.p4Boss.phase, trans: BAT.p4Boss.trans, base: BAT.p4Boss.base,
+      obj: M9.obj, where: _p4LoseSave ? ('port:' + _snapPort) : m9Where(), mode: _p4LoseSave ? 'm8port' : S.mode, port: _snapPort,
+      p4boss: (S.mode === 'battle' && !_p4LoseSave && typeof BAT !== 'undefined' && BAT.p4Boss) ? { phase: BAT.p4Boss.phase, trans: BAT.p4Boss.trans, base: BAT.p4Boss.base,
         /* 2026-12-24(9차) — 결산 버튼(1회성) 사용 여부·지속 효과도 저장해 새로고침 악용/복원 오류 방지 */
         finisherUsed: Object.assign({}, BAT.p4Boss.finisherUsed || {}), gunCut: BAT.p4Boss.gunCut || 0,
         chainRushBlock: BAT.p4Boss.chainRushBlock || 0, accDebuffTurns: BAT.p4Boss.accDebuffTurns || 0,
@@ -1045,9 +1050,9 @@ function m9Snapshot() {
       /* 2026-12-23 — 유적 상태·위치·발견 플래그, 바다 좌표 */
       r: S.ruin || null, rm: rm, rp: rp,
       rs: (typeof M7_RUIN !== 'undefined' && M7_RUIN.seen) ? 1 : 0,
-      sea: seaS,
+      sea: _p4LoseSave ? null : seaS,
       /* 2026-12-22 — 해전 중 세이브: 선택 대기 중인 전투 상태 스냅샷 (새로고침 후 이어하기에서 전투 복원) */
-      bat: (S.mode === 'battle' && typeof batSnap === 'function') ? batSnap() : null,
+      bat: (S.mode === 'battle' && !_p4LoseSave && typeof batSnap === 'function') ? batSnap() : null,
       p2: (typeof p2Save === 'function') ? p2Save() : null,
       p3: (typeof p3Save === 'function') ? p3Save() : null,
       p4: (typeof p4Save === 'function') ? p4Save() : null,
@@ -1428,7 +1433,7 @@ function m9OpenPartSelect() {
       '<div class="psub">' + T(i.sub.ko, i.sub.en) + '</div>' +
       (un
         ? ('<div class="pdesc">' + T(i.desc.ko, i.desc.en) + '</div><div class="pmeta"><span>' + T(i.meta.ko, i.meta.en) + '</span></div>')
-        : ('<div class="psub" style="margin-top:calc(var(--u)*3);color:#8a2a12;font-weight:700">' + T(i.need.ko + '야 열립니다.', 'Opens once ' + i.need.en + '.') + '</div>')) +
+        : ('<div class="psub" style="margin-top:calc(var(--u)*3);color:#8a2a12;font-weight:700">' + T(i.need.ko + '해야 열립니다.', 'Opens once ' + i.need.en + '.') + '</div>')) +
       '</div>';
   }).join('');
   const head = '<p style="font-size:calc(var(--u)*16);color:#d8c8a4;line-height:1.45;margin-bottom:calc(var(--u)*8)">' +
@@ -1542,12 +1547,14 @@ function m9Tick() {
         if (BAT && BAT.over) { M9.battleDone = 1; M9.battleRes = BAT.result || ''; }
         return;
       }
+      const abKind = (M9.awaitBattle && M9.awaitBattle.kind) || '';
       if (M9.battleDone) {
         const res = M9.battleRes || '';
         const won = !(res === 'defeat' || res === 'flee' || res === 'enemy-escaped');   /* 2026-12-18 — 패배·도주는 장면을 넘기지 않고 재도전 */
         M9.awaitBattle = null; M9.battleDone = 0; M9.battleRes = '';
         M9.steps = M9.steps || (m9Scene(M9.beat) || {}).steps || [];
         if (!won) {
+          if (abKind === 'black_anchor_final') { try { p4BossOnDefeat(); } catch (e) { } return; }   /* 2026-12-25(10차) — 최종전은 재도전 루프 없이 패배 시트·항구 귀환 */
           const sb = M9.steps[M9.si] || {};
           M9.awaitBattle = { kind: sb.kind || 'sloop' };
           M9.on = true;
@@ -1581,6 +1588,13 @@ function m9Tick() {
   if (!m9AtMatch(sc, w)) return;
   M9.steps = sc.steps || [];
   M9.si = 0;
+  /* 2026-12-25(10차) — 최종전 패배 뒤 정비하고 다시 출항하면 대본 처음이 아니라 마지막 전술 한 줄(마틴) 직전부터 */
+  try {
+    if (M9.flags && M9.flags.p4_boss_retry && sc.id === 'c11-7') {
+      const bi = M9.steps.findIndex(x => x && x.t === 'b');
+      if (bi > 0) M9.si = bi - 1;
+    }
+  } catch (e) { }
   M9.on = true;
   M9.lockTap = true;
   m9Open();

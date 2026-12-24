@@ -5,7 +5,7 @@
    · 적선 : 해적 슬루프/브리그/갤리온 · 현상수배 두목 · 호송 상선 · 왕실 순찰대
    · 4선택지 : ① 포격(일제사격/집중포화 × 4탄종) ② 백병전(접현) ③ 회피 기동 ④ 도주
    · 나포 : 항복 시 ① 약탈 후 침몰 ② 조선소 매각 ③ 빈 선박 슬롯 등록·갈아타기
-   · 패배 : 전재산 삭제 대신 근해 항구 표류 + 수리비·화물 30% 손실
+   · 패배 : 전 재산 삭제 대신 근해 항구 표류 + 수리비·화물 30% 손실
    ========================================================================= */
 const BAT = {
   P: null, E: null, balls: [], fx: [], over: false, result: null,
@@ -98,7 +98,7 @@ function batDefFromType(kind) {
   return { kind: b.kind, ko: b.ko, en: b.en, hullMax: b.hull, crewMax: b.crew,
     gun: b.gun, speed: b.speed, evade: b.evade, acc: b.acc, shots: b.shots, reloadTurns: b.reload,
     sailMax: b.sailHp, prize: b.prize, loot: b.loot.slice(), board: b.board, capClass: b.capClass,
-    look: b.look, trait: b.trait || null, bountyId: null };
+    look: b.look, trait: b.trait || null, bountyId: null, short: b.short || null };   /* 10차 — 전투 HUD 한 줄 이름표(있으면) */
 }
 function batDefFromWanted(w) {
   return { kind: w.kind, ko: m5WantedPosterName(w, 'ko'), en: m5WantedPosterName(w, 'en'),
@@ -316,9 +316,10 @@ function batSetCourse(kind) {
   if (!P || !E) return;
   const rnd = batRand(-0.55, 0.55);
   if (kind === 'fire') {
-    /* 현측 포격 — 옆을 보이며 중거리를 유지한 채 지나가며 쏜다 */
+    /* 현측 포격 — 옆을 보이며 지나가며 쏜다. 2026-12-25(10차): 발사할 때마다 거리가 무작위로 변하던 것(14→16칸)을
+       없애고 지금 거리를 그대로 유지한다 — 거리는 기동(접근·회피·도주)으로만 바뀐다. */
     BAT.tbearing = BAT.bearing + rnd * 0.7;
-    BAT.tdist = clamp(BAT.dist + batRand(-50, 50), 420, 720);
+    BAT.tdist = clamp(BAT.dist, 240, 760);
     P.ta = BAT.tbearing + Math.PI / 2; E.ta = BAT.tbearing - Math.PI / 2;
   } else if (kind === 'close') {
     BAT.tbearing = BAT.bearing + rnd * 0.4;
@@ -341,7 +342,7 @@ function batEnemyCourse() {
   if (def.trait === 'flee') { BAT.tdist = clamp(BAT.dist + 220, 300, 1500); E.ta = BAT.bearing; BAT.P.ta = BAT.bearing + Math.PI; return; }
   if (BAT.dist > 900) { BAT.tdist = 640; E.ta = BAT.bearing + Math.PI; BAT.P.ta = BAT.bearing; }
   else if (BAT.dist < 300) { BAT.tdist = 560; E.ta = BAT.bearing - Math.PI / 2; BAT.P.ta = BAT.bearing + Math.PI / 2; }
-  else { BAT.tdist = clamp(BAT.dist + batRand(-70, 70), 300, 1100); E.ta = BAT.bearing - Math.PI / 2; BAT.P.ta = BAT.bearing + Math.PI / 2; }
+  else { BAT.tdist = clamp(BAT.dist, 300, 1100); E.ta = BAT.bearing - Math.PI / 2; BAT.P.ta = BAT.bearing + Math.PI / 2; }   /* 10차 — 적 턴마다 거리를 무작위로 흔들지 않는다 */
 }
 
 function batEnemyEvade() {
@@ -717,7 +718,7 @@ function batWinSunk() {
   let gold = Math.round(batRand(def.loot[0], def.loot[1]));
   if (def.bountyId) gold = Math.round(gold * 0.5);
   if (typeof m6MarqueLootMul === 'function') { try { gold = Math.round(gold * m6MarqueLootMul()); } catch (e) { } }
-  S.gold += gold;
+  S.gold += gold; try { if (typeof goldWhy === 'function') goldWhy('전투 격파 보상', 'battle reward'); } catch (e) { }
   let _dFood = 0, _dWater = 0;
   const _getsStores = (def.kind === 'sloop' || def.kind === 'brig' || def.kind === 'galleon' || def.kind === 'boss' || def.kind === 'black_anchor_final');
   if (_getsStores) {
@@ -803,7 +804,7 @@ function batCaptureChoose(mode) {
   BAT.result = mode;
   let h = '';
   if (mode === 'loot') {
-    S.gold += ci.lootGold;
+    S.gold += ci.lootGold; try { if (typeof goldWhy === 'function') goldWhy('약탈 보상', 'plunder'); } catch (e) { }
     const _f0 = S.food || 0, _w0 = S.water || 0;
     S.food = Math.min(foodMax(), S.food + 10); S.water = Math.min(waterMax(), S.water + 8);
     const _df = S.food - _f0, _dw = S.water - _w0;
@@ -812,7 +813,7 @@ function batCaptureChoose(mode) {
       'Plundered <b class="gold">' + num(ci.lootGold) + ' G</b> and burned the hull to the waterline.') +
       ((_df > 0.05 || _dw > 0.05) ? T(' <span style="color:#c9bb99">(식량 +' + _dv2(_df) + ' · 물 +' + _dv2(_dw) + ')</span>', ' <span style="color:#c9bb99">(food +' + _dv2(_df) + ' · water +' + _dv2(_dw) + ')</span>') : '') + '</p>';
   } else if (mode === 'sell') {
-    S.gold += ci.sellGold;
+    S.gold += ci.sellGold; try { if (typeof goldWhy === 'function') goldWhy('나포선 매각', 'prize sold'); } catch (e) { }
     h += '<p>' + T('나포선을 항구 조선소에 넘겨 <b class="gold">' + num(ci.sellGold) + ' G</b> 를 받았습니다.',
       'Sold the prize to the shipyard for <b class="gold">' + num(ci.sellGold) + ' G</b>.') + '</p>';
   } else if (mode === 'keep') {
@@ -853,6 +854,8 @@ function batCaptureChoose(mode) {
 function batDefeat() {
   if (BAT.over) return;
   BAT.over = true; BAT.result = 'defeat'; BAT.state = 'over'; BAT.pending = null; BAT.lock = 0;
+  /* 2026-12-25(10차) — 최종전 패배: 대본의 재도전 루프(꺼진 선체 182/520 로 즉시 재시작)를 끊고 항구 귀환으로 */
+  try { if (BAT.p4Boss && typeof p4BossOnDefeat === 'function') p4BossOnDefeat(); } catch (e) { }
   const P = BAT.P;
   const fee = Math.min(S.gold, 150 + Math.round(S.gold * 0.04));
   S.gold -= fee;
@@ -879,14 +882,16 @@ function batDefeat() {
     'Your hull broke up and you drifted. A rescue ship hauled the crew aboard and set you down off ' + portName + '.') + '</p>' +
     '<div class="sep"></div>' +
     '<p>' + T('수리비', 'Repair fee') + ' <b style="color:#ff9d7a">-' + num(fee) + ' G</b></p>' +
-    '<p>' + T('화물 손실', 'Cargo lost') + ' <b style="color:#ff9d7a">-' + lostQty + T('개', ' units') + '</b> (30%)</p>' +
+    '<p>' + T('화물 손실', 'Cargo lost') + ' ' + (lostQty > 0
+      ? '<b style="color:#ff9d7a">-' + lostQty + T('개', ' units') + '</b> (30%)'
+      : '<b class="gold">' + T('없음 — 실을 화물이 없었습니다', 'none — no cargo aboard') + '</b>') + '</p>' +
     '<p>' + T('선체', 'Hull') + ' <b class="gold">' + Math.round(S.hull) + ' / ' + S.hullMax + '</b> · ' + T('금화', 'Gold') + ' <b class="gold">' + num(S.gold) + ' G</b></p>' +
     '<div class="sep"></div><p style="font-size:calc(var(--u)*16);color:#a99a76">' +
-    T('전재산을 잃은 것은 아닙니다. 항구에서 정비하고 다시 나서세요.', 'You have not lost everything. Refit at port and sail again.') + '</p>';
+    T('전 재산을 잃은 것은 아닙니다. 항구에서 정비하고 다시 나서세요.', 'You have not lost everything. Refit at port and sail again.') + '</p>';
   bLog('선체가 부서져 표류했습니다 — ' + portName + ' 근해로 구조되었습니다', 'Hull broken — rescued off ' + portName);
   BAT.lastDefeat = { fee: fee, lostQty: lostQty, port: np.id, gold: S.gold };
   openSheet(T('표류 — 간신히 목숨을 건졌습니다', 'Adrift — you barely survive'), h,
-    [[T('항구로 돌아가기', 'Return to port'), () => { closeSheet(); fadeTo(() => seaReturnPort()); }, 'primary']]);
+    [[T('항구로 돌아가기', 'Return to port'), () => { closeSheet(); fadeTo(() => { seaReturnPort(); setTimeout(() => { try { if (window.m9AutoSave) window.m9AutoSave(); } catch (e) { } }, 1500); }); }, 'primary']]);
   if (typeof m5SyncPatrols === 'function') m5SyncPatrols();
   batUpdateCmd();
 }
@@ -993,7 +998,25 @@ function batHUD() {
   set('be_s', E.sailHp, E.sailMax, 'beST');
   set('be_c', E.crew, E.crewMax, 'beCT');
   const nm = document.getElementById('batEName');
-  if (nm) nm.textContent = (BAT.enemyDef ? T(BAT.enemyDef.ko, BAT.enemyDef.en) : '');
+  if (nm) {
+    /* 2026-12-25(10차) — 적 이름표가 잘리던 것: 최종 기함은 짧은 이름을 쓰고, 그래도 넘치면 한 줄을 유지한 채 글자만 줄인다 */
+    const dn = BAT.enemyDef || null;
+    const shortP4 = !!(dn && dn.short && typeof BAT !== 'undefined' && BAT.p4Boss);
+    const nmTxt = dn ? T(shortP4 ? dn.short.ko : dn.ko, shortP4 ? dn.short.en : dn.en) : '';
+    if (nm._lastTxt !== nmTxt) {
+      nm._lastTxt = nmTxt; nm.textContent = nmTxt;
+      try {
+        nm.style.fontSize = ''; nm.style.whiteSpace = 'nowrap'; nm.style.overflow = 'hidden'; nm.style.textOverflow = 'clip';
+        let fs = 18;
+        for (let i = 0; i < 8; i++) {
+          if (nm.scrollWidth <= nm.clientWidth + 1) break;
+          fs -= 1.1; nm.style.fontSize = 'calc(var(--u)*' + fs.toFixed(1) + ')';
+        }
+      } catch (e) { }
+    }
+  }
+  /* 2026-12-25(10차) — 적 선체 숫자(900/900)가 칸에 딱 붙어 잘리지 않게: 한 줄 고정·오른쪽 정렬 유지 */
+  try { ['beT', 'beST', 'beCT', 'bpT', 'bpST', 'bpCT'].forEach(id => { const el = document.getElementById(id); if (el) { el.style.whiteSpace = 'nowrap'; } }); } catch (e) { }
   const pn = document.getElementById('batPName');
   if (pn) pn.textContent = T('내 배 · ', 'Ship · ') + shipClassName(P.cls);
   drawWindDial();
@@ -1110,7 +1133,7 @@ function batUpdateCmd() {
         rw: '🛡 ' + T('다음 피격 -50% · 도주 +12%', 'next hit −50% · flee +12%'),
         rk: '⚠ ' + T('이번 턴 공격 없음', 'no attack this turn') },
       { a: 'repair', img: iconURI('chest'), label: T('수리', 'Repair'), small: T('긴급 수리', 'Emergency repair'), dis: !can || (S.planks || 0) <= 0 || P.hull >= P.hullMax,
-        rw: '🛠 ' + T('선체 +' + rGain + ' · 목재 1', 'hull +' + rGain + ' · 1 timber'),
+        rw: (() => { const _pn = Math.max(0, Math.floor(S.planks || 0)); return '🛠 ' + T('선체 +' + rGain + ' · 목재 ' + _pn + '/1' + (_pn <= 0 ? ' (부족)' : ''), 'hull +' + rGain + ' · timber ' + _pn + '/1' + (_pn <= 0 ? ' (none)' : '')); })(),
         rk: '⚠ ' + T('이번 턴 공격 없음', 'no attack this turn') },
       (BAT.story
         ? { a: 'flee', img: BSVG_FLEE, label: T('도주', 'Flee'), small: T('불가 — 이 싸움', 'Not here'), dis: true,

@@ -277,7 +277,7 @@ function templeRelics() {
     const d = M6_RELIC_BY_ID[el.dataset.offer];
     if (!d) return;
     S.relics = S.relics.filter(x => !(x.id === d.id && x.appraised));
-    S.gold += d.value; m6AddFame(1); m6AddRoyal(1); syncHUD();
+    S.gold += d.value; try { if (typeof goldWhy === 'function') goldWhy('성당 봉헌', 'cathedral offering'); } catch (e) { } m6AddFame(1); m6AddRoyal(1); syncHUD();
     toast(T('성당에 봉헌했습니다 — ' + num(d.value) + ' G · 명성 +1', 'Offered to the cathedral — ' + num(d.value) + ' G · fame +1'), 2600);
     templeRelics();
   });

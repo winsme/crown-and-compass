@@ -952,10 +952,13 @@ function m8cNear() {
   for (const dd of d.doors) {
     const x = dd.x * d.w;
     const ap = (dd.ap != null) ? dd.ap : dd.y * d.h + 26;
-    const relC = M8C.py - ap;
-    if (Math.abs(M8C.px - x) > 52 || relC < -34 || relC > 86) continue;
-    const dist = Math.hypot(M8C.px - x, M8C.py - ap);
-    if (dist < 92 && dist < bd) { bd = dist; best = { type: 'door', d: dd, x: x, y: ap }; }
+    /* 2026-12-25(10차) — 문 바로 앞·발판 위에 서 있는데도 「가까이에서 다시 눌러 주세요」가 뜨던 것:
+       판정을 문 발판 중심(ap-24) 기준 거리로 넓힌다 (좌우 64 · 앞뒤 -56..+104 · 거리 118). */
+    const cy0 = ap - 24;
+    const relC = M8C.py - cy0;
+    if (Math.abs(M8C.px - x) > 64 || relC < -56 || relC > 104) continue;
+    const dist = Math.hypot(M8C.px - x, relC);
+    if (dist < 118 && dist < bd) { bd = dist; best = { type: 'door', d: dd, x: x, y: cy0 }; }
   }
   if (d.dock) {
     const dx = d.dock[0] * d.w, dy = d.dock[1] * d.h;

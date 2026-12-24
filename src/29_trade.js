@@ -523,7 +523,7 @@ function tradeSell(pid, gid, qty) {
   const costBasis = c.avg * n;
   const profit = Math.round(rev - costBasis);
   c.qty -= n;
-  S.gold += rev;
+  S.gold += rev; try { if (typeof goldWhy === 'function') goldWhy('교역 판매', 'trade sale'); } catch (e) { }
   if (c.qty <= 0) delete S.cargo[gid];
   if (typeof upOnTrade === 'function') { try { upOnTrade(pid, gid, 'sell', n, rev); } catch (e) { } }
   syncHUD();

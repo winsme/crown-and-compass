@@ -437,7 +437,7 @@ function m7Chest(floor) {
   if (st.chests[floor]) { toast(T('빈 상자다', 'The chest is empty')); return; }
   st.chests[floor] = 1;
   const L = M7_LOOT[floor] || { gold: 120 };
-  S.gold += L.gold || 0;
+  S.gold += L.gold || 0; try { if (typeof goldWhy === 'function') goldWhy('유적 상자', 'ruin chest'); } catch (e) { }
   if (L.food) S.food = Math.min(foodMax(), (S.food || 0) + L.food);
   if (L.water) S.water = Math.min(waterMax(), (S.water || 0) + L.water);
   let msg = T('상자에서 금화 ' + L.gold + ' G', 'Gold ' + L.gold + ' G from the chest');
@@ -542,7 +542,7 @@ function m7SealTouch() {
   if (M7SEL == null) { toast(T('먼저 석판 하나를 짚으세요', 'Touch one of the slabs first')); return; }
   if (M7SEL === M7_SEAL_ANSWER) {
     st.solved = 1;
-    S.gold += M7_SEAL_GOLD;
+    S.gold += M7_SEAL_GOLD; try { if (typeof goldWhy === 'function') goldWhy('제단 봉인', 'altar seal'); } catch (e) { }
     try { syncHUD(); } catch (e) { }
     try { if (window.m9AutoSave) window.m9AutoSave(); } catch (e) { }
     closeSheet();

@@ -62,11 +62,41 @@ const P4_BOSS_PHASES = [
   if (typeof BAT_ENEMY_TYPES === 'undefined') return;
   BAT_ENEMY_TYPES.black_anchor_final = { kind: 'black_anchor_final',
     ko: '연맹 최종 기함 「검은 닻」 — 코르넬리스 드 비트', en: 'League final flagship “Black Anchor” — Cornelis de Witt',
+    /* 2026-12-25(10차) — 전투 HUD 이름표는 한 줄에 들어가는 짧은 이름(잘림 방지) */
+    short: { ko: '「검은 닻」 코르넬리스 드 비트', en: '“Black Anchor” · Cornelis de Witt' },
     hull: 900, crew: 140, gun: 1.44, speed: 0.92, evade: 0.08, acc: 0.61, shots: 6, reload: 2, sailHp: 270,
     prize: 5200, loot: [2000, 3100], board: 1.24, capClass: 'ship_of_line', p4boss: true,
     look: { paint: 'black', sail: 'anchor', figure: 'sea_god', flag: 'royal' } };
 })();
 
+/* ---------------- 2026-12-25(10차) — 최종전 밸런스 조정표 ----------------
+   프리셋(선체 520 · 예비 목재 5 · 결산 ①② 사용 · 수리 5회)의 실제 수동 플레이로 1→2→3페이즈→엔딩 도달이 가능하도록 맞춘 값.
+   9차: 2페이즈 적 선체 62%(558) · 3페이즈 50%(450) · 2·3페이즈 적 장전 -1(매턴 발사) · 아군 회복 없음
+        → 2페이즈 27턴에 선체 65/적 441 로 엔딩 도달 불가.
+   10차: 페이즈별 적 선체 비율↓ · 적 장전은 2턴 유지 · 페이즈 전환 때 아군 선체 일부 회복 + 예비 목재 +1. */
+const P4_BOSS_TUNE = {
+  phaseFrac: { 2: 0.36, 3: 0.28 },      /* 페이즈 시작 시 적 선체 = 최대치 × 비율 (9차 0.62 / 0.50 → 324 / 252) */
+  allyHeal: 0.25,                        /* 페이즈 전환 시 아군 선체 회복 = 최대치 × 비율 (+130) */
+  allyPlank: 1,                          /* 페이즈 전환 시 예비 목재 +1 (최대치까지) */
+  pm: { 1: { gun: 1.00, acc: 1.00, shots: 0, reload: 0 },
+        2: { gun: 0.88, acc: 0.95, shots: -1, reload: 0 },   /* 9차: gun .94 · acc .98 · reload -1(매턴 발사) → 완화 */
+        3: { gun: 0.95, acc: 1.00, shots: 0, reload: 0 } }    /* 9차: gun 1.12 · acc 1.06 · shots +2 · reload -1 → 완화 */
+};
+/* 최종전 패배 — 대본 재도전 루프를 끊고 항구 귀환·재출항으로 (10차 P0) */
+function p4BossOnDefeat() {
+  try {
+    if (typeof BAT === 'undefined' || !BAT || !BAT.p4Boss) return false;
+    if (BAT.result !== 'defeat') return false;
+    const sc = (typeof m9Scene === 'function') ? m9Scene(M9.beat) : null;
+    M9.awaitBattle = null; M9.battleDone = 0; M9.battleRes = '';
+    M9.on = false; M9.lockTap = false; M9.typing = false;
+    try { m9Close(); } catch (e) { }
+    if (M9.flags) M9.flags.p4_boss_retry = 1;      /* 다시 출항하면 마틴의 전술 한 줄 → 해전부터 */
+    if (sc && sc.id === 'c11-7') M9.si = 0;
+    M9.holdUntil = performance.now() + 6000;
+    return true;
+  } catch (e) { return false; }
+}
 /* 남극 증거(얼어붙은 나침반) → 보스 방어력·난이도 완화 (실제 수식) */
 function p4BossMods() {
   if (p4PolarEvidence()) return { hull: 0.80, gun: 0.86, acc: 0.90, label: { ko: '남극의 나침반 증거 — 「검은 닻」 장갑·포문 -20%/-14%', en: 'Antarctic compass evidence — Black Anchor hull −20%, guns −14%' } };
@@ -88,17 +118,19 @@ function p4BossPhaseBanner(phase, ph) {
   try {
     /* 9차 — 결산 배너가 떠 있으면 즉시 지워 두 배너가 겹치지 않게 한다(결산으로 페이즈가 넘어가는 순간) */
     document.querySelectorAll('.p4finbanner,.p4phasebanner').forEach(x => x.remove());
+    try { toastClear(); } catch (e) { }
     const st = document.getElementById('stage') || document.body;
     const el = document.createElement('div');
     el.className = 'p4phasebanner';
-    el.style.cssText = 'position:absolute;left:0;right:0;top:34%;text-align:center;z-index:30;pointer-events:none;transition:opacity .35s;opacity:0';
+    el.style.cssText = 'position:absolute;left:0;right:0;top:calc(var(--u)*480);text-align:center;z-index:30;pointer-events:none;transition:opacity .35s;opacity:0';
     el.innerHTML = '<div style="font-size:calc(var(--u)*19);color:#c98cff;letter-spacing:calc(var(--u)*2);font-weight:700">' +
       T('페이즈 ' + phase + ' / 3', 'PHASE ' + phase + ' / 3') + '</div>' +
       '<div style="font-size:calc(var(--u)*42);color:#ffd980;font-weight:900;text-shadow:0 2px 0 #3a1a00,0 0 18px #ff9d3a">' + m9L(ph.short) + '</div>' +
       '<div style="font-size:calc(var(--u)*19);color:#ffe6ab;margin-top:calc(var(--u)*3)">' + m9L(ph.line) + '</div>';
     st.appendChild(el);
-    requestAnimationFrame(() => { el.style.opacity = '1'; });
-    setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 420); }, 1500);
+    try { batP4Layout(); } catch (e) { }
+    requestAnimationFrame(() => { el.style.opacity = '1'; try { batP4Layout(); } catch (e) { } });
+    setTimeout(() => { el.style.opacity = '0'; setTimeout(() => { el.remove(); try { batP4Layout(); } catch (e) { } }, 420); }, 1500);
   } catch (e) { }
 }
 /* ---------------- 「검은 닻」 결산 버튼 — 1회성 (2026-12-24 · 9차) ----------------
@@ -138,16 +170,18 @@ function p4FinisherState() {
 function p4FinisherBanner(title, sub) {
   try {
     document.querySelectorAll('.p4finbanner,.p4phasebanner').forEach(x => x.remove());
+    try { toastClear(); } catch (e) { }
     const st = document.getElementById('stage') || document.body;
     const el = document.createElement('div');
     el.className = 'p4finbanner';
-    el.style.cssText = 'position:absolute;left:0;right:0;top:30%;text-align:center;z-index:31;pointer-events:none;transition:opacity .3s;opacity:0';
+    el.style.cssText = 'position:absolute;left:0;right:0;top:calc(var(--u)*480);text-align:center;z-index:31;pointer-events:none;transition:opacity .3s;opacity:0';
     el.innerHTML = '<div style="font-size:calc(var(--u)*17);color:#c98cff;letter-spacing:calc(var(--u)*2);font-weight:800">' + T('결산 · 「검은 닻」', 'RECKONING · “BLACK ANCHOR”') + '</div>' +
       '<div style="font-size:calc(var(--u)*40);color:#ffd980;font-weight:900;text-shadow:0 2px 0 #3a1a00,0 0 18px #ff9d3a">' + title + '</div>' +
       (sub ? '<div style="font-size:calc(var(--u)*19);color:#ffe6ab;margin-top:calc(var(--u)*2)">' + sub + '</div>' : '');
     st.appendChild(el);
-    requestAnimationFrame(() => { el.style.opacity = '1'; });
-    setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 380); }, 1500);
+    try { batP4Layout(); } catch (e) { }
+    requestAnimationFrame(() => { el.style.opacity = '1'; try { batP4Layout(); } catch (e) { } });
+    setTimeout(() => { el.style.opacity = '0'; setTimeout(() => { el.remove(); try { batP4Layout(); } catch (e) { } }, 380); }, 1500);
   } catch (e) { }
 }
 /* 지휘 패널의 전용 결산 바 — 조건이 충족된 결산 버튼만 보이고, 발동한 버튼은 「사용 완료」 비활성 */
@@ -251,11 +285,12 @@ function p4BossNextPhase() {
   B.phase++;
   const ph = P4_BOSS_PHASES[B.phase - 1];
   const base = B.base;
-  const frac = B.phase === 2 ? 0.62 : 0.50;
+  const TN = P4_BOSS_TUNE;
+  const frac = (B.phase === 2 ? TN.phaseFrac[2] : TN.phaseFrac[3]);
   E.hull = Math.max(1, Math.round(E.hullMax * frac));
   E.crew = Math.min(E.crewMax, Math.max(E.crew, Math.round(E.crewMax * (B.phase === 2 ? 0.62 : 0.42))));
   E.surrendered = false; E.burnTurns = 0;
-  const pm = { 1: { gun: 1.00, acc: 1.00, shots: 0, reload: 0 }, 2: { gun: 0.94, acc: 0.98, shots: -1, reload: -1 }, 3: { gun: 1.12, acc: 1.06, shots: 2, reload: -1 } }[B.phase];
+  const pm = TN.pm[B.phase] || TN.pm[1];
   E.def.gun = +(base.gun * pm.gun).toFixed(3);
   E.def.acc = Math.min(0.95, +(base.acc * pm.acc).toFixed(3));
   E.def.shots = Math.max(3, base.shots + pm.shots - (B.gunCut || 0));   /* 9차 — 「나침반 약점 노출」 결산의 포문 약화는 다음 페이즈에도 유지 */
@@ -267,6 +302,19 @@ function p4BossNextPhase() {
      이제 전환 배너 뒤에 batNextTurn 을 예약하고, 플레이어 재장전·회피 상태를 풀어 새 페이즈의 첫 플레이어 턴을 정상 시작한다. */
   BAT.over = false; BAT.result = null; BAT.state = 'anim'; BAT.lock = 1.25; BAT.pending = null;
   if (BAT.P) { BAT.P.reload = 0; BAT.P.evadeNext = false; BAT.P.maneuver = false; BAT.P.evadeMul = 0; BAT.P.burn = 0; }
+  /* 2026-12-25(10차) — 페이즈 전환 때 아군도 한숨을 돌린다: 선체 일부 회복 + 예비 목재 +1 */
+  try {
+    const P2 = BAT.P;
+    if (P2 && TN.allyHeal > 0 && P2.hullMax > 0) {
+      const h0 = P2.hull;
+      P2.hull = Math.min(P2.hullMax, P2.hull + Math.round(P2.hullMax * TN.allyHeal));
+      const healed = Math.round(P2.hull - h0);
+      let pl = 0;
+      if (TN.allyPlank > 0) { const pmax = (S.planksMax || 5); pl = Math.min(TN.allyPlank, Math.max(0, pmax - (S.planks || 0))); S.planks = Math.min(pmax, (S.planks || 0) + pl); try { syncHUD(); } catch (e) { } }
+      bLog('선원들이 급히 배를 땜질한다 — 내 선체 +' + healed + (pl ? ' · 예비 목재 +' + pl : ''),
+        'The crew patch her up in haste — our hull +' + healed + (pl ? ' · spare timber +' + pl : ''));
+    }
+  } catch (e) { }
   BAT.shake = 0.75;
   batSchedule('next', 1.25);
   B.trans = (B.trans || 0) + 1;
@@ -274,7 +322,8 @@ function p4BossNextPhase() {
   p4BossPhaseBanner(B.phase, ph);
   try { batFxText(m9L(ph.short), E.x, E.y - 120, '#ffd980'); } catch (e) { }
   try { bLog('「검은 닻」 ' + ph.ko, '“Black Anchor” ' + ph.en); } catch (e) { }   /* 2026-12-24(8차) — 해전 로그 한 줄을 넘겨 잘리던 긴 문장을 짧은 페이즈 이름으로(안내는 배너·토스트가 맡는다) */
-  try { toast('⚠ ' + m9L(ph), 2400); } catch (e) { }
+  /* 2026-12-25(10차) — 페이즈 배너와 같은 내용의 토스트를 겹쳐 띄우지 않는다(배너가 안내를 맡는다) */
+  try { toastClear(); } catch (e) { }
   try { batUpdateCmd(); batHUD(); } catch (e) { }
 }
 
@@ -396,10 +445,73 @@ function p4BossNextPhase() {
           p4BossHud(true, T('⚔ 「검은 닻」 ', '⚔ “Black Anchor” ') + B.phase + ' / 3 · ' + m9L(ph.short) + (B.polar ? T(' · ❄ 나침반 증거', ' · ❄ compass evidence') : ''));
         } else p4BossHud(false);
         p4FinisherBar();
+        try { batP4Layout(); } catch (e) { }
       } catch (e) { }
     };
   }
+  /* 2026-12-25(10차) — 해전 HUD 매 틱: 최종전 오버레이(보스 HUD·토스트·페이즈/결산 배너)를 배가 없는 띠에 세로로 모은다 */
+  if (typeof batHUD === 'function') {
+    const _batHUD = batHUD;
+    batHUD = function () { const r = _batHUD.apply(this, arguments); try { batP4Layout(); } catch (e) { } return r; };
+  }
 })();
+
+/* ---------------- 2026-12-25(10차) — 최종전 오버레이 배치 ----------------
+   보스 HUD·토스트·페이즈/결산 배너가 적함·아군함·지휘 패널과 겹치지 않도록, 두 배가 차지하지 않는 세로 띠
+   (① 턴 배너 아래 ~ 위쪽 배 위 ② 두 배 사잇길 ③ 아래쪽 배 아래 ~ 지휘 패널 위) 중 가장 넓은 곳에 차례로 쌓는다. */
+function batP4ShipBand() {
+  try {
+    if (typeof BAT === 'undefined' || !BAT || !BAT.P || !BAT.E || !BAT.cam) return null;
+    const st = document.getElementById('stage'); if (!st) return null;
+    const sr = st.getBoundingClientRect(); if (!(sr.width > 0)) return null;
+    const kr = sr.width / 720;
+    const CHu = sr.height / kr;
+    const sf = (typeof batSafe === 'function') ? batSafe() : { t: 150 };
+    const s = BAT.cam.s || 1, mid = (typeof batCamMid === 'function') ? batCamMid() : { x: CW / 2, y: CH / 2 };
+    const ey = (BAT.E.y - BAT.cam.cy) * s + mid.y, py = (BAT.P.y - BAT.cam.cy) * s + mid.y;
+    const bc = document.getElementById('batcmd');
+    let bcTop = CHu - 10;
+    if (bc && !bc.classList.contains('hidden')) { const br = bc.getBoundingClientRect(); if (br.height > 0) bcTop = (br.top - sr.top) / kr; }
+    const HALF = Math.round(128 * s * 0.82);
+    const hi = Math.min(ey, py), lo = Math.max(ey, py);
+    const bands = [
+      { top: Math.round(sf.t + 62), bottom: Math.round(hi - HALF - 8) },
+      { top: Math.round(lo + HALF + 8), bottom: Math.round(bcTop - 8) },
+      { top: Math.round(hi + HALF + 8), bottom: Math.round(lo - HALF - 8) }
+    ].filter(b => b.bottom - b.top >= 36);
+    bands.sort((a, b) => (b.bottom - b.top) - (a.bottom - a.top));
+    return { bands: bands, bcTop: bcTop, CHu: CHu, kr: kr };
+  } catch (e) { return null; }
+}
+function batP4Layout() {
+  try {
+    if (typeof S === 'undefined' || !S || S.mode !== 'battle' || typeof BAT === 'undefined' || !BAT || !BAT.p4Boss) return;
+    const info = batP4ShipBand(); if (!info || !info.bands.length) return;
+    const kr = info.kr;
+    const items = [];
+    const bn = document.querySelector('.p4phasebanner, .p4finbanner');
+    const hud = document.getElementById('p4bossHud');
+    /* 2026-12-25(10차) — 배너가 떠 있는 동안(1.5초)에는 같은 내용의 보스 HUD 를 잠시 숨겨 자리를 만든다(짧은 화면 640에서 배너가
+       지휘 패널을 덮던 것 방지). 배너가 사라지면 바로 다시 보인다. */
+    try { if (hud) hud.style.visibility = bn ? 'hidden' : ''; } catch (e) { }
+    if (bn) items.push({ el: bn, h: Math.ceil(bn.offsetHeight / kr), banner: true });
+    else if (hud && hud.style.display !== 'none' && hud.textContent) items.push({ el: hud, h: Math.ceil(hud.offsetHeight / kr) });
+    const to = document.getElementById('toast');
+    if (to && !to.classList.contains('overmodal') && !to.classList.contains('overdlg')) {
+      /* 페이드아웃 중(opacity>0)에도 자리를 지켜 보스 HUD 가 그 위로 겹쳐 올라가지 않게 */
+      let op = 1; try { op = parseFloat(getComputedStyle(to).opacity); } catch (e) { }
+      if (to.classList.contains('show') || op > 0.02) items.push({ el: to, h: Math.ceil(to.offsetHeight / kr) });
+    }
+    if (!items.length) return;
+    const gap = 8;
+    const total = items.reduce((a, it) => a + it.h, 0) + gap * (items.length - 1);
+    const band = info.bands.find(b => (b.bottom - b.top) >= total) || info.bands[0];
+    let y;
+    if (band.bottom - band.top >= total) y = band.top + Math.max(0, Math.round(((band.bottom - band.top) - total) / 2));
+    else y = Math.max(212, band.bottom - total);   /* 넘치면 띠의 아래 끝(지휘 패널 위)에 맞춰 위로 쌓는다 — 지휘 패널·상단 HUD 는 절대 넘지 않는다 */
+    for (const it of items) { it.el.style.top = 'calc(var(--u)*' + Math.round(y) + ')'; y += it.h + gap; }
+  } catch (e) { }
+}
 
 /* 라파엘 몬토야 — 나포·전투 전리품 +15% (실제 지급액) */
 (function p4WrapCapture() {

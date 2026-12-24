@@ -1010,7 +1010,7 @@ function m6SpecialReport(o) {
   S.guild.sp[o.sp] = 1;
   S.guild.done = (S.guild.done || 0) + 1;
   S.guild.active = null;
-  S.gold = (S.gold || 0) + (sp.reward || 0);
+  S.gold = (S.gold || 0) + (sp.reward || 0); try { if (typeof goldWhy === 'function') goldWhy('길드 특별의뢰 보상', 'special commission reward'); } catch (e) { }
   m6AddFame(sp.fame || 10);
   let joined = false, refunded = 0;
   if (!m6CompHired(c.id)) {
@@ -1019,7 +1019,7 @@ function m6SpecialReport(o) {
     joined = true;
   } else {
     refunded = Math.round(c.fee * 0.5);
-    S.gold += refunded;
+    S.gold += refunded; try { if (typeof goldWhy === 'function') goldWhy('길드 계약금 반환', 'guild refund'); } catch (e) { }
   }
   syncHUD();
   const gi = m6GuildInfo(sp.port);
@@ -1042,7 +1042,7 @@ function m6QuestReport() {
   if (!o || o.state !== 'ready') { toast(T('아직 조건을 채우지 못했습니다', 'The terms are not met yet')); return; }
   if (o.type === 'special' && o.sp) { m6SpecialReport(o); return; }
   const tp = M6_QUEST_TYPES[o.type];
-  S.gold += o.reward;
+  S.gold += o.reward; try { if (typeof goldWhy === 'function') goldWhy('길드 의뢰 보상', 'guild commission reward'); } catch (e) { }
   m6AddFame(tp.fame);
   m6AddRoyal(o.type === 'raid' ? 3 : 2);
   if (o.type === 'haul') {

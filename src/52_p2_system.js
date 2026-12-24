@@ -526,7 +526,7 @@ function p2GrantShip(cls) {
       }
     }
   } catch (e) { }
-  S.gold = Math.round((S.gold || 0) + 900);
+  try { if (typeof goldWhy === 'function') goldWhy('나포선 매각', 'prize sold'); } catch (e) { } S.gold = Math.round((S.gold || 0) + 900);
   toast(T('함대가 가득 차 나포선을 조선소에 팔았다 — +900 G', 'Fleet was full — the prize sold to the shipyard for +900 G'), 2400);
 }
 
@@ -596,7 +596,8 @@ function m9Journal() {
     T('증언 확정 ' + p2TestCount() + ' · 불완전 ' + p2TestPartCount() + ' / 21 · 단서 ' + p2ClueCount() + '/' + P2_CLUES.length + ' · 각인 ' + p2ClauseCount() + '/7',
       'Testimony ' + p2TestCount() + ' firm · ' + p2TestPartCount() + ' partial / 21 · clues ' + p2ClueCount() + '/' + P2_CLUES.length + ' · clauses ' + p2ClauseCount() + '/7') + '</p>' +
     '<p style="font-size:calc(var(--u)*18);color:#a99a76;line-height:1.5">' +
-    (M9.beat > 0 ? T('1588년 ' + S.mon + '월 ' + S.day + '일 · 금화 ' + num(Math.round(S.gold)) + ' G', S.mon + '/' + S.day + ', 1588 · ' + num(Math.round(S.gold)) + ' G')
+    /* 2026-12-25(10차) — 일지 날짜가 1588년으로 고정돼 4부(1589년) HUD와 어긋나던 것: 실제 연도 S.year 를 쓴다 */
+    (M9.beat > 0 ? T(S.year + '년 ' + S.mon + '월 ' + S.day + '일 · 금화 ' + num(Math.round(S.gold)) + ' G', S.mon + '/' + S.day + ', ' + S.year + ' · ' + num(Math.round(S.gold)) + ' G')
       : (m9DebtPaid() ? T('빚 청산 완료', 'Debt settled') : T('빚 1,800 G · 만기 30일', 'Debt 1,800 G · due in 30 days'))) + '</p>';
   openSheet(T('항해 일지', 'Ship’s log'), h, [
     [T('📖 증언 장부', '📖 Testimony ledger'), () => { closeSheet(); setTimeout(() => p2OpenLedger('test'), 150); }, 'primary'],

@@ -223,7 +223,7 @@ function upOnNewDaySettle() {
       S.invDiv.last[pid] = { tax: tax, share: sh, div: div, day: today };
       if (S.portTax[pid]) S.portTax[pid].acc = 0;
       if (div > 0) {
-        S.gold += div; total += div;
+        S.gold += div; total += div; try { if (typeof goldWhy === 'function') goldWhy('항구 투자 배당', 'port dividend'); } catch (e) { }
         S.invDiv.total[pid] = (S.invDiv.total[pid] || 0) + div;
       }
     }
@@ -298,7 +298,7 @@ function upGearGrant(id, src) {
     S.gearOwned[id] = true;
     if (!upGearEquipped(g.kind)) { S.gearEquip[g.kind] = id; equipped = true; }
   } else {
-    dup = true; comp = 4000; S.gold += comp;
+    dup = true; comp = 4000; S.gold += comp; try { if (typeof goldWhy === 'function') goldWhy('희귀 부품 분해', 'part salvaged'); } catch (e) { }
   }
   try { syncHUD(); if (typeof sfx === 'function') sfx('coin', .5); } catch (e) { }
   return { id: g.id, kind: g.kind, icon: g.icon, ko: g.ko, en: g.en, effKo: g.effKo, effEn: g.effEn, dup: dup, comp: comp, equipped: equipped };
@@ -1168,7 +1168,7 @@ function upDuelClose() {
     if (ctx.fromBattle && typeof BAT !== 'undefined' && BAT.E && BAT.P && !BAT.over) {
       if (result === 'win') {
         /* 비현상범 두목 격파 — 접현 결전 보상 (현상범은 batWinSunk 가 현상금·희귀 부품 지급) */
-        if (!DUEL.w) { try { S.gold += 3000; S.fame = (S.fame || 0) + 20; syncHUD(); } catch (e) { } }
+        if (!DUEL.w) { try { S.gold += 3000; S.fame = (S.fame || 0) + 20; try { if (typeof goldWhy === 'function') goldWhy('접현 결전 보상', 'boarding duel'); } catch (e) { } syncHUD(); } catch (e) { } }
         /* 일기토 승리 — 적 선장 제압: 적 함선을 무력화하고 전투 승리 처리 (현상금·희귀 부품 확정 지급) */
         BAT.E.hull = 0; BAT.E.crew = 0; BAT.E.surrendered = false;
         BAT.state = 'choose'; BAT.pending = null; BAT.lock = 0;

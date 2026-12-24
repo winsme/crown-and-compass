@@ -187,7 +187,7 @@ function m5GrantBountyReward(id) {
   const w = m5WantedById(id); if (!w) return null;
   if (S.wanted.defeated[id] || !S.wanted.accepted[id]) return null;
   S.wanted.defeated[id] = true;
-  S.gold += w.reward;
+  S.gold += w.reward; try { if (typeof goldWhy === 'function') goldWhy('현상금', 'bounty'); } catch (e) { }
   S.fame = (S.fame || 0) + w.fame;
   syncHUD();
   return { gold: w.reward, fame: w.fame, ko: w.ko, en: w.en };
@@ -445,7 +445,7 @@ function openCoveSheet() {
 }
 function coveFence() {
   if ((S.stolen || 0) <= 0) { toast(T('처분할 장물이 없습니다', 'No stolen goods to fence')); return; }
-  const v = S.stolen; S.gold += v; S.stolen = 0;
+  const v = S.stolen; S.gold += v; S.stolen = 0; try { if (typeof goldWhy === 'function') goldWhy('장물 처분', 'fence'); } catch (e) { }
   m5NotorietyAdd(2, 'fence');
   syncHUD();
   if (typeof sfx === 'function') sfx('coin', .4);
@@ -472,7 +472,7 @@ function coveSellContra(gid) {
   const c = S.cargo && S.cargo[gid];
   if (!c || c.qty <= 0) { toast(T('팔 물건이 없습니다', 'Nothing to sell')); return false; }
   const rev = c.qty * m5ContraSellPrice(g);
-  S.gold += rev;
+  S.gold += rev; try { if (typeof goldWhy === 'function') goldWhy('밀수품 판매', 'contraband sale'); } catch (e) { }
   delete S.cargo[gid];
   syncHUD();
   if (typeof sfx === 'function') sfx('coin', .35);

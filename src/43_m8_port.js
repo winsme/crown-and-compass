@@ -733,7 +733,8 @@ function m8ShipyardSheet() {
     '<p>' + T('선체와 돛을 <b class="gold">완전히</b> 수리합니다. 비용 <b class="gold">' + num(cost) + ' G</b> · 소요 4시간',
       'Restores hull and sails <b class="gold">completely</b>. Cost <b class="gold">' + num(cost) + ' G</b> · 4 hours') + '</p>' +
     (needRepair ? '' : '<p style="font-size:calc(var(--u)*16);color:#8ee39a">' + T('선체와 돛이 이미 온전합니다', 'Hull and sails are already sound') + '</p>');
-  openSheet(T(P.ko + ' 조선소', (P.en || 'Shipyard') + ' shipyard'),
+  /* 2026-12-25(10차) — 「Shipyard shipyard」 중복 제거: 영문 항구명이 없으면 그냥 Shipyard */
+  openSheet(T(((P && P.ko) || '') + ' 조선소', (P && P.en) ? (P.en + ' shipyard') : 'Shipyard'),
     h,
     [
       [(needRepair ? T('수리하기 (' + num(cost) + ' G)', 'Repair (' + num(cost) + ' G)') : T('이미 완전합니다', 'Already sound')), () => {

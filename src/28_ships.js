@@ -164,9 +164,11 @@ function daysTxt(d) {
 }
 /* 1탭 가득 보급 — 교역소 시세(식량 20개 100G · 물 20개 80G) 기준, 모자란 만큼만 */
 function supplyFillCost() {
-  const missF = Math.max(0, foodMax() - (S.food || 0)), missW = Math.max(0, waterMax() - (S.water || 0));
+  /* 2026-12-25(10차) — 「채우고 출항」(seaRestockPrice)과 같은 계산으로 통일: HUD 에 보이는 반올림 수량(storeNum) 기준의
+     정수 부족분 · 최소 5 G. 예전에는 소수 수량을 그대로 써서 같은 상태에서도 140 ↔ 145 G 로 갈렸다. */
+  const missF = Math.max(0, Math.round(foodMax() - storeNum(S.food))), missW = Math.max(0, Math.round(waterMax() - storeNum(S.water)));
   if (missF + missW < 1) return 0;
-  return Math.max(10, Math.ceil((missF * 5 + missW * 4) / 5) * 5);
+  return Math.max(5, Math.ceil((missF * 5 + missW * 4) / 5) * 5);
 }
 function supplyFillAll(opt) {
   const o = opt || {};

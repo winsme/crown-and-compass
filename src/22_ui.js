@@ -475,7 +475,7 @@ function runCheat(raw) {
     return;
   }
   if (code === '쇼미더머니' || code === 'show me the money') {
-    S.gold += 10000; S.cheat.money = true; syncHUD(); ok(T('금화 +10,000 G — 지갑이 무거워졌습니다. (현재 ' + num(S.gold) + ' G)', 'Gold +10,000 G — your purse grows heavy. (now ' + num(S.gold) + ' G)')); toast(T('+10,000 G · 현재 ' + num(S.gold) + ' G', '+10,000 G · now ' + num(S.gold) + ' G'));
+    S.gold += 10000; try { if (typeof goldWhy === 'function') goldWhy('치트', 'cheat'); } catch (e) { } S.cheat.money = true; syncHUD(); ok(T('금화 +10,000 G — 지갑이 무거워졌습니다. (현재 ' + num(S.gold) + ' G)', 'Gold +10,000 G — your purse grows heavy. (now ' + num(S.gold) + ' G)')); toast(T('+10,000 G · 현재 ' + num(S.gold) + ' G', '+10,000 G · now ' + num(S.gold) + ' G'));
   } else if (code === '지도열기' || code === 'black sheep wall') {
     S.cheat.map = true; if (SCENES.sea && SCENES.sea.revealAll) SCENES.sea.revealAll();
     ok(T('안개가 걷혔습니다. 모든 해역이 지도에 드러납니다.', 'The fog lifts. Every sea is laid bare on the chart.')); toast(T('지도 열기', 'Reveal chart'));

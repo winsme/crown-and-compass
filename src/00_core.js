@@ -53,6 +53,19 @@ function assetLoaderUI() {
     _assetEl.addEventListener('click', () => { if (LAZY_FAIL > 0) retryFailedAssets(); });
     (document.getElementById('stage') || document.body).appendChild(_assetEl);
   }
+  /* 2026-12-25(10차) — 「에셋 불러오는 중…」 배지가 해도 HUD·보스 HUD와 겹치지 않게 화면 모드별 자리로(B: 조타륜 위 / 전투: 지휘 패널 위) */
+  try {
+    const _m = (typeof S !== 'undefined' && S) ? (S.mode || '') : '';
+    let _tp = 214;
+    if (_m === 'sea' || _m === 'battle') {
+      if (_m === 'sea') _tp = Math.max(470, Math.round(CH - 404 - 54));
+      else {
+        const _bc = document.getElementById('batcmd'), _st = document.getElementById('stage');
+        if (_bc && _st) { const _kr = _st.getBoundingClientRect().width / CW; const _bt = (_bc.getBoundingClientRect().top - _st.getBoundingClientRect().top) / _kr; if (_bt > 200) _tp = Math.round(_bt - 54); }
+      }
+    }
+    _assetEl.style.top = 'calc(var(--u)*' + _tp + ')';
+  } catch (e) { }
   if (LAZY_PENDING > 0) {
     _assetEl.className = 'on';
     _assetEl.textContent = (typeof T === 'function' ? T('에셋 불러오는 중… ', 'Loading assets… ') : 'Loading… ') + LAZY_PENDING;
@@ -588,11 +601,14 @@ function toastGoldDelta(d) {
   toastGoldDelta._t = setTimeout(() => {
     const v = Math.round(GOLD_ACC); GOLD_ACC = 0; GOLD_T = 0;
     if (!v) return;
+    /* 2026-12-25(10차) — 사유 없는 「💰 + N G」 토스트를 띄우지 않는다(이유 없이 금화가 늘어나는 것처럼 보이던 원인).
+       금화가 바뀐 곳은 대개 자기 안내(시트·토스트)를 띄우고, 금액 변동 토스트는 goldWhy 로 사유를 붙인 곳만 띄운다. */
+    if (!GOLD_WHY) return;
     /* 바로 전에 뜬 구체적인 안내 토스트(매입 — -120 G 등)가 있으면 덮어쓰지 않는다 */
     const tel = document.getElementById('toast');
     if (tel && tel.classList.contains('show') && (performance.now() - (tel._shownAt || 0) < 1000)) return;
     const sign = v > 0 ? '+ ' : '− ';
-    toast('💰 ' + sign + num(Math.abs(v)) + ' G' + (GOLD_WHY ? ' · ' + GOLD_WHY : ''), 1500);
+    toast('💰 ' + sign + num(Math.abs(v)) + ' G · ' + GOLD_WHY, 1500);
   }, 420);
 }
 function syncHUD() {
@@ -826,7 +842,7 @@ function toast(msg, ms) {
   try { t.classList.toggle('overdlg', !!document.querySelector('#dlg:not(.hidden)')); } catch (e) { }
   /* 2026-12-24(8차) — 바다 배너 정렬(seaBannerLayout)이 남긴 인라인 top 이 overmodal·overdlg 규칙을 덮지 않게 지운다 */
   /* 2026-12-24(9차) — 바다가 아닌 화면에서는 seaBannerLayout 의 인라인 top 이 남을 이유가 없다(항구·실내에서 대화창 위에 걸치던 원인) */
-  try { if (t.classList.contains('overmodal') || t.classList.contains('overdlg') || (typeof S !== 'undefined' && S && S.mode !== 'sea')) t.style.top = ''; } catch (e) { }
+  try { if (t.classList.contains('overmodal') || t.classList.contains('overdlg') || (typeof S !== 'undefined' && S && S.mode !== 'sea' && S.mode !== 'battle')) t.style.top = ''; } catch (e) { }   /* 10차 — 해전에서도 batP4Layout 이 토스트 자리를 잡는다 */
   /* 2026-12-20 — 스토리 중이면 목표 배지(#m9goal) 아래로 내려 겹치지 않게 */
   try { const gb = document.getElementById('m9goal'); if (gb) t.classList.toggle('m9down', !gb.classList.contains('hidden') && !gb.classList.contains('sea') && (typeof S === 'undefined' || S.mode !== 'sea')); } catch (e) { }
   t.textContent = tr(msg); t.classList.add('show');

@@ -176,7 +176,7 @@ function fleetSellCompanion(i) {
   if (used > cap) return { ok: false, why: 'cargo', cap: cap };
   const price = fleetSellPrice(s.cls);
   S.fleetShips = list;
-  S.gold += price;
+  S.gold += price; try { if (typeof goldWhy === 'function') goldWhy('함선 매도', 'ship sold'); } catch (e) { }
   const still = (s.cls === flag) || list.some(x => x.cls === s.cls);
   if (!still && S.shipOwned) delete S.shipOwned[s.cls];
   fleetPersist();
@@ -191,7 +191,7 @@ function fleetSellOwned(cls) {
   if (fleetCompanions().some(x => x.cls === cls)) return { ok: false, why: 'fleet' };
   const price = fleetSellPrice(cls);
   delete S.shipOwned[cls];
-  S.gold += price;
+  S.gold += price; try { if (typeof goldWhy === 'function') goldWhy('함선 매도', 'ship sold'); } catch (e) { }
   fleetPersist();
   try { if (typeof sfx === 'function') sfx('coin', .5); } catch (e) { }
   return { ok: true, gold: price, cls: cls };

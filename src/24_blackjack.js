@@ -191,7 +191,7 @@ function bjSettle(playerBJ) {
   else if (dv > 21) { kind = 'dealerbust'; out = BJS.bet * 2; }
   else if (pv > dv) { kind = 'win'; out = BJS.bet * 2; }
   else if (pv === dv) { kind = 'push'; out = BJS.bet; }
-  if (out) { S.gold += out; syncHUD(); }
+  if (out) { S.gold += out; try { if (typeof goldWhy === 'function') goldWhy('주사위·블랙잭 상금', 'gambling winnings'); } catch (e) { } syncHUD(); }
   BJS.net = out - BJS.bet;
   BJS.pv = pv; BJS.dv = dv; BJS.resKind = kind;
   BJS.msg = bjResultText();
@@ -339,7 +339,7 @@ function diceShowdown() {
     if (win) out = Math.round(DCS.bet * (2 + y.mul));
     else if (tie) out = DCS.bet;
     DCS.net = out - DCS.bet;
-    if (out) { S.gold += out; syncHUD(); }
+    if (out) { S.gold += out; try { if (typeof goldWhy === 'function') goldWhy('주사위·블랙잭 상금', 'gambling winnings'); } catch (e) { } syncHUD(); }
     if (win) S.molly = (S.molly || 0) + 1;
     DCS.resKind = win ? 'win' : tie ? 'tie' : 'lose';
     DCS.msg = diceResultText();

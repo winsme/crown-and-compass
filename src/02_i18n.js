@@ -224,7 +224,7 @@ const DICT = {
   '표류 상자에서 금화 ': 'From the drifting crate: ', '표류 술통에서 금화 ': 'From the drifting barrel: ',
   '건져 올리기': 'Salvage', '해무가 끼어듭니다 — 앞이 흐려집니다': 'Sea fog rolls in — visibility drops',
   '스콜이 몰아칩니다 — 파도와 바람이 거세집니다': 'A squall strikes — high waves and strong wind',
-  '날씨가 개였습니다 — 맑은 바다': 'The sky clears — calm sea',
+  '날씨가 개었습니다 — 맑은 바다': 'The sky clears — calm sea',
   '플리머스 전경 — 손가락으로 끌어 둘러보세요': 'All Plymouth — drag to look around',
   '왕실 해군 부두': 'Royal Navy Quay', '호크 조선소 · 원형 포대': 'Hawk Shipyard & Battery', '시장 광장 · 성벽': 'Market Square & Wall',
   /* 2026-12-21 — 동아시아 한·일·중 현지화: 신규 교역품 5종 */
@@ -306,7 +306,7 @@ function setLang(v) {
   try { if (typeof batUpdateCmd === 'function' && typeof S !== 'undefined' && S.mode === 'battle') batUpdateCmd(); } catch (e) { }
   try { if (typeof PMAP !== 'undefined' && PMAP.cv) { PMAP2.paper = null; drawPortMapBase(PMAP.base.getContext('2d')); pmapLegend(); pmapInfo(); } } catch (e) { }
   try { if (typeof refreshTitleLang === 'function') refreshTitleLang(); } catch (e) { }
-  /* 2026-12-24(6차) — 언어를 바꿀 때 이전 언어로 떠 있던 토스트('날씨가 개였습니다' 등)를 지운다 */
+  /* 2026-12-24(6차) — 언어를 바꿀 때 이전 언어로 떠 있던 토스트('날씨가 개었습니다' 등)를 지운다 */
   try { if (typeof toastClear === 'function') toastClear(); } catch (e) { }
   try { if (typeof m9OnLangChange === 'function') m9OnLangChange(); } catch (e) { }
   /* 열려 있는 메뉴·설정 시트도 새 언어로 다시 그린다 */

@@ -784,7 +784,7 @@ function seaReveal(x, y, r, strong) {
   for (const p of SEA.ports) {
     if (!p.seen && seaDist(x, y, p.x, p.y) < r * 0.92) {
       p.seen = true; SEA.discovered++;
-      S.gold += 50; syncHUD();
+      S.gold += 50; try { if (typeof goldWhy === 'function') goldWhy('새 항구 발견', 'new harbour'); } catch (e) { } syncHUD();
       toast(T('새 항구 발견! ' + p.name + ' · +50 G', 'New harbour discovered! ' + (p.en || p.name) + ' · +50 G'));
     }
   }
@@ -927,7 +927,7 @@ function seaWeatherSet(mode, hold, quiet) {
   if (!quiet && (S.mode === 'sea' || S.mode === 'battle')) {
     toast((mode === 'fog' ? T('해무가 끼어듭니다 — 앞이 흐려집니다', 'Sea fog rolls in — visibility drops') :
       mode === 'squall' ? T('스콜이 몰아칩니다 — 파도와 바람이 거세집니다', 'A squall strikes — high waves and strong wind') :
-        T('날씨가 개였습니다 — 맑은 바다', 'The sky clears — calm sea')), 2400);
+        T('날씨가 개었습니다 — 맑은 바다', 'The sky clears — calm sea')), 2400);
   }
 }
 function seaWeatherInit() {
@@ -1034,7 +1034,7 @@ function seaSalvage(f) {
   const r = Math.random();
   let msg = '';
   if (f.kind === 'crate') {
-    if (r < .42) { const g = rndi(70, 170); S.gold += g; msg = T('표류 상자에서 금화 ' + g + ' G를 건졌습니다', 'Fished ' + g + ' G in gold from a drifting crate'); }
+    if (r < .42) { const g = rndi(70, 170); S.gold += g; try { if (typeof goldWhy === 'function') goldWhy('표류물', 'salvage'); } catch (e) { } msg = T('표류 상자에서 금화 ' + g + ' G를 건졌습니다', 'Fished ' + g + ' G in gold from a drifting crate'); }
     else if (r < .72) { const a = rndi(10, 18); S.food = Math.min(foodMax(), S.food + a); msg = T('표류 상자에서 식량 +' + a + '을 건졌습니다', 'Fished +' + a + ' food from a drifting crate'); }
     else if (r < .90) { const a = rndi(10, 18); S.water = Math.min(waterMax(), S.water + a); msg = T('표류 상자에서 물 +' + a + '을 건졌습니다', 'Fished +' + a + ' water from a drifting crate'); }
     else if (r < .96) { S.planks = Math.min(S.planksMax || 5, (S.planks || 0) + 1); msg = T('표류 상자에서 쓸 만한 예비 목재 +1을 건졌습니다', 'Fished a usable spare plank (+1) from a drifting crate'); }
@@ -1042,7 +1042,7 @@ function seaSalvage(f) {
   } else {
     if (r < .45) { const a = rndi(12, 20); S.water = Math.min(waterMax(), S.water + a); msg = T('표류 술통에서 물 +' + a + '을 건졌습니다', 'Scooped +' + a + ' water from a drifting barrel'); }
     else if (r < .78) { const a = rndi(8, 16); S.food = Math.min(foodMax(), S.food + a); msg = T('표류 술통에서 식량 +' + a + '을 건졌습니다', 'Scooped +' + a + ' food from a drifting barrel'); }
-    else { const g = rndi(40, 95); S.gold += g; msg = T('표류 술통에서 금화 ' + g + ' G를 건졌습니다', 'Scooped ' + g + ' G in gold from a drifting barrel'); }
+    else { const g = rndi(40, 95); S.gold += g; try { if (typeof goldWhy === 'function') goldWhy('표류물', 'salvage'); } catch (e) { } msg = T('표류 술통에서 금화 ' + g + ' G를 건졌습니다', 'Scooped ' + g + ' G in gold from a drifting barrel'); }
   }
   syncHUD();
   toast(msg, 2600);
@@ -2320,8 +2320,17 @@ function seaCellSeen(x, y) {
 }
 function seaCam() {
   // 정수 카메라 → 그려진 땅과 1px 알파마스크가 정확히 겹친다
-  SEA.cam.x = Math.round(clamp(SEA.ship.x - CW / 2, 0, SEA.W - CW));
-  SEA.cam.y = Math.round(clamp(SEA.ship.y - CH / 2, 0, SEA.H - CH));
+  /* 2026-12-25(10차) — 항해 중 배가 화면에서 사라지던 카메라 수정.
+     예전에는 카메라를 0..W-CW · 0..H-CH 로 자르고 배를 화면 한가운데(CH/2)에 두어서,
+     지도 북쪽·남쪽 끝과 동서 이음(x≈0 / W)에서 배가 상단 해도 HUD(0~461u)나 하단 조타륜(CH-404u~) 밑으로
+     기어 들어가 보이지 않았다. 이제 「보이는 창」(위 470u ~ 아래 CH-404u, 좌우 40u) 안에 배를 두도록
+     카메라를 지도 밖으로도 조금 넘겨 잡는다(넘친 곳은 바다로 그려진다). */
+  const sh = SEA.ship;
+  const TOP_SAFE = 470, BOT_SAFE = 404, SIDE_SAFE = 40;
+  const midY = (TOP_SAFE + (CH - BOT_SAFE)) / 2;
+  const cx = sh.x - CW / 2, cy = sh.y - midY;
+  SEA.cam.x = Math.round(clamp(cx, SIDE_SAFE - CW / 2, SEA.W - SIDE_SAFE - CW / 2));
+  SEA.cam.y = Math.round(clamp(cy, 40 - TOP_SAFE, SEA.H - 40 - (CH - BOT_SAFE)));
 }
 function drawSeaCompass() {
   const c = document.getElementById('seacompass'); if (!c) return;
@@ -2609,6 +2618,9 @@ function seaOrigin() {
       const p = SEA.ports.find(q => q.id === pid);
       if (p) { seaDockPoint(p); return { x: p.dx, y: p.dy }; }
     }
+    /* 2026-12-25(10차) — 바다에서도 항구 정박 반경 안(출항 직후·입항 직전)이면 그 항구 정박지를 출발점으로 쓴다:
+       같은 항구를 두고 293 ↔ 295 해리처럼 거리가 배의 미세한 위치에 따라 흔들리던 것 방지 */
+    if (m === 'sea' && SEA.near) { seaDockPoint(SEA.near); if (SEA.near.dx != null && isFinite(SEA.near.dx)) return { x: SEA.near.dx, y: SEA.near.dy }; }
   } catch (e) { }
   return SEA.ship;
 }
@@ -2636,7 +2648,8 @@ function seaNominalV() {
 function seaTripEstimate(p) {
   seaDockPoint(p);
   const o = seaOrigin();
-  const key = p.id + '|' + Math.round(o.x / 60) + '|' + Math.round(o.y / 60) + '|' + ((typeof shipClassNow === 'function') ? shipClassNow() : 'caravel') + '|' + ((S && S.fleetShips) ? S.fleetShips.length : 0);
+  /* 2026-12-25(10차) — 캐시 키에서 60px 격자 반올림을 뺀다(그 때문에 배가 조금만 움직여도 10해리 단위로 값이 튀었다) */
+  const key = p.id + '|' + (o === SEA.ship ? ('s' + Math.round(o.x) + ',' + Math.round(o.y)) : ('d' + Math.round(o.x) + ',' + Math.round(o.y))) + '|' + ((typeof shipClassNow === 'function') ? shipClassNow() : 'caravel') + '|' + ((S && S.fleetShips) ? S.fleetShips.length : 0);
   if (SEA_TRIP_CACHE[key]) return SEA_TRIP_CACHE[key];
   const px = seaStraightPx(o.x, o.y, p.dx, p.dy);
   const nm = seaNmBetween(o.x, o.y, p.dx, p.dy);
@@ -2794,14 +2807,16 @@ function seaShowDepartCheck(tg, need) {
           'Not enough gold to resupply — ' + num(cost) + ' G needed (' + num(gold) + ' G on hand).') + '</div>';
   }
   const btns = [];
-  if (canPay) btns.push([T('🍗 채우고 출항 (' + num(cost) + ' G)', '🍗 Restock & Sail (' + num(cost) + ' G)'), () => seaRestockAndSail(tg), 'primary']);
-  else if (canPartial) btns.push([T('🍗 가능한 만큼 채우고 출항 (' + num(aff.cost) + ' G)', '🍗 Restock what you can & Sail (' + num(aff.cost) + ' G)'), () => seaRestockAndSail(tg), 'primary']);
+  /* 2026-12-25(10차) — 시트에 보여 준 금액(need 스냅샷)으로 그대로 결제한다(배가 조금 움직여 재계산되며 140→145 G 로 바뀌던 것) */
+  const _needShown = Object.assign({}, need);
+  if (canPay) btns.push([T('🍗 채우고 출항 (' + num(cost) + ' G)', '🍗 Restock & Sail (' + num(cost) + ' G)'), () => seaRestockAndSail(tg, _needShown), 'primary']);
+  else if (canPartial) btns.push([T('🍗 가능한 만큼 채우고 출항 (' + num(aff.cost) + ' G)', '🍗 Restock what you can & Sail (' + num(aff.cost) + ' G)'), () => seaRestockAndSail(tg, Object.assign({}, need, { buyF: aff.buyF, buyW: aff.buyW, cost: aff.cost })), 'primary']);
   btns.push([T('그대로 출항', 'Sail as we are'), () => seaAutoSailGo(tg), (canPay || canPartial) ? 'ghost' : 'primary']);
   btns.push([T('닫기', 'Close'), closeSheet, 'ghost']);
   openSheet(T('출발 전 보급 확인', 'Stores before sailing'), html, btns);
 }
-function seaRestockAndSail(tg) {
-  let need = null; try { need = seaTripSupplyNeed(tg); } catch (e) { need = null; }
+function seaRestockAndSail(tg, needShown) {
+  let need = needShown || null; if (!need) { try { need = seaTripSupplyNeed(tg); } catch (e) { need = null; } }
   if (!need) { seaAutoSailGo(tg); return false; }
   let buyF = need.buyF, buyW = need.buyW, cost = need.cost;
   const gold = Math.floor(S.gold || 0);
@@ -3613,21 +3628,45 @@ function seaBannerLayout() {
     if (typeof S === 'undefined' || !S || S.mode !== 'sea') return;
     if (document.querySelector('.modal:not(.hidden)')) return;    /* 시트가 열려 있으면 토스트는 .overmodal 규칙(맨 위)에 맡긴다 */
     const st = document.getElementById('stage'); if (!st) return;
+    const sr = st.getBoundingClientRect();
     const u = parseFloat(getComputedStyle(st).getPropertyValue('--u')) || 0.545;
+    const CHu = (sr.height || 0) / u;
     const vis = (el) => !!el && getComputedStyle(el).display !== 'none' && !el.classList.contains('hidden');
-    let y = 474;                                                    /* #seahud 아래(462u) + 여백 */
-    const put = (el) => {
-      if (!el) return;
-      if (!vis(el)) { el.style.top = ''; return; }
-      el.style.top = 'calc(var(--u)*' + Math.round(y) + ')';
-      y += Math.ceil((el.offsetHeight || 0) / u) + 8;
+    const topOf = (el) => (el.getBoundingClientRect().top - sr.top) / u;
+    /* 2026-12-25(10차) — 아래 한계: 하단 조타륜·자동항해 칩(#extras → #wheelcap) 위.
+       예전에는 세로가 짧은 폰(393×640)에서 토스트가 조타륜·칩을 덮었다. */
+    let floor = CHu - 404;
+    try { const ex = document.getElementById('extras'); if (ex && vis(ex)) { const v = topOf(ex); if (v > 300) floor = Math.min(floor, v - 8); } } catch (e) { }
+    try { const wc = document.getElementById('wheelcap'); if (wc) { const v = topOf(wc); if (v > 300) floor = Math.min(floor, v - 8); } } catch (e) { }
+    /* 시작 y — 목표 배지(#m9goal.sea)가 보이면 그 아래부터(예전엔 458~501u 를 그대로 덮었다) */
+    let y0 = 474;
+    const gb = document.getElementById('m9goal');
+    if (gb && !gb.classList.contains('hidden') && gb.classList.contains('sea')) {
+      const v = (gb.getBoundingClientRect().bottom - sr.top) / u;
+      if (v > 300) y0 = Math.max(y0, Math.ceil(v) + 8);
+    }
+    const toastEl = document.getElementById('toast');
+    const overM = !!(toastEl && toastEl.classList.contains('overmodal'));
+    const ban = ['autobanner', 'nightbanner', 'seaWarn'].map(id => document.getElementById(id));
+    const putAll = (yStart, compact) => {
+      let y = yStart;
+      const each = (el, isToast) => {
+        if (!el) return;
+        if (isToast) {
+          if (overM || !el.classList.contains('show')) { if (overM) el.style.top = ''; return; }
+        } else if (!vis(el)) { el.style.top = ''; return; }
+        el.classList.toggle('seatight', !!compact);
+        const h = Math.ceil((el.offsetHeight || 0) / u);
+        el.style.top = 'calc(var(--u)*' + Math.round(y) + ')';
+        y += h + (compact ? 5 : 8);
+      };
+      for (const el of ban) each(el, false);
+      each(toastEl, true);
+      return y - (compact ? 5 : 8);
     };
-    put(document.getElementById('autobanner'));
-    put(document.getElementById('nightbanner'));
-    put(document.getElementById('seaWarn'));
-    const t = document.getElementById('toast');
-    if (t && t.classList.contains('overmodal')) { t.style.top = ''; return; }
-    put(t);
+    let end = putAll(y0, false);
+    if (end > floor) end = putAll(y0, true);                     /* 넘치면 컴팩트(.seatight)로 한 번 더 */
+    if (end > floor) { const over = end - floor; putAll(Math.max(210, y0 - over), true); }   /* 그래도 넘치면 통째로 위로 당긴다 — 조타륜·칩은 절대 덮지 않는다 */
   } catch (e) { }
 }
 function seaSupplyUI() {

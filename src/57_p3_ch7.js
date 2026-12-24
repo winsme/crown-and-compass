@@ -183,7 +183,7 @@ window.M9_SCENES.push(
     obj: { ko: '말라카 해협 북쪽 물길로 나가 「은의 돛」을 막자', en: 'Put out into the northern channel and stop the “Silver Sail”' },
     steps: [
       { t: 'ti', ko: '7-8 · 은 거래의 탁자', en: '7-8 · The Silver Table' },
-      { t: 'n', ko: '말라카 상회. 탱크 나무 기둥 사이로 항구와 해협이 내려다보인다. 상회장 비크람이 무게 저울을 탁자에 올려놓고 장부 두 권을 나란히 펼친다.',
+      { t: 'n', ko: '말라카 상회. 티크 나무 기둥 사이로 항구와 해협이 내려다보인다. 상회장 비크람이 무게 저울을 탁자에 올려놓고 장부 두 권을 나란히 펼친다.',
         en: 'The Malacca guild. Between teak pillars the harbour and the strait fall away below. Guild Master Vikram sets his brass scales on the table and opens two ledgers side by side.' },
       { t: 's', w: '상회장 비크람', we: 'Vikram the Guild Master', r: '상회장 · 인도·동남아', re: 'Guild Master · India & Southeast Asia',
         ko: '왼쪽은 말라카 상회의 장부, 오른쪽은 밀수선이 들고 다니는 장부요. 같은 은 거래가 양쪽에 적혀 있는데 — 셈이 반대 방향으로 흐르고 있지요.',

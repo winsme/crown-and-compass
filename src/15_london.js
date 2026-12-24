@@ -1591,7 +1591,7 @@ function lonInteract() {
     } else if (pr.act === 'chest') {
       if (LON.chests[pr.id]) { toast('빈 상자입니다'); return; }
       LON.chests[pr.id] = 1;
-      S.gold += 140; syncHUD();
+      S.gold += 140; try { if (typeof goldWhy === 'function') goldWhy('낡은 상자', 'old chest'); } catch (e) { } syncHUD();
       toast(T('낡은 상자에서 은화 140 G를 찾았습니다', 'Found 140 silver in an old chest'));
     }
   }
