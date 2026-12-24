@@ -84,6 +84,11 @@ function openSheet(title, html, buttons) {
     bb.appendChild(el);
   }
   m.classList.remove('hidden');
+  window.__reopenSheet = null;
+  try {
+    const stg = $('#stage'); if (stg) stg.classList.add('sheetopen');
+    const tt = $('#toast'); if (tt && tt.classList.contains('show')) tt.classList.add('overmodal');
+  } catch (e) { }
   /* 2026-12-24(5차) — 시트 내용이 화면보다 길면 아래쪽이 '잘린' 것처럼 보이지 않게 흐림 처리로 더 있음을 알린다 */
   try { sheetScrollCue(b); } catch (e) { }
 }
@@ -95,7 +100,7 @@ function sheetScrollCue(b) {
   }
   requestAnimationFrame(() => { try { b.classList.toggle('more', b.scrollHeight - b.scrollTop - b.clientHeight > 10); } catch (e) { } });
 }
-function closeSheet() { $('#modal').classList.add('hidden'); const b = $('#modalBody'); if (b) { b.classList.remove('m7parch'); b.classList.remove('shmod'); b.classList.remove('trsheet'); b.classList.remove('more'); } }
+function closeSheet() { $('#modal').classList.add('hidden'); const b = $('#modalBody'); if (b) { b.classList.remove('m7parch'); b.classList.remove('shmod'); b.classList.remove('trsheet'); b.classList.remove('more'); } try { const stg = $('#stage'); if (stg) stg.classList.remove('sheetopen'); const tt = $('#toast'); if (tt) tt.classList.remove('overmodal'); } catch (e) { } }
 
 function openMap() {
   const rows = [
@@ -154,6 +159,14 @@ function openMenu() {
      [T('닫기', 'Close'), closeSheet, 'ghost']]);
   const jb = $('#m9openJournal');
   if (jb) jb.onclick = () => { closeSheet(); setTimeout(() => { try { m9Journal(); } catch (e) { } }, 160); };
+  try { window.__reopenSheet = openMenu; } catch (e) { }
+}
+/* 2026-12-24(6차) — 시트가 열린 채 언어를 바꾸면 그 시트를 새 언어로 다시 연다 */
+function modalRefreshLang() {
+  const m = $('#modal'); if (!m || m.classList.contains('hidden')) return;
+  const f = window.__reopenSheet;
+  if (typeof f !== 'function') return;
+  try { closeSheet(); f(); } catch (e) { }
 }
 
 /* ---------------- 치트 ---------------- */

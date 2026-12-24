@@ -301,7 +301,11 @@ function setLang(v) {
   try { if (typeof batUpdateCmd === 'function' && typeof S !== 'undefined' && S.mode === 'battle') batUpdateCmd(); } catch (e) { }
   try { if (typeof PMAP !== 'undefined' && PMAP.cv) { PMAP2.paper = null; drawPortMapBase(PMAP.base.getContext('2d')); pmapLegend(); pmapInfo(); } } catch (e) { }
   try { if (typeof refreshTitleLang === 'function') refreshTitleLang(); } catch (e) { }
+  /* 2026-12-24(6차) — 언어를 바꿀 때 이전 언어로 떠 있던 토스트('날씨가 개였습니다' 등)를 지운다 */
+  try { if (typeof toastClear === 'function') toastClear(); } catch (e) { }
   try { if (typeof m9OnLangChange === 'function') m9OnLangChange(); } catch (e) { }
+  /* 열려 있는 메뉴·설정 시트도 새 언어로 다시 그린다 */
+  try { if (typeof modalRefreshLang === 'function') modalRefreshLang(); } catch (e) { }
 }
 function syncLangButtons() {
   document.querySelectorAll('[data-lang]').forEach(b => {

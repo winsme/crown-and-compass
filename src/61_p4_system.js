@@ -486,7 +486,8 @@ function p4CollectionSummaryLine() {
 }
 function p4CollectionBoardHTML() {
   const c = p4CollectionCounts();
-  const cell = (ico, ko, en, n, m, col) => '<div class="m9jcell"><small>' + ico + ' ' + T(ko, en) + '</small><b style="color:' + (col || '#ffe6ab') + '">' + n + ' <i>/ ' + m + '</i></b></div>';
+  /* 2026-12-24(6차) — 영문 일지에서 「9/ 62」처럼 보이던 간격: 숫자·슬래시 사이에 줄바꿈 없는 공백을 넣는다 */
+  const cell = (ico, ko, en, n, m, col) => '<div class="m9jcell"><small>' + ico + '&nbsp;' + T(ko, en) + '</small><b style="color:' + (col || '#ffe6ab') + '">' + n + '<i>&nbsp;/&nbsp;' + m + '</i></b></div>';
   return '<div class="m9jch">📊 ' + T('수집 현황', 'Collection') + '</div><div class="m9jboard">' +
     cell('⚓', '발견 항구', 'Harbours', c.portsSeen, c.portsTotal) +
     cell('🏺', '유물', 'Relics', c.relics, c.relicsTotal) +
@@ -530,7 +531,7 @@ function p4EndingBoardHTML() {
         { ok: !!st.polarDone, label: T('남극 「얼어붙은 나침반」 완료', 'Antarctic “Frozen Compass” done'), cur: st.polar + '/3' }
       ] }
   ];
-  let h = '<div class="m9jch">🧭 ' + T('엔딩 분기 진행', 'Ending branches') + ' <span style="font-size:calc(var(--u)*16.5);color:#9a8a66;font-weight:500">' + T('(4부에서 최종 선택 · 조건 미달은 미달성)', '(final choice in Part 4 · unmet conditions show as Not yet)') + '</span></div>';
+  let h = '<div class="m9jch">🧭&nbsp;' + T('엔딩 분기 진행', 'Ending branches') + '&nbsp;<span style="font-size:calc(var(--u)*16.5);color:#9a8a66;font-weight:500">' + T('(4부에서 최종 선택 · 조건 미달은 미달성)', '(final choice in Part 4 · unmet conditions show as Not yet)') + '</span></div>';
   for (const r of rows) {
     const done = r.items.every(i => i.ok);
     const got = !!ach[r.id];
@@ -538,7 +539,7 @@ function p4EndingBoardHTML() {
     const chip = got ? ('<span class="m9jchip done">' + T('달성 ✓', 'Achieved ✓') + '</span>') : (done ? ('<span class="m9jchip ready">' + T('조건 충족', 'Ready') + '</span>') : ('<span class="m9jchip off">' + T('미달성', 'Not yet') + '</span>'));
     h += '<div class="m9jendrow' + (got ? ' done' : (done ? ' ready' : '')) + '">' +
       '<div class="m9jehd"><b>' + name + '</b>' + chip + '</div><div class="m9jec">' +
-      r.items.map(it => '<span class="m9jci' + (it.ok ? ' ok' : ' no') + '">' + (it.ok ? '✓ ' : '✗ ') + it.label + ' · <i>' + it.cur + '</i></span>').join('') +
+      r.items.map(it => '<span class="m9jci' + (it.ok ? ' ok' : ' no') + '">' + (it.ok ? '✓ ' : '✗ ') + it.label + '&nbsp;·&nbsp;<i>' + it.cur + '</i></span>').join('') +
       '</div></div>';
   }
   h += '<div class="m9jstat">' + T('증언 ' + st.testimony + '/21 · 각인 ' + st.clauses + '/7 · 왕실 평판 ' + st.royal + ' · 명성 ' + st.fame + ' · 악명 ' + st.notoriety + ' · 총자산 ' + num(st.assets) + ' G · 항구 투자 ' + st.invest + '등급 · 극지 발견 ' + st.polar + '/3',

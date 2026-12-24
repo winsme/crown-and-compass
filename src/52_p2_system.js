@@ -584,7 +584,7 @@ function m9Journal() {
     const seen = !!M9.seen[s.id];
     const now = sc === s;
     h += '<div class="m9jsc' + (seen ? ' on' : '') + (now ? ' now' : '') + '">' +
-      '<i>' + (seen ? '✓' : (now ? '▸' : '·')) + '</i><span>' + ((seen || now) ? (T(s.num || s.id, (s.num || s.id) === '후일담' ? 'Afterword' : (s.num || s.id)) + ' ' + m9Tokens(m9L(s.title))) : '???') + '</span></div>';
+      '<i>' + (seen ? '✓' : (now ? '▸' : '·')) + '</i><span>' + ((seen || now) ? (m9SceneNum(s) + ' ' + m9Tokens(m9L(s.title))) : '???') + '</span></div>';
   }
   h += '<div class="m9jend"></div>';
   /* 2026-12-23 — 수집 현황(발견 항구·유물·선박·엔딩 n/m) + 엔딩 분기 진행(달성/미달성 힌트, 스포일러 방지) */
@@ -605,6 +605,7 @@ function m9Journal() {
     [T('설정 · 저장', 'Settings & save'), () => { closeSheet(); setTimeout(m9Settings, 180); }, 'ghost'],
     [T('닫기', 'Close'), closeSheet, 'ghost']
   ]);
+  try { window.__reopenSheet = m9Journal; } catch (e) { }
 }
 
 /* ---------------- 증언 장부 UI ---------------- */
@@ -878,7 +879,7 @@ function m9ShowCard(kind, title, sub) {
 /* 목표 배지 한 줄 — 2부는 num(4-1 …)을 쓴다 · 2026-12-19 실내 발동 씬은 들어갈 건물 힌트를 붙인다 */
 function m9GoalLine() {
   const sc = m9Scene(M9.beat);
-  if (sc && sc.title) return T(sc.num || sc.id, (sc.num || sc.id) === '후일담' ? 'Afterword' : (sc.num || sc.id)) + ' ' + m9Tokens(m9L(sc.title)) + (sc.hint ? ' · ' + m9Tokens(m9L(sc.hint)) : '');
+  if (sc && sc.title) return m9SceneNum(sc) + ' ' + m9Tokens(m9L(sc.title)) + (sc.hint ? ' · ' + m9Tokens(m9L(sc.hint)) : '');
   return M9.obj ? m9Tokens(m9L(M9.obj)) : '';
 }
 /* 언어를 바꿀 때 그려져 있는 챕터 배너·표지 카드를 새 언어로 다시 그린다 (02_i18n setLang 에서 호출) */
@@ -893,6 +894,9 @@ function m9OnLangChange() {
     if (card && !card.classList.contains('hidden') && stp && (stp.t === 'ch' || stp.t === 'ti')) {
       m9ShowCard(stp.t, stp, null);
     }
+    /* 2026-12-24(6차) — 1·2·3부 완료 카드와 4부 엔딩 카드가 떠 있는 채로 언어를 바꾸면 새 언어로 다시 그린다 */
+    const e2 = document.getElementById('m9end');
+    if (e2 && !e2.classList.contains('hidden') && typeof m9Ending === 'function') m9Ending();
   } catch (e) { }
 }
 
@@ -914,7 +918,13 @@ function p2StartPart2() {
   p2Begin();
   M9.started = true;
   try { m9Save(true); } catch (err) { }
-  try { fadeTo(() => { SCENES.sea.enter({ depart: 'alexandria' }); }); } catch (err) { }
+  /* 2026-12-24(6차) — 2부는 리스본 앞바다에서 시작한다. (예전엔 알렉산드리아 앞바다에서 출발해
+     지중해를 가로질러 이베리아 해안을 돌아가야 했고, 역풍·좁은 하구에 막혀 4-2를 통과할 수 없었다) */
+  try {
+    fadeTo(() => {
+      try { SCENES.sea.enter({ depart: 'lisbon', at: [15700, 10250], a: -0.59 }); } catch (e2) { }
+    });
+  } catch (err) { }
   setTimeout(() => { try { p2PlayScene(window.P2_START); } catch (err) { } }, 760);
 }
 /* 이어하기 직후 — 1부 완료 지점(beat 28)이면 2부 Ch4-1 을 바로 연다 */

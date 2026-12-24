@@ -72,6 +72,14 @@ if (typeof m8RoomTalk === 'function') {
       ]), rl);
       return;
     }
+    /* 2026-12-24(6차) — 도시 조선소 안내인: 정비 시트(수리·예비 목재·개조)를 연다 */
+    if (kind === 'ship' || kind === 'shipyard') {
+      say(nm, body, [
+        { label: T('🔧 배 정비 — 수리 · 예비 목재 · 개조', '🔧 Refit — repair, timber, upgrades'), icon: 'compass', fn: () => { closeDialog(); if (typeof m8ShipyardSheet === 'function') m8ShipyardSheet(); } },
+        { label: T('닫기', 'Close'), fn: closeDialog }
+      ], rl);
+      return;
+    }
     say(nm, body, [{ label: T('닫기', 'Close'), fn: closeDialog }], rl);
   };
 }

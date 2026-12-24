@@ -133,16 +133,16 @@ function openDepart() {
     line(T('풍향', 'Wind'), wind) +
     (fLow || wLow ? '<div class="sep"></div><p style="color:#ff9d7a;font-weight:700;font-size:calc(var(--u)*17)">⚠ ' + T((fLow ? '식량' : '') + (fLow && wLow ? '·' : '') + (wLow ? '물' : '') + '이 20% 아래입니다 — 먼 바다로 나가기 전에 보급을 채우세요.', (fLow ? 'Food' : '') + (fLow && wLow ? ' and ' : '') + (wLow ? 'water' : '') + ' below 20% — resupply before heading out.') + '</p>' : '') +
     '<div class="sep"></div><p style="font-size:calc(var(--u)*16);color:#8d7f5e">' +
-    (hp < 50 || (S.planks || 0) <= 0 ? T('선체가 성하지 않거나 예비 목재가 없습니다. 조선소에서 정비하고 떠나는 편이 좋습니다.', 'Hull is weak or no spare timber. Refit at the shipyard first.') : T('조수가 밀려오는 시간입니다. 닻을 올리면 곧바로 돛이 바람을 받습니다. 식량과 물은 항해하는 동안 실시간으로 줄어듭니다 — 20% 아래로 떨어지면 바다 위에 경고가 뜹니다.', 'The tide is with you. Food and water are used up as you sail — a warning appears at sea below 20%.')) + '</p>';
+    /* 2026-12-24(6차) — 예비 목재가 5/5 인데도 '예비 목재가 없습니다'가 뜨던 문구 분리 */
+    ((S.planks || 0) <= 0 ? T('예비 목재가 없습니다. 조선소에서 예비 목재를 채우고 떠나는 편이 좋습니다.', 'No spare timber. Restock at the shipyard before heading out.')
+      : (hp < 50 ? T('선체가 절반 아래로 약해졌습니다. 조선소에서 정비하거나 항해 중 예비 목재(수리)로 버티세요.', 'Hull is below half. Refit at the shipyard, or hold together with spare timber (Repair) at sea.')
+        : T('조수가 밀려오는 시간입니다. 닻을 올리면 곧바로 돛이 바람을 받습니다. 식량과 물은 항해하는 동안 실시간으로 줄어듭니다 — 20% 아래로 떨어지면 바다 위에 경고가 뜹니다.', 'The tide is with you. Food and water are used up as you sail — a warning appears at sea below 20%.'))) + '</p>';
   openSheet(T('출항 준비 · 닻을 올리기 전', 'Departure — before weighing anchor'), html,
     [['⚓ 닻을 올리고 출항', departNow, 'primary'],
      [fc ? T('🍗 1탭 가득 보급 (' + fc + ' G)', '🍗 One-tap resupply (' + fc + ' G)') : T('🍗 식량·물 가득', '🍗 Stores full'), () => { if (fc) { if (supplyFillAll()) openDepart(); } else toast(T('식량과 물이 이미 가득 찼습니다', 'Stores and water are already full')); }, 'ghost'],
-     [T('조선소에서 정비하기', 'Refit at the shipyard'), () => { closeSheet(); fadeTo(() => {
-       if (typeof M8P !== 'undefined' && M8P[DEPART_PORT]) { SCENES.m8port.enter({ port: DEPART_PORT }); return; }
-       /* 2026-12-19 — 2부 신규 항구·튀니스·파마구스타도 m8city 항구 화면으로 돌아가 정비(옛 유럽 조선소로 튀지 않게) */
-       if (typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[DEPART_PORT] && typeof SCENES.m8port !== 'undefined') { SCENES.m8port.enter({ port: DEPART_PORT }); return; }
-       (DEPART_PORT === 'plymouth' ? SCENES.ply_shipyard : SCENES.shipyard).enter();
-     }); }, 'ghost'],
+     /* 2026-12-24(6차) — 예전에는 항구 화면으로 돌아가기만 해 정비 시트가 열리지 않았다(도시 항구는 m8port 로 잘못 진입).
+        이제 이 자리에서 조선소 정비 시트(수리·예비 목재·개조)를 바로 연다 — 금화 차감·선체 회복이 실제로 적용된다. */
+     [T('조선소에서 정비하기', 'Refit at the shipyard'), () => { closeSheet(); if (typeof m8ShipyardSheet === 'function') { m8ShipyardSheet(); return; } try { (DEPART_PORT === 'plymouth' ? SCENES.ply_shipyard : SCENES.shipyard).enter(); } catch (e) { } }, 'ghost'],
      ['아직은 아니다', closeSheet, 'ghost']]);
 }
 function departNow() {

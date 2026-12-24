@@ -150,6 +150,7 @@ function m7Sync() {
       if (tt) tt.style.color = st.torch <= 0 ? '#8a1a10' : st.torch <= 2 ? '#a63a12' : '#7a2a1e';
     }
   }
+  try { const tt = document.getElementById('toast'); if (tt) tt.classList.toggle('ruin', /^ruin[123]$/.test(S.mode)); } catch (e) { }
   if (!/^ruin[123]$/.test(S.mode)) {
     const h = document.getElementById('ruinhint');
     if (h) h.classList.remove('show');
@@ -194,7 +195,7 @@ function m7MakeTalks(floor) {
   const F = M7FLOOR[floor], st = m7Ensure();
   const L = [];
   if (F.door) L.push({ id: 'door', at: F.doorAt, head: [F.door[0] + 60, 44], label: T('석문 조사', 'Door') });
-  if (F.chest) L.push({ id: 'chest', at: F.chestAt, head: [F.chest[0] + 24, F.chest[1] - 26], label: T('상자 열기', 'Chest') });
+  if (F.chest) L.push({ id: 'chest', at: F.chestAt, head: [F.chest[0] + 24, F.chest[1] - 26], label: st.chests[floor] ? T('빈 상자', 'Empty chest') : T('상자 열기', 'Open chest') });
   if (F.candleAt) L.push({ id: 'candle', at: F.candleAt, head: [F.candleAt[0], F.candleAt[1] - 34], label: T('촛불 모으기', 'Candles') });
   if (F.nicheAt) L.push({ id: 'niche', at: F.nicheAt, head: [F.nicheAt[0], F.nicheAt[1] - 30], label: T('벽감 조사', 'Niche') });
   if (F.slabFloorAt) L.push({ id: 'niche', at: F.slabFloorAt, head: [F.slabFloorAt[0], F.slabFloorAt[1] - 40], label: T('석판 조사', 'Slab') });
@@ -233,6 +234,15 @@ function m7Enter(floor, opts) {
   closeDialog();
   m7Acts();
   m7Sync();
+  /* 2026-12-24(6차) — 층을 옮길 때마다 퀘스트 문구를 지금 있는 층 기준으로 갱신 */
+  try {
+    const objs = {
+      1: { ko: '유적 · 지하 1층 — 바닥 발판을 모두 밟아 석문을 열고 아래층으로', en: 'Ruin · B1 — step on every floor plate, open the stone door and go down' },
+      2: { ko: '유적 · 지하 2층 — 이 층의 발판을 밟아 석문을 열고 심부로', en: 'Ruin · B2 — step on this floor’s plates, open the stone door and go deeper' },
+      3: { ko: '유적 · 지하 3층 — 제단의 석판 세 장 중 참된 석판을 짚어라', en: 'Ruin · B3 — touch the true slab among the three at the altar' },
+    };
+    if (typeof m9ObjSet === 'function' && M9 && M9.started && objs[floor]) m9ObjSet(objs[floor]);
+  } catch (e) { }
   try { if (window.m9AutoSave) setTimeout(window.m9AutoSave, 60); } catch (e) { }
   const h = document.getElementById('ruinhint');
   if (h) h.classList.remove('show');
@@ -440,6 +450,7 @@ function m7Chest(floor) {
     m6AddRelic(pool[rndi(0, pool.length - 1)]);
   }
   try { syncHUD(); } catch (e) { }
+  m7MakeTalks(floor);   /* 2026-12-24(6차) — 연 상자는 '빈 상자'로 바뀌어 버튼 라벨이 갱신된다 */
   m7Sync();
   try { if (window.m9AutoSave) window.m9AutoSave(); } catch (e) { }
 }

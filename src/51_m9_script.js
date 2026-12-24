@@ -488,12 +488,12 @@ window.M9_SCENES = [
 
   /* ===================== 후일담 「뱀의 계단」 ===================== */
   {
-    id: '4-1', ch: 4, at: 'ruin1',
+    id: '4-1', ch: 4, at: 'ruin1', numKo: '후일담 1', numEn: 'Afterword 1',
     title: { ko: '덩굴 입구', en: 'The Vine-Clad Entrance' },
     obj: { ko: '횃불을 들고 덩굴 입구 → 뱀 문양을 지나 성수 회랑으로', en: 'Torch in hand: enter the vine-clad stair, read the sigil, descend to the hall' },
     steps: [
       { t: 'ch', ko: '후일담 · 뱀의 계단', en: 'Afterword · The Serpent’s Stair' },
-      { t: 'ti', ko: '4-1 · 덩굴 입구', en: '4-1 · The Vine-Clad Entrance' },
+      { t: 'ti', ko: '후일담 1 · 덩굴 입구', en: 'Afterword 1 · The Vine-Clad Entrance' },
       { t: 'n', ko: '크레타 남부의 협곡. 덩굴이 덮인 계단이 바다 쪽으로 입을 벌리고 있다.',
         en: 'A gorge in southern Crete. A vine-covered stair opens its mouth toward the sea.' },
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
@@ -512,26 +512,26 @@ window.M9_SCENES = [
     ]
   },
   {
-    id: '4-2', ch: 4, at: 'ruin2',
+    id: '4-2', ch: 4, at: 'ruin2', numKo: '후일담 2', numEn: 'Afterword 2',
     title: { ko: '성수 회랑', en: 'The Hall of Still Water' },
     obj: { ko: '심부 제단으로 가자', en: 'Reach the altar at the heart' },
     steps: [
-      { t: 'ti', ko: '4-2 · 성수 회랑', en: '4-2 · The Hall of Still Water' },
+      { t: 'ti', ko: '후일담 2 · 성수 회랑', en: 'Afterword 2 · The Hall of Still Water' },
       { t: 'n', ko: '지하 2층의 물은 무릎까지 차 있다. 벽의 구멍에서 다트가 날아온다.',
         en: 'The water on the second level reaches your knees. Darts fly from holes in the wall.' },
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
-        ko: '제단의 수수께끼는 셋째 석판이라고 했습니다. 기억하세요.',
-        en: 'The riddle of the altar — the third slab. Remember it.' },
+        ko: '제단의 수수께끼는 둘째 석판이라고 했습니다. 기억하세요.',
+        en: 'The riddle of the altar — the second slab. Remember it.' },
       { t: 'n', ko: '물결이 흔들릴 때마다 벽의 뱀 조각이 살아 움직이는 것 같다.',
         en: 'Each ripple makes the carved serpents on the wall seem to move.' }
     ]
   },
   {
-    id: '4-3', ch: 4, at: 'ruin3', cut: 1,
+    id: '4-3', ch: 4, at: 'ruin3', cut: 1, numKo: '후일담 3', numEn: 'Afterword 3',
     title: { ko: '심부 제단', en: 'The Altar at the Heart' },
     obj: { ko: '1부 완료', en: 'Part One complete' },
     steps: [
-      { t: 'ti', ko: '4-3 · 심부 제단', en: '4-3 · The Altar at the Heart' },
+      { t: 'ti', ko: '후일담 3 · 심부 제단', en: 'Afterword 3 · The Altar at the Heart' },
       { t: 'n', ko: '제단이 숨을 쉰다. 청동 뱀의 눈이 꺼지고, 바닥에 세 번째 증언이 새겨진다.',
         en: 'The altar breathes. The bronze serpent’s eyes go dark, and a third testimony is cut into the floor.' },
       { t: 's', w: '제단의 목소리', we: 'The altar’s voice', r: '뱀의 계단 · 심부', re: 'The Serpent’s Stair · the heart',

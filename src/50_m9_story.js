@@ -38,7 +38,33 @@ function m9Tokens(s) {
   if (LANG !== 'en' && wnd) wnd = wnd.replace(/(풍)\s*[\d.]+\s*노트.*$/, '$1');  /* '북동풍 6.2노트' → '북동풍' */
   return String(s).replace(/\{hero\}/g, LANG === 'en' ? (M9.hero === 'evelyn' ? 'Evelyn' : 'Edward') : (M9.hero === 'evelyn' ? '에블린' : '에드워드'))
     .replace(/\{ship\}/g, LANG === 'en' ? M9_SHIP.en : M9_SHIP.ko)
-    .replace(/\{wind\}/g, wnd || (LANG === 'en' ? 'Fair' : '순풍'));
+    .replace(/\{wind\}/g, wnd || (LANG === 'en' ? 'Fair' : '순풍'))
+  /* 2026-12-24(6차) — 「소금의 딸」는 → 「소금의 딸」은: 배 이름 받침에 맞춰 조사를 고른다 */
+  .replace(/「([^」]{1,24})」는/g, (m0, nm) => '「' + nm + '」' + m9JosaEun(nm, '는'))
+  .replace(/「([^」]{1,24})」은/g, (m0, nm) => '「' + nm + '」' + m9JosaEun(nm, '은'))
+  .replace(/「([^」]{1,24})」가/g, (m0, nm) => '「' + nm + '」' + m9JosaEun(nm, '가'))
+  .replace(/「([^」]{1,24})」이/g, (m0, nm) => '「' + nm + '」' + m9JosaEun(nm, '이'))
+  .replace(/「([^」]{1,24})」를/g, (m0, nm) => '「' + nm + '」' + m9JosaEun(nm, '를'))
+  .replace(/「([^」]{1,24})」을/g, (m0, nm) => '「' + nm + '」' + m9JosaEun(nm, '을'));
+}
+function m9JosaEun(nm, base) {
+  /* base: '은'|'이'|'을' (받침 있을 때) / '는'|'가'|'를' (받침 없을 때) → 받침에 맞는 쪽 */
+  if (LANG === 'en') return base;
+  const t = String(nm || '').trim(); const ch = t.slice(-1);
+  if (!ch) return base;
+  const c = ch.charCodeAt(0);
+  if (c < 0xAC00 || c > 0xD7A3) return base;
+  const hasB = ((c - 0xAC00) % 28) > 0;
+  const withB = { '은': '은', '는': '은', '이': '이', '가': '이', '을': '을', '를': '을' }[base];
+  const noB = { '은': '는', '는': '는', '이': '가', '가': '가', '을': '를', '를': '를' }[base];
+  return hasB ? withB : noB;
+}
+/* 2026-12-24(6차) — 1부 후일담(구 4-1~4-3)이 2부 Ch4 4-1·4-2 와 번호가 겹치던 문제: 후일담은 '후일담 1~3'으로 표기 */
+function m9SceneNum(sc) {
+  if (!sc) return '';
+  if (sc.numKo || sc.numEn) return T(sc.numKo || sc.numEn, sc.numEn || sc.numKo);
+  const n = sc.num || sc.id;
+  return n === '후일담' ? T('후일담', 'Afterword') : n;
 }
 function m9Scenes() { return window.M9_SCENES || []; }
 function m9Scene(i) { return m9Scenes()[i] || null; }
@@ -181,7 +207,7 @@ function m9Fx(str) {
 let M9_GOAL_LAST = '', M9_GOAL_T = 0;
 function m9GoalLine() {   /* 상단 배지·메뉴 공통 한 줄 목표 — 지금 씬 제목(+들어갈 건물 힌트), 없으면 목표 문장 */
   const sc = m9Scene(M9.beat);
-  if (sc && sc.title) return sc.id + ' ' + m9Tokens(m9L(sc.title)) + (sc.hint ? ' · ' + m9Tokens(m9L(sc.hint)) : '');
+  if (sc && sc.title) return m9SceneNum(sc) + ' ' + m9Tokens(m9L(sc.title)) + (sc.hint ? ' · ' + m9Tokens(m9L(sc.hint)) : '');
   return M9.obj ? m9Tokens(m9L(M9.obj)) : '';
 }
 function m9GoalNav() {
@@ -297,6 +323,8 @@ function m9GoalToast(txt, tries) {
     return;
   }
   const tx = el.querySelector('.tx'); if (tx) tx.textContent = txt;
+  /* 2026-12-24(6차) — 유적에서는 안내판(#ruinhint) 아래로 내려 겹치지 않게 */
+  try { el.classList.toggle('ruin', /^ruin[123]$/.test((typeof S !== 'undefined' && S.mode) || '')); } catch (e) { }
   const hint = el.querySelector('.hint');
   if (hint) hint.textContent = T('(메뉴 → 항해 일지)', '(Menu → Ship’s log)');
   /* 2026-12-18 — 유적에서는 상단 왼쪽 ruinbar 와 겹치지 않게 아래로 내린다 */
@@ -960,6 +988,7 @@ function m9Settings() {
     [T('불러오기', 'Load'), () => { closeSheet(); m9Continue(); }, 'ghost'],
     [T('닫기', 'Close'), closeSheet, 'ghost']
   ]);
+  try { window.__reopenSheet = m9Settings; } catch (e) { }
   document.querySelectorAll('[data-lang2]').forEach(b => {
     b.onclick = ev => { ev.stopPropagation(); setLang(b.getAttribute('data-lang2')); closeSheet(); setTimeout(m9Settings, 160); };
   });
@@ -1198,7 +1227,44 @@ function m9StartNew() {
     '<p>' + T('「새 항해」를 시작하면 지금의 저장과 진행 상황을 <b class="bad">덮어씁니다</b>. 되돌릴 수 없습니다.',
       'Starting a new voyage will <b class="bad">overwrite</b> your current save and progress. This cannot be undone.') + '</p>',
     [[T('새로 시작 (덮어쓰기)', 'Start new (overwrite)'), () => { closeSheet(); m9NewGame(); }, 'primary'],
+     ...(m9CanStartPart2() ? [[T('2부부터 시작 (덮어쓰기)', 'Start from Part Two (overwrite)'), () => { closeSheet(); m9StartPart2Fresh(); }, 'ghost']] : []),
      [T('취소', 'Cancel'), closeSheet, 'ghost']]);
+}
+/* 2026-12-24(6차) — 「2부부터 시작」 입구: 1부를 끝낸 저장(beat ≥ P2_START)이나 엔딩 도감이 있으면
+   1부를 건너뛰고 2부 Ch4-1(리스본 앞바다)부터 바로 시작할 수 있다. 1부 완결 보상(청동 열쇠·유적 지도·각인 3·유물 2)과
+   발견 항구(런던·플리머스·도버·브리스톨)를 1부 완결 상태와 똑같이 세팅한다. */
+function m9CanStartPart2() {
+  try {
+    if (typeof P4_ENDINGS_KEY !== 'undefined') {
+      const a = JSON.parse(localStorage.getItem(P4_ENDINGS_KEY) || '[]');
+      if (Array.isArray(a) && a.length) return true;
+    }
+    const P2S = window.P2_START || 25;
+    for (const sl of [null, 1, 2, 3]) {
+      const info = m9SaveInfo(sl);
+      if (!info || !info.d) continue;
+      const d = info.d, fl = d.flags || {};
+      if ((d.beat | 0) >= P2S || fl.p2 || fl.p2_start || fl.p2_started || fl.p3_started || fl.p4_started || fl.p4_done) return true;
+    }
+  } catch (e) { }
+  return false;
+}
+function m9StartPart2Fresh() {
+  m9ResetRun();
+  M9.started = true;
+  try {
+    const ALL = m9Scenes(), P2S = window.P2_START || 25;
+    for (let i = 0; i < P2S && i < ALL.length; i++) { if (ALL[i] && ALL[i].id) M9.seen[ALL[i].id] = 1; }
+  } catch (e) { }
+  M9.flags = M9.flags || {};
+  M9.flags.imprint = 3; M9.flags.bronzeKey = 1; M9.flags.ruinChart = 1; M9.flags.p1_done = 1;
+  S.flags = S.flags || {}; S.flags.m9_bronzeKey = 1; S.flags.m9_ruinChart = 1;
+  try { if (typeof M7_RUIN !== 'undefined') M7_RUIN.seen = true; } catch (e) { }
+  try { if (typeof m6AddRelic === 'function') { m6AddRelic(); m6AddRelic(); } } catch (e) { }
+  try { for (const pid of ['london', 'plymouth', 'dover', 'bristol']) { const p = SEA.ports.find(q => q.id === pid); if (p && !p.seen) { p.seen = true; } } SEA.discovered = SEA.ports.filter(p => p.seen).length; } catch (e) { }
+  const tt0 = $('#title'); if (tt0) tt0.classList.add('hidden');
+  $('#m9obj').classList.add('hidden');
+  try { p2StartPart2(); } catch (e) { }
 }
 function m9ResetRun() {
   S.gold = 1200; S.food = 80; S.water = 90;
@@ -1328,6 +1394,26 @@ setInterval(() => {
   if (m !== M9.lastMode) { M9.lastMode = m; M9.modeT = 0; }
   else M9.modeT += 0.15;
 }, 150);
+/* 2026-12-24(6차) — 타이틀 「2부부터 시작」 버튼: m9Tick 은 M9.started 전엔 일찍 빠지므로 따로 묶는다 */
+function m9BindTitleP2() {
+  const bp2 = $('#btnStartP2');
+  if (bp2) {
+    const can = m9CanStartPart2();
+    bp2.style.display = can ? '' : 'none';
+    bp2.onclick = () => {
+      const info = m9SaveInfo();
+      if (!info) { m9StartPart2Fresh(); return; }
+      openSheet(T('2부부터 시작', 'Start from Part Two'),
+        '<p>' + T('1부를 건너뛰고 2부 「같은 바다, 다른 거울」 — 봉쇄된 리스본 앞바다 — 에서 시작합니다.', 'Skips Part One and begins Part Two — The Same Sea, Other Mirrors — off blockaded Lisbon.') + '</p>' +
+        '<p style="font-size:calc(var(--u)*18);color:#c9b78f">' + T('1부 완결 보상(청동 열쇠 · 유적 지도 · 각인 · 유물)과 발견 항구가 함께 주어집니다.', 'Part One’s completion rewards and discovered ports come with you.') + '</p>' +
+        '<div class="sep"></div><p>' + T('지금의 저장은 <b class="bad">덮어씁니다</b>.', 'Your current save will be <b class="bad">overwritten</b>.') + '</p>',
+        [[T('2부부터 시작 (덮어쓰기)', 'Start from Part Two (overwrite)'), () => { closeSheet(); m9StartPart2Fresh(); }, 'primary'],
+         [T('취소', 'Cancel'), closeSheet, 'ghost']]);
+    };
+  }
+}
+setInterval(() => { try { m9BindTitleP2(); } catch (e) { } }, 250);
+try { m9BindTitleP2(); } catch (e) { }
 setInterval(m9Tick, 150);
 
 /* ---------------- 입력 연결 ---------------- */
@@ -1349,7 +1435,7 @@ setInterval(m9Tick, 150);
   if (eb) eb.onclick = e => { e.stopPropagation(); m9EndingClose(false); };
   if (et) et.onclick = e => { e.stopPropagation(); m9EndingClose(true); };
   /* 타이틀 버튼 — 새 항해는 1-1 부터, 이어서 하기는 세이브 복원 */
-  const bs = $('#btnStart'), bc = $('#btnCont');
+  const bs = $('#btnStart'), bc = $('#btnCont'), bp2 = $('#btnStartP2');
   if (bs) bs.onclick = () => m9StartNew();
   if (bc) bc.onclick = () => m9Continue();
   /* 2026-12-18 — 타이틀이 뜨자마자(스크립트가 다 받아지기 전에) 누른 클릭은 셸 선행 로더가

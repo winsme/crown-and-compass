@@ -35,6 +35,9 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;-moz-crisp-edges:crisp-edges}
 .hidden{display:none!important}
 /* 2026-12-24(5차) — 스크롤이 더 남은 시트는 아래쪽을 부드럽게 흐려 '하단 잘림'처럼 보이지 않게 */
+/* 2026-12-24(6차) — 시트가 열려 있는 동안 아래 깜빡이는 방향 패드·버튼 바가 시트 아래로 비쳐 '가림'처럼 보이지 않게 숨긴다 · 내용이 시트 오른쪽 밖으로 넘치지 않게 자른다 */
+#stage.sheetopen #pad,#stage.sheetopen #bottom{visibility:hidden}
+#modalBody,#modal #mbtns{overflow-x:hidden}
 #modalBody.more{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 96px),rgba(0,0,0,.55) calc(100% - 44px),rgba(0,0,0,.10) calc(100% - 10px));mask-image:linear-gradient(180deg,#000 calc(100% - 96px),rgba(0,0,0,.55) calc(100% - 44px),rgba(0,0,0,.10) calc(100% - 10px))}
 .arow{display:flex;gap:calc(var(--u)*8);flex:1 1 0;min-height:calc(var(--u)*84)}
 .gold{color:#efc877}
@@ -1204,6 +1207,7 @@ body.desk #desk{display:block}
 #m9toast .hint{font-style:normal;font-size:calc(var(--u)*16);font-weight:600;color:#6d5730;white-space:nowrap}
 #m9toast.out{opacity:0;transform:translateY(calc(var(--u)*-10))}
 #m9toast.ruin{top:calc(var(--u)*432)}   /* 2026-12-18 — 유적 ruinbar(상단 좌측)와 겹치지 않게 아래로 */
+#toast.ruin{top:calc(var(--u)*368)}   /* 2026-12-24(6차) — 유적 안내판(#ruinhint)과 퀘스트 문구를 가리지 않게 그 아래로 */
 /* 메뉴(선장의 기록) 맨 위 — 현재 목표 + 큰 항해 일지 열기 */
 .m9menugoal{margin:calc(var(--u)*4) 0 calc(var(--u)*10);padding:calc(var(--u)*12) calc(var(--u)*14);border-radius:calc(var(--u)*7);
   border:calc(var(--u)*1.3) solid rgba(201,163,83,.62);border-left:calc(var(--u)*4) solid #c9a353;
@@ -1527,6 +1531,7 @@ body.desk #desk{display:block}
     <div class="tbtns">
       <button class="btn primary" id="btnStart" data-i18n data-ko="새 항해 시작" data-en="New voyage">새 항해 시작</button>
       <button class="btn ghost" id="btnCont" data-i18n data-ko="이어서 하기" data-en="Continue">이어서 하기</button>
+      <button class="btn ghost" id="btnStartP2" style="display:none" data-i18n data-ko="2부부터 시작 · 같은 바다, 다른 거울" data-en="Start from Part Two · The Same Sea, Other Mirrors">2부부터 시작 · 같은 바다, 다른 거울</button>
     </div>
     <div class="trow">
       <div class="tlang">
