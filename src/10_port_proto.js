@@ -452,7 +452,7 @@ function portInteract() {
   } else if (n.type === 'ship') {
     openDepart();
   } else if (n.type === 'prop') {
-    if (n.pr.k === 'signpost') say('이정표', '← 런던 광장 ｜ ↑ 선술집 「닻과 청어」 ｜ → 조선소 · 창고 · 잔교', [{ label: '닫기', fn: closeDialog }]);
+    if (n.pr.k === 'signpost') say('이정표', '← 런던 광장 ｜ ↑ 여관 「닻과 청어」 ｜ → 조선소 · 창고 · 잔교', [{ label: '닫기', fn: closeDialog }]);
     if (n.pr.k === 'chest') { S.gold += 120; syncHUD(); toast('낡은 상자에서 은화 120 G를 찾았습니다'); n.pr.k = 'barrel'; }
   }
 }

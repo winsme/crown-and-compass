@@ -952,6 +952,7 @@ function openShipyardMod(tab, keepScroll) {
   const sc = keepScroll && mb0 ? (mb0.scrollTop || 0) : 0;
   const title = tab === 'look' ? T('조선소 · 외형 커스텀', 'Shipyard · Exterior look') : T('조선소 · 선박 개조', 'Shipyard · Ship refit');
   openSheet(title, body, [[T('닫기', 'Close'), closeSheet, 'ghost']]);
+  try { window.__reopenSheet = () => openShipyardMod(tab); } catch (e) { }   /* 2026-12-24(7차) — 언어 전환 시 새 언어로 다시 열기 */
   /* 2026-12-19 — 개조·외형 시트: 하단 닫기 버튼 고정 + 여유 스크롤 */
   const mbSh = document.getElementById('modalBody');
   if (mbSh) mbSh.classList.add('shmod');

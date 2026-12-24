@@ -493,12 +493,35 @@ function seaLandBuild() {
   if (typeof LAND !== 'undefined' && LAND.seaS) SEA.medS = LAND.seaS;
   return SEALAND;
 }
+/* 2026-12-24(7차) — 준설 항로(SEA_LANES): 지형상 선체 폭(42px)보다 좁아 드나들 수 없는 해협 목(지브롤터 서쪽 입구,
+   스페인 남단과 북아프리카 사이 폭 25~50px)을 선체가 지나갈 수 있게 열어 둔 가상 수로.
+   충돌 판정에서만 그 구간의 땅을 물로 본다(지도 그림은 그대로). 이 항로가 없어 대서양↔지중해 사이 자동항해가 모두 막혔다. */
+const SEA_LANES = [
+  { id: 'gibraltar', hw: 46, x0: 18640, y0: 9390, x1: 19080, y1: 9580,
+    pts: [[18700, 9524], [18790, 9464], [18860, 9454], [18940, 9460], [19020, 9468]] }
+];
+function seaInLane(x, y) {
+  for (let i = 0; i < SEA_LANES.length; i++) {
+    const L = SEA_LANES[i];
+    if (x < L.x0 || x > L.x1 || y < L.y0 || y > L.y1) continue;
+    const P = L.pts, hw2 = L.hw * L.hw;
+    for (let j = 0; j + 1 < P.length; j++) {
+      const ax = P[j][0], ay = P[j][1], bx = P[j + 1][0], by = P[j + 1][1];
+      const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
+      let t = ((x - ax) * dx + (y - ay) * dy) / L2; t = t < 0 ? 0 : (t > 1 ? 1 : t);
+      const qx = ax + dx * t, qy = ay + dy * t;
+      if ((x - qx) * (x - qx) + (y - qy) * (y - qy) <= hw2) return true;
+    }
+  }
+  return false;
+}
 /* 화면에 보이는 땅 = 충돌 (같은 캔버스의 알파로 만든 비트마스크) */
 function seaIsLand(x, y) {
   const A = seaLandBuild();
   if (!A.ready || !A.mask) return false;
   const ls = (typeof LAND !== 'undefined' && LAND.s) ? LAND.s : 1;
   if (SEA.W) { if (x < 0) x += SEA.W; else if (x >= SEA.W) x -= SEA.W; }   /* 4부 세계 일주: 동서 이어짐 */
+  if (SEA_LANES.length && seaInLane(x, y)) return false;                   /* 준설 항로 — 선체가 지나갈 수 있는 물 */
   const xi = Math.floor(x * ls), yi = Math.floor(y * ls);
   if (xi < 0 || yi < 0 || xi >= A.mw || yi >= A.mh) return true;
   const p = yi * (A.stride || ((A.mw + 7) >> 3)) + (xi >> 3);
@@ -562,6 +585,7 @@ function navReach() {
       if (!navFree(nx, ny)) continue;
       /* A* 와 같은 모서리 규칙 — 1칸짜리 대각 통로를‘통하는 길’로 오인하지 않는다 */
       if (dx && dy && !navDiagOK(cx, cy, dx, dy)) continue;
+      if (!navStepOK(cx, cy, dx, dy)) continue;   /* 2026-12-24(7차) — 실제 선체가 지나는 칸 사이만 이어진 것으로 본다 */
       const ni = ny * W + nx;
       if (arr[ni]) continue;
       arr[ni] = 1; q.push(ni);
@@ -642,6 +666,56 @@ function seaUnstick(o, r) {
     }
   }
   return false;
+}
+/* 2026-12-24(7차) — 수동 조타 끼임 해제 보조: 지금 자리 주변에서 '가장 열린 물' 쪽으로 선체 중심을 조금 밀어낸다.
+   (후진·측면 이동 포함 — 좁은 물길 끝에서 뱃머리가 막혀 0.0~0.6kn 로 굳는 것을 막는다) */
+function seaOpenScore(x, y) {
+  let m = 1e9;
+  for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; const c = seaClearance(x, y, a, 110); if (c < m) m = c; }
+  return m;
+}
+function seaEscapeStep(sh, wantA, maxMove) {
+  const c0 = seaOpenScore(sh.x, sh.y);
+  let best = null, bestS = 3.0;   /* 이만큼도 안 나아지면 안 움직인다 */
+  for (const r of [10, 20, 34, 50, 70]) {
+    for (let k = 0; k < 16; k++) {
+      const a = k / 16 * TAU;
+      const x = seaWx(sh.x + Math.cos(a) * r), y = sh.y + Math.sin(a) * r;
+      if (y < 44 || y > SEA.H - 44) continue;
+      if (seaHullBlocked(x, y, sh.a)) continue;
+      if (shipBlockedAt(x, y, 30)) continue;
+      const s = seaOpenScore(x, y) - c0 - r * 0.5 + Math.cos(a - wantA) * 16;
+      if (s > bestS) { bestS = s; best = { x: x, y: y }; }
+    }
+    if (best) break;
+  }
+  if (!best) return false;
+  let dx = best.x - sh.x; if (dx > SEA.W / 2) dx -= SEA.W; else if (dx < -SEA.W / 2) dx += SEA.W;
+  const dy = best.y - sh.y, d = Math.hypot(dx, dy) || 1;
+  const mv = Math.min(d, maxMove);
+  sh.x = seaWx(sh.x + dx / d * mv); sh.y += dy / d * mv;
+  return true;
+}
+/* 2026-12-24(7차) — 자동항해 무진전 복구점: 지금 자리에서 뚫린 방향으로 140~520px 떨어진 '열린 바다'(주변 72px 트임) 가운데
+   목표에 가까워지는 점을 고른다. 끼임 탈출 방향을 이 점으로 잡고, 거기서 다시 A* 로 경로를 잡는다. */
+function seaOpenRecovery(tg, wantA) {
+  const sh = SEA.ship;
+  const dT = tg ? seaDist(sh.x, sh.y, tg.dx, tg.dy) : 0;
+  let best = null, bestS = -1e9;
+  for (let r = 140; r <= 520 && !best; r += 60) {
+    for (let k = 0; k < 24; k++) {
+      const a = k / 24 * TAU, x = seaWx(sh.x + Math.cos(a) * r), y = sh.y + Math.sin(a) * r;
+      if (x < 80 || x > SEA.W - 80 || y < 80 || y > SEA.H - 80) continue;
+      if (shipBlockedAt(x, y, 72) || seaHullBlocked(x, y, a)) continue;
+      const run = navOpenRun(sh.x, sh.y, a, r);
+      if (run < r - 40) continue;
+      let sc = seaOpenScore(x, y) * 0.5 - r * 0.25;
+      if (tg && dT > 1) sc += (dT - seaDist(x, y, tg.dx, tg.dy)) * 0.35;
+      if (wantA != null) sc += Math.cos(a - wantA) * 30;
+      if (sc > bestS) { bestS = sc; best = { x: x, y: y, a: a }; }
+    }
+  }
+  return best;
 }
 /* 항구 경비 수역 — 이 안에서는 해적이 붙지 않는다 */
 function seaSafeZone(x, y) {
@@ -1336,26 +1410,68 @@ SCENES.sea = {
       const nSub = Math.max(1, Math.ceil(tot / 8));
       const sx = (Math.cos(sh.a) * sh.v * step) / nSub, sy = (Math.sin(sh.a) * sh.v * step) / nSub;
       let movedAny = false;
+      const steering = (wantA != null) || SEA.auto;
       for (let i = 0; i < nSub; i++) {
         if (!seaHullBlocked(sh.x + sx, sh.y + sy, sh.a)) { sh.x = seaWx(sh.x + sx); sh.y += sy; movedAny = true; continue; }
         /* 막혔다 — 선체를 비스듬히 밀어 넣어 해안선을 따라 미끄러진다 */
         let slid = false;
         const sp = Math.hypot(sx, sy);
-        for (const off of [.35, -.35, .7, -.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75]) {
-          const ax = Math.cos(sh.a + off) * sp, ay = Math.sin(sh.a + off) * sp;
-          if (!seaHullBlocked(sh.x + ax, sh.y + ay, sh.a + off * .5)) {
-            sh.x = seaWx(sh.x + ax); sh.y += ay; sh.a += off * .12; slid = true; movedAny = true; break;
-          }
+        /* 2026-12-24(7차) — 접선 슬라이딩 간격 보장: 막혀서 속도가 0에 가까워져도 최소 간격으로 해안을 따라 미끄러진다.
+           (예전엔 sp≈0 이라 '이동했음'만 되고 실제로는 제자리 → 0.0~0.6kn 로 굳었다) */
+        const spS = steering ? Math.max(sp, 2.4) : sp;
+        /* 2026-12-24(7차) — 막힌 뱃머리를 '가장 트인 방향'(옆걸음·후진 포함)으로 골라 미끄러진다.
+           예전에는 앞에서부터 처음 뚫린 +0.35 를 골라 좁은 물길 끝에서 남쪽 벽을 향해 좌우로만 비볐다. */
+        let bo = null, bs = -1e9;
+        for (const off of [.35, -.35, .7, -.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75, 2.1, -2.1, 2.6, -2.6]) {
+          const ax = Math.cos(sh.a + off) * spS, ay = Math.sin(sh.a + off) * spS;
+          if (seaHullBlocked(sh.x + ax, sh.y + ay, sh.a + off * .5)) continue;
+          const run = seaClearance(sh.x, sh.y, sh.a + off, 150);
+          /* 플레이어가 누른 방향(wantA)에 가까운 미끄러짐을 우선 — 반대쪽(후진)은 다른 길이 없을 때만 */
+          const sc = run - Math.abs(off) * 14 + (wantA != null ? Math.cos(sh.a + off - wantA) * 55 : 0);
+          if (sc > bs) { bs = sc; bo = off; }
+        }
+        if (bo != null && bs > -20) {
+          const ax = Math.cos(sh.a + bo) * spS, ay = Math.sin(sh.a + bo) * spS;
+          sh.x = seaWx(sh.x + ax); sh.y += ay; sh.a += bo * .08; slid = true; movedAny = true;
         }
         if (!slid) break;
       }
       if (!movedAny) {
-        seaPushOut(sh, 46); seaUnstick(sh, 46); sh.v *= .72;
-        NAV.path = null;
-        if (SEA.auto) { SEA.stuckT = 1.2; }
-      } else if (!seaHullBlocked(sh.x + Math.cos(sh.a) * 12, sh.y + Math.sin(sh.a) * 12, sh.a)) {
-        /* 뚫린 길이면 속도 유지 */
-      } else sh.v *= .96;
+        let nudged = false;
+        if (wantA != null) {
+          /* 2026-12-24(7차) — 수동 조타 탈출 보조: 0.35초 넘게 막혀 있으면 주변에서 가장 열린 물 쪽으로 선체 중심을 밀어낸다
+             (후진·옆걸음 포함). 역풍·보급 0 이라도 좁은 물길 끝에서 빠져나올 수 있게. */
+          SEA.mStuckT = (SEA.mStuckT || 0) + step;
+          if (SEA.mStuckT > 0.35) {
+            if (seaEscapeStep(sh, wantA, 36 * step)) nudged = true;
+            sh.v = Math.max(sh.v, 26);
+          }
+        } else SEA.mStuckT = 0;
+        if (!nudged) {
+          seaPushOut(sh, 46); seaUnstick(sh, 46); sh.v *= .72;
+          NAV.path = null;
+          if (SEA.auto) { SEA.stuckT = 1.2; }
+        }
+      } else {
+        SEA.mStuckT = 0;
+        if (!seaHullBlocked(sh.x + Math.cos(sh.a) * 12, sh.y + Math.sin(sh.a) * 12, sh.a)) {
+          /* 뚫린 길이면 속도 유지 */
+        } else sh.v *= .97;
+      }
+      /* 2026-12-24(7차) — 수동 조타 제자리 걸음 감지: 0.55초씩 14px 도 못 나아가면(해안에 막혀 좌우로만 비비는 중)
+         가장 열린 물 쪽으로 선체를 밀어낸다. 막혔을 때만 도는 보조라 평소 조타에는 끼어들지 않는다. */
+      if (wantA != null) {
+        if (SEA.mProgX == null) { SEA.mProgX = sh.x; SEA.mProgY = sh.y; SEA.mProgT = 0; }
+        SEA.mProgT += step;
+        if (SEA.mProgT > 0.55) {
+          const dmvM = Math.hypot(sh.x - SEA.mProgX, sh.y - SEA.mProgY);
+          if (dmvM < 14) {
+            seaEscapeStep(sh, wantA, 42 * SEA.mProgT);
+            sh.v = Math.max(sh.v, 26);
+          }
+          SEA.mProgX = sh.x; SEA.mProgY = sh.y; SEA.mProgT = 0;
+        }
+      } else { SEA.mProgX = null; SEA.mProgT = 0; }
       if (SEA.auto) SEA.blockT = (SEA.blockT || 0) + step;
     }
     /* 2026-12-20 — 식량·물 실시간 소모(항해한 거리만큼) + 0 상태 긴급 생존 이벤트 타이머 */
@@ -1385,29 +1501,35 @@ SCENES.sea = {
            A* 가 대륙을 한 바퀴 도는 되돌이 무리를 만들었다 */
         /* 막힌 곳(뱃머리 앞의 육지 칸)을 잠시 막아 A* 가 다른 칸을 고르게 한다 — 배가 있는 칸은 막지 않는다 */
         navBlockCell(sh.x + Math.cos(sh.a) * NAV.cell * 0.9, sh.y + Math.sin(sh.a) * NAV.cell * 0.9, 9000, 0);
-        /* 같은 자리에서 탈출을 되풀이하면(15초 안 5번) 항로의 다음 열린 칸으로 선원들이 배를 밀어낸다 */
+        /* 2026-12-24(7차) — 같은 자리에서 탈출을 되풀이하면(15초 안):
+           2번째부터는 '열린 바다 복구점'(목표 쪽이면서 주변 72px 트인 물)으로 방향을 잡고,
+           3번째에는 항로 위 가장 가까운 안전 해역으로 선체를 옮긴다(무한 끼임 방지). */
         const _nowE = performance.now();
         if (_nowE - (SEA.escWinAt || 0) > 15000) { SEA.escWinAt = _nowE; SEA.escWinN = 0; }
         SEA.escWinN = (SEA.escWinN || 0) + 1;
-        if (SEA.escWinN >= 5) {
+        let rec = null;
+        if (SEA.escWinN >= 2) { try { rec = seaOpenRecovery(SEA.target, wantA); } catch (e3) { } }
+        if (SEA.escWinN >= 3) {
           SEA.escWinN = 0; SEA.escWinAt = _nowE;
+          let pt = null;
           try {
-            const pp = navFind(sh.x, sh.y, SEA.target.dx, SEA.target.dy);
-            if (pp && pp.length) {
-              const k = Math.min(pp.length - 1, 2); let pt = pp[k];
-              for (let j = pp.length - 1; j >= 0; j--) { if (Math.hypot(pp[j].x - sh.x, pp[j].y - sh.y) <= 420) { pt = pp[j]; break; } }
-              pt = (k < pp.length) ? pt : pp[0];
-              if (!shipBlockedAt(pt.x, pt.y, 46) && !seaHullBlocked(pt.x, pt.y, pt.a || 0)) {
-                sh.x = seaWx(pt.x); sh.y = pt.y; sh.v = 0; SEA.escT = 0; SEA.escWinAt = _nowE;
-                NAV.path = null; NAV.pi = 0; SEA.stuckT = 0; SEA.progT = 0; SEA.progD0 = null; SEA.slowT = 0;
-              }
+            const pp = navPlanTo(SEA.target, sh.x, sh.y);
+            for (const q of pp) {
+              if (Math.hypot(q.x - sh.x, q.y - sh.y) > 480) break;
+              if (!shipBlockedAt(q.x, q.y, 52) && !seaHullBlocked(q.x, q.y, 0) && seaOpenScore(q.x, q.y) >= 66) pt = q;
             }
           } catch (e2) { }
-          if (SEA.escT > 0) { SEA.stuckT = 0; SEA.slowT = 0; SEA.progT = 0; SEA.progD0 = null; SEA.escWinSkip = 1; }
+          if (!pt && rec) pt = rec;
+          if (pt) {
+            sh.x = seaWx(pt.x); sh.y = pt.y; sh.v = 0; SEA.escT = 0; SEA.escWinAt = _nowE;
+            NAV.path = null; NAV.pi = 0; SEA.stuckT = 0; SEA.progT = 0; SEA.progD0 = null; SEA.slowT = 0;
+            SEA.escWinSkip = 1;
+          }
         }
         if (SEA.escWinSkip) { SEA.escWinSkip = 0; }
         else {
         let esc = navEscapeDir(wantA);
+        if (rec) esc = Math.atan2(rec.y - sh.y, rec.x - sh.x);   /* 열린 바다 복구점 쪽으로 */
         /* 앞이 막혔으면 먼저 뒤로 물러난다(자동 후진) — 뒤쪽이 트여 있으면 그 쪽으로 선회 */
         const backA = sh.a + Math.PI;
         const backRun = navOpenRun(sh.x, sh.y, backA, 200);
@@ -1866,23 +1988,48 @@ function navBuild() {
     }
     if (typeof M7_RUIN !== 'undefined' && M7_RUIN.dx != null) navCarveApproach(M7_RUIN.dx, M7_RUIN.dy, blocked, gw, gh, cs);
   } catch (e) { }
-  /* 2026-12-24(6차) — 자동항해가 들어가면 못 빠져나오는 막다른 좁은 물길(리스본 동쪽 석호·하구)을 뱃길 격자에서 봉한다.
-     격자 칸 중심은 물이라 열려 있었지만 실제로는 폭 50px 안팎의 땅벽으로 바깥 바다와 끊겨 있어
-     A*가 거기로 배를 몰았고, 해안 탈출·재탐색을 무한 반복했다(노광민 님 실기기 2부 4-2 보고). */
-  try {
-    const SEALS = (typeof NAV_SEALS !== 'undefined') ? NAV_SEALS : [];
-    for (const sl of SEALS) {
-      for (let gy = sl[1]; gy <= sl[3]; gy++) for (let gx = sl[0]; gx <= sl[2]; gx++) {
-        if (gy < 0 || gy >= gh) continue;
-        const g = ((gx % gw) + gw) % gw;
-        blocked[gy * gw + g] = 1;
-      }
+  /* 2026-12-24(7차) — 6차에서 넣었던 거대한 봉쇄 사각형(NAV_SEALS [187,87,198,96])을 없앴다.
+     그 사각형은 리스본 동쪽 석호만이 아니라 이베리아 남해안과 지브롤터 해협 전체(칸 187~198 × 87~96)를
+     막아, 대서양↔지중해 사이 A* 경로가 전부 null 이 되어 배가 해안으로 직진·왕복했다
+     (4-8 세비야 출항 후 알렉산드리아·바르셀로나·튀니스행 거리 증가의 원인).
+     A* 는 이제 이웃 칸 사이를 '실제 선체가 지나갈 수 있는지'(navStepOK) 검사하므로, "격자로만 이어진 거짓 뱃길"은
+     애초에 길로 잡히지 않는다. */
+  /* 해안 근처 칸 표시(열린 바다 선호) — 이웃 8칸 중 하나라도 막힌 칸이면 rough */
+  NAV.rough = new Uint8Array(gw * gh);
+  for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
+    if (blocked[gy * gw + gx]) continue;
+    let r = 0;
+    for (let dy = -2; dy <= 2 && !r; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const ny = gy + dy; if (ny < 0 || ny >= gh) continue;
+      const nx = ((gx + dx) % gw + gw) % gw;
+      if (blocked[ny * gw + nx]) { r = 1; break; }
     }
-  } catch (e) { }
+    NAV.rough[gy * gw + gx] = r;
+  }
+  NAV.edge = new Int8Array(gw * gh * 8);   /* 이웃 칸 통과 판정 캐시: 0 미검사 · 1 통과 · -1 막힘 */
 }
-const NAV_SEALS = [
-  [187, 87, 198, 96]   /* 리스본 동쪽 석호·하구 — 바깥 바다와 격자로만 이어져 있던 거짓 뱃길 */
-];
+const NAV_EDGE_R = 25;   /* A* 이웃 칸 사이 통과 검사 반지름 — 선체 반폭 21 + 여유 */
+/* 이웃 칸(cx,cy)→(cx+dx,cy+dy) 사이를 실제 선체 폭의 원(반지름 NAV_EDGE_R)이 지나갈 수 있는가.
+   격자 칸 중심만 보면 좁은 땅벽·거짓 수로(세비야 하구 동쪽 30px 틈 등)를 길로 잡아 배가 목에서 끼었다. */
+function navStepOK(cx, cy, dx, dy) {
+  const W = NAV.gw, cs = NAV.cell;
+  if (cy < 0 || cy >= NAV.gh) return false;
+  const gx = ((cx % W) + W) % W, gy = cy;
+  const k = dx > 0 ? (dy > 0 ? 1 : (dy < 0 ? 2 : 0)) : (dx < 0 ? (dy > 0 ? 3 : (dy < 0 ? 4 : 5)) : (dy > 0 ? 6 : 7));
+  const bi = (gy * W + gx) * 8 + k;
+  const v = NAV.edge[bi];
+  if (v) return v > 0;
+  const x1 = gx * cs + cs / 2, y1 = gy * cs + cs / 2;
+  const x2 = (gx + dx) * cs + cs / 2, y2 = (gy + dy) * cs + cs / 2;
+  const n = (dx && dy) ? 6 : 4;
+  let ok = true;
+  for (let i = 1; i < n; i++) {
+    const t = i / n;
+    if (shipBlockedAt(seaWx(x1 + (x2 - x1) * t), y1 + (y2 - y1) * t, NAV_EDGE_R)) { ok = false; break; }
+  }
+  NAV.edge[bi] = ok ? 1 : -1;
+  return ok;
+}
 /* 정박지 → 열린 격자 칸까지의 미세 수로를 격자에 연다 (실제 shipBlockedAt 로 검증된 물만) */
 function navCarveApproach(px, py, blocked, gw, gh, cs) {
   const fstep = 25;
@@ -2066,8 +2213,10 @@ function navFind(sx, sy, tx, ty) {
       if (nx < 0) nx += W; else if (nx >= W) nx -= W;          /* 4부 — 좌우 이음 */
       if (!navFree(nx, ny)) continue;
       if (dx && dy && !navDiagOK(cx, cy, dx, dy)) continue;
+      if (!navStepOK(cx, cy, dx, dy)) continue;   /* 2026-12-24(7차) — 선체가 지나갈 수 있는 칸 사이만 */
       const ni = ny * W + nx;
-      const cost = gS[cur] + (dx && dy ? 1.4142 : 1);
+      /* 2026-12-24(7차) — 해안 근처 칸은 비용을 올려 '열린 바다'(상비센트곶·케이프 바깥)로 항로를 잡는다 */
+      const cost = gS[cur] + (dx && dy ? 1.4142 : 1) * (NAV.rough[ni] ? 1.9 : 1);
       if (cost < gS[ni]) {
         gS[ni] = cost; from[ni] = cur; fS[ni] = cost + hf(ni);
         push(ni);
@@ -2093,20 +2242,56 @@ function navFind(sx, sy, tx, ty) {
   }
   return out;
 }
+/* 2026-12-24(7차) — 항구별 출항 웨이포인트: 정박지에서 열린 바다 쪽으로 나가는 순서(마지막 점이 '강어귀 밖').
+   자동항해는 출항 때 이 순서를 그대로 통과하고, 그 항구로 입항할 때는 역순으로 따라 정박지로 들어간다.
+   (세비야 = 과달키비르 하구: 정박지 → 하구 안 → 하구 밖. 지브롤터 해협은 준설 항로(SEA_LANES)를 지난다) */
+const SEA_DEPART = {
+  seville: [[18700, 9280], [18720, 9370], [18780, 9432], [18840, 9456]]
+};
+function navPlanTo(tg, sx, sy) {
+  const out = [];
+  let cx = sx, cy = sy;
+  /* 1) 출항 웨이포인트 — 방금 출항한 항구(정박지 근처)이거나 출항 순서 위에 있으면 남은 순서를 먼저 */
+  for (const id in SEA_DEPART) {
+    if (tg && tg.id === id) continue;
+    const p = SEA.ports.find(q => q.id === id); if (!p) continue;
+    try { seaDockPoint(p); } catch (e) { }
+    const ch = SEA_DEPART[id];
+    let k = -1;
+    if (Math.hypot(p.dx - sx, p.dy - sy) < 160) k = 0;
+    else for (let i = 0; i < ch.length; i++) if (Math.hypot(ch[i][0] - sx, ch[i][1] - sy) < 95) k = i + 1;
+    if (k >= 0 && k < ch.length) {
+      for (let i = k; i < ch.length; i++) out.push({ x: ch[i][0], y: ch[i][1] });
+      cx = out[out.length - 1].x; cy = out[out.length - 1].y;
+      break;
+    }
+  }
+  /* 2) 목적지 진입 웨이포인트(출항 순서의 역순) — A* 는 그 바깥 끝까지 가고, 거기서부터 순서대로 들어간다 */
+  const ent = (tg && tg.id && SEA_DEPART[tg.id]) ? SEA_DEPART[tg.id] : null;
+  const nearDock = Math.hypot(tg.dx - sx, tg.dy - sy) < 240;
+  let gx = tg.dx, gy = tg.dy, approach = null;
+  if (ent && ent.length && !nearDock) { approach = ent.slice().reverse(); gx = approach[0][0]; gy = approach[0][1]; }
+  if (Math.hypot(gx - cx, gy - cy) > 70) {
+    const cells = navFind(cx, cy, gx, gy);
+    if (cells && cells.length) for (const c of cells) out.push(c);
+    else out.push({ x: gx, y: gy });
+  }
+  if (approach) for (let i = 1; i < approach.length; i++) out.push({ x: approach[i][0], y: approach[i][1] });
+  out.push({ x: tg.dx, y: tg.dy });
+  return out;
+}
 function navNextWaypoint(tg) {
   const sh = SEA.ship;
   const now = performance.now();
   seaDockPoint(tg);
   if (!NAV.path || NAV.tg !== tg || now - NAV.built > 6000) {
-    NAV.path = navFind(sh.x, sh.y, tg.dx, tg.dy);
+    NAV.path = navPlanTo(tg, sh.x, sh.y);
     NAV.pi = 0; NAV.tg = tg; NAV.built = now;
   }
   if (!NAV.path || !NAV.path.length) return { x: tg.dx, y: tg.dy };
   /* 4부 — 이음 너머의 웨이포인트는 배 쪽으로 x±W 해서 가까운 쪽 좌표로 준다 */
   const nearX = (wx) => { let d = wx - sh.x; if (d > SEA.W / 2) return wx - SEA.W; if (d < -SEA.W / 2) return wx + SEA.W; return wx; };
   while (NAV.pi < NAV.path.length - 1 && Math.hypot(nearX(NAV.path[NAV.pi].x) - sh.x, NAV.path[NAV.pi].y - sh.y) < 70) NAV.pi++;
-  // 마지막 구간은 정박지로 직접
-  if (NAV.pi >= NAV.path.length - 1 && Math.hypot(nearX(tg.dx) - sh.x, tg.dy - sh.y) < 420) return { x: nearX(tg.dx), y: tg.dy };
   const wp = NAV.path[NAV.pi];
   return { x: nearX(wp.x), y: wp.y };
 }
@@ -2303,8 +2488,8 @@ function openIslePortSheet(p) {
   let h = '<div class="trnote">' + T(p.name + ' · ' + p.sub + ' — 부두에 배를 대었습니다.',
     p.en + ' · ' + p.subEn + ' — your ship is made fast at the quay.') + '</div>';
   h += '<div class="trcard">' +
-    '<div class="trkv"><span>' + T('식량', 'Food') + '</span><b>' + Math.round(S.food) + ' / ' + Math.round(pmax) + ' · ' + daysTxt(foodDays()) + '</b></div>' +
-    '<div class="trkv"><span>' + T('물', 'Water') + '</span><b>' + Math.round(S.water) + ' / ' + Math.round(wmax) + ' · ' + daysTxt(waterDays()) + '</b></div>' +
+    '<div class="trkv"><span>' + T('식량', 'Food') + '</span><b>' + ((typeof storeNum === 'function') ? storeNum(S.food) : Math.round(S.food || 0)) + ' / ' + Math.round(pmax) + ' · ' + daysTxt(foodDays()) + '</b></div>' +
+    '<div class="trkv"><span>' + T('물', 'Water') + '</span><b>' + ((typeof storeNum === 'function') ? storeNum(S.water) : Math.round(S.water || 0)) + ' / ' + Math.round(wmax) + ' · ' + daysTxt(waterDays()) + '</b></div>' +
     '<div class="trkv"><span>' + T('금화', 'Gold') + '</span><b>' + num(S.gold) + ' G</b></div></div>';
   h += '<div class="trnote">' + T('1탭 가득 보급 ' + cost + ' G — 식량과 물을 가득 채우고 선원을 쉬게 합니다.',
     'One-tap resupply ' + cost + ' G — fills stores and water, and rests the crew.') + '</div>';
@@ -2357,8 +2542,8 @@ function seaDoAct() {
     /* 2026-12-23 — 항구에서 멀 때 눌러도 아무 반응 없던 것: 현재 거리와 필요 거리를 분명히 알려 준다 */
     const ni = seaNearInfo();
     if (ni) {
-      const cur = (ni.d / 6);
-      const need = (SEA_DOCK_RADIUS / 6);
+      const cur = seaNmBetween(sh.x, sh.y, ni.p.dx != null ? ni.p.dx : ni.p.x, ni.p.dy != null ? ni.p.dy : ni.p.y);
+      const need = (SEA_DOCK_RADIUS / 6);   /* 입항 반경 SEA_DOCK_RADIUS px 를 같은 6px/해리 로 환산 */
       const nm = T(ni.p.name, ni.p.en || ni.p.name);
       toast(T('입항할 수 없습니다 — 가장 가까운 ' + nm + ' 정박지까지 ' + cur.toFixed(1) + ' 해리 (입항은 ' + need.toFixed(1) + ' 해리 안). 그곳으로 자동항해를 켜 보세요.',
         'Too far to enter port — the nearest anchorage, ' + nm + ', is ' + cur.toFixed(1) + ' nm away (must be within ' + need.toFixed(1) + ' nm). Try auto-sail to ' + nm + '.'), 3200);
@@ -2391,7 +2576,7 @@ function seaSetActs() {
 /* ---------------- 자동항해 목적지 선택 시트 ----------------
    발견한 항구(seen)만, 지금 인접한 항구는 제외. 미발견 항구·미탐험 탐색 항목은 넣지 않는다. */
 function seaDistLeague(x, y) {
-  return Math.round(Math.hypot(x - SEA.ship.x, y - SEA.ship.y) / 6);
+  return seaNmRounded(SEA.ship.x, SEA.ship.y, x, y);
 }
 /* 2026-12-23 — 항로 기반 거리·예상 일수 단일 계산 (자동항해 시트·세계 해도 목록이 같은 값을 쓴다)
    거리(해리) = A* 실제 항로 길이 ÷ 6px · 예상 일수 = 항로 길이 ÷ SUPPLY_DAY_PX */
@@ -2418,6 +2603,9 @@ function seaStraightPx(ax, ay, bx, by) {
   if (dx > SEA.W / 2) dx -= SEA.W; else if (dx < -SEA.W / 2) dx += SEA.W;
   return Math.hypot(dx, by - ay);
 }
+/* 2026-12-24(7차) — 거리 계산 단일 함수: 6px = 1해리. 목표 배지·자동항해 시트·세계 해도·입항 안내·보급 경고·교역 항차가 모두 이 둘만 쓴다. */
+function seaNmBetween(ax, ay, bx, by) { return seaStraightPx(ax, ay, bx, by) / 6; }
+function seaNmRounded(ax, ay, bx, by) { return Math.max(0, Math.round(seaNmBetween(ax, ay, bx, by))); }
 /* 2026-12-24(8차) — 자동항해·세계 해도 예상 소요 시간: 예전에는 px ÷ 72,000(게임 달력 '하루')을 최소 0.1일로 잘라
    가까운 항구가 전부 「약 0.1일」로 같아 보였다(노광민 님 실기기 스크린샷). 실제 항해 속도(px/실초)로 걸리는 게임 시계
    시간을 계산한다. 바다에서는 1초에 게임 4분이 흐르므로(advanceTime(step*4)) 게임 시간 = px ÷ 평균속도 × 4분. */
@@ -2437,10 +2625,11 @@ function seaTripEstimate(p) {
   const key = p.id + '|' + Math.round(o.x / 60) + '|' + Math.round(o.y / 60) + '|' + ((typeof shipClassNow === 'function') ? shipClassNow() : 'caravel') + '|' + ((S && S.fleetShips) ? S.fleetShips.length : 0);
   if (SEA_TRIP_CACHE[key]) return SEA_TRIP_CACHE[key];
   const px = seaStraightPx(o.x, o.y, p.dx, p.dy);
+  const nm = seaNmBetween(o.x, o.y, p.dx, p.dy);
   const days = Math.max(0.1, px / (typeof SUPPLY_DAY_PX === 'number' ? SUPPLY_DAY_PX : 72000));
   /* 게임 시계 기준 예상 항해 시간(시간) = px ÷ 평균속도(px/실초) × 4(게임 분/실초) ÷ 60 */
   const hours = Math.max(0.05, px / (15 * seaNominalV()));
-  const out = { px: Math.round(px), leagues: Math.max(0, Math.round(px / 6)), days: days, hours: hours };
+  const out = { px: Math.round(px), leagues: Math.max(0, Math.round(nm)), days: days, hours: hours };
   SEA_TRIP_CACHE[key] = out;
   return out;
 }
@@ -2461,7 +2650,7 @@ function seaLegLeagues(pa, pb) {
   seaDockPoint(pa); seaDockPoint(pb);
   const key = 'leg|' + pa.id + '|' + pb.id + '|' + Math.round(pa.dx) + ',' + Math.round(pa.dy) + '|' + Math.round(pb.dx) + ',' + Math.round(pb.dy);
   if (SEA_TRIP_CACHE[key]) return SEA_TRIP_CACHE[key].leagues;
-  const out = { leagues: Math.max(1, Math.round(seaStraightPx(pa.dx, pa.dy, pb.dx, pb.dy) / 6)) };
+  const out = { leagues: Math.max(1, Math.round(seaNmBetween(pa.dx, pa.dy, pb.dx, pb.dy))) };
   SEA_TRIP_CACHE[key] = out;
   return out.leagues;
 }
@@ -3244,6 +3433,30 @@ function seaWarnSail() {
   toast(T('🧭 ' + np.p.name + ' 방향으로 자동항해 — 남은 ' + left, '🧭 Auto-sail for ' + (np.p.en || np.p.name) + ' — left ' + left), 2600);
   return np.p;
 }
+/* 2026-12-24(7차) — 바다 화면 배너 세로 정렬: 자동항해 배너 → 밤 배너 → 보급 경고 → 토스트.
+   예전에는 자동항해 배너(244u)·토스트(330u)·보급 경고(374u)가 나침반 상자(207~462u)와 서로 위에 겹쳐 떴다. */
+function seaBannerLayout() {
+  try {
+    if (typeof S === 'undefined' || !S || S.mode !== 'sea') return;
+    if (document.querySelector('.modal:not(.hidden)')) return;    /* 시트가 열려 있으면 토스트는 .overmodal 규칙(맨 위)에 맡긴다 */
+    const st = document.getElementById('stage'); if (!st) return;
+    const u = parseFloat(getComputedStyle(st).getPropertyValue('--u')) || 0.545;
+    const vis = (el) => !!el && getComputedStyle(el).display !== 'none' && !el.classList.contains('hidden');
+    let y = 474;                                                    /* #seahud 아래(462u) + 여백 */
+    const put = (el) => {
+      if (!el) return;
+      if (!vis(el)) { el.style.top = ''; return; }
+      el.style.top = 'calc(var(--u)*' + Math.round(y) + ')';
+      y += Math.ceil((el.offsetHeight || 0) / u) + 8;
+    };
+    put(document.getElementById('autobanner'));
+    put(document.getElementById('nightbanner'));
+    put(document.getElementById('seaWarn'));
+    const t = document.getElementById('toast');
+    if (t && t.classList.contains('overmodal')) { t.style.top = ''; return; }
+    put(t);
+  } catch (e) { }
+}
 function seaSupplyUI() {
   const w = document.getElementById('seaWarn'); if (!w) return;
   if (S.mode !== 'sea') { w.classList.remove('show', 'crit'); return; }
@@ -3272,7 +3485,7 @@ function seaSupplyUI() {
     if (np) {
       const nm0 = LANG === 'en' ? (np.p.en || np.p.name) : np.p.name;
       /* 2026-12-24(6차) — 거리는 다른 모든 표시와 같은 직선거리÷6 해리 한 값만 쓴다(해로 길이로 재 65→393해리 튀던 문제) */
-      let lg = (seaStraightPx(SEA.ship.x, SEA.ship.y, np.p.dx != null ? np.p.dx : np.p.x, np.p.dy != null ? np.p.dy : np.p.y) / 6).toFixed(1);
+      let lg = seaNmBetween(SEA.ship.x, SEA.ship.y, np.p.dx != null ? np.p.dx : np.p.x, np.p.dy != null ? np.p.dy : np.p.y).toFixed(1);
       lk = '<br><span style="font-size:.82em;opacity:.92">' + T((np.locked ? '대피지 고정: ' : '가장 가까운 보급항: ') + nm0 + ' (' + lg + ' 해리)', (np.locked ? 'Destination locked: ' : 'Nearest supply port: ') + nm0 + ' (' + lg + ' nm)') + '</span>';
     }
     if (crit) {
@@ -3290,6 +3503,7 @@ function seaSupplyUI() {
     btn.classList.toggle('hidden', !np);
   }
   w.classList.add('show'); w.classList.toggle('crit', crit);
+  try { seaBannerLayout(); } catch (e) { }
 }
 
 /* 지중해·북해 물빛은 29c_sea_land.js 의 해역 마스크(seaRegionAt)로 칠한다.

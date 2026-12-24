@@ -2,7 +2,7 @@
    19 — 플리머스 항구 (Z1 왕실 해군 부두 · Z2 호크 조선소·원형 포대 · Z3 시장 광장·성벽)
    · M2 에셋 3구역(1793px 와이드) 1px=1px 통합 · 벽-벽 이음매 마감
    · 문·충돌·보행은 아트 실측(타일 48px, 아트 타일 좌표 = 아트px/48, 월드 x = 아트x − 256)
-   · 전용 실내 4곳(해군 본부·조선소 작업장·주점 「소금과 그물」·교역소) + 실내 NPC 5종
+   · 전용 실내 4곳(해군 본부·조선소 작업장·여관 「소금과 그물」·교역소) + 실내 NPC 5종
    · 보행 NPC 3종(왕실 해군·상선 선원·부두 인부) — 고정 NPC 와 1:1 키
    · 1:1 항구 지도(핀) · 한글/영문 병행
    © 2026 흑풍동자(wins1983). All rights reserved.
@@ -14,7 +14,7 @@ const PLY_OFF = 256, PLYW = 1793, PLY_H = 2384;
 const PLYZ = [
   { id: 'z1', key: 'bg.pz1', y: 0, sh: 674, ox: -PLY_OFF, name: '왕실 해군 부두', en: 'NAVY QUAY', sub: '방파제 · 등대', subEn: 'Breakwater · lighthouse' },
   { id: 'z2', key: 'bg.pz2', y: 674, sh: 806, ox: -PLY_OFF, name: '호크 조선소 · 원형 포대', en: 'SHIPYARD & BATTERY', sub: '교역소 · 창고' },
-  { id: 'z3', key: 'bg.pz3', y: 1480, sh: 904, ox: -PLY_OFF, name: '시장 광장 · 성벽', en: 'MARKET SQUARE', sub: '세관 · 주점 · 종탑' }
+  { id: 'z3', key: 'bg.pz3', y: 1480, sh: 904, ox: -PLY_OFF, name: '시장 광장 · 성벽', en: 'MARKET SQUARE', sub: '세관 · 여관 · 종탑' }
 ];
 
 const PLY_HERO = {
@@ -122,7 +122,7 @@ const PLY_HERO = {
       [9.40, 5.65, 4.90, 4.20],        /* 푸른 차양 좌판 (서) */
       [22.70, 1.90, 3.00, 6.60],       /* 마을 집 A */
       [25.70, 2.60, 1.70, 6.80],       /* 마을 집 B */
-      [27.40, 2.90, 2.55, 6.50],       /* 세관/주점 아치 건물 */
+      [27.40, 2.90, 2.55, 6.50],       /* 세관/여관 아치 건물 */
       [20.55, 6.30, 4.00, 3.15],       /* 푸른 차양 좌판 (동) — 십자가 단과의 통로 확보 */
       [29.60, 9.70, 3.00, 3.62],       /* 아래 오른쪽 집 (세관) */
       [32.40, 0.30, 5.00, 13.25],      /* 성 앤드루 종탑 · 동쪽 건물 */
@@ -135,7 +135,7 @@ const PLY_HERO = {
     ],
     ellipses: [[17.25, 10.00, 1.85, 0.95, 2.6]],   /* 시장 십자가 단 */
     doors: [
-      { id: 'ply_tavern', name: '주점 「소금과 그물」', en: 'THE SALT & NET', room: 'ply_tavern', tag: 'TAVERN',
+      { id: 'ply_tavern', name: '여관 「소금과 그물」', en: 'THE SALT & NET', room: 'ply_tavern', tag: 'INN',
         at: [28.20, 9.42] },
       { id: 'ply_customs', name: '세관', en: 'CUSTOMS HOUSE', room: 'ply_customs', tag: 'CUSTOMS',
         at: [31.45, 13.34] }
@@ -212,7 +212,7 @@ plyNpc('docker', 'z1', 9.0, 10.9, '부두 하역꾼 잭',
 plyNpc('official', 'z1', 15.3, 7.7, '해군 서기',
   ['왕실 해군 부두입니다. 사략 허가와 선박 등록은 해군 본부에서 합니다.', '호크 선장, 플리머스에 온 걸 환영합니다. 조선소는 성벽 계단 아래에 있습니다.'], 'saturate(.85) brightness(1.04)');
 plyNpc('merchant', 'z1', 22.5, 8.05, '어물 행상',
-  ['방금 올린 청어입니다! 소금에 절이면 일주일은 갑니다.', '주점 「소금과 그물」이 성 앤드루 광장에 있지요.'], 'hue-rotate(20deg) saturate(1.1)');
+  ['방금 올린 청어입니다! 소금에 절이면 일주일은 갑니다.', '여관 「소금과 그물」이 성 앤드루 광장에 있지요.'], 'hue-rotate(20deg) saturate(1.1)');
 plyNpc('carpenter', 'z1', 21.0, 7.4, '밧줄 잡이',
   ['이 밧줄은 대형 갤리온 돛대도 버팁니다.', '크레인 옆은 위험하니 돌아가십시오.'], 'saturate(.9)');
 plyNpc('molly', 'z1', 5.6, 7.35, '등대지기 딸',
@@ -228,9 +228,9 @@ plyNpc('docker', 'z2', 9.2, 16.45, '부두 짐꾼',
   ['이 아래 돌길은 해안 쪽 계단으로 이어집니다.', '술통은 발로 차지 마십시오, 무거워요.'], 'saturate(.92) brightness(1.02)');
 /* Z3 광장 */
 plyNpc('merchant', 'z3', 15.2, 9.2, '청어 좌판 아낙',
-  ['오늘 올린 청어가 이렇게 싸요? 성 앤드루 축제 때문이라죠.', '세관과 주점은 저 아치문 안쪽입니다.'], 'hue-rotate(-40deg) saturate(1.1)');
+  ['오늘 올린 청어가 이렇게 싸요? 성 앤드루 축제 때문이라죠.', '세관과 여관은 저 아치문 안쪽입니다.'], 'hue-rotate(-40deg) saturate(1.1)');
 plyNpc('official', 'z3', 26.9, 10.3, '세관 서기',
-  ['통관 장부는 세관에 있습니다. 세관은 광장 남동쪽 건물입니다.', '주점 「소금과 그물」의 주모는 소문이 아주 빠르지요.'], 'saturate(.85) brightness(1.05)');
+  ['통관 장부는 세관에 있습니다. 세관은 광장 남동쪽 건물입니다.', '여관 「소금과 그물」의 주모는 소문이 아주 빠르지요.'], 'saturate(.85) brightness(1.05)');
 plyNpc('docker', 'z3', 15.6, 13.3, '광장 청소부',
   ['축제가 끝나면 이 광장을 치우는 것도 제 일입니다.', '십자가 단에는 앉지 마십시오, 시장 사람들의 약속이 있습니다.'], 'saturate(.9)');
 plyNpc('molly', 'z3', 7.6, 8.6, '생선 아낙',
@@ -1296,7 +1296,7 @@ const PLY_ROOMS = {
     flick: [[205, 104, 62, .26], [505, 560, 82, .28], [84, 700, 52, .14]]
   },
   ply_tavern: {
-    name: '주점 「소금과 그물」', en: 'The Salt & Net',
+    name: '여관 「소금과 그물」', en: 'The Salt & Net',
     walk: [[35, 330, 685, 785], [270, 780, 460, 878]],
     solid: [[0, 0, 720, 120], [165, 245, 485, 80], [30, 140, 120, 195], [20, 300, 115, 175],
             [25, 495, 95, 120], [125, 345, 110, 140], [110, 575, 155, 150], [440, 515, 220, 220],
@@ -1408,8 +1408,8 @@ function plySupplySheet() {
   };
   const fc = supplyFillCost();
   openSheet(T('교역소 · 보급', 'Trade house · Supplies'),
-    '<p>' + T('식량', 'Food') + ' <b class="gold">' + Math.round(S.food) + ' / ' + Math.round(foodMax()) + ' · ' + daysTxt(foodDays()) + '</b></p>' +
-    '<p>' + T('물', 'Water') + ' <b class="gold">' + Math.round(S.water) + ' / ' + Math.round(waterMax()) + ' · ' + daysTxt(waterDays()) + '</b></p><div class="sep"></div>' +
+    '<p>' + T('식량', 'Food') + ' <b class="gold">' + ((typeof storeNum === 'function') ? storeNum(S.food) : Math.round(S.food || 0)) + ' / ' + Math.round(foodMax()) + ' · ' + daysTxt(foodDays()) + '</b></p>' +
+    '<p>' + T('물', 'Water') + ' <b class="gold">' + ((typeof storeNum === 'function') ? storeNum(S.water) : Math.round(S.water || 0)) + ' / ' + Math.round(waterMax()) + ' · ' + daysTxt(waterDays()) + '</b></p><div class="sep"></div>' +
     '<p>' + T('1탭 가득 보급 — 식량·물을 한 번에 가득 채웁니다', 'One-tap resupply — fills food and water at once') + ' : <b class="gold">' + (fc ? fc + ' G' : T('이미 가득', 'full')) + '</b></p>' +
     '<p>' + T('식량 +20 : <b class="gold">100 G</b><br>물 +20 : <b class="gold">80 G</b>', 'Food +20: <b class="gold">100 G</b><br>Water +20: <b class="gold">80 G</b>') + '</p>',
     [[fc ? T('🍗 1탭 가득 보급 (' + fc + ' G)', '🍗 One-tap resupply (' + fc + ' G)') : T('이미 가득', 'Already full'), () => { if (supplyFillAll()) plySupplySheet(); }, 'primary'],
@@ -1450,7 +1450,7 @@ function plyRoomTalk(k) {
       { label: T('선원을 구한다', 'Look for hands'), icon: 'swords', fn: () => { closeDialog(); tavOpen('crew', 'talk'); } },
       { label: T('현상수배 수배서 보기', 'Wanted posters'), icon: 'chart', fn: () => { closeDialog(); if (typeof openBountyBoard === 'function') openBountyBoard(); } },
       { label: '닫기', fn: closeDialog }
-    ], T('주점 「소금과 그물」 · 주모', 'The Salt & Net · keeper'));
+    ], T('여관 「소금과 그물」 · 주모', 'The Salt & Net · keeper'));
   } else if (k === 'ply_customs') {
     trInit();
     say(T('세관 관리', 'Customs officer'), T('플리머스 세관입니다. 이 항구를 드나드는 화물은 모두 이 장부에 적힙니다. 통행세를 내고 도장을 받아 가십시오.', 'Plymouth Customs. Every cargo entering or leaving this harbour is entered in this ledger. Pay the duty and have your stamp.'), [
@@ -1534,7 +1534,7 @@ function plyKeeperRumor() {
   let r = null;
   if (typeof trMarketRumor === 'function' && Math.random() < 0.6) r = trMarketRumor();
   if (!r) r = PLY_RUMORS[rndi(0, PLY_RUMORS.length - 1)];
-  say('주모', r, [{ label: '고맙습니다', icon: 'coin', fn: () => { closeDialog(); toast('소문을 들었습니다'); } }], '주점 「소금과 그물」 · 주모');
+  say('주모', r, [{ label: '고맙습니다', icon: 'coin', fn: () => { closeDialog(); toast('소문을 들었습니다'); } }], '여관 「소금과 그물」 · 주모');
 }
 /* =========================================================================
    플리머스 1:1 항구 지도 (Z1~Z3 아트를 그대로 세로로 이은 핀 지도)
@@ -1546,7 +1546,7 @@ const PLY_MAP = { tab: 'port', cv: null, base: null, raf: 0, sel: null, view: nu
 const PLY_MAP_W = 520;
 /* 이웃 핀과 겹치는 교역 건물 줄(2·4·6번)은 한 줄 아래로 내려 번호를 깔끔히 — 문 자리에서 핀까지 연결선을 긋는다 */
 const PLY_PIN_DY = { ply_trade1: 5.4, ply_trade3: 5.4, ply_trade4: 5.4 };
-/* 핀 색 — 44_m8_city.js 도시 지도(.m8cp)와 같은 계열: 교역=금 · 주점=초록 · 조선소=파랑 · 길드/관청=보라 · 세관/특수=산호 */
+/* 핀 색 — 44_m8_city.js 도시 지도(.m8cp)와 같은 계열: 교역=금 · 여관=초록 · 조선소=파랑 · 길드/관청=보라 · 세관/특수=산호 */
 function plyZoneOfY(y) {
   for (const z of PLYZ) { if (y >= z.y && y < z.y + z.sh) return z; }
   return PLYZ[PLYZ.length - 1];

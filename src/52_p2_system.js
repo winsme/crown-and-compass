@@ -750,12 +750,12 @@ function p2TestimonyDetail(id) {
   let h = '<div class="p2sum">' + m9L(ev) + ' · ' + who + ' <span class="p2tag" style="color:' + col + '">' + tag + '</span></div>';
   if (st) {
     h += '<div class="p2txt">' + m9L(t.title) + '<br><br>' + m9L(st === 1 ? t.text : t.short) + '</div>';
-    if (st === 2) h += '<div class="p2hint">' + T('이 증언은 불완전한 형태(주점·소문·문서)로만 들어 한 줄이 빠져 있다. 1부처럼 직접 겪거나 그 인물을 동료로 만들면 확정된다.',
-      'Heard only in part (a tavern, a rumour, a paper), one line is missing. Experience it yourself or win the speaker as an ally, and it becomes firm.') + '</div>';
+    if (st === 2) h += '<div class="p2hint">' + T('이 증언은 불완전한 형태(여관·소문·문서)로만 들어 한 줄이 빠져 있다. 1부처럼 직접 겪거나 그 인물을 동료로 만들면 확정된다.',
+      'Heard only in part (an inn, a rumour, a paper), one line is missing. Experience it yourself or win the speaker as an ally, and it becomes firm.') + '</div>';
     if (st === 1 && P2.pub[id]) h += '<div class="p2hint" style="color:#8ee39a">' + T('📣 이미 세상에 공표했다.', '📣 Already published abroad.') + '</div>';
   } else {
-    h += '<div class="p2txt" style="color:#8a7f66">' + T('아직 이 시점의 이야기를 듣지 못했다. 이 사건을 직접 겪거나, 주점·문서·동료를 통해 그 사람의 목소리를 들으면 장부에 기록된다.',
-      'You have not yet heard this side of the story. Experience the event yourself — or hear the voice through a tavern, a paper, an ally — and it is entered here.') + '</div>';
+    h += '<div class="p2txt" style="color:#8a7f66">' + T('아직 이 시점의 이야기를 듣지 못했다. 이 사건을 직접 겪거나, 여관·문서·동료를 통해 그 사람의 목소리를 들으면 장부에 기록된다.',
+      'You have not yet heard this side of the story. Experience the event yourself — or hear the voice through an inn, a paper, an ally — and it is entered here.') + '</div>';
   }
   const btns = [];
   if (st === 1 && !P2.pub[id]) {

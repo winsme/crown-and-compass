@@ -22,7 +22,7 @@ window.M9_SCENES = [
   {
     id: '1-2', ch: 1, at: 'plymouth',
     title: { ko: '압류 통고', en: 'Notice of Seizure' },
-    obj: { ko: '주점 「소금과 그물」에서 청어절임 소문을 들어 보자', en: 'Hear the herring talk at the Salt & Net tavern' },
+    obj: { ko: '여관 「소금과 그물」에서 청어절임 소문을 들어 보자', en: 'Hear the herring talk at the Salt & Net inn' },
     tut: 'start',
     steps: [
       { t: 'cht', ko: '1부 · 유리 뒤의 바다', en: 'Part One · The Sea Behind Glass' },
@@ -55,8 +55,8 @@ window.M9_SCENES = [
     obj: { ko: '시장에서 청어절임 20개를 사 두자 (약 306 G)', en: 'Buy 20 pickled herring at the market (about 306 G)' },
     steps: [
       { t: 'ti', ko: '1-3 · 소금과 그물', en: '1-3 · The Salt & Net' },
-      { t: 'n', ko: '주점 안은 진한 소금 냄새와 낮은 웃음소리로 가득하다. 주모 그레타가 잔을 닦으며 고개를 든다.',
-        en: 'The tavern smells of salt and low laughter. Greta the innkeeper looks up from a glass she is polishing.' },
+      { t: 'n', ko: '여관 안은 진한 소금 냄새와 낮은 웃음소리로 가득하다. 주모 그레타가 잔을 닦으며 고개를 든다.',
+        en: 'The inn smells of salt and low laughter. Greta the innkeeper looks up from a glass she is polishing.' },
       { t: 's', w: '그레타', we: 'Greta', r: '주모 · 소금과 그물', re: 'Innkeeper · The Salt & Net',
         ko: '호크 집 아들이구나. 아버지 잔은 아직 벽에 걸려 있어. 아무도 내리지 않아.',
         en: 'The Hawk boy. Your father’s cup still hangs on the wall. No one has taken it down.' },
@@ -245,7 +245,7 @@ window.M9_SCENES = [
     obj: { ko: '런던 보험 거래소로 가자', en: 'Go to the London insurance exchange' },
     steps: [
       { t: 'ti', ko: '2-4 · 거울 인장', en: '2-4 · The Mirror Seal' },
-      { t: 'n', ko: '여관 겸 주점 「타르와 대구」. 간판 아가씨 로잔이 잔을 내려놓는다.',
+      { t: 'n', ko: '여관 「타르와 대구」. 간판 아가씨 로잔이 잔을 내려놓는다.',
         en: 'The Tar & Cod, an inn that pours as well as it beds. Rosanne sets down a cup.' },
       { t: 's', w: '로잔', we: 'Rosanne', r: '간판 아가씨 · 타르와 대구', re: 'Barmaid · The Tar & Cod',
         ko: '보험 안 들어주는 데가 요즘 하나둘 늘어요. 값이 아니라 사람을 보는 거죠.',
@@ -306,7 +306,7 @@ window.M9_SCENES = [
   {
     id: '2-7', ch: 2, at: 'throne',
     title: { ko: '화이트홀', en: 'Whitehall' },
-    obj: { ko: '주점 「닻과 청어」에서 몰리를 만나자', en: 'Meet Molly at the Anchor & Herring' },
+    obj: { ko: '여관 「닻과 청어」에서 몰리를 만나자', en: 'Meet Molly at the Anchor & Herring' },
     steps: [
       { t: 'ti', ko: '2-7 · 화이트홀', en: '2-7 · Whitehall' },
       { t: 'n', ko: '대리석 홀. 촛불이 바람에 굽고, 서류 끝의 봉랍이 붉다.',
@@ -333,10 +333,10 @@ window.M9_SCENES = [
       { t: 'ti', ko: '2-8 · 닻과 청어', en: '2-8 · The Anchor & Herring' },
       { t: 'n', ko: '몰리 페어윈이 잔을 밀어 온다. 오늘은 장부가 아니라 사람을 본다.',
         en: 'Molly Fairwyn slides a cup across. Today she is reading the person, not the ledger.' },
-      { t: 's', w: '몰리 페어윈', we: 'Molly Fairwyn', r: '주점 「닻과 청어」', re: 'The Anchor & Herring',
+      { t: 's', w: '몰리 페어윈', we: 'Molly Fairwyn', r: '여관 「닻과 청어」', re: 'The Anchor & Herring',
         ko: '애쉬포드의 사략선이 플리머스 앞바다를 맴돌아요. 아버지 때부터 그 집은 호크의 화물을 노렸죠.',
         en: 'Ashford’s privateer has been prowling off Plymouth. That house has hunted Hawk cargo since your father’s day.' },
-      { t: 's', w: '몰리 페어윈', we: 'Molly Fairwyn', r: '주점 「닻과 청어」', re: 'The Anchor & Herring',
+      { t: 's', w: '몰리 페어윈', we: 'Molly Fairwyn', r: '여관 「닻과 청어」', re: 'The Anchor & Herring',
         ko: '나포가 되면 배를 통째로 가져요. 침몰시키면 화물만 두 배. 어느 쪽이든 평판은 남아요.',
         en: 'Take her and the ship is yours entire. Sink her and the cargo pays double. Either way, a name is made.' },
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
@@ -435,7 +435,7 @@ window.M9_SCENES = [
   {
     id: '3-3', ch: 3, at: 'sea',
     title: { ko: '거울의 사주', en: 'Hired by the Mirror' },
-    obj: { ko: '플리머스 주점에서 마틴의 소문을 듣자', en: 'Hear Martin’s rumour at the Plymouth tavern' },
+    obj: { ko: '플리머스 여관에서 마틴의 소문을 듣자', en: 'Hear Martin’s rumour at the Plymouth inn' },
     steps: [
       { t: 'ti', ko: '3-3 · 거울의 사주', en: '3-3 · Hired by the Mirror' },
       { t: 'n', ko: '돌아가는 길에 돛 두 장이 항로를 막는다. 깃발에는 거울이 그려져 있다.',
@@ -454,8 +454,8 @@ window.M9_SCENES = [
     obj: { ko: '크레타로 가자 — 뱀의 계단', en: 'Sail for Crete — the Serpent’s Stair' },
     steps: [
       { t: 'ti', ko: '3-4 · 크레타의 소문', en: '3-4 · A Rumour from Crete' },
-      { t: 'n', ko: '주점. 마틴이 지도를 펼친다. 크레타 남부, 뱀의 계단.',
-        en: 'The tavern. Martin spreads a chart. Southern Crete — the Serpent’s Stair.' },
+      { t: 'n', ko: '여관. 마틴이 지도를 펼친다. 크레타 남부, 뱀의 계단.',
+        en: 'The inn. Martin spreads a chart. Southern Crete — the Serpent’s Stair.' },
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
         ko: '아버지가 마지막으로 남긴 말이 있습니다. 뱀의 계단에 세 번째 증언이 있다고.',
         en: 'The last thing your father said to me: the third testimony lies at the Serpent’s Stair.' },

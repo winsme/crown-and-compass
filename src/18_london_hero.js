@@ -148,7 +148,7 @@ const HERO = {
     doors: [
       { id: 'temple', name: '세인트 폴 대성당', en: "ST PAUL'S CATHEDRAL", room: 'temple', tag: "ST PAUL'S", enterAtTop: 1, signOff: 210,
         foot: [0.00, 0.00, 7.30, 6.95], at: [5.22, 7.50] },
-      { id: 'tavern', name: '닻과 청어', en: 'THE ANCHOR & HERRING', room: 'tavern', tag: 'TAVERN',
+      { id: 'tavern', name: '닻과 청어', en: 'THE ANCHOR & HERRING', room: 'tavern', tag: 'INN',
         foot: [22.45, 1.35, 4.25, 10.00], at: [21.90, 10.60] },
       { id: 'inn', name: '여관 「황금 사슴」', en: 'THE GOLDEN HART INN', room: 'inn', tag: 'INN',
         foot: [22.45, 11.35, 4.25, 1.60], at: [24.05, 13.45] },

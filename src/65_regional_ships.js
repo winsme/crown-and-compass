@@ -837,6 +837,8 @@ function regShipyardTabHTML(key, cur) {
 function regShipyardHTML(key) {
   const meta = REG_SHIPS[key], st = regShipState(key), skill = REG_SKILLS[key];
   const portNm = regPortName(st.yard.pid);
+  let hereNow = ''; try { hereNow = regCurrentPortId(); } catch (e) { }
+  const homeHere = (meta.ports || []).indexOf(hereNow) >= 0;
   const lvTxt = T(portNm + ' 항구 투자 Lv.' + meta.investLv + ' · ' + trLevelName(meta.investLv),
                   portNm + ' port investment Lv.' + meta.investLv + ' · ' + trLevelName(meta.investLv));
   const lvBadge = st.yard.ok ? '<span class="ok">' + T('달성 ✓', 'Met ✓') + '</span>'
@@ -862,6 +864,8 @@ function regShipyardHTML(key) {
       '<div class="regsy-flag">' + T('기함 전용', 'Flagship only') + '</div>' +
       '<div class="regsy-cap">' + T(meta.capKo, meta.capEn) + '</div>' +
     '</div>' +
+    /* 고향 조선소가 아닌 항구에서 열었을 때의 안내 */
+    (homeHere ? '' : '<div class="regsy-sechead"><span class="no regsy-note">' + T('※ ' + meta.ko + '은(는) ' + meta.shortKo + ' 조선소에서만 건조할 수 있습니다 — 여기서는 조건과 도면만 살펴봅니다.', '※ The ' + meta.en + ' can be built only at the ' + meta.shortEn + ' shipyard — here you can only inspect her plans and requirements.') + '</span></div>') +
     /* 특별 건조 조건 */
     '<div class="regsy-sechead"><b>' + T('특별 건조 조건', 'Special build requirements') + '</b>' +
       '<span class="' + (st.allOk ? 'ok' : 'no') + '">' + (st.allOk ? T('모두 충족 — 건조 가능 ✓', 'All met — ready to build ✓') : T('조건 미충족', 'Requirements not met')) + '</span></div>' +
@@ -900,8 +904,17 @@ function openRegionalShipyard(portId, shipKey) {
   if (!REG_SHIPS[key]) key = 'turtle';
   REG.lastKey = key;
   const meta = REG_SHIPS[key];
-  const title = T(meta.yardKo + ' · 특별 건조', meta.yardEn + ' · Special build');
+  /* 2026-12-24(7차) — 제목은 '지금 서 있는 항구의 조선소' 이름을 쓴다.
+     예전에는 어떤 항구에서 열어도 배의 고향 조선소(예: 세비야에서 거북선 → '부산포 수군 조선소')가 제목에 나왔다. */
+  const curPort = (typeof regCurrentPortId === 'function') ? regCurrentPortId() : pid;
+  const hereOk = (meta.ports || []).indexOf(curPort) >= 0;
+  const curNm = regPortName(curPort || pid);
+  const title = hereOk
+    ? T(meta.yardKo + ' · 특별 건조', meta.yardEn + ' · Special build')
+    : T(curNm + ' 조선소 · 특별 건조', curNm + ' shipyard · Special build');
   openSheet(title, regShipyardHTML(key), [[T('닫기', 'Close'), closeSheet, 'ghost']]);
+  /* 2026-12-24(7차) — 시트를 연 채 언어를 바꿔도 제목·내용이 새 언어로 다시 그려지게 */
+  try { window.__reopenSheet = () => openRegionalShipyard(pid, key); } catch (e) { }
   const mb = document.getElementById('modalBody');
   if (mb) mb.classList.add('regsy-sheet');
   drawRegDockPreview(key);
@@ -1001,6 +1014,7 @@ const REG_CSS = `
 .regsy-sechead{display:flex;justify-content:space-between;align-items:baseline;gap:calc(var(--u)*6);margin:calc(var(--u)*10) calc(var(--u)*2) calc(var(--u)*4)}
 .regsy-sechead b{font-size:calc(var(--u)*20.5);font-weight:800;color:#f2d9a0}
 .regsy-sechead span{font-size:calc(var(--u)*13.5);color:#b6a482;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.regsy-sechead span.regsy-note{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}   /* 2026-12-24(7차) — 고향 조선소 안내는 두 줄로 접혀도 다 보이게 */
 .regsy-sechead span.ok{color:#8ee39a;font-weight:800}
 .regsy-sechead span.no{color:#ff9d7a;font-weight:700}
 .regsy-card{border:calc(var(--u)*1.5) solid rgba(201,163,83,.55);border-radius:calc(var(--u)*5);background:rgba(10,16,26,.66);padding:calc(var(--u)*7) calc(var(--u)*8) calc(var(--u)*8)}

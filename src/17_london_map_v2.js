@@ -106,7 +106,7 @@ function drawPortMapBase(g) {
 }
 
 /* 핀 색 — 44_m8_city.js 도시 지도(.m8cp)와 같은 계열:
-   교역=금 #e8ac3a · 주점/여관=초록 #6cb070 · 조선소=파랑 #5c9cd8 · 길드/관청=보라 #b680e2 · 성당=청록 #3fc7c2 · 궁전=빨강 #d64545 · 세관/특수=산호 #e8685c */
+   교역=금 #e8ac3a · 여관/여관=초록 #6cb070 · 조선소=파랑 #5c9cd8 · 길드/관청=보라 #b680e2 · 성당=청록 #3fc7c2 · 궁전=빨강 #d64545 · 세관/특수=산호 #e8685c */
 function pmapPinColor(b) {
   const room = (b && b.room) || '', id = (b && b.id) || '', tag = ((b && b.tag) || '').toUpperCase();
   if (room === 'shipyard' || tag === 'YARD') return '#5c9cd8';

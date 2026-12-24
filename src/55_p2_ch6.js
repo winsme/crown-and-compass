@@ -11,21 +11,21 @@ window.M9_SCENES.push(
   {
     id: 'c6-1', num: '6-1', part: 2, ch: 6, at: 'city:kaffa',
     title: { ko: '흑해의 성벽 항구', en: 'The Walled Port on the Black Sea' },
-    obj: { ko: '주점 「성벽 주막」에서 유수프를 만나자', en: 'Find Yusuf at the Wall Tavern' },
+    obj: { ko: '「성벽 여관」에서 유수프를 만나자', en: 'Find Yusuf at the Wall Inn' },
     steps: [
       { t: 'ch', ko: 'Ch6 · 닻의 이름', en: 'Ch6 · The Anchor’s Name' },
       { t: 'ti', ko: '6-1 · 흑해의 성벽 항구', en: '6-1 · The Walled Port on the Black Sea' },
       { t: 'n', ko: '1588년 겨울. 카파. 제노바 사람들이 쌓은 성벽이 검은 바다를 등지고 서 있다. 성벽 아래 밀수 부두에는 깃 없는 배들이 밤낮없이 드나들고, 창고마다 눈금 없는 닻의 봉인이 찍혀 있다.',
         en: 'Winter, 1588. Kaffa. The walls the Genoese raised stand with the Black Sea at their back. Below them flagless ships come and go at the smuggling quay by day and night, and every warehouse door carries the seal of the scale-less anchor.' },
-      { t: 's', w: '유수프', we: 'Yusuf', r: '성벽 주막 주인 · 밀수 부두', re: 'Keeper of the Wall Tavern · smuggling quay',
+      { t: 's', w: '유수프', we: 'Yusuf', r: '성벽 여관 주인 · 밀수 부두', re: 'Keeper of the Wall Inn · smuggling quay',
         ko: '호크 선장. 잔지바르에서 전갈이 왔소. 당신이 장부를 챙겨 왔다고 하더군. 여기까지 오다니 — 대단한 고집이오.',
         en: 'Captain Hawk. Word came from Zanzibar that you took the ledger. And you came all this way — remarkable persistence.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '이 부두에서 검은 돛 배들이 무엇을 나릅니까.',
         en: 'What do the black-sailed ships carry out of this quay?' },
-      { t: 's', w: '유수프', we: 'Yusuf', r: '성벽 주막 주인 · 밀수 부두', re: 'Keeper of the Wall Tavern · smuggling quay',
-        ko: '사람, 곡물, 화약… 값이 되는 것이면 다. 하지만 나는 장부를 넘기는 장사만 해요. 주막으로 오시오. 당신이 찾는 이름이 거기 있으니.',
-        en: 'People, grain, powder… whatever fetches a price. But I deal in one thing only: passing ledgers on. Come to the tavern. The name you are looking for is there.' }
+      { t: 's', w: '유수프', we: 'Yusuf', r: '성벽 여관 주인 · 밀수 부두', re: 'Keeper of the Wall Inn · smuggling quay',
+        ko: '사람, 곡물, 화약… 값이 되는 것이면 다. 하지만 나는 장부를 넘기는 장사만 해요. 여관으로 오시오. 당신이 찾는 이름이 거기 있으니.',
+        en: 'People, grain, powder… whatever fetches a price. But I deal in one thing only: passing ledgers on. Come to the inn. The name you are looking for is there.' }
     ]
   },
   {
@@ -34,15 +34,15 @@ window.M9_SCENES.push(
     obj: { ko: '이스탄불로 항해하자 — 왕실 사절의 부름', en: 'Sail for Istanbul — a royal envoy is asking for you' },
     steps: [
       { t: 'ti', ko: '6-2 · 닻의 이름', en: '6-2 · The Anchor’s Name' },
-      { t: 'n', ko: '주점 「성벽 주막」. 벽난로 옆 낡은 탁자 위에 장부 세 권이 펼쳐져 있다 — 봉쇄의 명세, 희망봉의 사본 장부, 그리고 1부에서 건진 반쪽 약관.',
-        en: 'The Wall Tavern. On an old table by the hearth three ledgers lie open — the blockade manifest, the Cape copy ledger, and the half clause you brought out of Part One.' },
-      { t: 's', w: '유수프', we: 'Yusuf', r: '성벽 주막 주인 · 밀수 부두', re: 'Keeper of the Wall Tavern · smuggling quay',
+      { t: 'n', ko: '「성벽 여관」. 벽난로 옆 낡은 탁자 위에 장부 세 권이 펼쳐져 있다 — 봉쇄의 명세, 희망봉의 사본 장부, 그리고 1부에서 건진 반쪽 약관.',
+        en: 'The Wall Inn. On an old table by the hearth three ledgers lie open — the blockade manifest, the Cape copy ledger, and the half clause you brought out of Part One.' },
+      { t: 's', w: '유수프', we: 'Yusuf', r: '성벽 여관 주인 · 밀수 부두', re: 'Keeper of the Wall Inn · smuggling quay',
         ko: '보시오. 세 문서의 인장이 모두 같아요. 눈금 없는 닻. 동료들은 스스로를 「닻지기」라 부르고, 밖에서는 「검은 닻 연맹」이라 하지. 보험과 신용 — 바다의 위험 그 자체를 사고파는 자들이오.',
         en: 'Look. All three papers bear the same seal: a scale-less anchor. Among themselves they call themselves the Anchor-keepers; outside, men say the Black Anchor League. Insurance and credit — they buy and sell the risk of the sea itself.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '검은 닻 연맹 — 이제 그 이름을 드러낼 때가 된 것 같군요.',
         en: 'The Black Anchor League — it is time that name came out into the open.' },
-      { t: 's', w: '유수프', we: 'Yusuf', r: '성벽 주막 주인 · 밀수 부두', re: 'Keeper of the Wall Tavern · smuggling quay',
+      { t: 's', w: '유수프', we: 'Yusuf', r: '성벽 여관 주인 · 밀수 부두', re: 'Keeper of the Wall Inn · smuggling quay',
         ko: '하지만 조심하시오. 그 이름을 부르는 자는 그들의 셈에 들어가 있소. 집행이사 마르턴 반 데이크 — 이 겨울에 이 부두로 온다는 소문이 있소.',
         en: 'But be careful. Whoever speaks that name is already in their arithmetic. Maarten van Dijk, their executive director — word says he is coming to this quay this winter.' },
       { t: 'c', ko: '유수프에게 어떻게 할까.', en: 'What will you do with Yusuf?', o: [
@@ -50,7 +50,7 @@ window.M9_SCENES.push(
         { ko: '유수프의 신뢰를 얻어 함께 나누겠다고 말한다', en: 'Win Yusuf’s trust and promise to share', fx: 'clue:c6_name|fame:5|flag:p2_yusuf_friend' }
       ] },
       { t: 'fx', fx: 'flag:p2_name_known|heg:africa:anchor:-2' },
-      { t: 's', w: '유수프', we: 'Yusuf', r: '성벽 주막 주인 · 밀수 부두', re: 'Keeper of the Wall Tavern · smuggling quay',
+      { t: 's', w: '유수프', we: 'Yusuf', r: '성벽 여관 주인 · 밀수 부두', re: 'Keeper of the Wall Inn · smuggling quay',
         ko: '이스탄불에 왕실 사절이 와 있소. 당신을 찾더군요. 가 보시오 — 사절의 서류가 이 겨울의 판을 바꿀 테니.',
         en: 'There is a royal envoy in Istanbul asking for you. Go to him — the envoy’s papers will change this winter’s game.' }
     ]

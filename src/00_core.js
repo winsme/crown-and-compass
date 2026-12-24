@@ -609,7 +609,9 @@ function syncHUD() {
   g.style.fontSize = gs.length >= 9 ? u + '17)' : gs.length >= 7 ? u + '21)' : gs.length >= 6 ? u + '24)' : '';
   /* 2026-12-20 — 식량·물: 상단 HUD 는 실시간 수량 숫자(72→71) + 얇은 잔량 게이지(초록→노랑→빨강).
      남은 일수 표시는 출항·보급 시트와 20% 경고 배너가 그대로 맡는다. */
-  const fmt = (v) => String(Math.max(0, Math.floor(v + 1e-6)));
+  /* 2026-12-24(7차) — HUD·시트·배너 공용 표기(storeNum: Math.round)로 통일. AND 최대치를 넘는 값은 잘라 수치 동기화 */
+  if (typeof clampStores === 'function') { try { clampStores(); } catch (e) { } }
+  const fmt = (v) => String((typeof storeNum === 'function') ? storeNum(v) : Math.max(0, Math.round(v || 0)));
   const fs = fmt(S.food || 0), ws = fmt(S.water || 0);
   const fe = $('#hudFood'), we = $('#hudWater');
   fe.textContent = fs; we.textContent = ws;
@@ -797,6 +799,7 @@ function mainAction() {
 function toastClear() {
   const t = $('#toast'); if (!t) return;
   clearTimeout(t._t); t.classList.remove('show'); t._mode = null;
+  try { if (typeof seaBannerLayout === 'function') seaBannerLayout(); } catch (e) { }
 }
 function toast(msg, ms) {
   /* 2026-12-24(8차) — 부 선택 시작 준비 중(이전 부 fx 재생)에는 토스트를 띄우지 않는다 */
@@ -810,7 +813,9 @@ function toast(msg, ms) {
   try { t._shownAt = performance.now(); } catch (e) { }
   try { t._mode = (typeof S !== 'undefined' && S) ? S.mode : null; } catch (e) { t._mode = null; }
   clearTimeout(t._t);
-  t._t = setTimeout(() => t.classList.remove('show'), ms || 1900);
+  /* 2026-12-24(7차) — 바다에서는 배너(자동항해·보급 경고) 아래로 자동 정렬, 끝나면 클래스 규칙 위치로 복귀 */
+  try { if (typeof seaBannerLayout === 'function') seaBannerLayout(); } catch (e) { }
+  t._t = setTimeout(() => { t.classList.remove('show'); try { if (typeof seaBannerLayout === 'function') seaBannerLayout(); } catch (e) { } }, ms || 1900);
 }
 /* 2026-12-22 — 실내(건물 안)인가 / 지금 건물 밖으로 나가기 */
 function isIndoorMode() {

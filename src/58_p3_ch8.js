@@ -12,7 +12,7 @@ window.M9_SCENES.push(
   {
     id: 'c8-1', num: '8-1', part: 3, ch: 8, at: 'city:lisbon',
     title: { ko: '리스본의 낡은 공방', en: 'The Old Workshop in Lisbon' },
-    obj: { ko: '주점 「소금그릇」에서 베아트리스의 이야기를 듣자', en: 'Hear Beatriz out at the Salt Bowl' },
+    obj: { ko: '여관 「소금그릇」에서 베아트리스의 이야기를 듣자', en: 'Hear Beatriz out at the Salt Bowl' },
     steps: [
       { t: 'ch', ko: 'Ch8 · 거울의 방', en: 'Ch8 · The Mirror Room' },
       { t: 'ti', ko: '8-1 · 리스본의 낡은 공방', en: '8-1 · The Old Workshop in Lisbon' },
@@ -25,7 +25,7 @@ window.M9_SCENES.push(
         ko: '호크 선장? 동방에서 돌아오셨네요. …큰 소리치지 마세요. 요즘은 리스본의 모든 부두에 검은 닻의 눈이 달렸어요.',
         en: 'Captain Hawk? Back from the East. …Keep your voice down. These days every quay in Lisbon has the black anchor’s eye on it.' },
       { t: 's', w: '베아트리스 로보', we: 'Beatriz Loubo', r: '주모 · 「소금그릇」', re: 'Innkeeper · The Salt Bowl',
-        ko: '거울의 방이요? 그 공방 얘기는 나도 들었어요. 이자벨라 코스타 — 아버지가 1571년에 일곱 개의 거울을 주조한 거울공이래요. 그 집 얘기는 주점에서 해요.',
+        ko: '거울의 방이요? 그 공방 얘기는 나도 들었어요. 이자벨라 코스타 — 아버지가 1571년에 일곱 개의 거울을 주조한 거울공이래요. 그 집 얘기는 여관에서 해요.',
         en: 'The Mirror Room? I have heard of that workshop. Isabela Costa — they say her father cast the seven mirrors of 1571. We will talk about that house at my inn.' },
       { t: 'fx', fx: 'flag:p3_lisbon_seen|clue:e3_silver|heg:iberia:grey:+2' }
     ]
@@ -36,7 +36,7 @@ window.M9_SCENES.push(
     obj: { ko: '리스본 상회에서 압류 명령을 확인하자', en: 'Check the seizure order at the Lisbon guild' },
     steps: [
       { t: 'ti', ko: '8-2 · 소금그릇의 밤', en: '8-2 · A Night at the Salt Bowl' },
-      { t: 'n', ko: '주점 「소금그릇」. 촛불이 낮게 타고, 베아트리스가 잔을 내려놓으며 목소리를 낮춘다.',
+      { t: 'n', ko: '여관 「소금그릇」. 촛불이 낮게 타고, 베아트리스가 잔을 내려놓으며 목소리를 낮춘다.',
         en: 'The Salt Bowl. Candles burn low; Beatriz sets down a cup and lowers her voice.' },
       { t: 's', w: '베아트리스 로보', we: 'Beatriz Loubo', r: '주모 · 「소금그릇」', re: 'Innkeeper · The Salt Bowl',
         ko: '이자벨라 부인은 이 골목에서 사십 년을 버텼어요. 1571년에 아버지가 거울을 주조하고 돌아가신 뒤로, 공방 문을 닫고 아버지의 주형과 문서를 숨겨 왔지요.',
@@ -73,7 +73,7 @@ window.M9_SCENES.push(
   {
     id: 'c8-4', num: '8-4', part: 3, ch: 8, at: 'city:lisbon',
     title: { ko: '이자벨라 코스타', en: 'Isabela Costa' },
-    obj: { ko: '주점 「소금그릇」 뒤방에서 주형을 펼쳐 보자', en: 'Open the mould in the back room of the Salt Bowl' },
+    obj: { ko: '여관 「소금그릇」 뒤방에서 주형을 펼쳐 보자', en: 'Open the mould in the back room of the Salt Bowl' },
     steps: [
       { t: 'ti', ko: '8-4 · 이자벨라 코스타', en: '8-4 · Isabela Costa' },
       { t: 'n', ko: '낡은 거울 공방. 문을 두드리자 안쪽에서 오랜 침묵이 흐른 뒤, 검은 레이스 베일을 쓴 노파가 문틈으로 얼굴을 내민다. 손에는 작은 은 거울 하나가 들려 있다.',
@@ -85,7 +85,7 @@ window.M9_SCENES.push(
         ko: '아버지의 배가 실은 증서의 원본을 찾고 있습니다. 연맹이 오늘 밤 이 공방을 압류하러 온다고 들었습니다.',
         en: 'I am looking for the original deed my father’s ship carried. I hear the League comes to seize this workshop tonight.' },
       { t: 's', w: '이자벨라 코스타', we: 'Isabela Costa', r: '거울공의 딸 · 리스본', re: 'Mirror-maker’s daughter · Lisbon',
-        ko: '나도 그들은 알고 있다. 사십 년을 숨겼으니 이제 눈에 띌 때도 되었지. …주점 「소금그릇」 뒤방으로 가자. 이 골목에는 벌써 눈이 붙어 있다.',
+        ko: '나도 그들은 알고 있다. 사십 년을 숨겼으니 이제 눈에 띌 때도 되었지. …여관 「소금그릇」 뒤방으로 가자. 이 골목에는 벌써 눈이 붙어 있다.',
         en: 'I know of them too. Forty years of hiding, and now it is time I was seen. …Let us go to the back room of the Salt Bowl. This alley already has eyes on it.' },
       { t: 'fx', fx: 'flag:p3_isabela_met|heg:iberia:grey:+2' }
     ]

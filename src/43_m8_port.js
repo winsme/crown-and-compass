@@ -756,14 +756,15 @@ function m8ShipyardSheet() {
       [T('외형 커스텀', 'Exterior look'), () => { closeSheet(); if (typeof openShipyardMod === 'function') openShipyardMod('look'); }, 'ghost'],
       [T('나간다', 'Leave'), closeSheet, 'ghost']
     ]);
+  try { window.__reopenSheet = m8ShipyardSheet; } catch (e) { }   /* 2026-12-24(7차) — 언어 전환 시 새 언어로 다시 열기 */
 }
 function m8RestSheet() {
   const P = M8.p;
   const cost = 24;
   let h = innNightNoteHTML() + '<div class="trnote">' + T('여관에서 하룻밤 묵으면 항해 식량·물이 채워지고 선원이 쉽니다. 다음 날 아침 07:00 에 깨어납니다. (숙박 ' + cost + ' G)',
     'A night at the inn refills stores and water, and the crew rests. You wake at 07:00 next morning. (' + cost + ' G)') + '</div>';
-  h += '<div class="trcard"><div class="trkv"><span>' + T('식량', 'Food') + '</span><b>' + Math.round(S.food) + ' / ' + Math.round(foodMax()) + ' · ' + daysTxt(foodDays()) + '</b></div>' +
-    '<div class="trkv"><span>' + T('물', 'Water') + '</span><b>' + Math.round(S.water) + ' / ' + Math.round(waterMax()) + ' · ' + daysTxt(waterDays()) + '</b></div>' +
+  h += '<div class="trcard"><div class="trkv"><span>' + T('식량', 'Food') + '</span><b>' + ((typeof storeNum === 'function') ? storeNum(S.food) : Math.round(S.food || 0)) + ' / ' + Math.round(foodMax()) + ' · ' + daysTxt(foodDays()) + '</b></div>' +
+    '<div class="trkv"><span>' + T('물', 'Water') + '</span><b>' + ((typeof storeNum === 'function') ? storeNum(S.water) : Math.round(S.water || 0)) + ' / ' + Math.round(waterMax()) + ' · ' + daysTxt(waterDays()) + '</b></div>' +
     '<div class="trkv"><span>' + T('금화', 'Gold') + '</span><b>' + num(S.gold) + ' G</b></div></div>';
   const supBtn = [T('🍗 1탭 가득 보급 (' + supplyFillCost() + ' G)', '🍗 One-tap resupply (' + supplyFillCost() + ' G)'), () => { if (supplyFillAll()) { closeSheet(); } }, 'ghost'];
   const sleepBtn = [innSleepBtnLabel(cost), () => {

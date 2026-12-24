@@ -143,6 +143,19 @@ function waterPerDay() { return shipStores(shipClassSafe()).wday * supplyUseFact
 function foodDays() { return Math.max(0, S.food || 0) / foodPerDay(); }
 function waterDays() { return Math.max(0, S.water || 0) / waterPerDay(); }
 function storesEmpty() { return (S.food || 0) <= 0.001 || (S.water || 0) <= 0.001; }
+/* 2026-12-24(7차) — 보급 수치 단일 표기·단일 원천:
+   · storeNum(v): HUD·시트·배너가 모두 같은 반올림(Math.round)으로 보여 준다(예전 HUD 는 floor, 시트는 round 라 1 차이).
+   · clampStores(): 식량·물은 어느 배를 타든 foodMax·waterMax 를 넘지 않는다(배 교체·저장 복원 뒤에도 HUD·시트·예상치가 일치). */
+function storeNum(v) { return Math.max(0, Math.round(v || 0)); }
+function clampStores() {
+  try {
+    const fm = foodMax(), wm = waterMax();
+    if (S.food == null) S.food = fm; else if (S.food > fm) S.food = fm;
+    if (S.water == null) S.water = wm; else if (S.water > wm) S.water = wm;
+    if (S.food < 0) S.food = 0;
+    if (S.water < 0) S.water = 0;
+  } catch (e) { }
+}
 /* 남은 일수 표기 — 10일 이상은 정수, 1일 이상은 내림, 1일 미만은 소수 첫째 자리 */
 function daysTxt(d) {
   if (!(d > 0)) return LANG === 'en' ? '0d' : '0일';
@@ -210,6 +223,7 @@ function applyShipStats(key) {
   if (S.hull == null) S.hull = nm;
   else S.hull = Math.max(1, Math.min(nm, Math.round(S.hull * nm / oldMax)));
   S.hullMax = nm;
+  if (typeof clampStores === 'function') clampStores();   /* 2026-12-24(7차) — 새 배의 최대치에 맞춰 보급 수치 동기화 */
   if (typeof syncHUD === 'function') syncHUD();
 }
 
@@ -320,6 +334,7 @@ function openShipDock() {
      [T('외형 커스텀', 'Exterior look'), () => { openShipyardMod('look'); }, 'ghost'],
      [T('🚢 권역 전용 4척 · 특별 건조', '🚢 4 regional ships · Special build'), () => { openRegionalShipyard(); }, 'ghost'],
      [T('닫기', 'Close'), closeSheet, 'ghost']]);
+  try { window.__reopenSheet = openShipDock; } catch (e) { }   /* 2026-12-24(7차) — 언어 전환 시 새 언어로 다시 열기 */
   if (typeof drawShipPreview === 'function') drawShipPreview();
   document.querySelectorAll('#modalBody [data-ship]').forEach(b => {
     b.onclick = () => {

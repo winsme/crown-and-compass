@@ -63,7 +63,7 @@ LON_BLDS.push(
   { id: 'exchange', name: '환전 · 상회', cx: 57.8, by: 29.3, spr: 'b.l_goldsmith', sheet: 'exchange', counterOnly: true, tag: 'GOLDSMITH' },
   /* ── Z3 세인트 폴 ── */
   { id: 'temple', name: '세인트 폴 대성당', cx: 13.5, by: 47.4, spr: 'b.l_cathedral', sc: .85, room: 'temple', tag: "ST PAUL'S" },
-  { id: 'tavern', name: '닻과 청어', cx: 24.0, by: 48.4, spr: 'b.l_tavern', room: 'tavern', tag: 'TAVERN' },
+  { id: 'tavern', name: '닻과 청어', cx: 24.0, by: 48.4, spr: 'b.l_tavern', room: 'tavern', tag: 'INN' },
   { id: 'inn', name: '여관 「황금 사슴」', cx: 52.0, by: 47.6, spr: 'b.l_inn', sheet: 'inn', tag: 'INN' },
   { id: 'crew', name: '선원 모집소', cx: 62.0, by: 48.2, spr: 'b.l_crew', sheet: 'crew', tag: 'CREW' },
   /* ── Z4 화이트홀 테라스 ── */
@@ -272,7 +272,7 @@ vProp('tree', 8.6, 49.9); vProp('tree', 18.2, 49.9);
 vProp('planter', 11.6, 48.9, { solid: [30, 10] }); vProp('planter', 15.4, 48.9, { solid: [30, 10] });
 vProp('bench', 13.5, 49.9, { solid: [92, 14] });
 for (const x of [10.4, 16.6]) vLamp(x, 48.6);
-/* 주점 앞 통·화분 / 여관 앞 화분 / 모집소 앞 짐 */
+/* 여관 앞 통·화분 / 여관 앞 화분 / 모집소 앞 짐 */
 vProp('barrel', 20.8, 49.8); vProp('planter', 22.4, 49.6, { solid: [30, 10] });
 vProp('crates', 26.8, 49.4);
 vProp('planter', 50.0, 48.9, { solid: [30, 10] }); vProp('planter', 53.8, 48.9, { solid: [30, 10] });

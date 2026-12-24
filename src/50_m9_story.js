@@ -245,9 +245,10 @@ function m9GoalNav() {
            도착 반경(SEA_DOCK_RADIUS, 43.3 해리) 안에 들면 「도착」 안내와 함께 남은 거리 0. */
         let ddx = tx - px, ddy = ty - py;
         try { if (typeof SEA !== 'undefined' && SEA.W) { if (ddx > SEA.W / 2) ddx -= SEA.W; else if (ddx < -SEA.W / 2) ddx += SEA.W; } } catch (e) { }
-        const dstr = Math.hypot(ddx, ddy);
+        /* 2026-12-24(7차) — 거리 단일 함수 seaNmBetween(6px = 1해리)만 쓴다 */
+        const dstr = (typeof seaStraightPx === 'function') ? seaStraightPx(px, py, tx, ty) : Math.hypot(ddx, ddy);
         const arrived = (dstr < (typeof SEA_DOCK_RADIUS === 'number' ? SEA_DOCK_RADIUS : 260)) || (typeof SEA !== 'undefined' && SEA.arrivedId && tgP && SEA.arrivedId === tgP.id);
-        const nmv = arrived ? 0 : Math.max(0, Math.round(dstr / 6));
+        const nmv = arrived ? 0 : Math.max(0, Math.round((typeof seaNmBetween === 'function') ? seaNmBetween(px, py, tx, ty) : dstr / 6));
         return { ang: Math.atan2(ddy, ddx), d: arrived ? 0 : dstr, unit: unit, nm: nmv, arrived: arrived };
       }
     } else if (mode === 'port' && typeof LON !== 'undefined' && LON && LON.player) {

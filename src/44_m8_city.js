@@ -1246,6 +1246,13 @@ function m8cWalkTo(tx, ty, done) {
     return;
   }
   let path = m8cBFS(ns.c, ns.r, nt.c, nt.r);
+  /* 2026-12-24(7차) — 도시에 막 들어와 배경 그림이 아직 안 올라와 보행로 연결(m8cFixWalkRetry)이 끝나기 전에
+     지도를 눌러도 길을 찾도록, 실패하면 그 자리에서 연결을 한 번 다시 시도하고 재탐색한다 */
+  if (!path && M8C.d && !M8C.d._connected) {
+    try { if (m8cFixWalkRetry(M8C.d)) { M8C.d._connected = 1; m8cBuildGrid(); } } catch (e) { }
+    const s2 = m8cCellOf(M8C.px, M8C.py), ns2 = m8cNearestCell(s2.c, s2.r), nt2 = m8cNearestCell(t.c, t.r);
+    if (ns2 && nt2) path = m8cBFS(ns2.c, ns2.r, nt2.c, nt2.r);
+  }
   if (!path) {
     toast(T('길이 막혀 자동으로 갈 수 없습니다 — 조타륜·방향키로 직접 걸어가세요', 'The way is blocked — auto-walk cannot get there. Walk with the D-pad.'), 2400);
     return;

@@ -45,7 +45,7 @@ const LON_BLDS = [
   { id: 'insurance', name: '왕실 보험 거래소', cx: 46.0, by: 32.4, spr: 'b.l_exchange', room: 'insurance', tag: 'EXCHANGE' },
   { id: 'exchange', name: '환전 · 상회', cx: 58.4, by: 33.8, spr: 'b.l_goldsmith', room: 'exchange', counterOnly: true, tag: 'GOLDSMITH' },
   /* ── Z3 세인트 폴 광장 — 대성당을 축으로 좌우 날개 ── */
-  { id: 'tavern', name: '닻과 청어', cx: 7.6, by: 45.2, spr: 'b.l_tavern', room: 'tavern', tag: 'TAVERN' },
+  { id: 'tavern', name: '닻과 청어', cx: 7.6, by: 45.2, spr: 'b.l_tavern', room: 'tavern', tag: 'INN' },
   { id: 'inn', name: '여관 「황금 사슴」', cx: 19.4, by: 44.8, spr: 'b.l_inn', room: 'inn', tag: 'INN' },
   { id: 'temple', name: '세인트 폴 대성당', cx: 36.0, by: 45.4, spr: 'b.l_cathedral', sc: 1.1, room: 'temple', tag: "ST PAUL'S" },
   { id: 'crew', name: '선원 모집소', cx: 50.6, by: 44.9, spr: 'b.l_crew', sheet: 'crew', tag: 'CREW' },
@@ -1672,7 +1672,7 @@ function lonSheet(id) {
     openSheet(T('여관 「황금 사슴」', 'The Golden Hart Inn'),
       innNightNoteHTML() +
       '<p>' + T('여관 주인이 열쇠를 집어 듭니다. 층 아래 잔 부딪는 소리가 잦아듭니다.', 'The innkeeper lifts a key from its hook as the din below fades.') + '</p><div class="sep"></div>' +
-      '<p>· ' + T('식량', 'Food') + ' <b class="gold">' + Math.round(S.food) + ' / ' + Math.round(foodMax()) + ' · ' + daysTxt(foodDays()) + '</b> · ' + T('물', 'Water') + ' <b class="gold">' + Math.round(S.water) + ' / ' + Math.round(waterMax()) + ' · ' + daysTxt(waterDays()) + '</b></p>' +
+      '<p>· ' + T('식량', 'Food') + ' <b class="gold">' + ((typeof storeNum === 'function') ? storeNum(S.food) : Math.round(S.food || 0)) + ' / ' + Math.round(foodMax()) + ' · ' + daysTxt(foodDays()) + '</b> · ' + T('물', 'Water') + ' <b class="gold">' + ((typeof storeNum === 'function') ? storeNum(S.water) : Math.round(S.water || 0)) + ' / ' + Math.round(waterMax()) + ' · ' + daysTxt(waterDays()) + '</b></p>' +
       '<p>· ' + T('하룻밤 숙박 — 60 G', 'A night’s lodging — 60 G') + '</p>' +
       '<p>· ' + T('다음 날 아침 07:00 에 깨어납니다 (식량·물 보급 · 선원 회복)', 'You wake at 07:00 next morning (stores refilled · crew rested)') + '</p>',
       [B(T('🍗 1탭 가득 보급 (' + supplyFillCost() + ' G)', '🍗 One-tap resupply (' + supplyFillCost() + ' G)'), () => {

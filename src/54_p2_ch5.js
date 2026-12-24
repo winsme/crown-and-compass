@@ -11,7 +11,7 @@ window.M9_SCENES.push(
   {
     id: 'c5-1', num: '5-1', part: 2, ch: 5, at: 'city:elmina',
     title: { ko: '황금해안의 표류선', en: 'A Drifting Ship on the Gold Coast' },
-    obj: { ko: '주점 「금가루 잔」에서 표류선의 선원을 만나자', en: 'Meet the drifting ship’s sailor at the Gold Dust Cup' },
+    obj: { ko: '여관 「금가루 잔」에서 표류선의 선원을 만나자', en: 'Meet the drifting ship’s sailor at the Gold Dust Cup' },
     steps: [
       { t: 'ch', ko: 'Ch5 · 유실', en: 'Ch5 · Lost at the Cape' },
       { t: 'ti', ko: '5-1 · 황금해안의 표류선', en: '5-1 · A Drifting Ship on the Gold Coast' },
@@ -24,7 +24,7 @@ window.M9_SCENES.push(
         ko: '사람들은 어디로 갔습니까.',
         en: 'Where have the people gone?' },
       { t: 's', w: '아마라', we: 'Amara', r: '별의 제단의 지기', re: 'Keeper of the Altar of Stars',
-        ko: '이미 내려졌소. 자유인으로 남은 이는 한 사람뿐 — 주점 「금가루 잔」에 숨어 있소. 그가 당신에게 말해 줄 게 있대요.',
+        ko: '이미 내려졌소. 자유인으로 남은 이는 한 사람뿐 — 여관 「금가루 잔」에 숨어 있소. 그가 당신에게 말해 줄 게 있대요.',
         en: 'Landed already. Only one man remains a free man — hidden at the Gold Dust Cup. He says he has something to tell you.' },
       { t: 'fx', fx: 'heg:africa:grey:+3|flag:p2_elmina_seen' }
     ]
@@ -35,7 +35,7 @@ window.M9_SCENES.push(
     obj: { ko: '케이프타운으로 항해하자 — 희망봉 전초', en: 'Sail for Cape Town — the outpost of the Cape' },
     steps: [
       { t: 'ti', ko: '5-2 · 금가루 잔', en: '5-2 · The Gold Dust Cup' },
-      { t: 'n', ko: '주점 「금가루 잔」. 산호석 벽에 금가루 냄새가 배어 있다. 구석 자리에 사슬 자국이 남은 팔을 한 선원이 앉아 있다.',
+      { t: 'n', ko: '여관 「금가루 잔」. 산호석 벽에 금가루 냄새가 배어 있다. 구석 자리에 사슬 자국이 남은 팔을 한 선원이 앉아 있다.',
         en: 'The Gold Dust Cup. Coral-stone walls breathe the smell of gold dust. In the corner sits a sailor whose arm still carries the mark of a chain.' },
       { t: 's', w: '표류선 선원', we: 'Drifting ship’s sailor', r: '봉쇄선에서 풀려난 선원', re: 'Sailor freed from a blockade ship',
         ko: '봉쇄선에서 사람을 실어 내렸습니다. 창고가 비면 우리를 곡물 대신 채워 넣었어요. …리스본의 창고는 이미 비어 있었습니다.',
@@ -53,7 +53,7 @@ window.M9_SCENES.push(
   {
     id: 'c5-3', num: '5-3', part: 2, ch: 5, at: 'city:capetown',
     title: { ko: '테이블만의 폭풍', en: 'Storm over Table Bay' },
-    obj: { ko: '주점 「폭풍의 정박」에서 노파 마르타를 만나자', en: 'Call on old Marta at the Storm’s Anchorage' },
+    obj: { ko: '여관 「폭풍의 정박」에서 노파 마르타를 만나자', en: 'Call on old Marta at the Storm’s Anchorage' },
     steps: [
       { t: 'ti', ko: '5-3 · 테이블만의 폭풍', en: '5-3 · Storm over Table Bay' },
       { t: 'n', ko: '케이프타운. 테이블 산의 평평한 그림자가 만에 깔린다. 폭풍 관측소의 깃대에는 시커먼 천이 매달려 있고, 수리 독의 배들은 하나같이 돛을 내린 채 부두에 묶여 있다.',
@@ -67,7 +67,7 @@ window.M9_SCENES.push(
         ko: '네 척이 폭풍 없이 사라졌다면, 배들은 어디로 갔습니까.',
         en: 'If four ships vanished without a storm — where did they go?' },
       { t: 's', w: '마르타', we: 'Marta', r: '주인 노파 · 「폭풍의 정박」', re: 'Old proprietress · The Storm’s Anchorage',
-        ko: '희망봉 앞바다. 파도가 아니라 「서류」를 건지러 그 쪽에 검은 배들이 먼저 갔더라고. …우리 주점으로 와요. 따뜻한 거 한 잔 주면서 얘기하지.',
+        ko: '희망봉 앞바다. 파도가 아니라 「서류」를 건지러 그 쪽에 검은 배들이 먼저 갔더라고. …우리 여관으로 와요. 따뜻한 거 한 잔 주면서 얘기하지.',
         en: 'Off the Cape. Black ships went out before the waves did — to fish up “papers”, they say. …Come to my house. I will pour you something warm and we will talk.' }
     ]
   },
@@ -77,7 +77,7 @@ window.M9_SCENES.push(
     obj: { ko: '희망봉 정박지로 가자 — 난파 현장', en: 'Go to the Cape Anchorage — the wreck site' },
     steps: [
       { t: 'ti', ko: '5-4 · 폭풍의 정박', en: '5-4 · The Storm’s Anchorage' },
-      { t: 'n', ko: '주점 「폭풍의 정박」. 벽에는 배에서 건져 올린 조각들이 걸려 있다. 마르타가 관측소 장부를 펼친다.',
+      { t: 'n', ko: '여관 「폭풍의 정박」. 벽에는 배에서 건져 올린 조각들이 걸려 있다. 마르타가 관측소 장부를 펼친다.',
         en: 'The Storm’s Anchorage. Pieces salvaged from ships hang on the walls. Marta opens the observatory ledger.' },
       { t: 's', w: '마르타', we: 'Marta', r: '주인 노파 · 「폭풍의 정박」', re: 'Old proprietress · The Storm’s Anchorage',
         ko: '보라. 그날 밤 풍속은 0. 바람 한 점 없었어. 그런데 그날 밤 다른 어부는 희망봉 쪽에서 구조 신호를 보았다고 했지.',
@@ -120,7 +120,7 @@ window.M9_SCENES.push(
   {
     id: 'c5-6', num: '5-6', part: 2, ch: 5, at: 'sea', cut: 1,
     title: { ko: '인양꾼의 배', en: 'The Salvagers’ Ship' },
-    obj: { ko: '세인트헬레나로 항해하자 — 절벽 선술집의 항해사', en: 'Sail for St Helena — the navigator at the cliff tavern' },
+    obj: { ko: '세인트헬레나로 항해하자 — 절벽 여관의 항해사', en: 'Sail for St Helena — the navigator at the cliff inn' },
     steps: [
       { t: 'ti', ko: '5-6 · 인양꾼의 배', en: '5-6 · The Salvagers’ Ship' },
       { t: 'n', ko: '희망봉 앞바다. 부서진 선체 네 척이 검은 바위처럼 물에 걸려 있다. 그 사이를 큰 갤리온 한 척이 천천히 누비며 닻줄로 나뭇조각을 끌어 올리고 있다. 돛에는 눈금 없는 닻.',
@@ -151,8 +151,8 @@ window.M9_SCENES.push(
     obj: { ko: '잔지바르로 항해하자 — 정향의 섬', en: 'Sail for Zanzibar — the isle of cloves' },
     steps: [
       { t: 'ti', ko: '5-7 · 절벽의 항해사', en: '5-7 · The Navigator on the Cliff' },
-      { t: 'n', ko: '세인트헬레나. 바다 위에 홀로 솟은 화산섬의 절벽 아래, 절벽 선술집의 등불이 저녁 안개에 떠 있다. 창가에 앉은 사내가 별자리 표를 펼쳐 놓고 있다.',
-        en: 'St Helena. Beneath the cliffs of a volcanic isle alone in the sea, a lantern at the cliff tavern floats in the evening haze. At the window a man sits over a star chart.' },
+      { t: 'n', ko: '세인트헬레나. 바다 위에 홀로 솟은 화산섬의 절벽 아래, 절벽 여관의 등불이 저녁 안개에 떠 있다. 창가에 앉은 사내가 별자리 표를 펼쳐 놓고 있다.',
+        en: 'St Helena. Beneath the cliffs of a volcanic isle alone in the sea, a lantern at the cliff inn floats in the evening haze. At the window a man sits over a star chart.' },
       { t: 's', w: '음바레', we: 'Mbare', r: '항해사 · 몸바사', re: 'Navigator · Mombasa',
         ko: '당신이 희망봉의 난파선을 뒤진 선장이군요. 나는 음바레. 그날 밤 그 선단의 키를 잡았던 배가 나였소.',
         en: 'You are the captain who searched the wreck at the Cape. I am Mbare. I was at the helm of that convoy that night.' },
@@ -175,20 +175,20 @@ window.M9_SCENES.push(
   {
     id: 'c5-8', num: '5-8', part: 2, ch: 5, at: 'city:zanzibar',
     title: { ko: '정향의 섬', en: 'The Isle of Cloves' },
-    obj: { ko: '정향 건조장 주점에서 사본 장부를 찾자', en: 'Look for the copy ledger at the clove-drying tavern' },
+    obj: { ko: '정향 건조장 여관에서 사본 장부를 찾자', en: 'Look for the copy ledger at the clove-drying inn' },
     steps: [
       { t: 'ti', ko: '5-8 · 정향의 섬', en: '5-8 · The Isle of Cloves' },
       { t: 'n', ko: '잔지바르. 정향 냄새가 바다까지 밀려온다. 다층 아치 궁전 아래, 정향 건조장의 널판 위에 붉은 정향이 말라가고 있다. 그 사이로 검은 옷의 서기 하나가 급히 지나간다.',
         en: 'Zanzibar. The smell of cloves rolls out to sea. Below the many-arched palace red cloves dry on the boards of the drying yard, and among them a clerk in black hurries past.' },
-      { t: 's', w: '네피사', we: 'Nepisa', r: '통역 · 정향 건조장 주점', re: 'Interpreter · Clove-drying tavern',
+      { t: 's', w: '네피사', we: 'Nepisa', r: '통역 · 정향 건조장 여관', re: 'Interpreter · Clove-drying inn',
         ko: '선장님이 찾는 게 그 장부겠지요. 방금 그 서기가 같은 걸 찾다가 비어 갔어요. 제가 먼저 챙겨 두었습니다.',
         en: 'The ledger, I suppose. The clerk in black came hunting the same thing and left empty-handed. I had put it aside first.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '왜 우리를 도와주는 겁니까.',
         en: 'Why help us?' },
-      { t: 's', w: '네피사', we: 'Nepisa', r: '통역 · 정향 건조장 주점', re: 'Interpreter · Clove-drying tavern',
-        ko: '이 섬에서 정향을 사 가는 자들이 정해져 있어요. 연맹이 값의 주인이 되면, 우리는 향료를 팔 수 없게 됩니다. …주점으로 오세요. 거기서 보여 드리지요.',
-        en: 'The men who come to buy cloves on this island are a fixed few. If the League masters the price, we will have no one left to sell our spice to. …Come to the tavern. I will show you there.' }
+      { t: 's', w: '네피사', we: 'Nepisa', r: '통역 · 정향 건조장 여관', re: 'Interpreter · Clove-drying inn',
+        ko: '이 섬에서 정향을 사 가는 자들이 정해져 있어요. 연맹이 값의 주인이 되면, 우리는 향료를 팔 수 없게 됩니다. …여관으로 오세요. 거기서 보여 드리지요.',
+        en: 'The men who come to buy cloves on this island are a fixed few. If the League masters the price, we will have no one left to sell our spice to. …Come to the inn. I will show you there.' }
     ]
   },
   {
@@ -197,15 +197,15 @@ window.M9_SCENES.push(
     obj: { ko: '카파로 항해하자 — 흑해의 성벽 항구', en: 'Sail for Kaffa — the walled port on the Black Sea' },
     steps: [
       { t: 'ti', ko: '5-9 · 사본 장부', en: '5-9 · The Copy Ledger' },
-      { t: 'n', ko: '정향 건조장 주점. 네피사가 기름 먹인 보자기를 펼친다. 안에서 장부 한 권과 봉인된 편지 한 통이 나온다.',
-        en: 'The clove-drying tavern. Nepisa unrolls an oilskin packet: out come a ledger and a sealed letter.' },
-      { t: 's', w: '네피사', we: 'Nepisa', r: '통역 · 정향 건조장 주점', re: 'Interpreter · Clove-drying tavern',
+      { t: 'n', ko: '정향 건조장 여관. 네피사가 기름 먹인 보자기를 펼친다. 안에서 장부 한 권과 봉인된 편지 한 통이 나온다.',
+        en: 'The clove-drying inn. Nepisa unrolls an oilskin packet: out come a ledger and a sealed letter.' },
+      { t: 's', w: '네피사', we: 'Nepisa', r: '통역 · 정향 건조장 여관', re: 'Interpreter · Clove-drying inn',
         ko: '사본 장부입니다. 보세요 — 선단 네 척은 침몰하기 한 달 전에 이미 「손실」로 적혀 있어요. 침몰은 손실이 아니라 청구서였던 거죠. 그리고 이 유언장 — 서명자는 베네치아 모로시니 가문의 이름입니다.',
         en: 'The copy ledger. Look — the four ships were entered as “losses” a month before they sank. They were an invoice, not a loss. And this will: its signatory bears the Morosini name of Venice.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '선단에 화약을 싣고 있던 배도 있었습니까.',
         en: 'Was there a ship carrying powder in the convoy?' },
-      { t: 's', w: '네피사', we: 'Nepisa', r: '통역 · 정향 건조장 주점', re: 'Interpreter · Clove-drying tavern',
+      { t: 's', w: '네피사', we: 'Nepisa', r: '통역 · 정향 건조장 여관', re: 'Interpreter · Clove-drying inn',
         ko: '한 척요. 화물 명세에 「조선행 화약 — 상관 성명」이라고 적혀 있더군요. 그리고 장부 끝에는… 이상한 항로 표시가 하나 있습니다. 흑해의 카파 — 「성벽 밀수 부두」.',
         en: 'One. The manifest reads “Powder bound for Joseon — the officer’s name.” And at the end of the ledger is… an odd course mark. Kaffa, on the Black Sea — “the walled smuggling quay”.' },
       { t: 'c', ko: '어떻게 할까.', en: 'What will you do?', o: [
@@ -213,7 +213,7 @@ window.M9_SCENES.push(
         { ko: '유언장을 네피사에게 맡기고 장부 사본만 뜬다', en: 'Leave the will with Nepisa and copy only the ledger', fx: 'clue:e2_envelope|clue:e2_ledger|test:E2-helena:part|test:E2-doyun:part|fame:6|flag:p2_copy_ledger2' }
       ] },
       { t: 'fx', fx: 'heg:africa:anchor:-3|heg:africa:grey:+2' },
-      { t: 's', w: '네피사', we: 'Nepisa', r: '통역 · 정향 건조장 주점', re: 'Interpreter · Clove-drying tavern',
+      { t: 's', w: '네피사', we: 'Nepisa', r: '통역 · 정향 건조장 여관', re: 'Interpreter · Clove-drying inn',
         ko: '선장, 빨리 떠나세요. 검은 웃음을 가진 서기가 당신 배를 봤어요. 그 장부를 쥔 채로 이 바다를 떠나면 — 그들이 쫓아올 겁니다.',
         en: 'Captain, leave quickly. The clerk with the black smile has seen your ship. Sail out holding that ledger, and they will follow.' }
     ]

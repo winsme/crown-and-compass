@@ -40,7 +40,7 @@ window.M9_SCENES.push(
   {
     id: 'c4-2', num: '4-2', part: 2, ch: 4, at: 'city:lisbon',
     title: { ko: '닫힌 항구', en: 'The Closed Port' },
-    obj: { ko: '주점 「소금그릇」에서 베아트리스의 이야기를 듣자', en: 'Hear Beatriz out at the Salt Bowl' },
+    obj: { ko: '여관 「소금그릇」에서 베아트리스의 이야기를 듣자', en: 'Hear Beatriz out at the Salt Bowl' },
     steps: [
       { t: 'ti', ko: '4-2 · 닫힌 항구', en: '4-2 · The Closed Port' },
       { t: 'n', ko: '리스본. 템스의 소란과는 다른 종류의 고요가 항구를 덮고 있다. 부두마다 곡물 통이 쌓여 있고, 그 위에 「인수 거절」이라 적힌 초록빛 종이가 날려 붙어 있다.',
@@ -54,7 +54,7 @@ window.M9_SCENES.push(
         ko: '저 봉쇄선은 누구의 배입니까.',
         en: 'Whose ships are those?' },
       { t: 's', w: '베아트리스 로보', we: 'Beatriz Loubo', r: '주모 · 「소금그릇」', re: 'Innkeeper · The Salt Bowl',
-        ko: '검은 돛에 거울이 그려진 배들이에요. 왕실 세관은 손도 못 대요. …주점 「소금그릇」으로 오세요. 말은 사람 없는 데서 해요.',
+        ko: '검은 돛에 거울이 그려진 배들이에요. 왕실 세관은 손도 못 대요. …여관 「소금그릇」으로 오세요. 말은 사람 없는 데서 해요.',
         en: 'Black sails with a mirror painted on them. Royal customs dare not touch them. …Come to the Salt Bowl. We talk where there are no ears.' },
       { t: 'fx', fx: 'flag:p2_lisbon_seen|heg:iberia:anchor:+2' },
       { t: 'n', ko: '부두의 곡물 통 하나가 비어 있다. 그 옆의 서류 철에 붙은 종이에는 — 「곡물, 전량 묶임. 다음 지시까지. — 닻」.',
@@ -67,7 +67,7 @@ window.M9_SCENES.push(
     obj: { ko: '리스본 교역소에서 봉쇄선의 명세를 확인하자', en: 'Check the blockade manifests at the Lisbon trade house' },
     steps: [
       { t: 'ti', ko: '4-3 · 소금그릇의 밤', en: '4-3 · A Night at the Salt Bowl' },
-      { t: 'n', ko: '주점 「소금그릇」. 촛불이 낮게 타고, 베아트리스가 잔을 내려놓으며 목소리를 낮춘다.',
+      { t: 'n', ko: '여관 「소금그릇」. 촛불이 낮게 타고, 베아트리스가 잔을 내려놓으며 목소리를 낮춘다.',
         en: 'The Salt Bowl. Candles burn low; Beatriz sets down a cup and lowers her voice.' },
       { t: 's', w: '베아트리스 로보', we: 'Beatriz Loubo', r: '주모 · 「소금그릇」', re: 'Innkeeper · The Salt Bowl',
         ko: '봉쇄선이 실은 게 곡물만이 아니에요. 밤마다 하역장으로 사람들이 끌려 내려와요. 사슬에 묶여서요.',
@@ -207,7 +207,7 @@ window.M9_SCENES.push(
       { t: 'n', ko: '사무소 벽의 거대한 은괴 장부 옆에, 작은 종이 하나가 압정으로 박혀 있다. 「화약 — 동방행 화물 명세 발췌」. 알렉산드리아 청산항과 이어진다.',
         en: 'Beside the great ledger of silver bars, a small paper is pinned to the office wall: “Powder — extract of eastward manifests”. A line leads from it to the Alexandria clearing.' },
       { t: 's', w: '오초아', we: 'Ochoa', r: '은 수송 사무소 서기', re: 'Clerk, silver office',
-        ko: '알렉산드리아로 가십시오. 곡물 창고 지구의 주점 「나일의 잔」의 주모 자이나브가 청산 계약서 원본이 어디 있는지 압니다.',
+        ko: '알렉산드리아로 가십시오. 곡물 창고 지구의 여관 「나일의 잔」의 주모 자이나브가 청산 계약서 원본이 어디 있는지 압니다.',
         en: 'Go to Alexandria. Zainab, keeper of The Nile’s Cup by the grain warehouses, knows where the original clearing contract is kept.' }
     ]
   },

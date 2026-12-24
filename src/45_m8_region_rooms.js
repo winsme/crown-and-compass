@@ -507,8 +507,8 @@ const M8RR_SPEC = {
     door: [285, 930, 150, 20], spawn: [360, 750],
     talk: { at: [490, 470], head: [490, 328], r: 226 },
     npc: { spr: 'c.kr_inn', x: 490, y: 446, z: 1.35, bob: 1 },
-    keeper: { ko: '주막 주인 순덕', en: 'Sundeok the Tavern Keeper', role: '주막 주인', roleEn: 'Tavern keeper',
-      lines: [['{city} 주막에 오신 걸 환영해요. 막걸리 한 사발과 국물 떡국 올릴까요?', 'Welcome to the {city} tavern. Shall I set out a bowl of rice wine and rice-cake soup?'],
+    keeper: { ko: '여관 주인 순덕', en: 'Sundeok the Innkeeper', role: '여관 주인', roleEn: 'Innkeeper',
+      lines: [['{city} 여관에 오신 걸 환영해요. 막걸리 한 사발과 국물 떡국 올릴까요?', 'Welcome to the {city} inn. Shall I set out a bowl of rice wine and rice-cake soup?'],
               ['아궁이 불은 밤새 꺼지지 않지요. 따뜻하게 쉬다 가세요.', 'The hearth fire never dies overnight. Rest warm here.']] }
   },
   korea_ship: {
@@ -695,8 +695,8 @@ const M8RR_SPEC = {
     door: [300, 925, 125, 20], spawn: [360, 800],
     npc: { spr: 'c.cb_inn', x: 115, y: 432, z: 1.40, bob: 1 },
     talk: { at: [300, 485], head: [300, 322], r: 236 },
-    keeper: { ko: '럼 주점 주인 카탈리나', en: 'Catalina the Tavern Keeper', role: '럼 주점 주인', roleEn: 'Tavern keeper',
-      lines: [['{city} 럼 주점이에요. 사탕수수 럼 한 잔 올릴까요? 해먹에 눕고 싶어도 잠은 여관에서 자야 해요.', 'Welcome to the {city} rum tavern. Shall I pour a cane rum? You may dream in the hammock, but you sleep at the inn.'], ['항구에 오래 머문 선원들은 다 이 술잔을 기억하지요.', 'Every sailor long in this port remembers this cup.']] }
+    keeper: { ko: '여관 주인 카탈리나', en: 'Catalina the Innkeeper', role: '여관 주인', roleEn: 'Innkeeper',
+      lines: [['{city} 여관이에요. 사탕수수 럼 한 잔 올릴까요? 해먹에 눕고 싶어도 잠은 객실에서 자야 해요.', 'Welcome to the {city} inn. Shall I pour a cane rum? You may dream in the hammock, but you sleep at the inn.'], ['항구에 오래 머문 선원들은 다 이 술잔을 기억하지요.', 'Every sailor long in this port remembers this cup.']] }
   },
   caribbean_ship: {
     walk: [[250, 228, 692, 905], [20, 662, 692, 905]],

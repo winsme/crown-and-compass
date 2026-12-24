@@ -11,7 +11,7 @@ window.M9_SCENES.push(
   {
     id: 'c10-1', num: '10-1', part: 3, ch: 10, at: 'city:azores',
     title: { ko: '아조레스의 등불', en: 'Lanterns of the Azores' },
-    obj: { ko: '아조레스 주점으로 들어가 일곱 사람의 증언을 대조하자', en: 'Enter the Azores inn and set the seven testimonies side by side' },
+    obj: { ko: '아조레스 여관으로 들어가 일곱 사람의 증언을 대조하자', en: 'Enter the Azores inn and set the seven testimonies side by side' },
     steps: [
       { t: 'ch', ko: 'Ch10 · 일곱 번째 증언', en: 'Ch10 · The Seventh Testimony' },
       { t: 'ti', ko: '10-1 · 아조레스의 등불', en: '10-1 · Lanterns of the Azores' },
@@ -27,7 +27,7 @@ window.M9_SCENES.push(
         ko: '일곱 사람 전부가 모였습니까.',
         en: 'Have all seven come?' },
       { t: 's', w: '헬레나 반 데이크', we: 'Helena van Dijk', r: '북유럽 · 암스테르담', re: 'North Europe · Amsterdam',
-        ko: '엘미나의 투레, 부산포의 도윤, 보스턴의 리드, 아바나의 살라자르까지 — 전부 주점에 들어가 있다. 호크, 당신이 마지막이야.',
+        ko: '엘미나의 투레, 부산포의 도윤, 보스턴의 리드, 아바나의 살라자르까지 — 전부 여관에 들어가 있다. 호크, 당신이 마지막이야.',
         en: 'Touré of Elmina, Kang of Busanpo, Reed of Boston, Salazar of Havana — all are inside the inn. Hawk, you are the last.' },
       { t: 'fx', fx: 'flag:p3_azores_seen|flag:p3_seven_gathered' }
     ]
@@ -38,7 +38,7 @@ window.M9_SCENES.push(
     obj: { ko: '남은 네 사람의 증언을 듣자', en: 'Hear the remaining four testimonies' },
     steps: [
       { t: 'ti', ko: '10-2 · 일곱 개의 거울 ①', en: '10-2 · Seven Mirrors, I' },
-      { t: 'n', ko: '아조레스 주점. 촛대 일곱 개가 둥근 탁자 위에 놓이고, 일곱 가문의 사람들이 둘러앉는다. 벽난로의 불빛 아래로 오래된 양피지와 장부들이 펼쳐진다.',
+      { t: 'n', ko: '아조레스 여관. 촛대 일곱 개가 둥근 탁자 위에 놓이고, 일곱 가문의 사람들이 둘러앉는다. 벽난로의 불빛 아래로 오래된 양피지와 장부들이 펼쳐진다.',
         en: 'The Azores inn. Seven candlesticks stand on a round table, and the seven houses sit around it. By the hearth fire old parchments and ledgers are spread open.' },
       { t: 's', w: '헬레나 반 데이크', we: 'Helena van Dijk', r: '북유럽 · 암스테르담', re: 'North Europe · Amsterdam',
         ko: '리스본 봉쇄 때 나는 묶인 창고의 보험 증권을 헐값에 샀어. 다른 항구가 굶는 동안, 봉쇄는 나에게 기회였지. 그런데 증권 발행처가 전부 같은 곳이더군.',

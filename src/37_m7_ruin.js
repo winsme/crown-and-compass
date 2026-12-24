@@ -811,7 +811,8 @@ function m7RuinChartInfo(box) {
   const RU = M7_RUIN, d = Math.hypot(RU.x - SEA.ship.x, RU.y - SEA.ship.y);
   let html = '<p><b class="gold">' + T(RU.ko, RU.en) + '</b> · <span style="color:#a99a76">' + T(RU.subKo, RU.subEn) + '</span></p>';
   /* 2026-12-23(4차) — 거리 계산을 자동항해·해도와 같은 단일 함수(seaTripEstimate: 실제 해로 ÷ 6)로 통일 */
-  let lg = Math.round(d / 6);
+  /* 2026-12-24(7차) — 거리 계산 단일 함수(seaNmRounded → seaTripEstimate)만 쓴다 */
+  let lg = (typeof seaNmRounded === 'function') ? seaNmRounded(SEA.ship.x, SEA.ship.y, RU.dx != null ? RU.dx : RU.x, RU.dy != null ? RU.dy : RU.y) : Math.round(d / 6);
   try { if (typeof seaTripEstimate === 'function') lg = seaTripEstimate({ id: 'serpent', dx: RU.dx != null ? RU.dx : RU.x, dy: RU.dy != null ? RU.dy : RU.y, x: RU.x, y: RU.y }).leagues; } catch (e) { }
   html += '<p style="font-size:calc(var(--u)*25);color:#a99a76">' + T('거리 ' + lg + ' 해리 · 유적 · 지하 3층', lg + ' nm · a ruin, three levels deep') + '</p>';
   box.innerHTML = html + '<div style="height:calc(var(--u)*8)"></div>';

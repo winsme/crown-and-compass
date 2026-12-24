@@ -1,6 +1,6 @@
 /* ---- tavern — 몰리 페어윈 · 주모 대화 + M6 테이블(블랙잭·주사위·소문·선원) ---- */
 /* =========================================================================
-   M6 주점 — 런던 「닻과 청어」(몰리 페어윈) · 플리머스 「소금과 그물」(주모)
+   M6 여관 — 런던 「닻과 청어」(몰리 페어윈) · 플리머스 「소금과 그물」(주모)
    · 블랙잭: 베팅 → 배분 → 히트/스탠드/더블 → 딜러 17 스탠드 · 블랙잭 2.5배 · 하루 3판
    · 항해사 주사위: 상대와 3주사위 승부(트리플·스트레이트·페어) · 큰 주사위
    · 소문: 하루 1건 · 숨겨진 항로·현상범·선원 소문 / 선원 모집
@@ -35,7 +35,7 @@ function mollyTalk() {
     { label: T('현상수배 수배서를 본다', 'Read the wanted posters'), icon: 'chart', fn: () => { closeDialog(); if (typeof openBountyBoard === 'function') openBountyBoard(); } },
     { label: T('🙏 기도하기', '🙏 Pray'), icon: null, fn: () => { closeDialog(); if (typeof cutInnPray === 'function') cutInnPray(S.mode); } },
     { label: T('닫기', 'Close'), fn: closeDialog },
-  ], T('선술집 간판 아가씨 · 호감도 ', 'Tavern keeper · fondness ') + S.molly);
+  ], T('여관 간판 아가씨 · 호감도 ', 'Innkeeper · fondness ') + S.molly);
 }
 const RUMORS = [
   { ko: '「붉은 갈고리」라 불리는 해적선이 서쪽 바다를 맴돈다고 해요. 사슬탄을 아껴 두세요. 돛이 찢기면 도망도 못 하니까요.', en: 'A pirate brig called Red Hook prowls the western sea. Keep chain shot ready — torn sails leave you no way out.', f: () => { S.flags.pirate = true; } },
@@ -58,7 +58,7 @@ function mollyRecruit() {
   [
     { label: T('길드에서 만나 본다', 'Meet him at the guild'), icon: 'swords', fn: () => { closeDialog(); tavOpen('crew', 'talk'); } },
     { label: T('돌아가기', 'Back'), fn: mollyTalk },
-  ], T('선술집 간판 아가씨 · 호감도 ', 'Tavern keeper · fondness ') + S.molly);
+  ], T('여관 간판 아가씨 · 호감도 ', 'Innkeeper · fondness ') + S.molly);
 }
 
 /* =========================================================================
@@ -104,7 +104,7 @@ function tavRumorHTML() {
   const cx = tavCtx();
   const shown = (S.rumors || []).slice(-3);
   return '<div class="m6host">' + m6Portrait(cx.where === 'plymouth' ? 'npc_tavern_keeper' : 'ws_woman') +
-    '<div class="m6hostmain"><div class="m6nm">' + T(cx.host, cx.hostEn) + '<span class="m6tag">' + T('주점 주인', 'Tavern keeper') + '</span></div>' +
+    '<div class="m6hostmain"><div class="m6nm">' + T(cx.host, cx.hostEn) + '<span class="m6tag">' + T('여관 주인', 'Innkeeper') + '</span></div>' +
     '<div class="m6st">' + T('호감도 ', 'fondness ') + '<b>' + S.molly + '</b> · ' + T('오늘의 소문 ', 'today’s news ') + (used ? T('들음', 'heard') : T('남음', 'open')) + '</div></div></div>' +
     '<div class="m6note">' + T('소문은 하루에 한 번 들을 수 있고, 실제로 항로·현상범·계약금 정보가 열립니다.', 'One rumour a day — and it opens real routes, outlaws or contract fees.') + '</div>' +
     (shown.length ? shown.map(r => '<div class="m6rumor">“' + r + '”</div>').join('') : '') +

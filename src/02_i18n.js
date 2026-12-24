@@ -150,7 +150,7 @@ const DICT = {
   '왕실 해군 부두입니다. 사략 허가와 선박 등록은 해군 본부에서 합니다.': 'This is the Royal Navy quay. Letters of marque and ship registry are at the Navy Board.',
   '호크 선장, 플리머스에 온 걸 환영합니다. 조선소는 성벽 계단 아래에 있습니다.': 'Captain Hawk, welcome to Plymouth. The shipyard is below the wall steps.',
   '방금 올린 청어입니다! 소금에 절이면 일주일은 갑니다.': 'Fresh herring just landed! Salted, they keep a week.',
-  '주점 「소금과 그물」이 성 앤드루 광장에 있지요.': 'The Salt & Net tavern is on St Andrew’s square.',
+  '여관 「소금과 그물」이 성 앤드루 광장에 있지요.': 'The Salt & Net inn is on St Andrew’s square.',
   '이 밧줄은 대형 갤리온 돛대도 버팁니다.': 'This rope holds a galleon’s mast.',
   '크레인 옆은 위험하니 돌아가십시오.': 'Steer clear of the crane, it is dangerous.',
   '아버지가 등대 불을 지키고 계세요. 밤마다 탑 위에서 바다를 봅니다.': 'Father tends the lighthouse fire. Every night he watches the sea from the top.',
@@ -164,9 +164,9 @@ const DICT = {
   '이 아래 돌길은 해안 쪽 계단으로 이어집니다.': 'This lower lane leads to the shore steps and the south gate.',
   '술통은 발로 차지 마십시오, 무거워요.': 'Mind the barrels, they are heavy.',
   '오늘 올린 청어가 이렇게 싸요? 성 앤드루 축제 때문이라죠.': 'Herring this cheap today? Must be the St Andrew festival.',
-  '세관과 주점은 저 아치문 안쪽입니다.': 'Customs and the tavern are through that arch.',
+  '세관과 여관은 저 아치문 안쪽입니다.': 'Customs and the inn are through that arch.',
   '통관 장부는 세관에 있습니다. 세관은 광장 남동쪽 건물입니다.': 'The customs ledger is at the Customs House, southeast of the square.',
-  '주점 「소금과 그물」의 주모는 소문이 아주 빠르지요.': 'The keeper of The Salt & Net hears every rumour first.',
+  '여관 「소금과 그물」의 주모는 소문이 아주 빠르지요.': 'The keeper of The Salt & Net hears every rumour first.',
   '축제가 끝나면 이 광장을 치우는 것도 제 일입니다.': 'Clearing this square after the festival is my job.',
   '십자가 단에는 앉지 마십시오, 시장 사람들의 약속이 있습니다.': 'Don’t sit on the cross steps, that’s the market folk’s custom.',
   '서쪽 성문은 닫혀 있어요. 성벽 밖은 바다뿐이죠.': 'The west gate is shut. Nothing beyond the wall but sea.',
@@ -204,9 +204,9 @@ const DICT = {
   '계단 아래로 작은 포구가 내려다보입니다. 파도가 돌계단을 때립니다.': 'A little cove shows below the steps; waves strike the stone.',
   '여기서 배를 띄우려면 부두로 돌아가야 합니다.': 'To sail from here you must go back to the quay.',
   /* 실내 */
-  '왕실 해병 파수병': 'Royal marine guard', '해군 위원': 'Navy commissioner', '조선공': 'Master shipwright', '주모': 'Tavern keeper', '교역 상관': 'Trade factor',
+  '왕실 해병 파수병': 'Royal marine guard', '해군 위원': 'Navy commissioner', '조선공': 'Master shipwright', '주모': 'Innkeeper', '교역 상관': 'Trade factor',
   '왕실 해군 본부': 'Royal Navy Board', '호크 조선소 · 조선공': 'Hawk Shipyard · Shipwright',
-  '주점 「소금과 그물」 · 주모': 'The Salt & Net · Tavern keeper', '교역소 · 교역 상관': 'Trade house · Trade factor',
+  '여관 「소금과 그물」 · 주모': 'The Salt & Net · Innkeeper', '교역소 · 교역 상관': 'Trade house · Trade factor',
   '해군 본부입니다. 용건이 있으면 위원님께 말을 거십시오. 문은 늘 지키고 있습니다.': 'The Navy Board. Take your business to the commissioner; I keep the door.',
   '호크 선장, 플리머스 해군 본부에 온 것을 환영하네. 사략 면장과 선박 등록은 내가 맡고 있지.': 'Captain Hawk, welcome to the Plymouth Navy Board. Letters of marque and registry are mine to grant.',
   '함선 5클래스 보기': 'View the five ship classes', '함대 현황 보기': 'View fleet status', '호크의 함선': 'Hawk’s ship', '현재 배': 'Current ship',
@@ -274,10 +274,15 @@ function applyAriaLang() {
 }
 
 /* 언어 바꾸기 — 화면에 이미 떠 있는 것까지 즉시 갱신 */
+/* 2026-12-24(7차) — 탭 제목(document.title)도 언어를 따라간다(EN: Time to Cross the Sea / KO: 바다를 건너는 시간) */
+function syncDocTitle() {
+  try { document.title = (LANG === 'en') ? 'Time to Cross the Sea' : '바다를 건너는 시간'; } catch (e) { }
+}
 function setLang(v) {
   LANG = (v === 'en') ? 'en' : 'ko';
   try { localStorage.setItem('cac.lang', LANG); } catch (e) { }
   document.documentElement.lang = LANG;
+  try { syncDocTitle(); } catch (e) { }
   try { applyAriaLang(); } catch (e) { }
   try {
     document.querySelectorAll('[data-i18n]').forEach(el => {
@@ -314,6 +319,7 @@ function syncLangButtons() {
 }
 function initLang() {
   document.documentElement.lang = LANG;
+  try { syncDocTitle(); } catch (e) { }
   try { applyAriaLang(); } catch (e) { }
   try { applyAriaLang(); } catch (e) { }
   document.querySelectorAll('[data-i18n]').forEach(el => {

@@ -88,8 +88,8 @@ function wellsPrices() {
 function wellsSupplySheet() {
   const fc = supplyFillCost();
   openSheet(T('교역소 · 보급', 'Trade house · Supplies'),
-    '<p>' + T('식량', 'Food') + ' <b class="gold">' + Math.round(S.food) + ' / ' + Math.round(foodMax()) + ' · ' + daysTxt(foodDays()) + '</b></p>' +
-    '<p>' + T('물', 'Water') + ' <b class="gold">' + Math.round(S.water) + ' / ' + Math.round(waterMax()) + ' · ' + daysTxt(waterDays()) + '</b></p><div class="sep"></div>' +
+    '<p>' + T('식량', 'Food') + ' <b class="gold">' + ((typeof storeNum === 'function') ? storeNum(S.food) : Math.round(S.food || 0)) + ' / ' + Math.round(foodMax()) + ' · ' + daysTxt(foodDays()) + '</b></p>' +
+    '<p>' + T('물', 'Water') + ' <b class="gold">' + ((typeof storeNum === 'function') ? storeNum(S.water) : Math.round(S.water || 0)) + ' / ' + Math.round(waterMax()) + ' · ' + daysTxt(waterDays()) + '</b></p><div class="sep"></div>' +
     '<p>' + T('1탭 가득 보급 — 식량·물을 한 번에 가득 채웁니다', 'One-tap resupply — fills food and water at once') + ' : <b class="gold">' + (fc ? fc + ' G' : T('이미 가득', 'full')) + '</b></p>' +
     '<p style="font-size:calc(var(--u)*16);color:#a99a76">' + T('식량 +20 : 100 G · 물 +20 : 80 G (조금씩 채우기)', 'Food +20: 100 G · Water +20: 80 G (partial)') + '</p>',
     [[fc ? T('🍗 1탭 가득 보급 (' + fc + ' G)', '🍗 One-tap resupply (' + fc + ' G)') : T('이미 가득', 'Already full'), () => { if (supplyFillAll()) wellsSupplySheet(); }, 'primary'],
@@ -122,8 +122,8 @@ function openDepart() {
   const rc = (typeof m6RepairCost === 'function') ? m6RepairCost(300) : 300;
   const needRepair = S.hull < S.hullMax - 0.5 || (S.sailHp || 0) < (S.sailMax || 200) - 0.5;
   const html =
-    line(T('식량', 'Food'), Math.round(S.food) + ' / ' + Math.round(foodMax()) + ' · ' + T('남은 ', '') + daysTxt(foodDays()), fLow ? '#ff9d7a' : '#8ee39a') +
-    line(T('물', 'Water'), Math.round(S.water) + ' / ' + Math.round(waterMax()) + ' · ' + T('남은 ', '') + daysTxt(waterDays()), wLow ? '#ff9d7a' : '#8ee39a') +
+    line(T('식량', 'Food'), ((typeof storeNum === 'function') ? storeNum(S.food) : Math.round(S.food || 0)) + ' / ' + Math.round(foodMax()) + ' · ' + T('남은 ', '') + daysTxt(foodDays()), fLow ? '#ff9d7a' : '#8ee39a') +
+    line(T('물', 'Water'), ((typeof storeNum === 'function') ? storeNum(S.water) : Math.round(S.water || 0)) + ' / ' + Math.round(waterMax()) + ' · ' + T('남은 ', '') + daysTxt(waterDays()), wLow ? '#ff9d7a' : '#8ee39a') +
     /* 2026-12-23 — 보급·수리 비용을 출항 전에 미리 보여 준다 */
     line(T('가득 보급 비용', 'Full resupply cost'), fc ? num(fc) + ' G' : T('필요 없음', 'None needed'), fc ? '#ffe6ab' : '#8ee39a') +
     line(T('정비 예상 (선체·돛)', 'Est. refit (hull & sails)'), needRepair ? num(rc) + ' G' : T('정상', 'Sound'), needRepair ? '#ffe6ab' : '#8ee39a') +

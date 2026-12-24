@@ -333,8 +333,8 @@ function openBountyBoard() {
     m5Kv(T('수배 해결', 'Outlaws taken'), resolved + ' / ' + WANTED_POSTERS.length, '#ffe6ab') +
     '</div>' +
     '<p style="font-size:calc(var(--u)*14.5);color:#b9a97f;line-height:1.45">' +
-    T('왕실 해군 본부·주점·길드에 붙은 수배서입니다. 수배를 접수하면 해당 해역에 현상범이 나타나며, 격파하거나 나포하면 현상금과 명성이 지급됩니다.',
-      'Posters from the Royal Navy Board, taverns and guilds. Accept one and the outlaw sails her waters; sink or capture her for gold and fame.') +
+    T('왕실 해군 본부·여관·길드에 붙은 수배서입니다. 수배를 접수하면 해당 해역에 현상범이 나타나며, 격파하거나 나포하면 현상금과 명성이 지급됩니다.',
+      'Posters from the Royal Navy Board, inns and guilds. Accept one and the outlaw sails her waters; sink or capture her for gold and fame.') +
     '</p><div class="sep"></div>';
   let cards = '';
   for (const w of WANTED_POSTERS) {
