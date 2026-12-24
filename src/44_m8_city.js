@@ -915,14 +915,23 @@ function m8cClampMove(nx, ny) {
      '성공'으로 반환해, 중심 칸이 열려 있어도 한 걸음도 못 가고 제자리에 떨던 버그를 막는다. */
   if (nx !== M8C.px && ny !== M8C.py && m8cFree(nx, M8C.py)) return [nx, M8C.py];
   if (nx !== M8C.px && ny !== M8C.py && m8cFree(M8C.px, ny)) return [M8C.px, ny];
-  /* 2026-12-18 — 길이 8~9px 로 좁아 몸이 벽에 살짝 걸리면 통째로 멈추던 문제.
-     진행 방향은 그대로 두고 옆으로 1~5px 비켜서며 통과한다(벽 타고 미끄러지기).
-     방향키를 꾹 눌러도 문 앞에서 딱 멈추지 않게 하는 핵심. */
-  /* 2026-12-18 — 그래도 막히면 중심점 기준으로는 통과시킨다. 길 폭이 몸보다 몇 px 좁은 곳에서
-     방향키가 통째로 죽는 것보다, 어깨가 벽을 스치고 지나가는 편이 낫다. */
-  if (m8cCanWalk(nx, ny, 0) && m8cCanWalk(M8C.px, M8C.py, 0)) return [nx, ny];
+  /* 2026-12-24 — 좁은 다리 입구·기둥 옆처럼 몸통(±8px)이 2~3px 걸리는 곳에서 멈추지 않도록,
+     진행 방향의 '옆'으로 1~6px 비켜서며 보행칸을 찾는다. (예전엔 진행 방향으로만 밀어 헛수고라
+     말라카 나무다리 입구 기둥 틈에 몸이 걸리면 제자리에서 꼼짝도 못 했다.) */
   const dx = nx - M8C.px, dy = ny - M8C.py;
-  for (let k = 1; k <= 5; k++) {
+  for (let k = 1; k <= 6; k++) {
+    if (Math.abs(dy) >= Math.abs(dx)) {
+      if (m8cFree(M8C.px - k, ny)) return [M8C.px - k, ny];
+      if (m8cFree(M8C.px + k, ny)) return [M8C.px + k, ny];
+    } else {
+      if (m8cFree(nx, M8C.py - k)) return [nx, M8C.py - k];
+      if (m8cFree(nx, M8C.py + k)) return [nx, M8C.py + k];
+    }
+  }
+  /* 2026-12-24 — 그래도 막히면 중심점 기준으로는 통과시킨다. '지금 중심'까지 열려 있어야 한다는
+     예전 조건 때문에 좁은 틈에 몸이 걸린 자리에서 완전히 갇히던 것을 막는다. */
+  if (m8cCanWalk(nx, ny, 0)) return [nx, ny];
+  for (let k = 1; k <= 6; k++) {
     if (Math.abs(dy) >= Math.abs(dx)) {
       if (m8cFree(nx, M8C.py - k)) return [nx, M8C.py - k];
       if (m8cFree(nx, M8C.py + k)) return [nx, M8C.py + k];

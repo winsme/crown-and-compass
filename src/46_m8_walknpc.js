@@ -107,8 +107,9 @@ function m8cBuildWalkers(d) {
   /* ① 고정 NPC — npcFixed 3명 */
   (d.npcFixed || []).forEach((base, k) => {
     let x = base.x * d.w, y = base.y * d.h;
-    /* 시작점이 물 위(또는 물가)면 육지 보행칸으로 옮긴다(암스테르담 부두 NPC가 바다 위를 걷던 문제) */
-    if (wet(x, y)) {
+    /* 2026-12-24 — 물 위나 보행 불가 자리(난간·다리 기둥·벽 속)에 서 있으면 육지 보행칸으로 옮긴다.
+       (암스테르담 부두 NPC가 바다 위, 말라카 아낙이 난간 위에 서 있던 문제) */
+    if (wet(x, y) || (typeof m8cCanWalk === 'function' && !m8cCanWalk(x, y, 5))) {
       let best = null, bd = 1e9;
       for (let r = 18; r <= 300 && !best; r += 12) {
         for (let a = 0; a < 24; a++) {
@@ -160,7 +161,20 @@ function m8cBuildWalkers(d) {
       n.uid = 'w' + k;
       /* 경로 꼭짓점이 문 앞·부두 입구에 걸치면 바닥으로 비켜 경로를 다시 잡는다 */
       n.pts = pts.map(q => m8cAvoidApron(q[0], q[1]));
+      /* 2026-12-24 — 걷는 NPC의 경로 꼭짓점이 난간·물·다리 밖처럼 못 서는 자리면 가까운 보행칸으로 옮긴다.
+         옮길 곳이 없으면 이 NPC는 세우지 않는다(낸간 위에 떠서 길을 막는 일 방지). */
+      let npcOk = true;
+      n.pts = n.pts.map(q => {
+        if (typeof m8cNpcSafeSpot === 'function') {
+          const s = m8cNpcSafeSpot(q[0], q[1], 120);
+          if (!s) { npcOk = false; return q; }
+          return s;
+        }
+        return q;
+      });
+      if (!npcOk) return;
       { const av = m8cAvoidApron(n.x, n.y); n.x = av[0]; n.y = av[1]; }
+      if (typeof m8cNpcSafeSpot === 'function') { const s = m8cNpcSafeSpot(n.x, n.y, 90); if (!s) return; n.x = s[0]; n.y = s[1]; }
       n.pts[si] = [n.x, n.y];
       n.i = si; n.step = (si < pts.length - 1) ? 1 : -1;
       n.sp = w.sp || 42;
@@ -185,6 +199,28 @@ function m8cDoorApronNear(x, y, rad) {
   if (d.dock) {
     const px = d.dock[0] * d.w, py = d.dock[1] * d.h;
     if (Math.hypot(x - px, y - py) < (rad || 62)) return { x: px, y: py, d: null, dock: 1 };
+  }
+  return null;
+}
+/* 2026-12-24 — NPC가 서도 되는 자리인지: 몸(반지름 5)이 보행 가능하고 물·물가 10px 안을 밟지 않는다.
+   안 되면 주변 12~rad px를 훑어 가장 가까운 안전한 보행칸을 돌려준다. 없으면 null. */
+function m8cNpcSafeSpot(x, y, rad) {
+  const d = (typeof M8C !== 'undefined') ? M8C.d : null;
+  if (!d) return [x, y];
+  const water = (px, py) => (typeof m8cOnWater === 'function' && m8cOnWater(px, py));
+  const ok = (px, py) => {
+    if (px < 16 || py < 16 || px > d.w - 16 || py > d.h - 16) return false;
+    if (water(px, py) || water(px - 10, py) || water(px + 10, py) || water(px, py - 10) || water(px, py + 10)) return false;
+    if (typeof m8cCanWalk === 'function' && !m8cCanWalk(px, py, 5)) return false;
+    return true;
+  };
+  if (ok(x, y)) return [x, y];
+  for (let r = 12; r <= (rad || 120); r += 10) {
+    for (let k = 0; k < 24; k++) {
+      const a = k / 24 * Math.PI * 2;
+      const nx = x + Math.cos(a) * r, ny = y + Math.sin(a) * r;
+      if (ok(nx, ny)) return [nx, ny];
+    }
   }
   return null;
 }
