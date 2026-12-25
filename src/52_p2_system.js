@@ -928,7 +928,7 @@ function p2StartPart2() {
   } catch (err) { }
   setTimeout(() => { try { p2PlayScene(window.P2_START); } catch (err) { } }, 760);
 }
-/* 이어하기 직후 — 1부 완료 지점(beat 28)이면 2부 Ch4-1 을 바로 연다 */
+/* 이어하기 직후 — 1부 완료 지점(beat == P2_START, 25)이면 2부 Ch4-1 을 바로 연다 */
 function p2OnContinue() {
   p2Ensure();
   if (M9.beat === window.P2_START && !M9.seen['c4-1']) {
@@ -1036,7 +1036,7 @@ function m9EndingClose(toTitle) {
   m9Stage(false);
   try { m9Save(true); } catch (err) { }
   if (toTitle) { try { location.reload(); } catch (err) { } return; }
-  /* 1부 완료 직후(beat == 28)이고 2부 첫 씬을 아직 안 봤으면 → 2부 시작 */
+  /* 1부 완료 직후(beat == P2_START, 25)이고 2부 첫 씬을 아직 안 봤으면 → 2부 시작 */
   if (M9.beat === window.P2_START && !M9.seen['c4-1']) { p2StartPart2(); return; }
   /* 2부 완료 직후(beat == P3_START)이고 3부 첫 씬을 아직 안 봤으면 → 3부 시작 */
   if (window.P3_START && M9.beat === window.P3_START && !M9.seen['c7-1'] && typeof p3StartPart3 === 'function') { p3StartPart3(); return; }
