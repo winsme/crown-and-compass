@@ -1,6 +1,6 @@
 /* =========================================================================
    50 — M9 1부 「유리 뒤의 바다」 스토리 엔진 · 시작 안내 · 배 조종법 · 세이브
-   · 51_m9_script.js 의 28씬을 장소·상황에 맞춰 자동으로 재생한다.
+   · 51_m9_script.js 의 25씬을 장소·상황에 맞춰 자동으로 재생한다.
    · 컷신은 게임 화면 위 양피지 상자(화면을 누르면 다음). 진행 중에는 월드가 멈춘다.
    · 튜토리얼은 짧은 단계 배너(건너뛰기 · 다시보기). 저작권 표기는 타이틀·설정·엔딩 3곳.
    © 2026 흑풍동자(wins1983). All rights reserved.
@@ -219,12 +219,17 @@ function m9GoalNav() {
     if (!q) {
       const sc0 = (typeof m9Scene === 'function') ? (m9Scene(M9.beat) || {}) : {};
       if (/^ruin[123]$/.test(String(sc0.at || '')) && typeof M7_RUIN !== 'undefined' && M7_RUIN.seen) q = { kind: 'ruin', city: 'serpent', scene: sc0.id };
+      /* 2026-12-25(11차) — 최종전(11-6·11-7, 리스본 앞바다) 목표까지 거리·방향 화살표: 목표 항구 = 리스본 */
+      else if (sc0.at === 'sea' && (sc0.id === 'c11-6' || sc0.id === 'c11-7')) q = { kind: 'city', city: 'lisbon', scene: sc0.id, final: true };
     }
     if (!q) return null;
     const mode = S.mode || '';
     let tx = null, ty = null, px = null, py = null, unit = null;
     if (mode === 'sea' && typeof SEA !== 'undefined' && SEA.ship) {
-      px = SEA.ship.x; py = SEA.ship.y;
+      /* 2026-12-25(11차) — 거리 단일화: 목표 배지도 자동항해 목록·세계 해도와 같은 출발점(seaOrigin: 항구·정박 반경 안이면 그 정박지)과
+         같은 함수(seaNmBetween)를 쓴다. (예전엔 배의 실제 좌표를 써서 같은 항구가 195 ↔ 198 해리로 달랐다) */
+      const _o = (typeof seaOrigin === 'function') ? seaOrigin() : SEA.ship;
+      px = _o.x; py = _o.y;
       let tgP = null;
       if (q.kind === 'ruin') {
         try { if (typeof m7RuinDock === 'function') m7RuinDock(); } catch (e) { }
@@ -232,7 +237,7 @@ function m9GoalNav() {
         tgP = { id: 'serpent', dx: tx, dy: ty };
       } else if (q.kind === 'room' || q.kind === 'city') {
         const p = (SEA.ports || []).find(x => x.id === q.city);
-        if (p && p.seen) { try { seaDockPoint(p); } catch (e) { } tx = p.dx; ty = p.dy; tgP = p; }
+        if (p && (p.seen || q.final)) { try { seaDockPoint(p); } catch (e) { } tx = p.dx; ty = p.dy; tgP = p; }
       }
       if (tx == null && q.kind === 'room' && q.city === 'plymouth' && typeof M7_RUIN !== 'undefined' && M7_RUIN.seen) {
         try { m7RuinDock(); } catch (e) { }
@@ -314,6 +319,13 @@ function m9GoalBadge() {
   el.classList.toggle('hidden', !M9.started || !txt || !!(M9.on || M9.dv) || m0 === 'battle' || /^ruin[123]$/.test(m0));
   /* 2026-12-20 — 목표 배지가 떠 있으면 일반 토스트(#toast)를 배지·알림 아래로 내려 겹치지 않게 */
   try { const tt = $('#toast'); if (tt) tt.classList.toggle('m9down', !el.classList.contains('hidden') && !el.classList.contains('sea') && m0 !== 'sea'); } catch (e) { }
+  /* 2026-12-25(11차) — 목표 배지가 뜨거나 내려가면 바다 토스트·배너를 그 아래로 다시 정렬(겹침 방지) */
+  try {
+    if (m0 === 'sea' && typeof seaBannerLayout === 'function') {
+      const nw = performance.now();
+      if (!m9GoalBadge._lt || nw - m9GoalBadge._lt > 250) { m9GoalBadge._lt = nw; seaBannerLayout(); }
+    }
+  } catch (e) { }
   el.onclick = ev => { ev.stopPropagation(); try { m9Journal(); } catch (e) { } };
 }
 function m9GoalToast(txt, tries) {

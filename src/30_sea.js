@@ -768,7 +768,7 @@ function seaInitFog() {
   }
   SEA.fog = c; SEA.fogCtx = g;
 }
-function seaReveal(x, y, r, strong) {
+function seaReveal(x, y, r, strong, silent) {
   const g = SEA.fogCtx; if (!g) return;
   const s = SEA.fogScale;
   g.save();
@@ -781,9 +781,12 @@ function seaReveal(x, y, r, strong) {
   g.beginPath(); g.arc(x * s, y * s, r * s, 0, TAU); g.fill();
   g.restore();
   // 발견 판정
+  /* 2026-12-25(11차) — silent: 출항 직후 첫 탐색 반경은 '이미 알고 있던 주변 항구'를 조용히 열기만 한다.
+     (시작 항구 플리머스에서 출항하자마자 '새 항구 발견! 브리스틀 · +50 G'가 뜨던 것 제거 — 실제로 항해해 가까이 갈 때만 발견 보상) */
   for (const p of SEA.ports) {
     if (!p.seen && seaDist(x, y, p.x, p.y) < r * 0.92) {
       p.seen = true; SEA.discovered++;
+      if (silent) continue;
       S.gold += 50; try { if (typeof goldWhy === 'function') goldWhy('새 항구 발견', 'new harbour'); } catch (e) { } syncHUD();
       toast(T('새 항구 발견! ' + p.name + ' · +50 G', 'New harbour discovered! ' + (p.en || p.name) + ' · +50 G'));
     }
@@ -1282,7 +1285,7 @@ SCENES.sea = {
     seaPushOut(SEA.ship, 64);
     for (const p of SEA.pirates) { seaPushOut(p, 42); seaPushPirateOutOfSafe(p); }
     if (typeof m5OnSeaEnter === 'function') m5OnSeaEnter();
-    seaReveal(SEA.ship.x, SEA.ship.y, 620, true);
+    seaReveal(SEA.ship.x, SEA.ship.y, 620, true, true);   /* 출항 첫 탐색 — 보상·토스트 없이 조용히(11차) */
     seaCam();
     /* 첫 진입 끊김 방지 — 페이드가 걷히기 전에 주변 육지 타일을 미리 굽는다 */
     if (typeof landPrefetch === 'function') { try { landPrefetch(SEA.ship.x, SEA.ship.y, 6); } catch (e) { } }
@@ -1300,6 +1303,7 @@ SCENES.sea = {
     if (SEA.auto && (IN.left || IN.right || IN.up || IN.down)) seaAutoOff(T('수동 조타로 복귀', 'Back to manual steering'));
     const mul = SEA.auto ? SEA.mul : 1;
     const step = dt * mul;
+    SEA.tNow = (SEA.tNow || 0) + step;   /* 11차 — 게임 틱 시간(해안 회피 유지 시간 등에 사용) */
     advanceTime(step * 4);
     seaWeatherTick(dt);
     seaTickCreatures(dt, sh);
@@ -1358,13 +1362,24 @@ SCENES.sea = {
         /* 앞이 막혔으면(섬·육지) 열린 쪽으로 먼저 크게 꺾어 돌아간다 — 고정 ±0.7 대신 여러 각도를 재어 가장 트인 쪽 */
         const cFwd = seaClearance(sh.x, sh.y, want, 150);
         if (cFwd < 78) {
-          let bw = want, bc = cFwd - 12;
-          for (const off of [.45, -.45, .9, -.9, 1.35, -1.35, 1.8, -1.8, 2.3, -2.3]) {
-            const c = seaClearance(sh.x, sh.y, want + off, 170);
-            if (c - Math.abs(off) * 10 > bc) { bc = c - Math.abs(off) * 10; bw = want + off; }
+          /* 2026-12-25(11차) — 해안 회피 각도에 히스테리시스를 둔다: 매 틱 좌우로 다시 고르면 곶 앞에서
+             배가 좌우로 비비며 제자리(0~3kn)에 머문다(플리머스→브리스톨 실측). 고른 우회 방향을
+             1.4초 동안 유지(여전히 트여 있고 앞 방향과 크게 다르지 않을 때만)해 한쪽으로 확실히 돌아간다. */
+          const _nowA = SEA.tNow || 0;
+          const _pvA = SEA.avoidA, _pvT = SEA.avoidT || 0;
+          let bw = want;
+          if (_pvA != null && _nowA - _pvT < 600 && Math.cos(relAngle(_pvA, want)) > 0.15 && seaClearance(sh.x, sh.y, _pvA, 170) >= 78) {
+            bw = _pvA;
+          } else {
+            let bc = cFwd - 12;
+            for (const off of [.45, -.45, .9, -.9, 1.35, -1.35, 1.8, -1.8, 2.3, -2.3]) {
+              const c = seaClearance(sh.x, sh.y, want + off, 170);
+              if (c - Math.abs(off) * 10 > bc) { bc = c - Math.abs(off) * 10; bw = want + off; }
+            }
+            SEA.avoidA = bw; SEA.avoidT = _nowA;
           }
           want = bw;
-        }
+        } else if (SEA.avoidA != null && Math.cos(relAngle(SEA.avoidA, want)) > 0.35) { SEA.avoidA = null; }
         sh.a += clamp(relAngle(want, sh.a), -2.6 * step, 2.6 * step);
         /* 2026-12-23 — 급회전 중에만 감속: 해안 모서리에서 선회 반경이 밖으로 밀리지 않게 */
         SEA.turnSlow = (Math.abs(relAngle(want, sh.a)) > 0.9) ? 1 : 0;
@@ -1770,6 +1785,8 @@ SCENES.sea = {
         .filter(o => o.p.x - cam.x > -400 && o.p.x - cam.x < CW + 400 && o.p.y - cam.y > -400 && o.p.y - cam.y < CH + 400)
         .sort((a, b) => a.d - b.d);
       const boxes = [];
+      /* 2026-12-25(11차) — 이름표가 상단 HUD·나침반·미니맵 밑에 깔려 가리는 문제: 그 자리는 비워 두고 다른 방향을 고른다 */
+      const hudBoxes = [[0, 0, CW, 200], [0, 198, 200, 200], [556, 198, 164, 190]];
       for (const o of near) {
         const p = o.p;
         const px = p.x - cam.x, py = p.y - cam.y;
@@ -1792,7 +1809,8 @@ SCENES.sea = {
           const ty = d[1] > 0 ? ay : (d[1] < 0 ? ay - bh : ay - bh / 2);
           if (tx < 4 || tx + bw > CW - 4 || ty < 4 || ty + bh > CH - 4) continue;
           let hit = false;
-          for (const b of boxes) if (!(tx + bw < b[0] || b[0] + b[2] < tx || ty + bh < b[1] || b[1] + b[3] < ty)) { hit = true; break; }
+          for (const b of hudBoxes) if (!(tx + bw < b[0] || b[0] + b[2] < tx || ty + bh < b[1] || b[1] + b[3] < ty)) { hit = true; break; }
+          if (!hit) for (const b of boxes) if (!(tx + bw < b[0] || b[0] + b[2] < tx || ty + bh < b[1] || b[1] + b[3] < ty)) { hit = true; break; }
           if (hit) continue;
           bx = tx; by = ty; break;
         }
@@ -2386,7 +2404,7 @@ function drawSeaCompass() {
     if (!isFinite(SEA.ship.v)) SEA.ship.v = 0;
     if (!S.wind || !isFinite(S.wind.s)) { S.wind = S.wind || {}; S.wind.s = 0; if (!isFinite(S.wind.a)) S.wind.a = 0; }
     const l1 = windNameShort() + ' ' + S.wind.s.toFixed(1);
-    const l2 = kn + 'kn' + (head ? ' · ' + T('역풍', 'head') : '');
+    const l2 = kn + T('노트', 'kn') + (head ? ' · ' + T('역풍', 'head') : '');
     const lines = [l1, l2]; if (wxn) lines.push(wxn);
     sw.textContent = lines.join('\n');
     sw.style.color = head ? '#ffb27a' : (SEA.wx && SEA.wx.rain > .4 ? '#c8d6e8' : '#9fd4ff');
@@ -2477,25 +2495,35 @@ function seaEnterPort(p) {
   }
   /* M3 — 항차 결산(식량·물·수리비)은 이전 출항항 → 도착항이 다를 때만 */
   const from = SEA.departPort || SEA.lastPort;
-  if (typeof voyageSettle === 'function' && from && from !== p.id) voyageSettle(from, p.id);
+  let _vs = null;
+  if (typeof voyageSettle === 'function' && from && from !== p.id) _vs = voyageSettle(from, p.id, true);
+  /* 2026-12-25(11차) — 입항 수리비 차감을 항구에 들어간 뒤 토스트로 반드시 알린다.
+     (예전에는 voyageSettle 의 토스트가 fadeTo→toastClear 와 uiMode 모드 변경에 지워져 보이지 않았다) */
+  const _vsToast = () => {
+    if (!_vs) return;
+    try {
+      if (_vs.repair > 0) toast(T('⚓ 입항 정산 — 수리비 -' + _vs.repair + ' G (' + trPortName(_vs.from) + '→' + trPortName(_vs.to) + ' ' + _vs.dist + ' 해리)', '⚓ Port settlement — repair −' + _vs.repair + ' G (' + trPortName(_vs.from) + '→' + trPortName(_vs.to) + ' ' + _vs.dist + ' nm)'), 3000);
+      else toast(T('⚓ 입항 정산 — 수리비 없음', '⚓ Port settlement — no repair due'), 2200);
+    } catch (e) { }
+  };
   SEA.departPort = p.id;
   p.seen = true;
   try { if (window.m9AutoSave) window.m9AutoSave(); } catch (e) { }
   if (typeof m5CrewRestore === 'function') m5CrewRestore();
   /* 2026-12-18 — 튀니스·파마구스타도 1×2 스크롤 맵(M8CITY_DATA)으로 입항한다. 옛 부두 장부 시트는 맵이 없을 때만 */
-  if ((p.id === 'tunis' || p.id === 'famagusta') && !(typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[p.id])) { openIslePortSheet(p); return; }
-  if (p.id === 'plymouth') { fadeTo(() => SCENES.plymouth.enter()); return; }
-  if (p.id === 'london') { fadeTo(() => SCENES.port.enter()); return; }
+  if ((p.id === 'tunis' || p.id === 'famagusta') && !(typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[p.id])) { openIslePortSheet(p); setTimeout(_vsToast, 450); return; }
+  if (p.id === 'plymouth') { fadeTo(() => { SCENES.plymouth.enter(); setTimeout(_vsToast, 450); }); return; }
+  if (p.id === 'london') { fadeTo(() => { SCENES.port.enter(); setTimeout(_vsToast, 450); }); return; }
   /* 리스본 = 2×2 도시(m8city) — 옛 M3 정지 섬 화면(SCENES.lisbon)으로 보내지 않는다 */
   if (typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[p.id] && typeof SCENES.m8port !== 'undefined') {
     m8OnArriveFleet(p.id);
-    fadeTo(() => SCENES.m8port.enter({ port: p.id }));
+    fadeTo(() => { SCENES.m8port.enter({ port: p.id }); setTimeout(_vsToast, 450); });
     return;
   }
   /* M8 — 유럽 19항구 */
   if (typeof M8P !== 'undefined' && M8P[p.id]) {
     m8OnArriveFleet(p.id);
-    fadeTo(() => SCENES.m8port.enter({ port: p.id }));
+    fadeTo(() => { SCENES.m8port.enter({ port: p.id }); setTimeout(_vsToast, 450); });
     return;
   }
   toast(T(p.name + ' — 아직 입항할 수 없는 항구입니다', p.name + ' — this harbour cannot be entered yet'));
@@ -2575,6 +2603,7 @@ function seaDoAct() {
       toast(T('주변에 입항할 수 있는 항구가 없습니다 — 해도를 열어 발견한 항구를 확인하세요', 'No reachable harbour nearby — open the chart to check discovered ports'), 2800);
     }
   }
+  try { if (typeof updateAutoBanner === 'function') updateAutoBanner(); } catch (e) { }
 }
 function seaSetActs() {
   setActs([
@@ -2645,6 +2674,14 @@ function seaNominalV() {
     return v;
   } catch (e) { return 200; }
 }
+/* 평균 항해 속도(노트) — 나침반 HUD 의 kn 과 같은 환산: kn = px/s ÷ (26 × speedK) */
+function seaNominalKn() {
+  try {
+    const k = 26 * ((isFinite(SEA.speedK) && SEA.speedK) ? SEA.speedK : 1);
+    const kn = seaNominalV() / k;
+    return (isFinite(kn) && kn > 0.5) ? kn : 5.1;
+  } catch (e) { return 5.1; }
+}
 function seaTripEstimate(p) {
   seaDockPoint(p);
   const o = seaOrigin();
@@ -2653,23 +2690,31 @@ function seaTripEstimate(p) {
   if (SEA_TRIP_CACHE[key]) return SEA_TRIP_CACHE[key];
   const px = seaStraightPx(o.x, o.y, p.dx, p.dy);
   const nm = seaNmBetween(o.x, o.y, p.dx, p.dy);
-  const days = Math.max(0.1, px / (typeof SUPPLY_DAY_PX === 'number' ? SUPPLY_DAY_PX : 72000));
-  /* 게임 시계 기준 예상 항해 시간(시간) = px ÷ 평균속도(px/실초) × 4(게임 분/실초) ÷ 60 */
-  const hours = Math.max(0.05, px / (15 * seaNominalV()));
-  const out = { px: Math.round(px), leagues: Math.max(0, Math.round(nm)), days: days, hours: hours };
+  /* 2026-12-25(11차) — 자동항해 예상 시간 = 거리 ÷ 속도(같은 화면의 노트 단위).
+     · 해리 = 6px(seaNmBetween) · 속도(노트) = HUD 나침반과 같은 환산(px/s ÷ 26 ÷ speedK)
+     · 예상 시간(시간) = 해리 ÷ 평균 노트 · 예상 일수 = 시간 ÷ 24
+     (예전에는 px ÷ (15×평균속도) = 게임 달력 기준이라 198해리·5노트 항해가 '약 25분'으로 보였다 — 거리÷속도와 모순) */
+  const kn = seaNominalKn();
+  const hours = Math.max(0.05, nm / kn);
+  const days = Math.max(0.05, hours / 24);
+  const out = { px: Math.round(px), leagues: Math.max(0, Math.round(nm)), days: days, hours: hours, kn: kn };
   SEA_TRIP_CACHE[key] = out;
   return out;
 }
-/* 예상 소요 시간 표기 — 1시간 미만은 분 단위(10분 미만은 1분, 그 이상은 5분 단위), 그 이상은 0.1시간 단위 */
+/* 예상 소요 시간 표기 — 1시간 미만은 분, 24시간 미만은 시간, 그 이상은 '약 N일 M시간' */
 function seaTripEtaTxt(e) {
   const h = (e && e.hours) || 0;
   if (h < 0.95) {
     let m = Math.max(1, Math.round(h * 60));
     if (m >= 10) m = Math.round(m / 5) * 5;
-    if (m >= 60) return T('약 1.0시간', '~1.0 h');
+    if (m >= 60) return T('약 1시간', '~1 h');
     return T('약 ' + m + '분', '~' + m + ' min');
   }
-  return T('약 ' + h.toFixed(1) + '시간', '~' + h.toFixed(1) + ' h');
+  if (h < 24) return T('약 ' + Math.round(h) + '시간', '~' + Math.round(h) + ' h');
+  const d = Math.floor(h / 24), rh = Math.round(h - d * 24);
+  if (rh >= 24) return T('약 ' + (d + 1) + '일', '~' + (d + 1) + ' d');
+  if (rh < 1) return T('약 ' + d + '일', '~' + d + ' d');
+  return T('약 ' + d + '일 ' + rh + '시간', '~' + d + ' d ' + rh + ' h');
 }
 function seaLegLeagues(pa, pb) {
   /* 항구 → 항구 직선거리(정박지↔정박지) ÷ 6 = 해리 — 교역 항차·해도·자동항해 공용 단일 계산 */
@@ -2700,7 +2745,7 @@ function seaTripSupplyNeed(tg) {
   const wm = (typeof waterMax === 'function') ? waterMax() : 100;
   const fpd = (typeof foodPerDay === 'function') ? foodPerDay() : 10;
   const wpd = (typeof waterPerDay === 'function') ? waterPerDay() : 10;
-  const tripDays = Math.max(0.1, e.days || 0.1);
+  const tripDays = Math.max(0.05, e.days || 0.05);
   const marginF = Math.max(1.0, (fm * 0.2 + Math.max(1, fpd * 0.1)) / fpd);
   const marginW = Math.max(1.0, (wm * 0.2 + Math.max(1, wpd * 0.1)) / wpd);
   const needF = Math.min(fm, Math.ceil((tripDays + marginF) * fpd));
@@ -2784,7 +2829,7 @@ function seaShowDepartCheck(tg, need) {
     '<span style="color:#b9a97f;font-size:calc(var(--u)*17);white-space:nowrap">' + k + '</span>' +
     '<span style="font-weight:800;color:' + (col || '#ffe6ab') + ';font-size:calc(var(--u)*18);text-align:right">' + v + '</span></div>';
   const fDays = need.curF / Math.max(0.01, need.fpd), wDays = need.curW / Math.max(0.01, need.wpd);
-  const tripTxt = T('약 ' + need.tripDays.toFixed(1) + '일 · ' + seaTripEtaTxt(need.est), '~' + need.tripDays.toFixed(1) + ' days · ' + seaTripEtaTxt(need.est));
+  const tripTxt = seaTripEtaTxt(need.est);
   const fCurTxt = ((typeof storeNum === 'function') ? storeNum(need.curF) : Math.round(need.curF)) + ' / ' + Math.round(need.fm) + ' (' + daysTxt(fDays) + ')';
   const wCurTxt = ((typeof storeNum === 'function') ? storeNum(need.curW) : Math.round(need.curW)) + ' / ' + Math.round(need.wm) + ' (' + daysTxt(wDays) + ')';
   let html =
@@ -3485,6 +3530,7 @@ function updateAutoBanner() {
     el.innerHTML = '<span class="k">' + T('🧭 자동항해 중', '🧭 Auto-sailing') + '</span> → ' + (tg ? T(tg.name || tg.ko || '미지항', tg.en || tg.name || tg.ko || 'Unknown port') : T('미지항', 'Unknown port')) + ' <span style="opacity:.7;font-size:.85em">' + T('(D패드·조타 입력 시 수동 복귀)', '(manual helm input takes over)') + '</span>';
     el.classList.add('show');
   } else el.classList.remove('show');
+  try { if (typeof seaBannerLayout === 'function') seaBannerLayout(); } catch (e) { }
 }
 
 /* =========================================================================
@@ -3497,7 +3543,13 @@ function updateAutoBanner() {
 /* 2026-12-24(6차) — 보급 '하루'를 게임 달력의 하루와 맞춤. 바다 시간은 1초에 4게임분(배속 ×4면 16분) 흐르고
    배는 평균 200px/s 안팎으로 나가므로 게임 하루 = 360×200 ≈ 72,000px. 예전 2,800px/일은 달력보다 ~25배 빨리
    보급이 빠져 가득 채운 90/90이 게임 하루나 이틀 만에 바닥났다(노광민 님 실기기 보고). */
-const SUPPLY_DAY_PX = 72000;
+/* 2026-12-25(11차) — 보급 '하루' = 항해 예상 시간 24시간(평균 노트×24h)의 거리 = 6px × kn × 24 ≈ 734px.
+   (6차의 72,000px/일은 게임 달력 기준이라 2700해리 장거리 항해에도 식량이 2칸밖에 줄지 않아
+    '장거리 항해 후 보급이 줄지 않는다'는 지적을 받았다. 이제 자동항해 예상 시간·'식량 80=8일'과 같은 하루를 쓴다.) */
+const SUPPLY_DAY_PX = 72000;   /* (옛 값 — 호환용. 실제 소모는 supplyDayPx() 를 쓴다) */
+function supplyDayPx() {
+  try { const v = 6 * seaNominalKn() * 24; return (isFinite(v) && v > 240) ? v : 734; } catch (e) { return 734; }
+}
 const SUPPLY_STARVE_SPEED = 0.6;    /* 0 상태 항해 속도 -40% */
 const SUPPLY_STARVE_BATTLE = 0.7;   /* 0 상태 해전 전투력 -30% */
 function seaTargetV(sh, wf) {
@@ -3512,7 +3564,7 @@ function seaSupplyDrain(moved) {
   /* 2026-12-23 — 속도 0(정체·좌초·자동항해 멈춤) 상태에서는 보급이 새지 않는다 */
   if (SEA.auto && (SEA.ship.v || 0) < 10) return;
   if (moved < 0.02) return;
-  const dayFrac = moved / SUPPLY_DAY_PX;
+  const dayFrac = moved / supplyDayPx();
   const fm = (typeof foodMax === 'function') ? foodMax() : 100;
   const wm = (typeof waterMax === 'function') ? waterMax() : 100;
   const fpd = (typeof foodPerDay === 'function') ? foodPerDay() : 10;

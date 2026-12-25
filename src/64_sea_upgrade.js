@@ -1259,14 +1259,15 @@ function upFleetSummary(save) {
 }
 function upSceneProgress(save) {
   const scs = (typeof m9Scenes === 'function') ? m9Scenes() : ((typeof M9_SCENES !== 'undefined') ? M9_SCENES : []);
-  const total = scs.length || 118;
+  const total = scs.length || 115;
   const beat = (save && typeof save.beat === 'number') ? save.beat : ((typeof M9 !== 'undefined' && M9) ? (M9.beat | 0) : 0);
   const cur = scs[clamp(beat, 0, total - 1)] || scs[0] || {};
   const part = cur.part || 1;
   const ch = cur.ch || 1;
-  const starts = [0, window.P2_START || 28, window.P3_START || 58, window.P4_START || 98, total];
+  const starts = [0, window.P2_START || 25, window.P3_START || 55, window.P4_START || 95, total];
   const p0 = starts[clamp(part - 1, 0, 4)] || 0, p1 = starts[clamp(part, 1, 4)] || total;
-  const pct = clamp(Math.round((beat - p0) / Math.max(1, p1 - p0) * 100), 0, 100);
+  /* 2026-12-25(11차) — 진행률은 '지금 씬까지 도달한 몫'으로 센다: 12-5 결론은 15/20 = 75%(예전엔 14/20=70%) . 마지막 씬이면 100% */
+  const pct = clamp(Math.round(((beat >= total ? total : beat) - p0 + (beat < total ? 1 : 0)) / Math.max(1, p1 - p0) * 100), 0, 100);
   let nm = null;
   try {
     nm = part === 4 ? (P4_CHNAME && P4_CHNAME[ch]) : part === 3 ? (P3_CHNAME && P3_CHNAME[ch]) : part === 2 ? (P2_CHNAME && P2_CHNAME[ch]) : (typeof M9_CHNAME !== 'undefined' && M9_CHNAME[ch]);
@@ -1323,7 +1324,7 @@ function upParseBackup(text) {
   else if (j.s && typeof j.s === 'object' && j.beat != null) { save = j; }
   else return { ok: false, err: 'shape' };
   if (!save.s || typeof save.s !== 'object' || Array.isArray(save.s)) return { ok: false, err: 'state' };
-  const scenes = (typeof M9_SCENES !== 'undefined') ? M9_SCENES.length : 118;
+  const scenes = (typeof M9_SCENES !== 'undefined') ? M9_SCENES.length : 115;
   const beatN = Number(save.beat);
   if (!isFinite(beatN) || beatN < 0 || beatN > scenes + 4) return { ok: false, err: 'beat' };
   save.beat = Math.round(beatN);

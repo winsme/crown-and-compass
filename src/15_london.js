@@ -1631,18 +1631,22 @@ function lonSheet(id) {
   if (id === 'customs') {
     /* 2026-12-23(4차) — 납부한 날에는 「통행 신고 (30 G)」 버튼을 없애고 완료 안내만 보여 준다 */
     const paid = (S.customsStampLondon === trDayOrd());
+    /* 2026-12-25(11차) — 빈 배(화물 가치 0)에는 통행세를 받지 않는다 */
+    let cval = 0;
+    try { trInit(); for (const gid in S.cargo) { const c = S.cargo[gid]; if (c && c.qty > 0) cval += c.qty * trSellPrice('london', gid); } } catch (e) { }
+    const cfee = cval > 0 ? 30 : 0;
     const cBtns = paid
       ? [B(T('오늘 통행 신고 완료', 'Declared for today'), () => { closeSheet(); toast(T('오늘 통행 신고는 이미 마쳤습니다', 'Passage declared for today')); }, 'ghost'), B('닫기', closeSheet, 'ghost')]
-      : [B(T('통행 신고 (30 G)', 'Declare passage (30 G)'), () => {
+      : [B(cfee > 0 ? T('통행 신고 (' + cfee + ' G)', 'Declare passage (' + cfee + ' G)') : T('통행 신고 — 통행세 없음 (0 G)', 'Declare passage — no duty (0 G)'), () => {
         if (S.customsStampLondon === trDayOrd()) { toast(T('오늘 통행 신고는 이미 마쳤습니다', 'Passage already declared today')); return; }
-        S.gold = Math.max(0, S.gold - 30); S.customsStampLondon = trDayOrd();
+        S.gold = Math.max(0, S.gold - cfee); S.customsStampLondon = trDayOrd();
         syncHUD(); closeSheet();
-        toast(T('통행 신고를 마쳤습니다 — 30 G', 'Passage declared — 30 G')); lonSheet('customs');
+        toast(cfee > 0 ? T('통행 신고를 마쳤습니다 — ' + cfee + ' G', 'Passage declared — ' + cfee + ' G') : T('통행 신고를 마쳤습니다 — 통행세 없음', 'Passage declared — no duty due')); lonSheet('customs');
       }, 'primary'),
       B('닫기', closeSheet, 'ghost')];
     openSheet(T('세관 · 통행 검문', 'Customs · passage check'),
       '<p>' + T('세관원이 화물 목록을 훑어봅니다.', 'The customs officer runs an eye over your cargo list.') + '</p><div class="sep"></div>' +
-      '<p>' + T('· 통행세: 화물 가치의 3%', '· Passage duty: 3% of cargo value') + '</p><p>' + T('· 밀수 적발 시 화물 압수 + 벌금 500 G', '· Smuggling found: cargo seized + 500 G fine') + '</p>' +
+      '<p>' + T(cfee > 0 ? '· 통행세: ' + num(cfee) + ' G' : '· 화물이 없어 통행세가 0 G 입니다', cfee > 0 ? '· Passage duty: ' + num(cfee) + ' G' : '· No cargo aboard — no passage duty (0 G)') + '</p><p>' + T('· 밀수 적발 시 화물 압수 + 벌금 500 G', '· Smuggling found: cargo seized + 500 G fine') + '</p>' +
       (paid ? '<p style="color:#8ee39a;font-weight:700">' + T('✔ 오늘 통행 신고를 마쳤습니다 — 배는 자유로이 나갈 수 있습니다.', '✔ Declared for today — your ship may sail freely.') + '</p>'
         : '<p style="font-size:calc(var(--u)*17);color:#a99a76">' + T('오늘은 검문이 느슨합니다. 배에 실린 것이 많지 않다면 그냥 지나가도 됩니다.', 'The watch is light today. If your hold is not heavy, you may simply pass.') + '</p>'),
       cBtns);
@@ -2017,7 +2021,7 @@ function openPortMap(tab) {
   const indoor = (typeof isIndoorMode === 'function') && isIndoorMode();
   const btns = [[T('닫기', 'Close'), closeSheet, 'ghost']];
   if (indoor) btns.unshift([T('🚪 밖으로 나가기', '🚪 Go outside'), () => { closeSheet(); if (typeof indoorExitNow === 'function') indoorExitNow(); }, 'primary']);
-  openSheet(T('지도 · CHART', 'Chart'), '<div id="mapTabs" style="display:flex;gap:calc(var(--u)*8)"></div>' +
+  openSheet(T('지도', 'Chart'), '<div id="mapTabs" style="display:flex;gap:calc(var(--u)*8)"></div>' +
     '<div id="mapBody" style="margin-top:calc(var(--u)*10)"></div>',
     btns);
   pmapTabs();

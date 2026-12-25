@@ -593,7 +593,7 @@ function trVoyageCost(from, to) {
     days: Math.max(1, Math.ceil(dist / 300))
   };
 }
-function voyageSettle(from, to) {
+function voyageSettle(from, to, quiet) {
   trInit();
   if (!from || !to || from === to) return null;
   const c = trVoyageCost(from, to);
@@ -605,7 +605,8 @@ function voyageSettle(from, to) {
   S.gold -= g;
   S.lastVoyage = { from: from, to: to, dist: c.dist, food: 0, water: 0, repair: c.repair, day: trDayOrd() };
   syncHUD();
-  toast(T('항차 결산 — 수리비 -' + c.repair + ' G (식량·물은 항해 중 실시간 소모)', 'Voyage costs — repair -' + c.repair + ' G (stores are used up at sea)'), 2600);
+  /* 2026-12-25(11차) — quiet: 현장 전환(fadeTo → toastClear)에 지워지지 않게 항구에 들어간 뒤 30_sea 의 seaEnterPort 가 토스트로 알린다 */
+  if (!quiet) toast(T('항차 결산 — 수리비 -' + c.repair + ' G (식량·물은 항해 중 실시간 소모)', 'Voyage costs — repair -' + c.repair + ' G (stores are used up at sea)'), 2600);
   try { if (window.m9AutoSave) window.m9AutoSave(); } catch (e) { }
   return S.lastVoyage;
 }
@@ -675,7 +676,9 @@ function trSummaryHTML(pid) {
   trInit();
   const used = trCargoUsed(), max = trCargoMax(), cnt = trCargoCount();
   const avg = trAvgBuyAll();
-  const bs = cnt ? trBestSell(pid) : null;
+  /* 2026-12-25(11차) — 예상 순익이 '현재 항구'를 빼고 다른 항구만 비교해, 지금 이 항구에서 팔면 가장 이득일 때
+     (+188 G 실제) 예상이 +22 G 로 낮게 보이던 것 수정: 발견한 모든 항구(지금 항구 포함) 중 최고로 계산 */
+  const bs = cnt ? trBestSell() : null;
   const exp = bs ? bs.exp : 0;
   const ecol = exp >= 0 ? '#8ee39a' : '#ff9d7a';
   let h = '<div class="trcard">' +

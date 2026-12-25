@@ -131,7 +131,6 @@ const DICT = {
   '실행': 'Run', '치트 콘솔': 'Cheat console',
   /* --- 타이틀 --- */
   '새 항해 시작': 'New voyage', '이어서 하기': 'Continue',
-  '1차 버티컬 슬라이스 · 런던 5구역 · 대양 · 해전': 'Vertical slice · Five London wards · Open sea · Naval battle',
   '언어': 'Language', '소리': 'Sound', '음소거': 'Mute',
 
   /* --- M2 · 플리머스 --- */
@@ -306,8 +305,9 @@ function setLang(v) {
   try { if (typeof batUpdateCmd === 'function' && typeof S !== 'undefined' && S.mode === 'battle') batUpdateCmd(); } catch (e) { }
   try { if (typeof PMAP !== 'undefined' && PMAP.cv) { PMAP2.paper = null; drawPortMapBase(PMAP.base.getContext('2d')); pmapLegend(); pmapInfo(); } } catch (e) { }
   try { if (typeof refreshTitleLang === 'function') refreshTitleLang(); } catch (e) { }
-  /* 2026-12-24(6차) — 언어를 바꿀 때 이전 언어로 떠 있던 토스트('날씨가 개었습니다' 등)를 지운다 */
-  try { if (typeof toastClear === 'function') toastClear(); } catch (e) { }
+  /* 2026-12-24(6차) — 언어를 바꿀 때 이전 언어로 떠 있던 토스트('날씨가 개었습니다' 등)를 지운다
+     2026-12-25(11차) — 사전에 있는 문구면 새 언어로 다시 띄우고, 아니면 지운다 */
+  try { if (typeof toastRetranslate === 'function') toastRetranslate(); else if (typeof toastClear === 'function') toastClear(); } catch (e) { }
   try { if (typeof m9OnLangChange === 'function') m9OnLangChange(); } catch (e) { }
   /* 열려 있는 메뉴·설정 시트도 새 언어로 다시 그린다 */
   try { if (typeof modalRefreshLang === 'function') modalRefreshLang(); } catch (e) { }

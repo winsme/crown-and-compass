@@ -722,10 +722,11 @@ function batWinSunk() {
   let _dFood = 0, _dWater = 0;
   const _getsStores = (def.kind === 'sloop' || def.kind === 'brig' || def.kind === 'galleon' || def.kind === 'boss' || def.kind === 'black_anchor_final');
   if (_getsStores) {
-    /* 2026-12-24(8차) — 최대치에 걸렸을 때도 실제 늘어난 양만 표시(예전에는 +10/+8 고정 표기) */
-    const _f0 = S.food || 0, _w0 = S.water || 0;
-    S.food = Math.min(foodMax(), S.food + 10); S.water = Math.min(waterMax(), S.water + 8);
-    _dFood = (S.food - _f0); _dWater = (S.water - _w0);
+    /* 2026-12-24(8차) — 최대치에 걸렸을 때도 실제 늘어난 양만 표시(예전에는 +10/+8 고정 표기)
+       2026-12-25(11차) — 화면 수량과 같은 반올림(storeNum) 기준의 정수 증감만 표시(예: '물 +2.2' 같은 소수 제거) */
+    const _f0 = storeNum(S.food), _w0 = storeNum(S.water);
+    S.food = Math.min(foodMax(), _f0 + 10); S.water = Math.min(waterMax(), _w0 + 8);
+    _dFood = Math.max(0, storeNum(S.food) - _f0); _dWater = Math.max(0, storeNum(S.water) - _w0);
   }
   const noto = (typeof m5CombatNotoriety === 'function') ? m5CombatNotoriety(def, 'sunk') : 0;
   let bounty = null;
@@ -734,7 +735,7 @@ function batWinSunk() {
   BAT.lastReward = { gold: gold, bounty: bounty, noto: noto, mode: 'sunk' };
   syncHUD();
   let h = '<p><b class="gold">' + num(gold) + ' G</b>' + T('를 획득했습니다.', ' taken from the wreck.') + '</p>';
-  const _dv = (v) => { const r = Math.round(v * 10) / 10; return (Math.abs(r - Math.round(r)) < 0.05) ? String(Math.round(r)) : r.toFixed(1); };
+  const _dv = (v) => String(Math.max(0, Math.round(v)));
   if (_getsStores && (_dFood > 0.05 || _dWater > 0.05)) h += '<p>' + T('식량 +' + _dv(_dFood) + ' · 물 +' + _dv(_dWater), 'Food +' + _dv(_dFood) + ' · water +' + _dv(_dWater)) + '</p>';
   else if (_getsStores) h += '<p style="font-size:calc(var(--u)*15);color:#a99a76">' + T('보급은 이미 가득 차 있습니다', 'Stores are already full') + '</p>';
   if (bounty) h += '<p>' + T('현상금 수배 「' + bounty.ko + '」 해결 — <b class="gold">+' + num(bounty.gold) + ' G</b> · 명성 <b class="gold">+' + bounty.fame + '</b>',
@@ -805,10 +806,10 @@ function batCaptureChoose(mode) {
   let h = '';
   if (mode === 'loot') {
     S.gold += ci.lootGold; try { if (typeof goldWhy === 'function') goldWhy('약탈 보상', 'plunder'); } catch (e) { }
-    const _f0 = S.food || 0, _w0 = S.water || 0;
-    S.food = Math.min(foodMax(), S.food + 10); S.water = Math.min(waterMax(), S.water + 8);
-    const _df = S.food - _f0, _dw = S.water - _w0;
-    const _dv2 = (v) => { const r = Math.round(v * 10) / 10; return (Math.abs(r - Math.round(r)) < 0.05) ? String(Math.round(r)) : r.toFixed(1); };
+    const _f0 = storeNum(S.food), _w0 = storeNum(S.water);
+    S.food = Math.min(foodMax(), _f0 + 10); S.water = Math.min(waterMax(), _w0 + 8);
+    const _df = Math.max(0, storeNum(S.food) - _f0), _dw = Math.max(0, storeNum(S.water) - _w0);
+    const _dv2 = (v) => String(Math.max(0, Math.round(v)));
     h += '<p>' + T('적선에서 <b class="gold">' + num(ci.lootGold) + ' G</b>를 약탈하고 배를 불태워 침몰시켰습니다.',
       'Plundered <b class="gold">' + num(ci.lootGold) + ' G</b> and burned the hull to the waterline.') +
       ((_df > 0.05 || _dw > 0.05) ? T(' <span style="color:#c9bb99">(식량 +' + _dv2(_df) + ' · 물 +' + _dv2(_dw) + ')</span>', ' <span style="color:#c9bb99">(food +' + _dv2(_df) + ' · water +' + _dv2(_dw) + ')</span>') : '') + '</p>';
@@ -1039,13 +1040,15 @@ function drawWindDial() {
   g.restore();
   g.fillStyle = 'rgba(201,163,83,.92)'; g.font = '500 10px "Hahmlet","Noto Serif KR",serif'; g.textAlign = 'center';
   g.textBaseline = 'alphabetic';
-  g.fillText('WIND', cx, 31);
+  g.fillText(T('바람', 'WIND'), cx, 31);
   g.restore();
   const wt = document.getElementById('windtxt');
-  if (wt) wt.textContent = windNameShort() + ' ' + Math.round(S.wind.s);
+  if (wt) wt.textContent = windNameShort() + ' ' + Math.round(S.wind.s) + T('노트', '');
 }
 function windNameShort() {
   const a = ((S.wind.a % TAU) + TAU) % TAU;
+  /* 2026-12-25(11차) — 한글 모드에서는 방위도 한글로(예전에는 늘 'NE' 같은 영문 방위) */
+  if (typeof LANG !== 'undefined' && LANG !== 'en') return ['동', '남동', '남', '남서', '서', '북서', '북', '북동'][Math.round(a / (Math.PI / 4)) % 8];
   return ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'][Math.round(a / (Math.PI / 4)) % 8];
 }
 const BSVG_FLEE = 'data:image/svg+xml;utf8,' + encodeURIComponent(
@@ -1070,9 +1073,10 @@ function batUpdateCmd() {
   if (ammoEl) {
     ammoEl.innerHTML = BAT_AMMO.map(a => {
       const n = BAT.ammoN[a.id] || 0;
-      return '<button class="bchip' + (BAT.ammo === a.id ? ' on' : '') + (n <= 0 ? ' dis' : '') + '" data-ammo="' + a.id + '">' +
+      return '<button class="bchip' + (BAT.ammo === a.id ? ' on' : '') + (n <= 0 ? ' dis' : '') + '" data-ammo="' + a.id + '" title="' + T('사격 명령 1회 = 탄약 1발 소모', 'One fire order uses 1 shot') + '">' +
         (LANG === 'en' ? a.en : a.ko) + '<span class="n">×' + n + '</span></button>';
-    }).join('');
+    }).join('') + '<div class="binfo" style="flex:1.05 1 0;font-size:calc(var(--u)*12);line-height:1.15">' +
+      T('사격 1회 = 탄약 1발', '1 fire = 1 shot') + '</div>';
     ammoEl.querySelectorAll('[data-ammo]').forEach(b => { b.onclick = () => batSetAmmo(b.getAttribute('data-ammo')); });
   }
   const modeEl = document.getElementById('bcMode');

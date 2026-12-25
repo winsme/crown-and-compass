@@ -123,6 +123,10 @@ function openMap() {
 function openMenu() {
   const cls = (typeof shipClassName === 'function') ? shipClassName(shipClassNow()) : '캐러벨';
   trInit();
+  /* 2026-12-25(11차) — 메뉴의 선원 수를 실제 값으로(하드코딩 '선원 6명 · 장교 1명'이 전투 CREW 40/40 과 달랐다) */
+  const crewMax = (typeof m5CrewMax === 'function') ? m5CrewMax() : 40;
+  const crewNow = (S.crew == null) ? crewMax : Math.max(0, Math.min(crewMax, Math.round(S.crew)));
+  const crewLine = T('선원 ' + crewNow + '명 / ' + crewMax + '명 · 장교 1명(마틴 홀)', 'Crew ' + crewNow + ' / ' + crewMax + ' · officer 1 (Martin Hall)');
   const used = trCargoUsed(), cmax = trCargoMax(), cnt = trCargoCount();
   const avg = trAvgBuyAll();
   let cargoLine = '<p>' + T('화물', 'Cargo') + ' <b class="gold">' + used + ' / ' + cmax + T('칸', ' load') + '</b>' +
@@ -150,7 +154,7 @@ function openMenu() {
     '<div class="sep"></div>' + cargoLine +
     '<div class="sep"></div>' + ((typeof m9DebtPaid === 'function' && m9DebtPaid())
       ? '<p>' + T('빚', 'Debt') + ' <b class="gold">' + T('청산 완료', 'settled') + '</b></p>'
-      : '<p>' + T('빚', 'Debt') + ' <b style="color:#ff9d7a">1,800 G</b> · ' + T('만기 30일', 'due in 30 days') + '</p>') + '<p>' + T('선원 6명 · 장교 1명(마틴 홀)', 'Crew 6 · officer 1 (Martin Hall)') + '</p>' +
+      : '<p>' + T('빚', 'Debt') + ' <b style="color:#ff9d7a">1,800 G</b> · ' + T('만기 30일', 'due in 30 days') + '</p>') + '<p>' + crewLine + '</p>' +
     '<div class="sep"></div><p>' + T('악명', 'Notoriety') + ' <b class="gold">' + Math.round(S.notoriety || 0) + ' / 100</b> · ' +
     T('내 현상금', 'Your bounty') + ' <b class="gold">' + num(typeof m5OwnBounty === 'function' ? m5OwnBounty() : 0) + ' G</b> · ' +
     T('명성', 'Fame') + ' <b class="gold">' + num(S.fame || 0) + '</b></p>' +

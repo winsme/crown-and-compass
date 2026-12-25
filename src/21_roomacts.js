@@ -136,7 +136,7 @@ function openDepart() {
     /* 2026-12-24(6차) — 예비 목재가 5/5 인데도 '예비 목재가 없습니다'가 뜨던 문구 분리 */
     ((S.planks || 0) <= 0 ? T('예비 목재가 없습니다. 조선소에서 예비 목재를 채우고 떠나는 편이 좋습니다.', 'No spare timber. Restock at the shipyard before heading out.')
       : (hp < 50 ? T('선체가 절반 아래로 약해졌습니다. 조선소에서 정비하거나 항해 중 예비 목재(수리)로 버티세요.', 'Hull is below half. Refit at the shipyard, or hold together with spare timber (Repair) at sea.')
-        : T('조수가 밀려오는 시간입니다. 닻을 올리면 곧바로 돛이 바람을 받습니다. 식량과 물은 항해하는 동안 실시간으로 줄어듭니다 — 20% 아래로 떨어지면 바다 위에 경고가 뜹니다.', 'The tide is with you. Food and water are used up as you sail — a warning appears at sea below 20%.'))) + '</p>';
+        : T('조수가 밀려오는 시간입니다. 닻을 올리면 곧바로 돛이 바람을 받습니다. 식량과 물은 항해한 거리(하루 = 24시간 항해 거리, 지도 예상 시간과 같은 하루)와 날이 바뀔 때마다 줄어듭니다 — 20% 아래로 떨어지면 바다 위에 경고가 뜹니다.', 'The tide is with you. Food and water are used up by distance sailed (one day = a day\'s sailing, the same days as the voyage estimate) and each day that passes — a warning appears at sea below 20%.'))) + '</p>';
   openSheet(T('출항 준비 · 닻을 올리기 전', 'Departure — before weighing anchor'), html,
     [['⚓ 닻을 올리고 출항', departNow, 'primary'],
      /* 2026-12-24(9차) — 목적지를 고르면 예상 항해에 모자란 식량·물을 「채우고 출항」 1탭으로 채워 곧바로 자동항해 */

@@ -1485,7 +1485,8 @@ function plyCustomsSheet() {
   const val = plyCustomsValuation();
   /* 종사 작위 — 통행세 절반(최소액도 함께 준다) */
   const cf = (typeof m6CustomsFactor === 'function') ? m6CustomsFactor() : 1;
-  const fee = Math.max(Math.round(30 * cf), Math.round(val * 0.03 * cf));
+  /* 2026-12-25(11차) — 화물이 없으면 통행세 0 G(예전에는 빈 배에도 최소액 30 G 를 받았다) */
+  const fee = val > 0 ? Math.max(Math.round(30 * cf), Math.round(val * 0.03 * cf)) : 0;
   const clear = S.customsStamp === trDayOrd();
   const cont = plyCustomsContraband();
   const contTxt = cont.length
@@ -1494,8 +1495,10 @@ function plyCustomsSheet() {
     : T('선고할 밀수품은 없습니다', 'Nothing to declare');
   let h = '<div class="trcard" style="display:block">' +
     '<div style="font-size:calc(var(--u)*15);line-height:1.55;color:#dbcdad">' +
-      T('· 통행세 — 화물 가치의 3% <b class="gold">' + num(fee) + ' G</b> (최소 30 G)',
-        '· Passage duty — 3% of cargo value: <b class="gold">' + num(fee) + ' G</b> (min. 30 G)') + '<br>' +
+      T(val > 0 ? '· 통행세 — 화물 가치의 3% <b class="gold">' + num(fee) + ' G</b> (최소 30 G)'
+             : '· 화물이 없어 통행세가 <b class="gold">0 G</b> 입니다 (화물 가치의 3%, 최소 30 G)',
+        val > 0 ? '· Passage duty — 3% of cargo value: <b class="gold">' + num(fee) + ' G</b> (min. 30 G)'
+             : '· No cargo aboard, so no passage duty: <b class="gold">0 G</b> (3% of cargo value, min. 30 G)') + '<br>' +
       T('· 현재 화물 가치 <b class="gold">' + num(val) + ' G</b> · 적재 ' + trCargoUsed() + '/' + trCargoMax() + '칸',
         '· Manifold value <b class="gold">' + num(val) + ' G</b> · cargo ' + trCargoUsed() + '/' + trCargoMax()) +
     '</div></div>' +
@@ -1505,7 +1508,7 @@ function plyCustomsSheet() {
               : '도장을 받으면 오늘 하루 플리머스 출항이 자유롭습니다.',
         clear ? 'Today’s stamp is already in the book.' : 'A stamp clears your departure for today.') + '</p>';
   openSheet(T('세관 · 통관 신고', 'Customs — clearing the manifest'), h,
-    [[clear ? T('오늘 통관 완료', 'Already cleared today') : T('통행세 내고 도장 받기 (' + num(fee) + ' G)', 'Pay duty & get stamped (' + num(fee) + ' G)'), () => {
+    [[clear ? T('오늘 통관 완료', 'Already cleared today') : (fee > 0 ? T('통행세 내고 도장 받기 (' + num(fee) + ' G)', 'Pay duty & get stamped (' + num(fee) + ' G)') : T('통행세 없이 도장 받기 (0 G)', 'Get stamped — no duty (0 G)')), () => {
         if (S.customsStamp === trDayOrd()) { toast(T('오늘은 이미 통관했습니다', 'Already cleared today')); return; }
         if (S.gold < fee) { toast(T('금화가 부족합니다 — ' + num(fee) + ' G 필요', 'Not enough gold — ' + num(fee) + ' G needed')); return; }
         S.gold -= fee; S.customsStamp = trDayOrd();
@@ -1594,7 +1597,7 @@ function openPlyMap(tab) {
   const indoor = (typeof isIndoorMode === 'function') && isIndoorMode();
   const btns = [[T('닫기', 'Close'), closeSheet, 'ghost']];
   if (indoor) btns.unshift([T('🚪 밖으로 나가기', '🚪 Go outside'), () => { closeSheet(); if (typeof indoorExitNow === 'function') indoorExitNow(); }, 'primary']);
-  openSheet(T('지도 · CHART', 'Chart'), '<div id="pmapTabs" style="display:flex;gap:calc(var(--u)*8)"></div>' +
+  openSheet(T('지도', 'Chart'), '<div id="pmapTabs" style="display:flex;gap:calc(var(--u)*8)"></div>' +
     '<div id="pmapBody2" style="margin-top:calc(var(--u)*10)"></div>',
     btns);
   plyMapTabs();

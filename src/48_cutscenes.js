@@ -390,11 +390,13 @@ function cutNextMorning() {
   S.min = 7 * 60;
   try { syncHUD(); } catch (e) { }
 }
-/* 여관 하룻밤 공통 적용 — 식량·물 채움, 선원 회복, 날짜 +1 · 07:00 */
+/* 여관 하룻밤 공통 적용 — 식량·물 채움, 선원 회복, 날짜 +1 · 07:00
+   2026-12-25(11차) — 날짜를 먼저 넘기고(하루 지날 때 하루치 소모) 그 뒤에 가득 채운다: '가득 찼습니다' 안내와 실제 값이 같도록 */
 function cutInnSleepApply() {
+  cutNextMorning();
   S.food = (typeof foodMax === 'function') ? foodMax() : 100; S.water = (typeof waterMax === 'function') ? waterMax() : 100;
   if (typeof m5CrewRestore === 'function') { try { m5CrewRestore(); } catch (e) { } }
-  cutNextMorning();
+  try { syncHUD(); } catch (e) { }
 }
 
 /* ---- M8 성전·알현실 — m8RoomTalk(44 패치본) 위에 씌운다 ---- */

@@ -156,10 +156,11 @@ function clampStores() {
     if (S.water < 0) S.water = 0;
   } catch (e) { }
 }
-/* 남은 일수 표기 — 10일 이상은 정수, 1일 이상은 내림, 1일 미만은 소수 첫째 자리 */
+/* 남은 일수 표기 — 1일 이상은 반올림(화면의 수량과 같은 기준: 80→8일 · 90→9일), 1일 미만은 소수 첫째 자리
+   2026-12-25(11차) — 내림이면 항해로 조금 줄어든 89.6(화면 90)이 '8일'로 보여 수량과 어긋났다 */
 function daysTxt(d) {
   if (!(d > 0)) return LANG === 'en' ? '0d' : '0일';
-  if (d >= 1) return (d >= 10 ? Math.round(d) : Math.floor(d)) + (LANG === 'en' ? 'd' : '일');
+  if (d >= 1) return Math.round(d) + (LANG === 'en' ? 'd' : '일');
   return (Math.ceil(d * 10) / 10).toFixed(1) + (LANG === 'en' ? 'd' : '일');
 }
 /* 1탭 가득 보급 — 교역소 시세(식량 20개 100G · 물 20개 80G) 기준, 모자란 만큼만 */

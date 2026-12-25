@@ -1,7 +1,7 @@
 /* ---- core — 상수·에셋·패턴·HUD·입력·시트·프레임 루프 ---- */
 'use strict';
 /* =========================================================================
-   바다를 건너는 시간 — 1차 버티컬 슬라이스 프로토타입
+   바다를 건너는 시간 — 1~4부 (항해 · 해전 · 교역 · 스토리)
    © 2026 흑풍동자(wins1983). All rights reserved.
    ========================================================================= */
 const CW = 720, TILE = 48;
@@ -425,6 +425,19 @@ function advanceTime(dtMin) {
   /* M3 시세 — 날이 바뀌면 시장 수급·시세 상태·거래 한도가 갱신된다 */
   const d1 = S.year * 360 + (S.mon - 1) * 30 + S.day;
   if (d1 !== d0) {
+    /* 2026-12-25(11차) — 하루가 바뀌면(잠자기·대기·항구 체류) 선원들이 하루치 식량·물을 먹는다.
+       '식량 80 = 8일'이 실제 규칙과 같아지도록 foodPerDay()/waterPerDay() 만큼 줄인다.
+       바다 항해 중에는 거리 비례 소모(seaSupplyDrain)가 같은 '하루'를 이미 계산하므로 건너뛴다(이중 차감 방지). */
+    try {
+      const _mm = (typeof S !== 'undefined' && S && S.mode) || '';
+      const days = Math.max(0, d1 - d0);
+      if (!(_mm === 'sea' || _mm === 'title')) {
+        const fpd = (typeof foodPerDay === 'function') ? foodPerDay() : 0;
+        const wpd = (typeof waterPerDay === 'function') ? waterPerDay() : 0;
+        if (fpd > 0) S.food = Math.max(0, (S.food || 0) - fpd * days);
+        if (wpd > 0) S.water = Math.max(0, (S.water || 0) - wpd * days);
+      }
+    } catch (e) { }
     if (typeof mktOnDayChange === 'function') mktOnDayChange();
     /* M6 — 날이 바뀌면 탑승 동료 유지비 정산 */
     if (typeof m6OnDayChange === 'function') { try { m6OnDayChange(); } catch (e) { } }
@@ -760,15 +773,41 @@ function refreshActsLang() {
 }
 function fitMedLabel(lb) {
   /* 2026-12-23 — 넘침 측정(scrollWidth)이 잘린 폭을 '맞음'으로 읽어 마지막 글자가 잘리던 것(CREW→CREV):
-     실제 글자 폭을 재서 박스 안에 들어올 때까지 글자를 줄인다 */
+     실제 글자 폭을 재서 박스 안에 들어올 때까지 글자를 줄인다
+     2026-12-25(11차) — 영문 두 단어 라벨('Enter port' · 'Auto-sail')은 글자가 6px까지 작아지지 않도록 두 줄로 나눠 크게 보여 준다 */
+  lb._plain = lb.textContent || '';
   const fit = () => {
     const par = lb.parentElement; if (!par) return;
-    const box = (par.clientWidth || 0) - 4; if (box <= 0) return;
+    const box = (par.clientWidth || 0) - 2; if (box <= 0) return;
+    const txt = lb._plain || lb.textContent || '';
+    lb.style.whiteSpace = 'nowrap'; lb.style.lineHeight = '';
+    lb.textContent = txt;
     lb.style.fontSize = '';
     const cur = parseFloat(getComputedStyle(lb).fontSize) || 8;
-    let w = 0;
-    try { const r = document.createRange(); r.selectNodeContents(lb); w = r.getBoundingClientRect().width; } catch (e) { w = lb.scrollWidth; }
-    if (w > box && w > 0) lb.style.fontSize = Math.max(6, Math.floor(cur * box / w * 0.92 * 10) / 10) + 'px';
+    const meas = (s) => { try { const r = document.createRange(); r.selectNodeContents(lb); return r.getBoundingClientRect().width; } catch (e) { return lb.scrollWidth; } };
+    let w = meas(txt);
+    if (w > box && w > 0) {
+      const words = (function () {
+        const ws = String(txt).trim().split(/\s+/);
+        if (ws.length === 1 && ws[0].indexOf('-') > 0) { const k = ws[0].indexOf('-'); return [ws[0].slice(0, k + 1), ws[0].slice(k + 1)]; }
+        return ws;
+      })();
+      if (words.length === 2 && !/[\uac00-\ud7a3]/.test(txt)) {
+        /* 두 줄: 긴 단어 기준으로 크기를 정해 줄바꿈해 보여 준다 */
+        const lw = words[0].length >= words[1].length ? words[0] : words[1];
+        const ratio = lw.length / Math.max(1, txt.trim().length);
+        const w2 = w * ratio;
+        const fs2 = Math.max(6.5, Math.min(cur, cur * box / Math.max(1, w2) * 0.96));
+        if (fs2 >= 6.5) {
+          lb.style.whiteSpace = 'normal'; lb.style.lineHeight = '1.02';
+          lb.innerHTML = '';
+          lb.appendChild(document.createTextNode(words[0])); lb.appendChild(document.createElement('br')); lb.appendChild(document.createTextNode(words[1]));
+          lb.style.fontSize = (Math.floor(fs2 * 10) / 10) + 'px';
+          return;
+        }
+      }
+      lb.style.fontSize = Math.max(6, Math.floor(cur * box / w * 0.92 * 10) / 10) + 'px';
+    }
   };
   requestAnimationFrame(fit);
   setTimeout(fit, 60);
@@ -819,22 +858,54 @@ function mainAction() {
 }
 function toastClear() {
   const t = $('#toast'); if (!t) return;
-  clearTimeout(t._t); t.classList.remove('show'); t._mode = null; t._roomHint = 0;
+  clearTimeout(t._t); clearTimeout(t._qT); TOAST_Q.length = 0;
+  t.classList.remove('show'); t._mode = null; t._roomHint = 0; t._msg = null;
   try { if (typeof seaBannerLayout === 'function') seaBannerLayout(); } catch (e) { }
 }
+/* 2026-12-25(11차) — 토스트 큐: 한 번에 하나만 보이고, 떠 있는 토스트가 끝나면 다음 문구가 이어서 뜬다 */
+const TOAST_Q = [];
 /* 2026-12-24(9차) — 방 입장 안내 토스트(「… — 안내인에게 다가가 대화하기」)는 대화창·시트가 열리면 즉시 숨긴다.
    (대화창 초상화·이름 위를 잠깐 스치던 현상 — 이 토스트에만 표식을 달아 구분한다) */
 function toastRoomHint(msg, ms) {
-  toast(msg, ms);
-  try { const t = $('#toast'); if (t) t._roomHint = 1; } catch (e) { }
+  const t = $('#toast');
+  if (t && t.classList.contains('show')) { if (TOAST_Q.length < 5) TOAST_Q.push({ msg: msg, ms: ms, roomHint: 1 }); return; }
+  toastShowNow(msg, ms);
+  try { if (t) t._roomHint = 1; } catch (e) { }
 }
 function toastRoomHintDismiss() {
   try { const t = $('#toast'); if (t && t._roomHint && t.classList.contains('show')) toastClear(); } catch (e) { }
 }
+/* 2026-12-25(11차) — 언어를 바꿔도 화면에 떠 있던 토스트가 옛 언어로 남지 않게: 사전(DICT)에 있으면 새 언어로 다시 띄우고, 없으면 지운다 */
+function toastRetranslate() {
+  try {
+    const t = $('#toast'); if (!t) return;
+    if (!t.classList.contains('show') || !t._msg) return;
+    const raw = t._msg;
+    let nt = null;
+    if (typeof LANG !== 'undefined' && LANG === 'en') { const v = tr(raw); if (v && v !== raw) nt = v; }
+    if (nt) {
+      const left = Math.max(800, (t._ms || 1900) - (performance.now() - (t._shownAt || 0)));
+      toastShowNow(nt, left);
+    } else toastClear();
+  } catch (e) { }
+}
 function toast(msg, ms) {
   /* 2026-12-24(8차) — 부 선택 시작 준비 중(이전 부 fx 재생)에는 토스트를 띄우지 않는다 */
   try { if (window.__m9QuietUntil && performance.now() < window.__m9QuietUntil) return; } catch (e) { }
-  const t = $('#toast');
+  const t = $('#toast'); if (!t) return;
+  /* 2026-12-25(11차) — 이미 떠 있으면 바로 갈아치우지 않고 큐에 쌓아 한 번에 하나씩 보여 준다 */
+  if (t.classList.contains('show')) {
+    const last = TOAST_Q.length ? TOAST_Q[TOAST_Q.length - 1] : null;
+    if (msg !== t._msg && (!last || last.msg !== msg)) {
+      if (TOAST_Q.length < 5) TOAST_Q.push({ msg: msg, ms: ms });
+      else TOAST_Q[TOAST_Q.length - 1] = { msg: msg, ms: ms };
+    }
+    return;
+  }
+  toastShowNow(msg, ms);
+}
+function toastShowNow(msg, ms) {
+  const t = $('#toast'); if (!t) return;
   t._roomHint = 0;
   /* 2026-12-22 — 모달 시트(교역 등)가 열려 있으면 토스트를 화면 맨 위로 올려 "예상 순익" 같은 수치를 가리지 않게 */
   try { t.classList.toggle('overmodal', !!document.querySelector('.modal:not(.hidden)')); } catch (e) { }
@@ -845,13 +916,24 @@ function toast(msg, ms) {
   try { if (t.classList.contains('overmodal') || t.classList.contains('overdlg') || (typeof S !== 'undefined' && S && S.mode !== 'sea' && S.mode !== 'battle')) t.style.top = ''; } catch (e) { }   /* 10차 — 해전에서도 batP4Layout 이 토스트 자리를 잡는다 */
   /* 2026-12-20 — 스토리 중이면 목표 배지(#m9goal) 아래로 내려 겹치지 않게 */
   try { const gb = document.getElementById('m9goal'); if (gb) t.classList.toggle('m9down', !gb.classList.contains('hidden') && !gb.classList.contains('sea') && (typeof S === 'undefined' || S.mode !== 'sea')); } catch (e) { }
-  t.textContent = tr(msg); t.classList.add('show');
+  t.textContent = tr(msg); t.classList.add('show'); t._msg = msg; t._ms = ms || 1900;
   try { t._shownAt = performance.now(); } catch (e) { }
   try { t._mode = (typeof S !== 'undefined' && S) ? S.mode : null; } catch (e) { t._mode = null; }
   clearTimeout(t._t);
   /* 2026-12-24(7차) — 바다에서는 배너(자동항해·보급 경고) 아래로 자동 정렬, 끝나면 클래스 규칙 위치로 복귀 */
   try { if (typeof seaBannerLayout === 'function') seaBannerLayout(); } catch (e) { }
-  t._t = setTimeout(() => { t.classList.remove('show'); try { if (typeof seaBannerLayout === 'function') seaBannerLayout(); } catch (e) { } }, ms || 1900);
+  t._t = setTimeout(() => {
+    t.classList.remove('show'); t._msg = null;
+    try { if (typeof seaBannerLayout === 'function') seaBannerLayout(); } catch (e) { }
+    const nx = TOAST_Q.shift();
+    if (nx) {
+      clearTimeout(t._qT);
+      t._qT = setTimeout(() => {
+        if (typeof S !== 'undefined' && S && nx.roomHint && (document.querySelector('.modal:not(.hidden)') || document.querySelector('#dlg:not(.hidden)'))) return;
+        try { toastShowNow(nx.msg, nx.ms); if (nx.roomHint) { const tt = $('#toast'); if (tt) tt._roomHint = 1; } } catch (e) { }
+      }, 180);
+    }
+  }, ms || 1900);
 }
 /* 2026-12-22 — 실내(건물 안)인가 / 지금 건물 밖으로 나가기 */
 function isIndoorMode() {

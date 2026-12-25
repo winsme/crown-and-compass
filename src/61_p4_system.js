@@ -1,6 +1,6 @@
 /* =========================================================================
    61 — 4부 「닻의 계절」 시스템 (Ch11~Ch12, 2026-12-20)
-   · 4부 시작(P4_START = 98) · Ch11 리스본 청산소 · Ch12 「크라운 & 컴퍼스」
+   · 4부 시작(P4_START = 95) · Ch11 리스본 청산소 · Ch12 「크라운 & 컴퍼스」
    · 최종 보스 「검은 닻」 3페이즈 (포격전 → 접현 돌격 → 탄막 총공세 · 페이즈 전환 연출)
    · 남극 「얼어붙은 나침반」 (S.polar 3/3) → 보스 방어력·난이도 완화 + 히든 대사·증거 단서
    · 4대 멀티 엔딩 (왕실 대제독 · 세계 거상 · 자유 해적왕 · 세계 일주 대탐험가) + 공통(이름 없는 선장)
@@ -10,8 +10,8 @@
    ========================================================================= */
 'use strict';
 
-/* 3부 40씬(58~97)이 끝나는 지점 — 여기부터 4부. (62·63 로딩 전에 확정) */
-window.P4_START = (window.M9_SCENES || []).length;   /* 98 */
+/* 3부 40씬(55~94)이 끝나는 지점 — 여기부터 4부. (62·63 로딩 전에 확정) */
+window.P4_START = (window.M9_SCENES || []).length;   /* 95 */
 
 const P4 = { started: false, iceAcc: 0, _startingNg: false, lastEndingShown: '' };
 
@@ -287,7 +287,9 @@ function p4BossNextPhase() {
   const base = B.base;
   const TN = P4_BOSS_TUNE;
   const frac = (B.phase === 2 ? TN.phaseFrac[2] : TN.phaseFrac[3]);
+  const _eh0 = Math.round(E.hull);
   E.hull = Math.max(1, Math.round(E.hullMax * frac));
+  const _ehRec = Math.max(0, Math.round(E.hull) - _eh0);
   E.crew = Math.min(E.crewMax, Math.max(E.crew, Math.round(E.crewMax * (B.phase === 2 ? 0.62 : 0.42))));
   E.surrendered = false; E.burnTurns = 0;
   const pm = TN.pm[B.phase] || TN.pm[1];
@@ -311,7 +313,7 @@ function p4BossNextPhase() {
       const healed = Math.round(P2.hull - h0);
       let pl = 0;
       if (TN.allyPlank > 0) { const pmax = (S.planksMax || 5); pl = Math.min(TN.allyPlank, Math.max(0, pmax - (S.planks || 0))); S.planks = Math.min(pmax, (S.planks || 0) + pl); try { syncHUD(); } catch (e) { } }
-      bLog('선원들이 급히 배를 땜질한다 — 내 선체 +' + healed + (pl ? ' · 예비 목재 +' + pl : ''),
+      if (healed > 0 || pl > 0) bLog('선원들이 급히 배를 땜질한다 — 내 선체 +' + healed + (pl ? ' · 예비 목재 +' + pl : ''),
         'The crew patch her up in haste — our hull +' + healed + (pl ? ' · spare timber +' + pl : ''));
     }
   } catch (e) { }
@@ -321,7 +323,8 @@ function p4BossNextPhase() {
   B.phaseLog.push({ phase: B.phase, hull: E.hull, hullMax: E.hullMax, gun: E.def.gun, acc: E.def.acc, shots: E.def.shots, reload: E.def.reloadTurns });
   p4BossPhaseBanner(B.phase, ph);
   try { batFxText(m9L(ph.short), E.x, E.y - 120, '#ffd980'); } catch (e) { }
-  try { bLog('「검은 닻」 ' + ph.ko, '“Black Anchor” ' + ph.en); } catch (e) { }   /* 2026-12-24(8차) — 해전 로그 한 줄을 넘겨 잘리던 긴 문장을 짧은 페이즈 이름으로(안내는 배너·토스트가 맡는다) */
+  try { bLog('「검은 닻」 ' + ph.ko + ' — 적 선체 ' + Math.round(E.hull) + '/' + E.hullMax + ' 회복 (+' + _ehRec + ')', '“Black Anchor” ' + ph.en + ' — her hull recovers to ' + Math.round(E.hull) + '/' + E.hullMax + ' (+' + _ehRec + ')'); } catch (e) { }   /* 2026-12-24(8차) — 해전 로그 한 줄을 넘겨 잘리던 긴 문장을 짧은 페이즈 이름으로(안내는 배너·토스트가 맡는다) */
+  /* 2026-12-25(11차) — 페이즈 2·3 적 선체 회복(324·252)을 로그로 분명히 알린다 */
   /* 2026-12-25(10차) — 페이즈 배너와 같은 내용의 토스트를 겹쳐 띄우지 않는다(배너가 안내를 맡는다) */
   try { toastClear(); } catch (e) { }
   try { batUpdateCmd(); batHUD(); } catch (e) { }
