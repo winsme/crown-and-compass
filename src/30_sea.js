@@ -2731,20 +2731,22 @@ function seaLegLeagues(pa, pb) {
    · 자동항해 목적지를 고를 때: 예상 소요 일수 × 하루 소모량 + 안전 여유분을 계산해
      식량·물이 모자라면 출발 확인 시트를 띄우고, 부족분과 필요 골드(항구 보급 단가 기준)를 보여 준다.
    · 「채우고 출항」 1탭: 골드 차감 → 식량·물 충전 → 곧바로 자동항해 출발(바다면 그 자리, 항구면 출항+자동항해).
-   · 안전 여유분: 최소 +1.0일, 도착 뒤에도 보급 경고선(최대량의 20%) 위로 남도록 (예: 캐러벨 10/일 → 2.1일).
+   · 안전 여유분: 최소 +1.0일, 도착 뒤에도 보급 경고선(최대량의 20%) 위로 남도록 (예: 캐러벨 6/일 → 3.5일).
    ========================================================================= */
-const SEA_RESTOCK_FOOD_G = 5, SEA_RESTOCK_WATER_G = 4;   /* 실제 항구 보급 단가 — 식량 20개 100 G · 물 20개 80 G (supplyFillCost 와 같은 값) */
+/* 2026-12-25(12차) — 항구 보급 단가(사용자 승인): 식량 3 G · 물 2 G / 1칸 (옛 5 G·4 G 의 절반). 28_ships.js 의
+   SUPPLY_FOOD_PRICE/SUPPLY_WATER_PRICE 와 같은 상수 · supplyFillCost 와 같은 계산(supplyPrice)을 쓴다. */
+const SEA_RESTOCK_FOOD_G = SUPPLY_FOOD_PRICE, SEA_RESTOCK_WATER_G = SUPPLY_WATER_PRICE;
 function seaRestockPrice(f, w) {
   f = Math.max(0, f); w = Math.max(0, w);
   if (f + w < 1) return 0;
-  return Math.max(5, Math.ceil((f * SEA_RESTOCK_FOOD_G + w * SEA_RESTOCK_WATER_G) / 5) * 5);
+  return Math.round(f * SEA_RESTOCK_FOOD_G + w * SEA_RESTOCK_WATER_G);
 }
 function seaTripSupplyNeed(tg) {
   const e = seaTripEstimate(tg);
   const fm = (typeof foodMax === 'function') ? foodMax() : 100;
   const wm = (typeof waterMax === 'function') ? waterMax() : 100;
-  const fpd = (typeof foodPerDay === 'function') ? foodPerDay() : 10;
-  const wpd = (typeof waterPerDay === 'function') ? waterPerDay() : 10;
+  const fpd = (typeof foodPerDay === 'function') ? foodPerDay() : 6;
+  const wpd = (typeof waterPerDay === 'function') ? waterPerDay() : 6;
   const tripDays = Math.max(0.05, e.days || 0.05);
   const marginF = Math.max(1.0, (fm * 0.2 + Math.max(1, fpd * 0.1)) / fpd);
   const marginW = Math.max(1.0, (wm * 0.2 + Math.max(1, wpd * 0.1)) / wpd);
@@ -2839,7 +2841,7 @@ function seaShowDepartCheck(tg, need) {
     row(T('식량', 'Food'), fCurTxt + ' → ' + T('필요 ', 'need ') + need.needF + ' (' + (need.needF / Math.max(0.01, need.fpd)).toFixed(1) + T('일)', 'd)'), '#ffb07a') +
     row(T('물', 'Water'), wCurTxt + ' → ' + T('필요 ', 'need ') + need.needW + ' (' + (need.needW / Math.max(0.01, need.wpd)).toFixed(1) + T('일)', 'd)'), '#ffb07a') +
     row(T('부족분', 'Short by'), T('식량 +' + need.buyF + ' · 물 +' + need.buyW, 'food +' + need.buyF + ' · water +' + need.buyW), '#ffd980') +
-    row(T('보급 비용', 'Resupply cost'), num(cost) + ' G ' + T('(식량 5 G · 물 4 G / 1칸)', '(food 5 G · water 4 G each)'), '#ffe6ab') +
+    row(T('보급 비용', 'Resupply cost'), num(cost) + ' G ' + T('(식량 3 G · 물 2 G / 1칸)', '(food 3 G · water 2 G each)'), '#ffe6ab') +
     row(T('보유 금화', 'Gold on hand'), num(gold) + ' G', canPay ? '#8ee39a' : '#ff9d7a') +
     '<div style="font-size:calc(var(--u)*14.5);color:#a99a76;line-height:1.4;margin-top:calc(var(--u)*5)">' +
       T('안전 여유분: 최소 +1.0일, 도착 뒤에도 20% 이상 남도록(지금 배 기준 식량 +' + need.marginF.toFixed(1) + '일 · 물 +' + need.marginW.toFixed(1) + '일). 「채우고 출항」을 누르면 필요한 양을 채우고 곧바로 자동항해를 시작합니다.',
@@ -3545,7 +3547,8 @@ function updateAutoBanner() {
    보급이 빠져 가득 채운 90/90이 게임 하루나 이틀 만에 바닥났다(노광민 님 실기기 보고). */
 /* 2026-12-25(11차) — 보급 '하루' = 항해 예상 시간 24시간(평균 노트×24h)의 거리 = 6px × kn × 24 ≈ 734px.
    (6차의 72,000px/일은 게임 달력 기준이라 2700해리 장거리 항해에도 식량이 2칸밖에 줄지 않아
-    '장거리 항해 후 보급이 줄지 않는다'는 지적을 받았다. 이제 자동항해 예상 시간·'식량 80=8일'과 같은 하루를 쓴다.) */
+    '장거리 항해 후 보급이 줄지 않는다'는 지적을 받았다. 이제 자동항해 예상 시간·HUD 남은 일수('식량 100=16.7일')와 같은 하루를 쓴다.)
+   2026-12-25(12차) — 이 하루(거리) 계산은 그대로 두고, 하루 소모량만 0.6배(foodPerDay/waterPerDay, 28_ships SUPPLY_USE_SCALE). */
 const SUPPLY_DAY_PX = 72000;   /* (옛 값 — 호환용. 실제 소모는 supplyDayPx() 를 쓴다) */
 function supplyDayPx() {
   try { const v = 6 * seaNominalKn() * 24; return (isFinite(v) && v > 240) ? v : 734; } catch (e) { return 734; }
@@ -3567,8 +3570,8 @@ function seaSupplyDrain(moved) {
   const dayFrac = moved / supplyDayPx();
   const fm = (typeof foodMax === 'function') ? foodMax() : 100;
   const wm = (typeof waterMax === 'function') ? waterMax() : 100;
-  const fpd = (typeof foodPerDay === 'function') ? foodPerDay() : 10;
-  const wpd = (typeof waterPerDay === 'function') ? waterPerDay() : 10;
+  const fpd = (typeof foodPerDay === 'function') ? foodPerDay() : 6;
+  const wpd = (typeof waterPerDay === 'function') ? waterPerDay() : 6;
   const f0 = S.food, w0 = S.water;
   S.food = Math.max(0, S.food - dayFrac * fpd);
   S.water = Math.max(0, S.water - dayFrac * wpd);

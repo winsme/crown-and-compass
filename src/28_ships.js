@@ -114,7 +114,7 @@ function shipSupplyFactor(key) { return 1 - shipModBonus('stores', key); }
    ========================================================================= */
 const SHIP_STORES = {
   bark:         { food: 100, water: 100, fday: 11.5, wday: 11.5 },  /* 소형 연안선 — hull 0.82 · cargo 26 */
-  caravel:      { food: 100, water: 100, fday: 10,   wday: 10 },    /* 호크의 캐러벨 — 100/100 → 80=8일 · 90=9일 */
+  caravel:      { food: 100, water: 100, fday: 10,   wday: 10 },    /* 호크의 캐러벨 — 100/100 → 하루 6칸(×0.6) 기준 100=16.7일 */
   frigate:      { food: 160, water: 160, fday: 13,   wday: 13 },    /* 쾌속 군함 — hull 1.15 · cargo 70 */
   galleon:      { food: 220, water: 220, fday: 15.5, wday: 15.5 },  /* 중형 무장 상선 — hull 1.25 · cargo 100 */
   ship_of_line: { food: 300, water: 300, fday: 18,   wday: 18 }     /* 함대 주력 — hull 1.6 · cargo 140 */
@@ -128,6 +128,12 @@ function shipClassSafe(key) {
 }
 function foodMax() { return shipStores(shipClassSafe()).food; }
 function waterMax() { return shipStores(shipClassSafe()).water; }
+/* 2026-12-25(12차) — 사용자 승인 보급 밸런스: 거리·예상 시간(seaNominalKn · seaTripEstimate · supplyDayPx)은
+   현실 24시간 기준 그대로 두고, 소모량만 0.6배. 곱셈은 foodPerDay()/waterPerDay() 가 쓰는 이 함수 한 곳에서만 한다.
+   → HUD foodDays()/waterDays() · 항해 중 거리 소모(seaSupplyDrain) · 날짜 경과 소모(advanceTime) ·
+     출항 전 「채우고 출항」 시트(seaTripSupplyNeed) 가 모두 같은 값(캐러벨 10 → 6/일)을 쓴다.
+   ※ SHIP_STORES.fday/wday 자체는 건드리지 않는다(중복 곱셈·불일치 방지). */
+const SUPPLY_USE_SCALE = 0.6;
 function supplyUseFactor() {
   let sf = 1, ff = 1, cf = 1;
   try { if (typeof shipSupplyFactor === 'function') sf = shipSupplyFactor(shipClassSafe()); } catch (e) { }
@@ -136,7 +142,7 @@ function supplyUseFactor() {
   try { if (typeof m6SupplyFactor === 'function') cf = m6SupplyFactor(); } catch (e) { }
   /* 2026-12-21 — 권역 전용 4척 패시브(대형 정크선: 식량·물 소모 -25%) */
   try { if (typeof regSupplyFactor === 'function') cf *= regSupplyFactor(); } catch (e) { }
-  return Math.max(0.3, sf * ff * cf);
+  return Math.max(0.3, sf * ff * cf) * SUPPLY_USE_SCALE;
 }
 function foodPerDay() { return shipStores(shipClassSafe()).fday * supplyUseFactor(); }
 function waterPerDay() { return shipStores(shipClassSafe()).wday * supplyUseFactor(); }
@@ -156,20 +162,27 @@ function clampStores() {
     if (S.water < 0) S.water = 0;
   } catch (e) { }
 }
-/* 남은 일수 표기 — 1일 이상은 반올림(화면의 수량과 같은 기준: 80→8일 · 90→9일), 1일 미만은 소수 첫째 자리
+/* 남은 일수 표기 — 1일 이상은 반올림(화면의 수량과 같은 기준: 캐러벨 6/일 기준 80→13일 · 90→15일 · 100→17일), 1일 미만은 소수 첫째 자리
    2026-12-25(11차) — 내림이면 항해로 조금 줄어든 89.6(화면 90)이 '8일'로 보여 수량과 어긋났다 */
 function daysTxt(d) {
   if (!(d > 0)) return LANG === 'en' ? '0d' : '0일';
   if (d >= 1) return Math.round(d) + (LANG === 'en' ? 'd' : '일');
   return (Math.ceil(d * 10) / 10).toFixed(1) + (LANG === 'en' ? 'd' : '일');
 }
-/* 1탭 가득 보급 — 교역소 시세(식량 20개 100G · 물 20개 80G) 기준, 모자란 만큼만 */
+/* 2026-12-25(12차) — 항구 보급 단가(사용자 승인): 식량 3 G · 물 2 G / 1칸 (옛 5 G·4 G 의 절반).
+   원탭 보급(supplyFillCost) · 「채우고 출항」(seaRestockPrice) · 교역소 +20 보급(웰스·플리머스)이 모두 이 값 하나를 쓴다.
+   옛 5 G 단위 올림(min 5 G)은 폐지 — 3 G·2 G 단가와 어긋나지 않게 정확히 합산한다(예: 10칸+10칸 = 50 G, 6칸+6칸 = 30 G). */
+const SUPPLY_FOOD_PRICE = 3, SUPPLY_WATER_PRICE = 2;
+function supplyPrice(f, w) {
+  f = Math.max(0, f || 0); w = Math.max(0, w || 0);
+  return (f + w < 1) ? 0 : Math.round(f * SUPPLY_FOOD_PRICE + w * SUPPLY_WATER_PRICE);
+}
+/* 1탭 가득 보급 — 교역소 보급 단가(식량 3 G · 물 2 G / 1칸) 기준, 모자란 만큼만 */
 function supplyFillCost() {
   /* 2026-12-25(10차) — 「채우고 출항」(seaRestockPrice)과 같은 계산으로 통일: HUD 에 보이는 반올림 수량(storeNum) 기준의
-     정수 부족분 · 최소 5 G. 예전에는 소수 수량을 그대로 써서 같은 상태에서도 140 ↔ 145 G 로 갈렸다. */
+     정수 부족분. 12차 — 단가 3 G·2 G 는 supplyPrice() 한 곳에서 계산한다. */
   const missF = Math.max(0, Math.round(foodMax() - storeNum(S.food))), missW = Math.max(0, Math.round(waterMax() - storeNum(S.water)));
-  if (missF + missW < 1) return 0;
-  return Math.max(5, Math.ceil((missF * 5 + missW * 4) / 5) * 5);
+  return supplyPrice(missF, missW);
 }
 function supplyFillAll(opt) {
   const o = opt || {};

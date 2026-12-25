@@ -66,8 +66,8 @@ function wellsTalk() {
     { label: T('시세표 보기', 'Price board'), icon: 'chart', fn: () => { closeDialog(); openTradeSheet('london', 'prices'); } },
     { label: T('항구 투자 — 발전도 Lv.' + trLevel('london'), 'Port investment — Lv.' + trLevel('london')), icon: 'chest', fn: () => { closeDialog(); openTradeSheet('london', 'invest'); } },
     { label: T('🍗 1탭 가득 보급 (' + supplyFillCost() + ' G)', '🍗 One-tap resupply (' + supplyFillCost() + ' G)'), icon: 'meat', fn: () => { if (supplyFillAll()) wellsSupplySheet(); } },
-    { label: T('식량 보급 +20 (100 G)', 'Food +20 (100 G)'), icon: 'meat', fn: () => wellsBuy('food', 100, 20) },
-    { label: T('물 보급 +20 (80 G)', 'Water +20 (80 G)'), icon: 'water', fn: () => wellsBuy('water', 80, 20) },
+    { label: T('식량 보급 +20 (' + supplyPrice(20, 0) + ' G)', 'Food +20 (' + supplyPrice(20, 0) + ' G)'), icon: 'meat', fn: () => wellsBuy('food', supplyPrice(20, 0), 20) },
+    { label: T('물 보급 +20 (' + supplyPrice(0, 20) + ' G)', 'Water +20 (' + supplyPrice(0, 20) + ' G)'), icon: 'water', fn: () => wellsBuy('water', supplyPrice(0, 20), 20) },
     { label: T('닫기', 'Close'), fn: closeDialog },
   ], T('교역소 주인 · 웰스', 'Trade house owner · Wells'));
 }
@@ -91,10 +91,10 @@ function wellsSupplySheet() {
     '<p>' + T('식량', 'Food') + ' <b class="gold">' + ((typeof storeNum === 'function') ? storeNum(S.food) : Math.round(S.food || 0)) + ' / ' + Math.round(foodMax()) + ' · ' + daysTxt(foodDays()) + '</b></p>' +
     '<p>' + T('물', 'Water') + ' <b class="gold">' + ((typeof storeNum === 'function') ? storeNum(S.water) : Math.round(S.water || 0)) + ' / ' + Math.round(waterMax()) + ' · ' + daysTxt(waterDays()) + '</b></p><div class="sep"></div>' +
     '<p>' + T('1탭 가득 보급 — 식량·물을 한 번에 가득 채웁니다', 'One-tap resupply — fills food and water at once') + ' : <b class="gold">' + (fc ? fc + ' G' : T('이미 가득', 'full')) + '</b></p>' +
-    '<p style="font-size:calc(var(--u)*16);color:#a99a76">' + T('식량 +20 : 100 G · 물 +20 : 80 G (조금씩 채우기)', 'Food +20: 100 G · Water +20: 80 G (partial)') + '</p>',
+    '<p style="font-size:calc(var(--u)*16);color:#a99a76">' + T('식량 +20 : ' + supplyPrice(20, 0) + ' G · 물 +20 : ' + supplyPrice(0, 20) + ' G (조금씩 채우기)', 'Food +20: ' + supplyPrice(20, 0) + ' G · Water +20: ' + supplyPrice(0, 20) + ' G (partial)') + '</p>',
     [[fc ? T('🍗 1탭 가득 보급 (' + fc + ' G)', '🍗 One-tap resupply (' + fc + ' G)') : T('이미 가득', 'Already full'), () => { if (supplyFillAll()) wellsSupplySheet(); }, 'primary'],
-     [T('식량 보급 (100 G)', 'Food (100 G)'), () => wellsBuy('food', 100, 20), 'ghost'],
-     [T('물 보급 (80 G)', 'Water (80 G)'), () => wellsBuy('water', 80, 20), 'ghost'],
+     [T('식량 보급 (' + supplyPrice(20, 0) + ' G)', 'Food (' + supplyPrice(20, 0) + ' G)'), () => wellsBuy('food', supplyPrice(20, 0), 20), 'ghost'],
+     [T('물 보급 (' + supplyPrice(0, 20) + ' G)', 'Water (' + supplyPrice(0, 20) + ' G)'), () => wellsBuy('water', supplyPrice(0, 20), 20), 'ghost'],
      [T('닫기', 'Close'), closeSheet, 'ghost']]);
 }
 

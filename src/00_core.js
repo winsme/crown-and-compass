@@ -426,7 +426,7 @@ function advanceTime(dtMin) {
   const d1 = S.year * 360 + (S.mon - 1) * 30 + S.day;
   if (d1 !== d0) {
     /* 2026-12-25(11차) — 하루가 바뀌면(잠자기·대기·항구 체류) 선원들이 하루치 식량·물을 먹는다.
-       '식량 80 = 8일'이 실제 규칙과 같아지도록 foodPerDay()/waterPerDay() 만큼 줄인다.
+       HUD 남은 일수(foodDays/waterDays)가 실제 규칙과 같아지도록 foodPerDay()/waterPerDay() 만큼 줄인다(12차 — 소모 0.6배는 foodPerDay 안에서 이미 반영).
        바다 항해 중에는 거리 비례 소모(seaSupplyDrain)가 같은 '하루'를 이미 계산하므로 건너뛴다(이중 차감 방지). */
     try {
       const _mm = (typeof S !== 'undefined' && S && S.mode) || '';

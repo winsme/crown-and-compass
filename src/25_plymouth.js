@@ -1411,10 +1411,10 @@ function plySupplySheet() {
     '<p>' + T('식량', 'Food') + ' <b class="gold">' + ((typeof storeNum === 'function') ? storeNum(S.food) : Math.round(S.food || 0)) + ' / ' + Math.round(foodMax()) + ' · ' + daysTxt(foodDays()) + '</b></p>' +
     '<p>' + T('물', 'Water') + ' <b class="gold">' + ((typeof storeNum === 'function') ? storeNum(S.water) : Math.round(S.water || 0)) + ' / ' + Math.round(waterMax()) + ' · ' + daysTxt(waterDays()) + '</b></p><div class="sep"></div>' +
     '<p>' + T('1탭 가득 보급 — 식량·물을 한 번에 가득 채웁니다', 'One-tap resupply — fills food and water at once') + ' : <b class="gold">' + (fc ? fc + ' G' : T('이미 가득', 'full')) + '</b></p>' +
-    '<p>' + T('식량 +20 : <b class="gold">100 G</b><br>물 +20 : <b class="gold">80 G</b>', 'Food +20: <b class="gold">100 G</b><br>Water +20: <b class="gold">80 G</b>') + '</p>',
+    '<p>' + T('식량 +20 : <b class="gold">' + supplyPrice(20, 0) + ' G</b><br>물 +20 : <b class="gold">' + supplyPrice(0, 20) + ' G</b>', 'Food +20: <b class="gold">' + supplyPrice(20, 0) + ' G</b><br>Water +20: <b class="gold">' + supplyPrice(0, 20) + ' G</b>') + '</p>',
     [[fc ? T('🍗 1탭 가득 보급 (' + fc + ' G)', '🍗 One-tap resupply (' + fc + ' G)') : T('이미 가득', 'Already full'), () => { if (supplyFillAll()) plySupplySheet(); }, 'primary'],
-     [T('식량 보급 (100 G)', 'Food (100 G)'), () => buy('food', 100, 20), 'ghost'],
-     [T('물 보급 (80 G)', 'Water (80 G)'), () => buy('water', 80, 20), 'ghost'],
+     [T('식량 보급 (' + supplyPrice(20, 0) + ' G)', 'Food (' + supplyPrice(20, 0) + ' G)'), () => buy('food', supplyPrice(20, 0), 20), 'ghost'],
+     [T('물 보급 (' + supplyPrice(0, 20) + ' G)', 'Water (' + supplyPrice(0, 20) + ' G)'), () => buy('water', supplyPrice(0, 20), 20), 'ghost'],
      [T('닫기', 'Close'), closeSheet, 'ghost']]);
 }
 function plyRoomTalk(k) {
