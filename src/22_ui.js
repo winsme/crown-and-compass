@@ -78,6 +78,16 @@ function closeDialog() {
 }
 
 /* ---------------- 모달 공통 ---------------- */
+/* 2026-12-25 — 시트 버튼을 손가락 pointerup 으로 실행한 직후 브라우저가 뒤따라 보내는 합성 click 을 삼킨다.
+   (그 click 은 시트가 이미 닫힌 뒤의 화면 — 예: 바로 밑에 드러난 「대화하기/출항하기」 메달리온 — 으로 가서
+    시트를 곧바로 다시 여는 사고가 있었다.) */
+let SHEET_PTR_SUPPRESS = 0;
+addEventListener('click', e => {
+  if (!SHEET_PTR_SUPPRESS) return;
+  const fresh = (performance.now() - SHEET_PTR_SUPPRESS) < 300;
+  SHEET_PTR_SUPPRESS = 0;
+  if (fresh) { e.preventDefault(); e.stopPropagation(); try { e.stopImmediatePropagation(); } catch (er) { } }
+}, true);
 function openSheet(title, html, buttons) {
   const m = $('#modal'), b = $('#modalBody');
   b.classList.remove('shmod');
@@ -86,8 +96,30 @@ function openSheet(title, html, buttons) {
   for (const [label, fn, cls] of buttons) {
     const el = document.createElement('button');
     el.className = 'btn ' + (cls || '');
+    el.type = 'button';
     el.textContent = tr(label);
-    el.onclick = fn;
+    /* 2026-12-25 — 안드로이드 WebView·인앱 브라우저에서 합성 click 이 씹히는 경우(pointerdown preventDefault 등)에도
+       시트 버튼이 반드시 동작하도록 pointerdown→pointerup 이 같은 버튼 안에서 끝나면 바로 실행한다.
+       정상 click 과의 중복 발동은 요소별 400ms 가드로 막는다. */
+    let _down = false, _last = 0;
+    const _run = () => {
+      const now = performance.now();
+      if (now - _last < 400) return;
+      _last = now;
+      fn();
+    };
+    el.onclick = _run;
+    el.addEventListener('pointerdown', () => { _down = true; }, { passive: true });
+    el.addEventListener('pointercancel', () => { _down = false; }, { passive: true });
+    el.addEventListener('pointerup', e => {
+      if (!_down) return;
+      _down = false;
+      if (e.pointerType === 'mouse') return;                 /* 마우스는 click 이 정상으로 온다 */
+      const r = el.getBoundingClientRect();
+      if (e.clientX < r.left - 1 || e.clientX > r.right + 1 || e.clientY < r.top - 1 || e.clientY > r.bottom + 1) return;
+      SHEET_PTR_SUPPRESS = performance.now();
+      _run();
+    }, { passive: true });
     bb.appendChild(el);
   }
   m.classList.remove('hidden');

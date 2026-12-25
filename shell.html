@@ -346,6 +346,15 @@ html[lang="en"] #hud .hudline{gap:calc(var(--u)*6)}
    모달 · 시트 — 양피지 헤더 + 마호가니
    ===================================================================== */
 .modal{position:absolute;inset:0;z-index:60;background:rgba(3,6,12,.84);display:flex;align-items:center;justify-content:center;padding:calc(var(--u)*22)}
+/* 2026-12-25 — #modal 의 z-index 80 이 52_p2_system.js 가 주입하는 #p2css 에만 있어서, 그 모듈이 늦게/실패로 안 실리면
+   #modal(z60) 이 #m9c(72)·#title(70)·#voyageLoad(78) 아래로 깔려 시트 버튼이 통째로 눌리지 않았다(첫 출항 제보).
+   정적 규칙으로 항상 맨 위에 두고, 시트가 열려 있는 동안에는 아래 오버레이들이 터치를 가로채지 못하게 한다. */
+#modal{z-index:80}
+#modal,#modal .sheet,#modal #mbtns,#modal #mbtns .btn{pointer-events:auto}
+#stage.sheetopen #m9c,#stage.sheetopen #m9tut,#stage.sheetopen #title,#stage.sheetopen #voyageLoad,
+#stage.sheetopen #assetLoad,#stage.sheetopen #m9chap,#stage.sheetopen #m9end,#stage.sheetopen #m9dive,
+#stage.sheetopen #seaWarn,#stage.sheetopen #nightbanner,#stage.sheetopen #autobanner,#stage.sheetopen #ruinhint,
+#stage.sheetopen #m9goal{pointer-events:none!important}
 .sheet{position:relative;width:100%;max-width:calc(var(--u)*620);max-height:calc(100% - calc(var(--u)*40));overflow:auto;padding:calc(var(--u)*18) calc(var(--u)*18) calc(var(--u)*40);
   border:calc(var(--u)*1.7) solid rgba(214,180,116,.92);border-radius:calc(var(--u)*8);
   background-image:
@@ -363,7 +372,7 @@ html[lang="en"] #hud .hudline{gap:calc(var(--u)*6)}
 .sheet h3 img{display:none}
 .sheet p{font-size:calc(var(--u)*23);line-height:1.68;color:#e2d5b8}
 .sheet .sep{height:calc(var(--u)*1.4);background:rgba(201,163,83,.35);margin:calc(var(--u)*12) 0}
-.btn{margin-top:calc(var(--u)*9);width:100%;height:calc(var(--u)*60);border-radius:calc(var(--u)*8);border:calc(var(--u)*1.6) solid #d8b268;
+.btn{margin-top:calc(var(--u)*9);width:100%;height:calc(var(--u)*60);border-radius:calc(var(--u)*8);border:calc(var(--u)*1.6) solid #d8b268;touch-action:manipulation;
   background:linear-gradient(180deg,#6b5426,#3d2f13 52%,#1a1408);color:#ffe6b0;font-family:inherit;font-weight:500;font-size:calc(var(--u)*23);letter-spacing:calc(var(--u)*.4)}
 .btn:active{background:linear-gradient(180deg,#a3853c,#6b5426 52%,#2c2310)}
 .btn.ghost{background:linear-gradient(180deg,#233356,#101a30);border-color:#7a6535;color:#d9cba6}
