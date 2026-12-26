@@ -1,7 +1,7 @@
 /* =========================================================================
    59 — 3부 Ch9 「청산」 (c9-1 ~ c9-10) — 1589년 3월 15일 · 베네치아 · 런던 · 인도 · 동아시아
    · 연맹의 항구 인수(1589-03-15). 12개 항구가 파산 위기 — 플리머스·리스본도 표적
-   · 왕실 감찰 수락/거절 선택(p3_royal_accept) · 청산 집행선 해전 · 대장부 엘레오노라의 편지
+   · 왕실 감찰 수락/거절 선택(p3_royal_accept) · 청산 집행선 해전 · 총수 엘레오노라의 편지
    © 2026 흑풍동자(wins1983). All rights reserved.
    ========================================================================= */
 'use strict';
@@ -15,7 +15,7 @@ window.M9_SCENES.push(
     steps: [
       { t: 'ch', ko: 'Ch9 · 청산', en: 'Ch9 · The Clearing' },
       { t: 'ti', ko: '9-1 · 청산의 날', en: '9-1 · The Day of Clearing' },
-      { t: 'n', ko: '1589년 3월 15일. 지중해의 아침 물빛이 회색으로 젖어 있다. 항구마다 검은 돛의 전령선이 닿았고, 파산한 항구 열두 곳의 창고 문에는 같은 봉인이 붙었다 — 눈금 없는 닻.',
+      { t: 'n', ko: '1589년 3월 15일. 지중해의 아침 물빛이 회색으로 젖어 있다. 항구마다 검은 돛의 전령선이 닿았고, 파산한 항구 열두 곳의 창고 문에는 같은 봉인이 붙었다 — 저울 없는 닻.',
         en: '15 March 1589. The morning water of the Mediterranean is soaked grey. Black-sailed couriers have reached every port, and the same seal is fixed to the warehouse doors of twelve bankrupt harbours — a scale-less anchor.' },
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
         ko: '청산이 시작됐습니다. 연맹의 신용이 파산 항구 열두 곳을 한꺼번에 넘겨받는다고 합니다. 플리머스, 리스본, 베네치아, 말라카… 우리가 지나온 항구들입니다.',
@@ -32,20 +32,20 @@ window.M9_SCENES.push(
     obj: { ko: '베네치아 상회로 가 모로시니 가문과 상단 연합을 맺자', en: 'Go to the Venice guild and align with the Morosini and the merchant league' },
     steps: [
       { t: 'ti', ko: '9-2 · 수리사의 탁자', en: '9-2 · The Actuary’s Table' },
-      { t: 'n', ko: '베네치아. 산 마르코 광장 북쪽 회랑에 검은 천막이 쳐져 있고, 그 아래로 계산 장부를 든 사람들이 줄지어 서 있다. 탁자 하나에 아녜스 뒤부아와 로렌초 모로시니가 마주 앉아 있다.',
-        en: 'Venice. Black awnings shade the north arcade of St Mark’s, and beneath them a queue of men holding account books. At one table sits Agnès Dubois, face to face with Lorenzo Morosini.' },
+      { t: 'n', ko: '베네치아. 산 마르코 광장 북쪽 회랑에 검은 천막이 드리워지고, 그 아래로 장부를 낀 사람들이 길게 줄을 서 있다. 탁자 하나에 아녜스 뒤부아와 로렌초 모로시니가 마주 앉아 있다.',
+        en: 'Venice. Black awnings hang along the north arcade of St Mark’s, and under them a long queue of men clutch their account books. At one table Agnès Dubois sits face to face with Lorenzo Morosini.' },
       { t: 's', w: '아녜스 뒤부아', we: 'Agnès Dubois', r: '수리사 · 검은 닻 연맹', re: 'Actuary · Black Anchor League',
-        ko: '호크 선장. 잘 왔소. 청산은 이미 시작됐고, 이 도시도 오늘 저녁이면 연맹의 장부에 넘어가오. 당신의 배도 마찬가지지.',
-        en: 'Captain Hawk. You are just in time. The clearing has begun, and by this evening this city belongs in the League’s ledger. As does your ship.' },
+        ko: '호크 선장, 때맞춰 오셨군요. 청산은 이미 시작되었고, 이 도시도 오늘 저녁이면 연맹의 장부에 넘어갑니다. 선장의 배도 예외가 아니지요.',
+        en: 'Captain Hawk, you are just in time. The clearing has begun, and by tonight this city belongs in the League’s ledger. As does your ship.' },
       { t: 's', w: '로렌초 모로시니', we: 'Lorenzo Morosini', r: '베네치아 책략가', re: 'Venetian schemer',
-        ko: '같은 탁자에 앉아 본 적이 있지. 나도, 너도. 은 거래의 중개인 자리에 연맹의 대리인이 마주 앉아 있던 밤 — 그때 나는 마다가스카르의 은을 두 번 세어 팔았어.',
-        en: 'We have both sat at that same table. The night a League agent sat across the silver broker’s table from me, I sold Madagascar silver counted twice.' },
+        ko: '우리 둘 다 이 탁자에 앉아 본 적이 있지. 은 거래의 중개인 자리에 연맹의 대리인이 마주 앉았던 그 밤 — 나는 마다가스카르의 은을 두 번 세어 팔았어.',
+        en: 'You and I have both sat at a table like this. The night a League agent sat across from me at the silver broker’s table, I sold Madagascar silver counted twice.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '로렌초, 당신의 가문이 그 장부에 서명했다. 지금은 어느 쪽입니까?',
         en: 'Lorenzo, your house signed that ledger. Whose side are you on now?' },
       { t: 's', w: '로렌초 모로시니', we: 'Lorenzo Morosini', r: '베네치아 책략가', re: 'Venetian schemer',
-        ko: '내 가문의 도시가 오늘 저녁 연맹의 창고로 변한다면, 내 서명은 이미 끝난 셈이지. 베네치아 상단은 내가 설득하겠다. 호크, 상회로 가자.',
-        en: 'If my family’s city becomes a League warehouse by evening, my signature is already spent. I will persuade the Venetian merchants. Hawk, to the guild.' },
+        ko: '내 가문의 도시가 오늘 저녁 연맹의 창고로 바뀐다면, 내 서명은 이미 끝난 셈이지. 베네치아 상단은 내가 설득하겠다. 호크, 상회로 가세.',
+        en: 'If my family’s city becomes a League warehouse by tonight, my signature is already spent. I will bring the Venetian merchants round myself. Hawk — to the guild.' },
       { t: 'fx', fx: 'test:E3-lorenzo:owned|flag:p3_lorenzo_ally|clue:e3_silver|heg:med:grey:+2' }
     ]
   },
@@ -96,7 +96,7 @@ window.M9_SCENES.push(
     obj: { ko: '청산 집행선을 격퇴하자', en: 'Drive off the clearing enforcer' },
     steps: [
       { t: 'ti', ko: '9-5 · 연맹 청산 집행선', en: '9-5 · The League Clearing Enforcer' },
-      { t: 'n', ko: '런던 앞바다. 검은 돛을 가득 올린 큰 갤리온 한 척이 항구 어귀를 막아섰다. 선수에는 눈금 없는 닻 — 청산 집행선이다. 그 뒤로 플리머스 쪽 항로가 희미하게 보인다.',
+      { t: 'n', ko: '런던 앞바다. 검은 돛을 가득 올린 큰 갤리온 한 척이 항구 어귀를 막아섰다. 선수에는 저울 없는 닻 — 청산 집행선이다. 그 뒤로 플리머스 쪽 항로가 희미하게 보인다.',
         en: 'Off London. A great galleon under full black canvas bars the mouth of the port. On her bow a scale-less anchor — the clearing enforcer. Beyond her the Plymouth lane lies faint on the water.' },
       { t: 's', w: '연맹 호위선 선장', we: 'League escort captain', r: '검은 닻 연맹', re: 'Black Anchor League',
         ko: '이 항구의 청산은 오늘로 끝났다. 호크 가문의 배는 즉시 항로를 비켜라. 이것이 마지막 통고다.',
@@ -112,10 +112,10 @@ window.M9_SCENES.push(
   },
   {
     id: 'c9-6', num: '9-6', part: 3, ch: 9, at: 'city:goa',
-    title: { ko: '인도의 항구를 지켜라', en: 'Hold the Ports of India' },
+    title: { ko: '고아의 후추 창고를 지켜라', en: 'Hold the Pepper Stores of Goa' },
     obj: { ko: '부산포로 항해하자 — 조정의 이름으로', en: 'Sail for Busanpo — in the court’s name' },
     steps: [
-      { t: 'ti', ko: '9-6 · 인도의 항구를 지켜라', en: '9-6 · Hold the Ports of India' },
+      { t: 'ti', ko: '9-6 · 고아의 후추 창고를 지켜라', en: '9-6 · Hold the Pepper Stores of Goa' },
       { t: 'n', ko: '고아. 만도비 강 부두에 청산 전령이 세운 검은 깃발이 펄럭인다. 붉은 성벽 아래 후추 창고들의 문이 굳게 닫혀 있고, 상인들이 상회 앞에 모여 있다.',
         en: 'Goa. A black clearing flag flutters on the Mandovi quay. Below the red walls the pepper stores stand shut, and merchants gather before the guild.' },
       { t: 's', w: '아르준 나이르', we: 'Arjun Nair', r: '몬순 항해사 · 고아', re: 'Monsoon navigator · Goa',
@@ -131,7 +131,7 @@ window.M9_SCENES.push(
     ]
   },
   {
-    id: 'c9-7', num: '9-7', part: 3, ch: 9, at: 'city:busanpo',
+    id: 'c9-7', num: '9-7', part: 3, ch: 9, at: 'city:busanpo', cg: 'p3_ch9_busanpo',
     title: { ko: '부산포의 포문', en: 'The Guns of Busanpo' },
     obj: { ko: '마카오로 항해하자 — 은과 도자기의 값', en: 'Sail for Macao — the price of silver and porcelain' },
     steps: [
@@ -172,21 +172,21 @@ window.M9_SCENES.push(
   },
   {
     id: 'c9-9', num: '9-9', part: 3, ch: 9, at: 'sea', cut: 1,
-    title: { ko: '대장부의 편지', en: 'The Grand Ledger’s Letter' },
+    title: { ko: '총수의 편지', en: 'The Grand Master’s Letter' },
     obj: { ko: '아조레스로 항해하자', en: 'Sail for the Azores' },
     steps: [
-      { t: 'ti', ko: '9-9 · 대장부의 편지', en: '9-9 · The Grand Ledger’s Letter' },
-      { t: 'n', ko: '대서양. 검은 돛의 작은 전령선 한 척이 「{ship}」 곁을 스치며 봉인된 편지를 던지고 사라진다. 봉인에는 눈금 없는 닻 — 편지를 펴자, 잉크처럼 또렷한 목소리가 바다 위에 울린다.',
+      { t: 'ti', ko: '9-9 · 총수의 편지', en: '9-9 · The Grand Master’s Letter' },
+      { t: 'n', ko: '대서양. 검은 돛의 작은 전령선 한 척이 「{ship}」 곁을 스치며 봉인된 편지를 던지고 사라진다. 봉인에는 저울 없는 닻 — 편지를 펴자, 잉크처럼 또렷한 목소리가 바다 위에 울린다.',
         en: 'The Atlantic. A small black-sailed courier skims past the {ship}, drops a sealed letter, and is gone. The seal bears a scale-less anchor — opened, the letter speaks over the water in a voice as clear as ink.' },
-      { t: 's', w: '엘레오노라 반 데르 베르흐', we: 'Eleonora van der Bergh', r: '연맹 창립자 · 대장부', re: 'Founder of the League · the Grand Ledger',
-        ko: '호크 선장. 나는 엘레오노라 반 데르 베르흐. 스무 해 전 배가 나를 배신했을 때, 나는 결심했지. 바다는 배신한다 — 그렇다면 배신을 미리 사 두자고.',
-        en: 'Captain Hawk. I am Eleonora van der Bergh. When the sea betrayed me twenty years ago I resolved: the sea betrays — then let us buy betrayal in advance.' },
-      { t: 's', w: '엘레오노라 반 데르 베르흐', we: 'Eleonora van der Bergh', r: '연맹 창립자 · 대장부', re: 'Founder of the League · the Grand Ledger',
-        ko: '너는 내 계산을 방해했다. 그러나 계산을 방해하는 것도 확률 안에 있지. 아조레스로 와라 — 일곱 증언이 모이는 자리라면 나도 흥미가 있으니.',
-        en: 'You have disturbed my arithmetic. But those who disturb arithmetic are themselves within probability. Come to the Azores — wherever seven testimonies gather, I have an interest.' },
+      { t: 's', w: '엘레오노라 반 데르 베르흐', we: 'Eleonora van der Bergh', r: '연맹 창립자 · 총수', re: 'Founder of the League · Grand Master',
+        ko: '호크 선장. 나는 엘레오노라 반 데르 베르흐다. 스무 해 전, 바다가 나를 배신했을 때 나는 결심했지. 바다는 언제나 배신한다. 그렇다면 그 배신을 미리 사 두자고.',
+        en: 'Captain Hawk. I am Eleonora van der Bergh. Twenty years ago the sea betrayed me, and I made up my mind: the sea will always betray you — so buy the betrayal in advance.' },
+      { t: 's', w: '엘레오노라 반 데르 베르흐', we: 'Eleonora van der Bergh', r: '연맹 창립자 · 총수', re: 'Founder of the League · Grand Master',
+        ko: '네가 내 장부를 흐트러뜨렸다. 하지만 장부를 흐트러뜨리는 일도 내 계산 안에 들어 있지. 아조레스로 오너라. 일곱 증언이 모이는 자리라면 나도 관심이 있으니.',
+        en: 'You have upset my reckoning. But even an upset reckoning sits inside the odds. Come to the Azores — if seven testimonies are to meet there, I too have an interest.' },
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
-        ko: '…편지가 스스로 말한 것처럼 들렸습니다. 엘레오노라 — 이 계산의 맨 처음에 있던 이름입니다.',
-        en: '…It was as though the letter spoke on its own. Eleonora — the name at the very beginning of this reckoning.' },
+        ko: '…편지가 저절로 말을 거는 것 같았습니다. 엘레오노라 — 이 모든 계산이 시작된 자리의 이름이지요.',
+        en: '…It was as though the letter spoke on its own. Eleonora — the name where all this reckoning began.' },
       { t: 'fx', fx: 'flag:p3_eleonora_letter|heg:atlantic:anchor:+2|heg:atlantic:grey:+2' }
     ]
   },

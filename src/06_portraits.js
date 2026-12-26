@@ -295,7 +295,8 @@ function ptStoryOpen(sc) {
     if (box) { box.classList.remove('haspt', 'cut', 'noimg'); }
     if (fr) fr.classList.add('hidden');
     ptBustHide();
-    if (sc && sc.cut) { ptCutOn(true); if (box) box.classList.add('cut'); ptCutBanner(sc); }
+    /* 2026-12-26 (1.0.7) — 이벤트 CG 씬(sc.cg)은 반신 컷 레이아웃 대신 CG 배경 위 대화창 */
+    if (sc && sc.cut && !sc.cg) { ptCutOn(true); if (box) box.classList.add('cut'); ptCutBanner(sc); }
     else ptCutOn(false);
     const nx = document.getElementById('m9cNx'); /* noop — 레이아웃 기준 유지 */
     void nx;
@@ -318,7 +319,7 @@ function ptStoryStep(kind, st) {
     const box = document.getElementById('m9cBox'), fr = document.getElementById('m9cFrame');
     if (!box) return;
     const sc = (typeof M9 !== 'undefined' && M9) ? M9.cur : null;
-    const cut = !!(sc && sc.cut);
+    const cut = !!(sc && sc.cut && !sc.cg);
     if (cut) {
       box.classList.add('cut'); box.classList.remove('haspt', 'noimg');
       if (fr) fr.classList.add('hidden');

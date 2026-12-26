@@ -32,9 +32,9 @@ function p4PolarEvidence() { try { return !!(M9.flags && M9.flags.p4_polar_evide
     if (typeof P2_CLUES === 'undefined') return;
     const ADD = [
       { id: 'c11_compass', ev: 4, title: { ko: '얼어붙은 나침반의 항해 일지', en: 'The Log of the Frozen Compass' },
-        text: { ko: '남극 빙하 동굴에서 나온 1571년 첫 거울선의 항해 일지. 「검은 닻」의 첫 계약서에는 눈금 없는 닻이 이미 찍혀 있었다 — 최종 기함의 장갑과 포문 배치까지 적혀 있다.', en: 'The 1571 log of the first mirror ship, found in the Antarctic ice cave. The Black Anchor’s first contract already bore the scale-less anchor — and it records her final flagship’s armour and gun lays.' } },
+        text: { ko: '남극 빙하 동굴에서 나온 1571년 첫 거울선의 항해 일지. 「검은 닻」의 첫 계약서에는 저울 없는 닻이 이미 찍혀 있었다 — 최종 기함의 장갑과 포문 배치까지 적혀 있다.', en: 'The 1571 log of the first mirror ship, found in the Antarctic ice cave. The Black Anchor’s first contract already bore the scale-less anchor — and it records her final flagship’s armour and gun lays.' } },
       { id: 'c11_clearing', ev: 4, title: { ko: '청산소 최종 원장', en: 'The Clearing House’s Final Ledger' },
-        text: { ko: '리스본 청산소의 최종 원장. 파산한 항구 열두 곳의 채권이 한 탁자에서 계산되고, 맨 마지막 줄에 대장부 엘레오노라의 서명이 남아 있다.', en: 'The final ledger of the Lisbon clearing house. The debts of twelve bankrupt ports are reckoned on one table, and at the last line stands the Grand Ledger Eleonora’s signature.' } },
+        text: { ko: '리스본 청산소의 최종 원장. 파산한 항구 열두 곳의 채권이 한 탁자에서 계산되고, 맨 마지막 줄에 총수 엘레오노라의 서명이 남아 있다.', en: 'The final ledger of the Lisbon clearing house. The debts of twelve bankrupt ports are reckoned on one table, and at the last line stands Grand Master Eleonora’s signature.' } },
       { id: 'c12_charter', ev: 4, title: { ko: '모두의 바다 정관', en: 'Charter of the Common Sea' },
         text: { ko: '청산 회의에서 펼쳐진 새 정관. 일곱 가문의 증언과 항로가 상회·왕실·자유항 어느 한 곳의 독점이 되지 않도록 적었다.', en: 'The new charter unfolded at the clearing council. Seven houses’ testimonies and sea lanes are written so they never again belong to one house, crown or free port alone.' } }
     ];
@@ -550,7 +550,7 @@ function p4Begin() {
     P4.started = true;
     if (M9.flags) M9.flags.p4_started = 1;
     if (S.flags) S.flags.p4 = 1;
-    try { p2NewsAdd('리스본 청산소에 대장부 엘레오노라가 최후의 청산 회의를 소집한다 — 검은 닻의 계절이 온다', 'At the Lisbon clearing house the Grand Ledger Eleonora calls a last clearing council — the season of the Black Anchor is come'); } catch (e) { }
+    try { p2NewsAdd('리스본 청산소에 총수 엘레오노라가 최후의 청산 회의를 소집한다 — 검은 닻의 계절이 온다', 'At the Lisbon clearing house Grand Master Eleonora calls a last clearing council — the season of the Black Anchor is come'); } catch (e) { }
   }
   /* 남극 극지 발견물 완료(S.polar 3/3) → 히든 대사·증거 플래그 (나침반 일지 증거까지 발동) */
   try {
@@ -1147,6 +1147,8 @@ m9Ending = function () {
   el.classList.remove('hidden');
   m9Stage(true);
   try { if (typeof bgmFor === 'function') bgmFor('title'); } catch (e) { }
+  /* 2026-12-26 (1.0.7) — 엔딩 카드 상단 에필로그 일러스트 */
+  try { if (typeof m9EndingArt === 'function') m9EndingArt('ending'); } catch (e) { }
   el.querySelector('.body').innerHTML = p4EndingBodyHTML(id);
   const eb = $('#m9endBtn'), et = $('#m9endTitle');
   if (eb) eb.textContent = T('타이틀로 · 계승 시작', 'To title · begin legacy');

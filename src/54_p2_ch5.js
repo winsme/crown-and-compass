@@ -51,7 +51,7 @@ window.M9_SCENES.push(
     ]
   },
   {
-    id: 'c5-3', num: '5-3', part: 2, ch: 5, at: 'city:capetown',
+    id: 'c5-3', num: '5-3', part: 2, ch: 5, at: 'city:capetown', cg: 'ch5_storm',
     title: { ko: '테이블만의 폭풍', en: 'Storm over Table Bay' },
     obj: { ko: '여관 「폭풍의 정박」에서 노파 마르타를 만나자', en: 'Call on old Marta at the Storm’s Anchorage' },
     steps: [
@@ -89,7 +89,7 @@ window.M9_SCENES.push(
         { ko: '관측소 장부의 사본을 받는다', en: 'Take a copy of the observatory ledger', fx: 'clue:e2_storm|test:E2-reed:part|flag:p2_ledger_copy' },
         { ko: '어부를 찾아가 이야기를 듣는다', en: 'Seek out the fisherman and hear him', fx: 'clue:e2_storm|test:E2-reed:part|heg:africa:grey:+2' }
       ] },
-      { t: 'n', ko: '벽에 걸린 조각 하나가 눈에 띈다. 검게 탄 선미판 — 그 위에 희미하게, 눈금 없는 닻의 자국.',
+      { t: 'n', ko: '벽에 걸린 조각 하나가 눈에 띈다. 검게 탄 선미판 — 그 위에 희미하게, 저울 없는 닻의 자국.',
         en: 'One piece on the wall catches your eye. A scorched stern board, with on it the faint mark of a scale-less anchor.' },
       { t: 'fx', fx: 'heg:africa:anchor:-2|flag:p2_observatory' },
       { t: 's', w: '마르타', we: 'Marta', r: '주인 노파 · 「폭풍의 정박」', re: 'Old proprietress · The Storm’s Anchorage',
@@ -123,7 +123,7 @@ window.M9_SCENES.push(
     obj: { ko: '세인트헬레나로 항해하자 — 절벽 여관의 항해사', en: 'Sail for St Helena — the navigator at the cliff inn' },
     steps: [
       { t: 'ti', ko: '5-6 · 인양꾼의 배', en: '5-6 · The Salvagers’ Ship' },
-      { t: 'n', ko: '희망봉 앞바다. 부서진 선체 네 척이 검은 바위처럼 물에 걸려 있다. 그 사이를 큰 갤리온 한 척이 천천히 누비며 닻줄로 나뭇조각을 끌어 올리고 있다. 돛에는 눈금 없는 닻.',
+      { t: 'n', ko: '희망봉 앞바다. 부서진 선체 네 척이 검은 바위처럼 물에 걸려 있다. 그 사이를 큰 갤리온 한 척이 천천히 누비며 닻줄로 나뭇조각을 끌어 올리고 있다. 돛에는 저울 없는 닻.',
         en: 'Off the Cape. Four broken hulls hang in the water like black reefs. Between them a great galleon moves slowly, dragging timbers up on lines. On her canvas, a scale-less anchor.' },
       { t: 's', w: '인양선 선장', we: 'Salvage captain', r: '연맹 인양선', re: 'League salvage ship',
         ko: '호크 가문의 배? 여기는 우리 일터다. 물러서라. 이 난파선의 모든 것은 이미 우리 것이오.',
@@ -224,7 +224,7 @@ window.M9_SCENES.push(
     obj: { ko: '카파로 항해하자 — 흑해의 성벽 항구', en: 'Sail for Kaffa — the walled port on the Black Sea' },
     steps: [
       { t: 'ti', ko: '5-10 · 봉쇄의 추격', en: '5-10 · The Blockade’s Pursuit' },
-      { t: 'n', ko: '잔지바르를 떠난 지 반나절. 뒤에서 검은 돛 하나가 빠르게 따라온다. 돛에는 눈금 없는 닻 — 연맹 추격선이다.',
+      { t: 'n', ko: '잔지바르를 떠난 지 반나절. 뒤에서 검은 돛 하나가 빠르게 따라온다. 돛에는 저울 없는 닻 — 연맹 추격선이다.',
         en: 'Half a day out of Zanzibar, a black sail comes up fast astern. An scale-less anchor on her canvas — a League chaser.' },
       { t: 's', w: '추격선 선장', we: 'Chaser captain', r: '연맹 추격선', re: 'League chaser',
         ko: '호크 선장. 장부를 내려놓고 가라. 그 종이는 네가 읽을 수 있는 종이가 아니다.',

@@ -71,7 +71,7 @@ const P3 = { started: false };
       { id: 'e3_manifest', ev: 3, title: { ko: '밀수선 화물 명세', en: 'Smuggler’s Cargo Manifest' },
         text: { ko: '마카오·나가사키 밀수선의 명세서 — 「은괴 320상자 · 화약 180통 · 수신인: 닻」.', en: 'Manifest of the Macao–Nagasaki smugglers: “silver 320 chests · powder 180 casks · consignee: the Anchor.”' } },
       { id: 'e3_ledger', ev: 3, title: { ko: '동방 무역 장부', en: 'The Eastern Trade Ledger' },
-        text: { ko: '동방 무역의 수입과 화물이 적힌 장부. 여백마다 눈금 없는 닻이 날인되어 있다 — 장부가 연맹으로 이관되고 있다.', en: 'The ledger of eastern trade and cargo, stamped in the margin with a scale-less anchor — it is passing to the League.' } },
+        text: { ko: '동방 무역의 수입과 화물이 적힌 장부. 여백마다 저울 없는 닻이 날인되어 있다 — 장부가 연맹으로 이관되고 있다.', en: 'The ledger of eastern trade and cargo, stamped in the margin with a scale-less anchor — it is passing to the League.' } },
       { id: 'e3_silver', ev: 3, title: { ko: '은 거래의 탁자', en: 'The Silver Table' },
         text: { ko: '마카오와 나가사키의 은 거래에는 늘 같은 중개인과 같은 서류가 따라붙는다. 수신인은 끝까지 「닻」이다.', en: 'The silver deals of Macao and Nagasaki always bring the same broker and the same papers. The consignee is always “the Anchor.”' } },
       { id: 'e3_log', ev: 3, title: { ko: '위조된 항해 일지', en: 'The Forged Log' },

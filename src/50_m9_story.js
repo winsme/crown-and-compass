@@ -15,7 +15,8 @@ const M9 = {
   dv: null, dvT: null,
   holdUntil: 0, modeT: 0, lastMode: '', ty: null, full: '', typing: false, tutQueue: null,
   cardT: 0, afterTut: '', cur: null, autoSaveAt: 0, lockTap: false,
-  needWalk: false, doneWhere: ''   /* 1.0.5 — 씬 종료 직후 같은 자리 자동 연쇄 방지 */
+  needWalk: false, doneWhere: '',  /* 1.0.5 — 씬 종료 직후 같은 자리 자동 연쇄 방지 */
+  chainSmooth: false, resumeBeat: -1, resumeSi: 0   /* 1.0.7 — 같은 방 연속 재생 · 씬 도중 이어하기 */
 };
 
 const M9_COPY = '© 2026 흑풍동자(wins1983). All rights reserved.';
@@ -40,6 +41,11 @@ function m9Tokens(s) {
   return String(s).replace(/\{hero\}/g, LANG === 'en' ? (M9.hero === 'evelyn' ? 'Evelyn' : 'Edward') : (M9.hero === 'evelyn' ? '에블린' : '에드워드'))
     .replace(/\{ship\}/g, LANG === 'en' ? M9_SHIP.en : M9_SHIP.ko)
     .replace(/\{wind\}/g, wnd || (LANG === 'en' ? 'Fair' : '순풍'))
+    /* 2026-12-26 (1.0.7) — 여성 주인공(에블린) 분기: 남매·대명사 호칭 */
+    .replace(/\{child\}/g, LANG === 'en' ? (M9.hero === 'evelyn' ? 'daughter' : 'son') : (M9.hero === 'evelyn' ? '딸' : '아들'))
+    .replace(/\{he\}/g, LANG === 'en' ? (M9.hero === 'evelyn' ? 'she' : 'he') : (M9.hero === 'evelyn' ? '그녀' : '그'))
+    .replace(/\{him\}/g, LANG === 'en' ? (M9.hero === 'evelyn' ? 'her' : 'him') : (M9.hero === 'evelyn' ? '그녀를' : '그를'))
+    .replace(/\{his\}/g, LANG === 'en' ? (M9.hero === 'evelyn' ? 'her' : 'his') : (M9.hero === 'evelyn' ? '그녀의' : '그의'))
   /* 2026-12-24(6차) — 「소금의 딸」는 → 「소금의 딸」은: 배 이름 받침에 맞춰 조사를 고른다 */
   .replace(/「([^」]{1,24})」는/g, (m0, nm) => '「' + nm + '」' + m9JosaEun(nm, '는'))
   .replace(/「([^」]{1,24})」은/g, (m0, nm) => '「' + nm + '」' + m9JosaEun(nm, '은'))
@@ -368,6 +374,46 @@ function m9ObjSync(silent) {
 }
 function m9ObjSet(o) { M9.obj = o || null; m9ObjSync(); }
 
+/* ---------------- 2026-12-26 (1.0.7) — 16비트 이벤트 CG · 엔딩 일러스트 ---------------- */
+function m9CgUrl(name) {
+  try {
+    const B = (typeof assetBaseURL === 'function') ? assetBaseURL() : '';
+    return B + 'assets/img/cg/' + name + '.webp';
+  } catch (e) { return ''; }
+}
+/* 컷씬 배경으로 CG 페이드인 — name 없으면 숨김 */
+function m9CgShow(name) {
+  try {
+    const el = $('#m9c'), im = $('#m9cCg'), sh = $('#m9cCgShade');
+    if (el) el.classList.toggle('cg', !!name);
+    if (sh) sh.classList.toggle('on', !!name);
+    if (!im) return;
+    if (name) {
+      const src = m9CgUrl(name);
+      if (im.getAttribute('data-cg') !== name) { im.setAttribute('data-cg', name); im.src = src; }
+      im.classList.remove('hidden');
+      void im.offsetWidth;
+      im.classList.add('on');
+    } else {
+      im.classList.remove('on');
+      im.classList.add('hidden');
+      im.removeAttribute('data-cg');
+    }
+  } catch (e) { }
+}
+/* 엔딩 카드(#m9end) 상단 일러스트 — name 없으면 감춤 */
+function m9EndingArt(name) {
+  try {
+    const box = $('#m9endArt'), im = $('#m9endImg');
+    if (!box || !im) return;
+    if (!name) { box.classList.add('hidden'); im.classList.remove('on'); return; }
+    box.classList.remove('hidden');
+    im.src = m9CgUrl(name);
+    im.classList.remove('on');
+    requestAnimationFrame(() => { try { im.classList.add('on'); } catch (e) { } });
+  } catch (e) { }
+}
+
 /* ---------------- 컷신 ---------------- */
 function m9Stage(on) {
   const st = $('#stage'); if (!st) return;
@@ -404,16 +450,17 @@ function m9ShowCard(kind, title, sub) {
   $('#m9cBox').classList.add('hidden');
   const tp = $('#m9cTap'); if (tp) { tp.textContent = T('탭해서 계속', 'Tap to continue'); tp.classList.remove('hidden'); }
   M9.cardT = performance.now();
-  if (typeof m9CardAutoDismiss === 'function') m9CardAutoDismiss();
+  if (typeof m9CardAutoDismiss === 'function') m9CardAutoDismiss(M9.chainSmooth ? 900 : (M9.cur && M9.cur.cg ? 1300 : 1700));
 }
-/* 2026-12-23(4차) — 씬 전환 제목 카드가 HUD·대사창·「아침까지 자기」 버튼을 오래 가리지 않게 자동으로 넘긴다 */
-function m9CardAutoDismiss() {
+/* 2026-12-23(4차) — 씬 전환 제목 카드가 HUD·대사창·「아침까지 자기」 버튼을 오래 가리지 않게 자동으로 넘긴다
+   2026-12-26 (1.0.7) — 같은 방 연속 씬(chainSmooth)은 900ms, CG 씬은 1300ms 로 줄여 흐름이 끊기지 않게 */
+function m9CardAutoDismiss(ms) {
   clearTimeout(M9.cardTimer);
   M9.cardTimer = setTimeout(() => {
     if (!M9.on) return;
     const c = $('#m9cCard');
     if (c && !c.classList.contains('hidden')) { m9HideCard(); m9Step(); }
-  }, 1700);
+  }, (ms > 0 ? ms : 1700));
 }
 function m9HideCard() {
   clearTimeout(M9.cardTimer);
@@ -435,6 +482,9 @@ function m9Open() {
   M9.cur = sc;
   /* 2026-12-19 — 초상화·컷씬 반신 준비(06_portraits.js) */
   if (typeof ptStoryOpen === 'function') { try { ptStoryOpen(sc); } catch (e) { } }
+  /* 2026-12-26 (1.0.7) — 이벤트 CG 배경 + 리스본 상회 등 4부 NPC 도트 분기 */
+  m9CgShow(sc && sc.cg ? sc.cg : null);
+  if (typeof m8rrStoryCue === 'function') { try { m8rrStoryCue(sc); } catch (e) { } }
 }
 function m9Close() {
   const el = $('#m9c');
@@ -446,7 +496,9 @@ function m9Close() {
   M9.on = false;
   const tp = $('#m9cTap'); if (tp) tp.classList.add('hidden');
   m9Stage(false);
+  m9CgShow(null);
   if (typeof ptStoryClose === 'function') { try { ptStoryClose(); } catch (e) { } }
+  if (typeof m8rrStoryCue === 'function') { try { m8rrStoryCue(null); } catch (e) { } }
 }
 function m9TextSpd() {
   try { return clamp(parseInt(localStorage.getItem('cac.m9spd') || '1', 10) || 1, 1, 3); } catch (e) { return 1; }
@@ -458,17 +510,38 @@ function m9Paginate(text) {
   const en = (typeof LANG !== 'undefined' && LANG === 'en');
   const MAX = en ? 104 : 54, SOFTMIN = en ? 46 : 22;
   if (s.length <= MAX + 10) return [s];
+  /* 2026-12-26 (1.0.7) — 페이지 분할: 쉼표(,) 절단 금지 + 「…」·“…”·(…) 안에서는 절대 자르지 않는다.
+     예전: 「두껍고 묵직하며,」처럼 쉼표에서 뚝 끊기거나 「 … 」 괄호 안에서 페이지가 쪼개졌다.
+     이제 문장 끝(. ! ? …)에서만 자르고, 없으면 괄호·따옴표 바깥의 공백에서 자른다. */
   const out = [];
   let rest = s.trim();
+  const depthAt = (str, idx) => {
+    let d = 0, dq = 0;
+    const n = Math.min(idx, str.length);
+    for (let i = 0; i < n; i++) {
+      const c = str[i];
+      if (c === '「' || c === '『' || c === '“' || c === '‘' || c === '(' || c === '[') d++;
+      else if (c === '」' || c === '』' || c === '”' || c === '’' || c === ')' || c === ']') d = Math.max(0, d - 1);
+      else if (c === '"') dq = 1 - dq;                 /* 영문 곧은 따옴표 " … " 도 안쪽으로 본다 */
+    }
+    return d + dq;
+  };
   const cutAt = (str, lim) => {
-    /* lim 이하에서 가장 뒤쪽의 문장 끝 → 쉼표 → 공백 순으로 자른다 */
     const head = str.slice(0, lim + 1);
     let idx = -1;
-    const re = /[.!?…。！？][”’」』"')]*\s/g; let m;
-    while ((m = re.exec(head))) { const e = m.index + m[0].length; if (e <= lim) idx = e; }
-    if (idx < SOFTMIN) { const c = head.lastIndexOf(', '); if (c >= SOFTMIN) idx = c + 2; }
-    if (idx < SOFTMIN) { const sp = head.lastIndexOf(' '); if (sp >= SOFTMIN) idx = sp + 1; }
-    if (idx < SOFTMIN) idx = Math.min(str.length, lim);
+    const re = /[.!?…。！？]+[”’」』"')]*\s/g; let m;
+    while ((m = re.exec(head))) { const e = m.index + m[0].length; if (e <= lim && depthAt(str, e) === 0) idx = e; }
+    if (idx < SOFTMIN) {
+      let sp = head.lastIndexOf(' ');
+      while (sp >= SOFTMIN && depthAt(str, sp) !== 0) sp = head.lastIndexOf(' ', sp - 1);
+      if (sp >= SOFTMIN) idx = sp + 1;
+    }
+    if (idx < SOFTMIN) {
+      let k = lim + 1;
+      while (k < str.length && depthAt(str, k) !== 0 && k < lim + 60) k++;
+      const sp = str.indexOf(' ', k);
+      idx = (sp >= 0 && sp < lim + 80) ? sp + 1 : Math.min(str.length, Math.max(lim, k));
+    }
     return idx;
   };
   let guard = 0;
@@ -566,6 +639,8 @@ function m9Step() {
   switch (st.t) {
     case 'ch':
     case 'ti':
+      /* 2026-12-26 (1.0.7) — 같은 방에서 이어지는 연속 씬은 장 구분 표제로 또 멈추지 않는다 */
+      if (M9.chainSmooth && !(M9.cur && M9.cur.cg)) { M9.si++; return m9Step(); }
       M9.lockTap = false;
       m9ShowCard(st.t, st, null);
       if (typeof ptStoryStep === 'function') { try { ptStoryStep('card', st); } catch (e) { } }
@@ -579,7 +654,7 @@ function m9Step() {
       m9ShowChap(m9Tokens(m9L(st)));
       M9.si++;
       clearTimeout(M9.chapT);
-      M9.chapT = setTimeout(() => { if (M9.on) { m9HideChap(); m9Step(); } }, 2000);
+      M9.chapT = setTimeout(() => { if (M9.on) { m9HideChap(); m9Step(); } }, M9.chainSmooth ? 1200 : 2000);
       break;
     case 'n':
       m9HideCard();
@@ -715,10 +790,17 @@ function m9Finish() {
   M9.si = 0;
   M9.steps = null;
   M9.choices = null;
-  M9.holdUntil = performance.now() + 900;
-  /* 2026-12-26(1.0.5) — 한 씬이 끝나면 같은 자리(방·도시)에서 다음 씬을 0.9초 만에 자동 재생하지 않는다.
-     플레이어가 다른 곳으로 걸어 가거나(입장) 행동 버튼을 눌러야 다음 씬이 열린다. (바다 위 연속 씬은 예외) */
-  try { M9.doneWhere = m9Where(); M9.needWalk = true; } catch (e) { }
+  /* 2026-12-26 (1.0.7) — 같은 방(실내)·같은 NPC 의 연속 씬은 끊지 않고 이어서 재생한다.
+     다른 건물로 걸어가는 맛(방 밖·다른 항구·도시 광장)은 그대로 둔다.
+     · 다음 씬이 지금 있는 '같은 방'(w)을 무대로 하면 → 자동으로 이어짐(chainSmooth: 표제 카드 생략)
+     · 그 밖(도시·다른 건물·바다 제외) → 걸어가거나 행동 버튼을 눌러야 열린다. */
+  const curW = m9Where();
+  const nxt = m9Scene(M9.beat);
+  const sameRoom = !!(sc && nxt && curW && curW.indexOf('room:') === 0 && nxt.at !== 'sea' && nxt.at !== 'newgame' && m9AtMatch(nxt, curW));
+  const sameSea = !!(nxt && nxt.at === 'sea');
+  M9.chainSmooth = sameRoom;
+  M9.holdUntil = performance.now() + (sameRoom ? 520 : (sameSea ? 700 : 900));
+  try { M9.doneWhere = curW; M9.needWalk = !sameRoom; } catch (e) { }
   m9ObjSync();
   m9Save(true);
   const nx = m9Scene(M9.beat);
@@ -935,6 +1017,7 @@ function m9Ending() {
   el.classList.remove('hidden');
   m9Stage(true);
   try { if (typeof bgmFor === 'function') bgmFor('title'); } catch (e) { }
+  m9EndingArt('ending');
   const t = el.querySelector('.body');
   t.innerHTML =
     '<p class="ov">' + T('1부 완료', 'Part One complete') + '</p>' +
@@ -1203,6 +1286,9 @@ function m9Continue(slot) {
   try { if (slot != null && slot !== 'auto' && slot !== 0 && slot !== '0') localStorage.setItem('cac.m9save', JSON.stringify(d)); } catch (e) { }
   M9.beat = clamp(d.beat | 0, 0, m9Scenes().length);
   M9.si = Math.max(0, d.si | 0);
+  /* 2026-12-26 (1.0.7) — 씬 도중 저장에서 이어하기: 같은 씬이 처음부터 다시 재생되지 않게 스텝 위치를 기억 */
+  M9.resumeBeat = M9.si > 0 ? M9.beat : -1; M9.resumeSi = M9.si > 0 ? M9.si : 0;
+  M9.chainSmooth = false;
   M9.hero = d.hero === 'evelyn' ? 'evelyn' : 'edward';   /* 2026-12-24(8차) — 대본 스텝 위치 복원 */
   M9.flags = d.flags || {}; M9.seen = d.seen || {}; M9.tut = d.tut || {}; M9.obj = d.obj || null;
   M9.started = true;
@@ -1574,7 +1660,7 @@ function m9ResetRun() {
   try { if (typeof TAVX !== 'undefined') TAVX.where = 'london'; } catch (e) { }
   M9.flags = {}; M9.seen = {}; M9.tut = {}; M9.obj = null; M9.beat = 0; M9.si = 0;
   M9.started = true; M9.awaitBattle = null; M9.battleDone = 0;
-  M9.needWalk = false; M9.doneWhere = '';
+  M9.needWalk = false; M9.doneWhere = ''; M9.chainSmooth = false; M9.resumeBeat = -1; M9.resumeSi = 0;
   try { if (typeof M7_RUIN !== 'undefined') M7_RUIN.seen = false; } catch (e) { }
   try { if (typeof SEA !== 'undefined' && SEA.ports) { SEA.discovered = 0; for (const p of SEA.ports) { p.seen = !!p.home; if (p.seen) SEA.discovered++; } } } catch (e) { }
   try { M9.hero = localStorage.getItem('cac.m9hero') === 'evelyn' ? 'evelyn' : 'edward'; } catch (e) { M9.hero = 'edward'; }
@@ -1628,6 +1714,7 @@ function m9BattleStepAtBeat(kind) {
 }
 function m9Tick() {
   if (!M9.started) return;
+  try { if (!M9.on && typeof m8rrStoryCue === 'function') m8rrStoryCue(m9Scene(M9.beat)); } catch (e) { }
   try { if (typeof m7SyncSeen === 'function') m7SyncSeen(); } catch (e) { }
   try { m9GoalBadge(); } catch (e) { }
   const now = performance.now();
@@ -1681,9 +1768,17 @@ function m9Tick() {
   if (m9ChainBlocked(sc, w)) return;
   M9.steps = sc.steps || [];
   M9.si = 0;
+  /* 2026-12-26 (1.0.7) — 9-2 중복 재생 수정: 새로고침·이어하기로 씬 도중(si>0) 복귀했으면
+     처음(si=0)부터 다시 틀지 않고 저장된 스텝부터 이어서 재생한다. */
+  try {
+    if (M9.resumeBeat === M9.beat && M9.resumeSi > 0) {
+      M9.si = Math.min(M9.steps.length - 1, M9.resumeSi);
+      M9.resumeBeat = -1; M9.resumeSi = 0;
+    }
+  } catch (e) { }
   /* 2026-12-25(10차) — 최종전 패배 뒤 정비하고 다시 출항하면 대본 처음이 아니라 마지막 전술 한 줄(마틴) 직전부터 */
   try {
-    if (M9.flags && M9.flags.p4_boss_retry && sc.id === 'c11-7') {
+    if (M9.flags && M9.flags.p4_boss_retry && sc.id === 'c11-7' && M9.si === 0) {
       const bi = M9.steps.findIndex(x => x && x.t === 'b');
       if (bi > 0) M9.si = bi - 1;
     }
@@ -1701,6 +1796,8 @@ function m9ChainBlocked(sc, w) {
     if (!M9 || !sc) return false;
     if (!M9.needWalk) return false;
     if (sc.at === 'sea' || w === 'sea') return false;       /* 바다 위 연속 씬은 그대로 자동 진행 */
+    /* 2026-12-26 (1.0.7) — 같은 방에서 이어지는 연속 씬은 막지 않는다(예: 10-2~10-5 아조레스 주점, 11-3~11-5 리스본 상회) */
+    if (w && w.indexOf('room:') === 0 && m9AtMatch(sc, w)) return false;
     return w === M9.doneWhere;
   } catch (e) { return false; }
 }
@@ -1718,6 +1815,10 @@ function m9ActionGate() {
     if (!m9AtMatch(sc, w)) return false;
     M9.steps = sc.steps || [];
     M9.si = 0;
+    try {
+      if (M9.resumeBeat === M9.beat && M9.resumeSi > 0) { M9.si = Math.min(M9.steps.length - 1, M9.resumeSi); M9.resumeBeat = -1; M9.resumeSi = 0; }
+    } catch (e) { }
+    M9.chainSmooth = false;
     M9.on = true; M9.lockTap = true; M9.needWalk = false; M9.doneWhere = '';
     m9Open();
     m9StepSoon();

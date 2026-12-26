@@ -183,8 +183,8 @@ const P2_CLUES = [
   { id: 'e1_manifest', ev: 1, title: { ko: '인부 180명', en: '“Labourers, 180”' },
     text: { ko: '봉쇄선 하역 명세서에 「곡물 사백 섬 — 인부 180명」이라는 줄이 적혀 있었다.',
       en: 'The blockade manifest reads: “grain, four hundred measures — labourers, 180.”' } },
-  { id: 'e1_anchor', ev: 1, title: { ko: '눈금 없는 닻', en: 'The Anchor Without a Scale' },
-    text: { ko: '봉쇄 지시서와 보험 증권의 인장은 눈금 없는 닻이다. 「재지 않는 자가 값을 매긴다」.',
+  { id: 'e1_anchor', ev: 1, title: { ko: '저울 없는 닻', en: 'The Anchor Without a Scale' },
+    text: { ko: '봉쇄 지시서와 보험 증권의 인장은 저울 없는 닻이다. 「재지 않는 자가 값을 매긴다」.',
       en: 'The seal on both the blockade orders and the policies is a scale-less anchor — “the one who does not weigh sets the price.”' } },
   { id: 'e1_clearing', ev: 1, title: { ko: '알렉산드리아 청산', en: 'The Alexandria Clearing' },
     text: { ko: '봉쇄가 풀리기 전에 알렉산드리아에서 곡물을 청산한다. 폭등한 곡물가를 누가 가져가는지가 계약서에 적혀 있다.',
@@ -211,7 +211,7 @@ const P2_CLUES = [
     text: { ko: '침몰 한 달 전에 이미 손실로 기재된 장부 사본. 배는 손실이 아니라 청구서였다.',
       en: 'A copy ledger entering the four ships as losses a month before they sank. They were invoices, not losses.' } },
   { id: 'c6_name', ev: 2, title: { ko: '닻의 이름', en: 'The Anchor’s Name' },
-    text: { ko: '눈금 없는 닻의 주인은 「검은 닻 연맹」 — 내부 호칭은 「닻지기」. 보험과 신용의 독점이다.',
+    text: { ko: '저울 없는 닻의 주인은 「검은 닻 연맹」 — 내부 호칭은 「닻지기」. 보험과 신용의 독점이다.',
       en: 'The scale-less anchor belongs to the Black Anchor League — “the Anchor-keepers” in their own speech. A monopoly of insurance and credit.' } },
   { id: 'c6_actuary', ev: 2, title: { ko: '수리사의 계산', en: 'The Actuary’s Arithmetic' },
     text: { ko: '아녜스 뒤부아: 「바다는 확률이다. 우리는 확률을 미리 산다. 당신 배가 언제 가라앉을지도 계산해 두었소.」',
@@ -224,7 +224,7 @@ for (const c of P2_CLUES) P2_CLUE_BY_ID[c.id] = c;
 const P2_TRUTH = {
   1: [
     { ko: '봉쇄선은 곡물만이 아니라 사람을 실었다', en: 'The blockade ships carried people, not only grain', need: ['e1_people', 'e1_manifest', 'e1_elmina'] },
-    { ko: '인장은 눈금 없는 닻 — 값의 주인이 따로 있다', en: 'The seal is a scale-less anchor — someone else sets the price', need: ['e1_anchor', 'c6_name'] },
+    { ko: '인장은 저울 없는 닻 — 값의 주인이 따로 있다', en: 'The seal is a scale-less anchor — someone else sets the price', need: ['e1_anchor', 'c6_name'] },
     { ko: '폭등한 곡물값은 알렉산드리아 청산 계약으로 흘러간다', en: 'The spiked grain price flows to the Alexandria clearing contract', need: ['e1_clearing', 'c6_actuary'] }
   ],
   2: [
@@ -599,13 +599,24 @@ function m9Journal() {
     /* 2026-12-25(10차) — 일지 날짜가 1588년으로 고정돼 4부(1589년) HUD와 어긋나던 것: 실제 연도 S.year 를 쓴다 */
     (M9.beat > 0 ? T(S.year + '년 ' + S.mon + '월 ' + S.day + '일 · 금화 ' + num(Math.round(S.gold)) + ' G', S.mon + '/' + S.day + ', ' + S.year + ' · ' + num(Math.round(S.gold)) + ' G')
       : (m9DebtPaid() ? T('빚 청산 완료', 'Debt settled') : T('빚 1,800 G · 만기 30일', 'Debt 1,800 G · due in 30 days'))) + '</p>';
-  openSheet(T('항해 일지', 'Ship’s log'), h, [
+  /* 2026-12-26 (1.0.7) — 항해 일지 상단 탭: [현재 목표 | 핵심 인물 | 단서 · 거울] (승인 시안 cast_card_mockup.png) */
+  const _jt = (window.__m9jTab === 'cast' || window.__m9jTab === 'clue') ? window.__m9jTab : 'goal';
+  const _jtabs = (typeof m9JournalTabsHTML === 'function') ? m9JournalTabsHTML(_jt) : '';
+  let _jbody = h;
+  if (_jt === 'cast' && typeof m9JournalCastHTML === 'function') _jbody = m9JournalCastHTML();
+  else if (_jt === 'clue' && typeof m9JournalClueHTML === 'function') _jbody = m9JournalClueHTML();
+  openSheet(T('항해 일지', 'Ship’s log'), _jtabs + _jbody, [
     [T('📖 증언 장부', '📖 Testimony ledger'), () => { closeSheet(); setTimeout(() => p2OpenLedger('test'), 150); }, 'primary'],
     [T('⚖ 패권 지도', '⚖ Balance of power'), () => { closeSheet(); setTimeout(p2OpenHegemony, 150); }, 'ghost'],
     [T('배 조종법 다시보기', 'Sailing guide again'), () => { closeSheet(); setTimeout(() => m9Tut('sea'), 240); }, 'ghost'],
     [T('설정 · 저장', 'Settings & save'), () => { closeSheet(); setTimeout(m9Settings, 180); }, 'ghost'],
     [T('닫기', 'Close'), closeSheet, 'ghost']
   ]);
+  try {
+    document.querySelectorAll('#modalBody [data-m9jtab]').forEach(b => {
+      b.onclick = ev => { ev.stopPropagation(); window.__m9jTab = b.getAttribute('data-m9jtab'); closeSheet(); setTimeout(m9Journal, 90); };
+    });
+  } catch (e) { }
   try { window.__reopenSheet = m9Journal; } catch (e) { }
 }
 
@@ -964,7 +975,7 @@ function m9Ending() {
       '<div class="next">' +
       '<div class="nh">' + T('2부 · 같은 바다, 다른 거울', 'Part Two · The Same Sea, Other Mirrors') + '</div>' +
       '<ul>' +
-      '<li>' + T('봉쇄된 리스본 — 곡물과 사슬, 그리고 눈금 없는 닻', 'Lisbon under blockade — grain and chains, and a scale-less anchor') + '</li>' +
+      '<li>' + T('봉쇄된 리스본 — 곡물과 사슬, 그리고 저울 없는 닻', 'Lisbon under blockade — grain and chains, and a scale-less anchor') + '</li>' +
       '<li>' + T('희망봉에서 사라진 네 척 — 오지 않은 폭풍', 'Four ships lost off the Cape — the storm that never came') + '</li>' +
       '<li>' + T('닻의 이름 — 검은 닻 연맹과의 첫 대면', 'The anchor’s name — the first meeting with the Black Anchor League') + '</li>' +
       '</ul></div>' +
@@ -1015,7 +1026,7 @@ function m9Ending() {
       '<div class="nh">' + T('4부 예고 · 닻의 계절', 'Part Four · The Season of the Anchor') + '</div>' +
       '<ul>' +
       '<li>' + T('일곱 번째 증언 — 일곱 가문의 원본 증서와 동맹의 조건', 'The Seventh Testimony — the seven houses’ original deed and the terms of alliance') + '</li>' +
-      '<li>' + T('엘레오노라 반 데르 베르흐 — 대장부의 청산 회의', 'Eleonora van der Bergh — the Grand Ledger’s clearing council') + '</li>' +
+      '<li>' + T('엘레오노라 반 데르 베르흐 — 총수의 청산 회의', 'Eleonora van der Bergh — the Grand Master’s clearing council') + '</li>' +
       '<li>' + T('『검은 닻』 최종 봉쇄전 — 4대 엔딩', 'The final blockade of the “Black Anchor” — four endings') + '</li>' +
       '</ul></div>' +
       '<div class="cr">' +

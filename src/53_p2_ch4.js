@@ -45,7 +45,7 @@ window.M9_SCENES.push(
       { t: 'ti', ko: '4-2 · 닫힌 항구', en: '4-2 · The Closed Port' },
       { t: 'n', ko: '리스본. 템스의 소란과는 다른 종류의 고요가 항구를 덮고 있다. 부두마다 곡물 통이 쌓여 있고, 그 위에 「인수 거절」이라 적힌 초록빛 종이가 날려 붙어 있다.',
         en: 'Lisbon. A different sort of quiet from the Thames lies over the harbour. Grain barrels are stacked on every quay, and green slips reading “Cover Refused” flutter on top of them.' },
-      { t: 'n', ko: '검은 돛 세 척이 강 어귀를 가로막고 있다. 돛에는 눈금 없는 닻과 거울이 그려져 있다. 세관 관리들은 눈을 내리깔고 부두 끝에만 서 있다.',
+      { t: 'n', ko: '검은 돛 세 척이 강 어귀를 가로막고 있다. 돛에는 저울 없는 닻과 거울이 그려져 있다. 세관 관리들은 눈을 내리깔고 부두 끝에만 서 있다.',
         en: 'Three black sails bar the mouth of the river. Their canvas bears a scale-less anchor, and a mirror. The customs men stand at the end of the quay with their eyes lowered.' },
       { t: 's', w: '베아트리스 로보', we: 'Beatriz Loubo', r: '주모 · 「소금그릇」', re: 'Innkeeper · The Salt Bowl',
         ko: '호크 선장? 런던에서 이름을 들었어요. 여기서는 큰 소리치지 마세요 — 봉쇄선이 부두마다 눈을 달았어요.',
@@ -110,7 +110,7 @@ window.M9_SCENES.push(
         { ko: '사본을 몰래 베낀다', en: 'Copy it by stealth', fx: 'clue:e1_manifest|clue:e1_anchor|test:E1-helena:part|flag:p2_copy' },
         { ko: '정식으로 열람을 요청한다', en: 'Demand to read it openly', fx: 'clue:e1_manifest|clue:e1_anchor|royal:4|flag:p2_open' }
       ] },
-      { t: 'n', ko: '서류 끝에 인장 하나가 찍혀 있다. 눈금 없는 닻 — 그 옆에 작은 글씨로 「재지 않는 자가 값을 매긴다」.',
+      { t: 'n', ko: '서류 끝에 인장 하나가 찍혀 있다. 저울 없는 닻 — 그 옆에 작은 글씨로 「재지 않는 자가 값을 매긴다」.',
         en: 'One seal sits at the foot of the papers: a scale-less anchor — and beside it in small letters, “the one who does not weigh sets the price”.' },
       { t: 'fx', fx: 'flag:p2_manifest' },
       { t: 's', w: '누녜스', we: 'Nunes', r: '리스본 교역소 서기', re: 'Clerk, Lisbon trade house',
@@ -119,7 +119,7 @@ window.M9_SCENES.push(
     ]
   },
   {
-    id: 'c4-5', num: '4-5', part: 2, ch: 4, at: 'sea', cut: 1,
+    id: 'c4-5', num: '4-5', part: 2, ch: 4, at: 'sea', cut: 1, cg: 'p2_ch4_blockade',
     title: { ko: '봉쇄선의 기함', en: 'The Blockade Flagship' },
     obj: { ko: '세비야로 항해하자 — 곡물 중계의 실상을 찾아서', en: 'Sail for Seville — trace the grain brokerage' },
     steps: [
@@ -145,7 +145,7 @@ window.M9_SCENES.push(
       { t: 'b', kind: 'anchor_brig', if: 'p2_break' },
       { t: 'n', if: 'p2_break', ko: '포성이 걷히자 검은 돛 한 장이 물속으로 기울어졌다. 뱃머리에 간신히 매달린 이름판 — 「모로시니 곡물 상회」.',
         en: 'As the guns fall silent, one black sail heels over into the water. A nameplate still clings to her bow: “Morosini Grain Company”.' },
-      { t: 'n', if: 'p2_insure', ko: '증권에 인장이 찍힌다. 거울 속에서 눈금 없는 닻이 희미하게 웃는 것 같다. 브란트가 손짓 한 번으로 통로를 열어 준다.',
+      { t: 'n', if: 'p2_insure', ko: '증권에 인장이 찍힌다. 거울 속에서 저울 없는 닻이 희미하게 웃는 것 같다. 브란트가 손짓 한 번으로 통로를 열어 준다.',
         en: 'The policy is stamped. Inside the mirror a scale-less anchor seems to smile. Brandt opens the channel with a flick of his hand.' },
       { t: 'fx', if: 'p2_break', fx: 'test:E1-hawk:owned|heg:iberia:crown:+5|heg:iberia:anchor:-5' },
       { t: 'fx', if: 'p2_insure', fx: 'heg:iberia:anchor:+4' },
@@ -217,7 +217,7 @@ window.M9_SCENES.push(
     obj: { ko: '알렉산드리아 교역소에서 청산 서류를 보자', en: 'See the clearing papers at the Alexandria trade house' },
     steps: [
       { t: 'ti', ko: '4-8 · 곡물 청산항', en: '4-8 · The Grain Clearing Port' },
-      { t: 'n', ko: '알렉산드리아. 파로스 등대가 안개 너머로 번쩍인다. 곡물 창고 지구의 큰 창고들이 죄다 자물쇠가 채워져 있고, 자물쇠마다 눈금 없는 닻의 봉인이 붙어 있다.',
+      { t: 'n', ko: '알렉산드리아. 파로스 등대가 안개 너머로 번쩍인다. 곡물 창고 지구의 큰 창고들이 죄다 자물쇠가 채워져 있고, 자물쇠마다 저울 없는 닻의 봉인이 붙어 있다.',
         en: 'Alexandria. The Pharos blinks beyond the haze. Every great granary in the warehouse quarter is locked, and on each lock sits the seal of the scale-less anchor.' },
       { t: 's', w: '자이나브 엘-사이드', we: 'Zainab el-Sayed', r: '주모 · 「나일의 잔」', re: 'Innkeeper · The Nile’s Cup',
         ko: '호크 선장이라고요? 세비야에서 전갈이 왔어요. …창고는 연맹 지부가 봉인했어요. 곡물은 창고에 있는데, 풀 수 있는 사람이 없지요.',

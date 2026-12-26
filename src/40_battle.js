@@ -1167,6 +1167,13 @@ SCENES.battle = {
     SCENES.battle._pending = false;
     S.mode = 'battle';
     $('#title').classList.add('hidden');
+    /* 2026-12-26 (1.0.7) — 해전 진입: 바다에서 열려 있던 시트(자동항해 목적지 선택 · 해도 등)와
+       보급 배너 · 목표 배지를 정리해 전투 화면 위에 남지 않게 한다. 전투가 끝나면 각자 다시 뜬다. */
+    try { if (typeof closeSheet === 'function') closeSheet(); } catch (e) { }
+    try { const sw = $('#seaWarn'); if (sw) sw.classList.remove('show', 'crit'); } catch (e) { }
+    try { const ab = $('#autobanner'); if (ab) ab.classList.remove('show'); } catch (e) { }
+    try { const mg = $('#m9goal'); if (mg) mg.classList.add('hidden'); } catch (e) { }
+    try { const dg = $('#dlg'); if (dg) dg.classList.add('hidden'); } catch (e) { }
     uiMode('battle');
     batInit(target || null, (target && target.__opt) || null);
     syncHUD();

@@ -565,7 +565,7 @@ html[lang="en"] #hud .hudline{gap:calc(var(--u)*6)}
 /* 2026-12-22 — 모달 시트가 열려 있으면 토스트를 타이틀 바 위(화면 맨 위)로 — 수치·버튼을 가리지 않게 */
 #toast.show.overmodal{top:calc(var(--u)*4);padding:calc(var(--u)*5) calc(var(--u)*14);font-size:calc(var(--u)*17);z-index:90}
 /* 2026-12-22 — 해전 중 튜토리얼·퀘스트 배너는 전투 로그를 가리지 않도록 숨긴다 / 대사창이 열려 있으면 튜토리얼 배너를 숨긴다 */
-#stage.battle #m9tut,#stage.battle #m9goal,#stage.battle #m9toast,#stage.battle #autobanner{display:none!important}
+#stage.battle #m9tut,#stage.battle #m9goal,#stage.battle #m9toast,#stage.battle #autobanner,#stage.battle #seaWarn,#stage.battle #m9obj{display:none!important}
 #stage.dlg-open #m9tut{display:none!important}
 .sheet #mbtns:empty{display:none}
 #modalBody.trsheet,#modalBody.trsheet.up-sheet{padding-bottom:calc(var(--u)*6)!important}
@@ -1237,6 +1237,16 @@ body.desk #desk{display:block}
 #m9cBust{position:relative;z-index:1;display:block;image-rendering:crisp-edges;image-rendering:pixelated;
   filter:drop-shadow(0 calc(var(--u)*10) calc(var(--u)*14) rgba(0,0,0,.62))}
 #m9cBox{z-index:3}
+/* 2026-12-26 (1.0.7) — 16비트 이벤트 CG: 컷씬 배경으로 페이드인 (cg:<name> 씬) */
+#m9cCg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:radial-gradient(ellipse at 50% 42%,#0c1422 0%,#05080f 62%,#03050a 100%);z-index:0;opacity:0;transition:opacity .65s ease;pointer-events:none;user-select:none;-webkit-user-select:none}
+#m9cCg.on{opacity:1}
+#m9cCg.hidden{display:none}
+#m9cCgShade{position:absolute;left:0;right:0;top:0;bottom:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .65s ease;margin:auto;height:100%;
+  background:linear-gradient(180deg,rgba(4,7,13,.34) 0%,rgba(4,7,13,0) 22%,rgba(4,7,13,0) 60%,rgba(4,7,13,.58) 100%)}
+#m9cCgShade.on{opacity:1}
+#m9c.cg.on .lb{height:0;background:transparent}
+#m9c.cg #m9cBox,#m9c.cg.citylift #m9cBox{bottom:calc(var(--u)*104)}
+#m9c.cg #m9cCard{z-index:7}
 #m9c.cut #m9cBox{bottom:calc(var(--u)*104)}
 #m9c.citylift #m9cBox{bottom:calc(var(--u)*286)}
 /* 목표 배너 */
@@ -1340,6 +1350,11 @@ body.desk #desk{display:block}
   display:flex;align-items:center;justify-content:center;padding:calc(var(--u)*22);overflow:auto}
 #m9end.hidden{display:none}
 #m9end .wrap{width:100%;max-width:calc(var(--u)*620);text-align:center;color:#e9dcbd}
+#m9endArt{position:relative;width:100%;aspect-ratio:16/9;border-radius:calc(var(--u)*10);overflow:hidden;margin:0 0 calc(var(--u)*12);
+  border:calc(var(--u)*1.6) solid rgba(214,180,116,.9);box-shadow:0 calc(var(--u)*8) calc(var(--u)*24) rgba(0,0,0,.6),inset 0 0 0 calc(var(--u)*1) rgba(0,0,0,.5);background:#0a1220}
+#m9endArt.hidden{display:none}
+#m9endArt img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s ease}
+#m9endArt img.on{opacity:1}
 #m9end .ov{font-size:calc(var(--u)*14);letter-spacing:calc(var(--u)*3);color:#c9a353;margin-bottom:calc(var(--u)*8)}
 #m9end h2{font-family:'Hahmlet',serif;font-weight:700;font-size:calc(var(--u)*34);color:#ffe6ab;margin:0 0 calc(var(--u)*14);line-height:1.25}
 #m9end p{font-family:'Hahmlet',serif;font-size:calc(var(--u)*19);line-height:1.65;color:#d3c5a2;margin:0 0 calc(var(--u)*10)}
@@ -1555,6 +1570,8 @@ body.desk #desk{display:block}
 
   <!-- ===== M9 — 1부 스토리 컷신 · 시작 안내 · 배 조종법 · 엔딩 ===== -->
   <div id="m9c" class="hidden">
+    <img id="m9cCg" class="hidden" alt="" draggable="false">
+    <div id="m9cCgShade" class="hidden"></div>
     <div id="m9cCutShade" class="hidden"></div>
     <div class="lb t"></div>
     <div class="lb b"></div>
@@ -1602,6 +1619,7 @@ body.desk #desk{display:block}
 
   <div id="m9end" class="hidden">
     <div class="wrap">
+      <div id="m9endArt" class="hidden"><img id="m9endImg" alt="" draggable="false"></div>
       <div class="body"></div>
       <div class="bt">
         <button id="m9endBtn">계속 항해하기</button>
@@ -1735,6 +1753,6 @@ body.desk #desk{display:block}
 <script defer src="src/22_ui.js"></script>
 <script defer src="src/50_m9_story.js"></script>
 <script defer src="src/51_m9_script.js"></script>
-<script>window.__REST_SRC=["assets/m8_cities_data.js", "src/04_ports_v3.js", "src/04b_sea_geo.js", "src/07_ships8_data.js", "src/08_ships8.js", "src/10_port_proto.js", "src/15_london.js", "src/16_london_v2.js", "src/17_london_map_v2.js", "src/18_london_hero.js", "src/20_rooms.js", "src/21_roomacts.js", "src/23_tavern.js", "src/24_blackjack.js", "src/25_plymouth.js", "src/26_rooms_v3.js", "src/27_london_shops.js", "src/28_ships.js", "src/29_trade.js", "src/29c_sea_land.js", "src/30_sea.js", "src/31_lisbon.js", "src/32_ship_m4.js", "src/33_fleet.js", "src/35_temple_throne.js", "src/36_m6_guild.js", "src/37_m7_ruin.js", "src/40_battle.js", "src/41_m5.js", "src/43_m8_port.js", "src/44_m8_city.js", "src/45_m8_region_rooms.js", "src/46_m8_walknpc.js", "src/47_cut_sprites.js", "src/48_cutscenes.js", "src/52_p2_system.js", "src/53_p2_ch4.js", "src/54_p2_ch5.js", "src/55_p2_ch6.js", "src/56_p3_system.js", "src/57_p3_ch7.js", "src/58_p3_ch8.js", "src/59_p3_ch9.js", "src/60_p3_ch10.js", "src/61_p4_system.js", "src/62_p4_ch11.js", "src/63_p4_ch12.js", "src/64_sea_upgrade.js", "src/65_regional_ships.js", "src/66_blackmarket.js"];</script>
+<script>window.__REST_SRC=["assets/m8_cities_data.js", "src/04_ports_v3.js", "src/04b_sea_geo.js", "src/07_ships8_data.js", "src/08_ships8.js", "src/10_port_proto.js", "src/15_london.js", "src/16_london_v2.js", "src/17_london_map_v2.js", "src/18_london_hero.js", "src/20_rooms.js", "src/21_roomacts.js", "src/23_tavern.js", "src/24_blackjack.js", "src/25_plymouth.js", "src/26_rooms_v3.js", "src/27_london_shops.js", "src/28_ships.js", "src/29_trade.js", "src/29c_sea_land.js", "src/30_sea.js", "src/31_lisbon.js", "src/32_ship_m4.js", "src/33_fleet.js", "src/35_temple_throne.js", "src/36_m6_guild.js", "src/37_m7_ruin.js", "src/40_battle.js", "src/41_m5.js", "src/43_m8_port.js", "src/44_m8_city.js", "src/45_m8_region_rooms.js", "src/46_m8_walknpc.js", "src/47_cut_sprites.js", "src/48_cutscenes.js", "src/52_p2_system.js", "src/53_p2_ch4.js", "src/54_p2_ch5.js", "src/55_p2_ch6.js", "src/56_p3_system.js", "src/57_p3_ch7.js", "src/58_p3_ch8.js", "src/59_p3_ch9.js", "src/60_p3_ch10.js", "src/61_p4_system.js", "src/62_p4_ch11.js", "src/63_p4_ch12.js", "src/64_sea_upgrade.js", "src/65_regional_ships.js", "src/66_blackmarket.js", "src/67_cast_cg.js"];</script>
 </body>
 </html>

@@ -147,7 +147,7 @@ window.M9_SCENES.push(
         { ko: '이자벨라를 내 배에 태워 피신시킨다', en: 'Take Isabela aboard and shelter her', fx: 'flag:p3_guard_isabela|flag:p3_guard_ship|fame:5' },
         { ko: '골목 앞을 정면으로 막아선다', en: 'Stand straight across the alley mouth', fx: 'flag:p3_guard_isabela|flag:p3_guard_stand|royal:5' }
       ] },
-      { t: 'n', ko: '증인 사냥꾼의 배가 부두에 접근한다. 검은 돛에는 눈금 없는 닻 — 이자벨라를 빼앗기려는 연맹의 배다.',
+      { t: 'n', ko: '증인 사냥꾼의 배가 부두에 접근한다. 검은 돛에는 저울 없는 닻 — 이자벨라를 빼앗기려는 연맹의 배다.',
         en: 'The witness-hunters’ ship closes on the quay. On her black canvas a scale-less anchor — a League ship come to take Isabela.' },
       { t: 'fx', fx: 'flag:p3_raider_comes|heg:iberia:anchor:+2' }
     ]
@@ -173,7 +173,7 @@ window.M9_SCENES.push(
     ]
   },
   {
-    id: 'c8-9', num: '8-9', part: 3, ch: 8, at: 'city:lisbon',
+    id: 'c8-9', num: '8-9', part: 3, ch: 8, at: 'city:lisbon', cg: 'ch8_mirror',
     title: { ko: '이자벨라의 증언', en: 'Isabela’s Testimony' },
     obj: { ko: '청산의 소식이 들려오는 바다로 나가자', en: 'Put to sea — word of the clearing is coming in' },
     steps: [

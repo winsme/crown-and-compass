@@ -822,3 +822,23 @@ function m8rrBuild() {
 }
 window.m8rrBuild = m8rrBuild;
 m8rrBuild();
+
+/* 2026-12-26 (1.0.7) — 4부 리스본 상회(c11-3·c11-4·c11-5·c11-9)는 엘레오노라 반 데르 베르흐와의 대면.
+   방 안 도트 NPC 를 할아버지(상회 서기 c.bank_clerk)가 아니라 여성 도트(c.innk_iberia)로 바꿔 보여 준다.
+   (사용자 제보: 할아버지 도트에게 말 걸었는데 여자 초상화가 떠서 어색했다) */
+const M8RR_STORY_NPC = {
+  'c11-3': { room: 'm8rr_iberia_guild', spr: 'c.innk_iberia' },
+  'c11-4': { room: 'm8rr_iberia_guild', spr: 'c.innk_iberia' },
+  'c11-5': { room: 'm8rr_iberia_guild', spr: 'c.innk_iberia' },
+  'c11-9': { room: 'm8rr_iberia_guild', spr: 'c.innk_iberia' }
+};
+function m8rrStoryCue(sc) {
+  try {
+    if (typeof ROOMS === 'undefined') return;
+    const R = ROOMS['m8rr_iberia_guild'];
+    if (!R || !R.npcs || !R.npcs[0]) return;
+    const want = (sc && M8RR_STORY_NPC[sc.id]) ? M8RR_STORY_NPC[sc.id].spr : 'c.bank_clerk';
+    if (R.npcs[0].spr !== want) R.npcs[0].spr = want;
+  } catch (e) { }
+}
+window.m8rrStoryCue = m8rrStoryCue;

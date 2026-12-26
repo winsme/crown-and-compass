@@ -20,7 +20,7 @@ window.M9_SCENES = [
     ]
   },
   {
-    id: '1-2', ch: 1, at: 'plymouth',
+    id: '1-2', ch: 1, at: 'plymouth', cg: 'p1_seizure',
     title: { ko: '압류 통고', en: 'Notice of Seizure' },
     obj: { ko: '여관 「소금과 그물」에서 청어절임 소문을 들어 보자', en: 'Hear the herring talk at the Salt & Net inn' },
     tut: 'start',
@@ -58,8 +58,8 @@ window.M9_SCENES = [
       { t: 'n', ko: '여관 안은 진한 소금 냄새와 낮은 웃음소리로 가득하다. 주모 그레타가 잔을 닦으며 고개를 든다.',
         en: 'The inn smells of salt and low laughter. Greta the innkeeper looks up from a glass she is polishing.' },
       { t: 's', w: '그레타', we: 'Greta', r: '주모 · 소금과 그물', re: 'Innkeeper · The Salt & Net',
-        ko: '호크 집 아들이구나. 아버지 잔은 아직 벽에 걸려 있어. 아무도 내리지 않아.',
-        en: 'The Hawk boy. Your father’s cup still hangs on the wall. No one has taken it down.' },
+        ko: '호크 집 {child}이구나. 아버지 잔은 아직 벽에 걸려 있어. 아무도 내리지 않아.',
+        en: 'The Hawk {child}. Your father’s cup still hangs on the wall. No one has taken it down.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '빚을 갚아야 해요. 이번 주에 값을 올릴 물건이 있을까요.',
         en: 'I have a debt to clear. Is there anything that will fetch more this week?' },
@@ -113,7 +113,7 @@ window.M9_SCENES = [
     ]
   },
   {
-    id: '1-6', ch: 1, at: 'sea',
+    id: '1-6', ch: 1, at: 'sea', cg: 'p1_departure',
     title: { ko: '첫 출항', en: 'First Departure' },
     obj: { ko: '런던으로 항해하자 — 자동항해로도 갈 수 있다', en: 'Sail for London — auto-sail will do it too' },
     tut: 'sea',
@@ -218,7 +218,7 @@ window.M9_SCENES = [
     ]
   },
   {
-    id: '2-3', ch: 2, at: 'room:bristol_inn',
+    id: '2-3', ch: 2, at: 'room:bristol_inn', cg: 'p1_insurance',
     title: { ko: '인수 거절', en: 'Cover Refused' },
     hint: { ko: '브리스틀 여관 「타르와 대구」로', en: 'The Tar & Cod inn, Bristol' },
     obj: { ko: '브리스틀 여관 「타르와 대구」에서 보험 서기 오스윈을 만나자', en: 'Meet Oswin the insurance clerk at The Tar & Cod inn, Bristol' },

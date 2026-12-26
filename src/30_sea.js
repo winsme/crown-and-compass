@@ -1687,7 +1687,9 @@ SCENES.sea = {
         else if (!shipBlockedAt(p.x, p.y + pvy, 42)) p.y += pvy;
         else { p.a += 1.7 * dt; seaPushOut(p, 42); }
       }
-      if (d < 110 && nowMs >= (p.cool || 0)) { SEA.why = 'pirate-battle'; SEA.auto = false; NAV.path = null; startBattle(p); return; }
+      /* 2026-12-26 (1.0.7) — 시트(자동항해 목적지 선택·해도 등)를 읽는 중에는 해전이 끼어들지 않는다 */
+      const _sheetOpen = !!document.querySelector('.modal:not(.hidden)');
+      if (!_sheetOpen && d < 110 && nowMs >= (p.cool || 0)) { SEA.why = 'pirate-battle'; SEA.auto = false; NAV.path = null; startBattle(p); return; }
     }
     /* M5 — 호송 상선(공격 시 악명 상승) */
     if (typeof m5OnSeaTick === 'function' && m5OnSeaTick(dt)) return;
