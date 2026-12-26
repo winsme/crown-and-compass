@@ -247,6 +247,9 @@ html[lang="en"] #hud .hudline{gap:calc(var(--u)*6)}
 .bchip.on{border-color:#ffe08a;color:#fff1c8;background:linear-gradient(180deg,rgba(120,84,44,.95),rgba(46,32,18,.96));box-shadow:0 0 calc(var(--u)*8) rgba(255,205,110,.3)}
 .bchip.dis{opacity:.4;filter:grayscale(.5)}
 .bchip .n{font-size:calc(var(--u)*12.5);color:#ffd980;margin-left:calc(var(--u)*3)}
+.bchip.bauto{flex:0 0 auto;padding:0 calc(var(--u)*8);letter-spacing:calc(var(--u)*.2)}
+.bchip.bauto .n{margin-left:calc(var(--u)*4);font-weight:700}
+.bchip.bauto.on{border-color:#9ae8a8;color:#f2fff2;background:linear-gradient(180deg,rgba(46,102,64,.95),rgba(18,44,28,.96));box-shadow:0 0 calc(var(--u)*8) rgba(142,227,154,.4)}
 .binfo{flex:1.3 1 0;min-width:0;display:flex;align-items:center;justify-content:center;text-align:center;
   font-size:calc(var(--u)*12.5);line-height:1.2;color:#c9b98f;font-weight:500;padding:0 calc(var(--u)*3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bcmds{display:flex;gap:calc(var(--u)*5)}
@@ -1596,7 +1599,7 @@ body.desk #desk{display:block}
     <button class="btn primary" id="cheatRun">실행</button>
     <button class="btn ghost" id="cheatClose">닫기</button>
     <div class="sep"></div>
-    <p style="font-size:calc(var(--u)*16);color:#8d7f5e">사용 가능: 쇼미더머니 · 지도열기 · 무적 · 즉시건조<br>(show me the money · black sheep wall · power overwhelming · operation cwal)<br>항구명 입력 → 즉시 입항: 런던 · 플리머스 · 리스본<br>M5: 해전 (해전 브리그 · 해전 상선 · 해전 두목) · 현상범 · 악명 · 해적은신처<br>M6: 주점게임 · 주점 주사위 · 길드 · 성당 · 알현실 · 유물<br>M7: 유적 (1층) · 유적2층 · 유적3층 · 뱀의계단</p>
+    <p style="font-size:calc(var(--u)*16);color:#8d7f5e">사용 가능: 쇼미더머니 · 지도열기 · 무적 · 즉시건조<br>(show me the money · black sheep wall · power overwhelming · operation cwal)<br>1부 · 2부 · 3부 · 4부 (part 1 ~ part 4) → 그 부로 즉시 이동<br>항구명 입력 → 즉시 입항: 런던 · 플리머스 · 리스본<br>M5: 해전 (해전 브리그 · 해전 상선 · 해전 두목) · 현상범 · 악명 · 해적은신처<br>M6: 주점게임 · 주점 주사위 · 길드 · 성당 · 알현실 · 유물<br>M7: 유적 (1층) · 유적2층 · 유적3층 · 뱀의계단</p>
   </div></div>
 
   <div id="modal" class="modal hidden"><div class="sheet" id="modalBody"></div></div>

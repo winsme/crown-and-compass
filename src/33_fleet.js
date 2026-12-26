@@ -422,26 +422,32 @@ function fleetBattleEscorts(P) {
     };
   });
 }
-/* 지원 사격 계산 — 포격 턴마다 호위선이 2문씩 쏜다 */
-function batEscortSupport() {
-  const esc = (typeof BAT !== 'undefined' && BAT.escorts) ? BAT.escorts : [];
+/* 지원 사격 계산 — 1.0.9: 호위선 1척당 1발(최대 4척) · 포격·백병전 모두 · 척당 선체 피해 소~중(역할 보정 반영) */
+function batEscortSupport(fromBoard) {
+  const esc = ((typeof BAT !== 'undefined' && BAT.escorts) ? BAT.escorts : []).slice(0, 4);
   if (!esc.length || !BAT.E) return null;
   const E = BAT.E, P = BAT.P;
-  const ev = batEnemyEvade();
-  const ch = clamp(0.66 - ev * 0.5, 0.22, 0.9);
-  /* 2026-12-19 — 역할(전투함·균형·수송선)에 따른 지원 사격 보너스를 실제 피해에 반영 */
+  const ev = (typeof batEnemyEvade === 'function') ? batEnemyEvade() : 0;
+  const ch = clamp(0.74 - ev * 0.5, 0.28, 0.92);
+  /* 2026-12-19 — 역할(전투함·군형·수송선)에 따른 지원 사격 보너스를 실제 피해에 반영 */
   const fb = 1 + ((typeof fleetFireBonus === 'function') ? fleetFireBonus() : 0);
-  let hits = 0, dmg = 0, shots = 0;
-  for (const s of esc) {
-    for (let i = 0; i < 2; i++) {
-      shots++;
-      if (batRand() < ch) { hits++; dmg += P.gun * 7.2 * batRand(0.85, 1.12) * fb; }
+  const mul = fromBoard ? 0.8 : 1;
+  let hits = 0, dmg = 0, crew = 0, shots = 0;
+  for (let i = 0; i < esc.length; i++) {
+    shots++;
+    if (batRand() < ch) {
+      hits++;
+      dmg += P.gun * 15 * batRand(0.85, 1.12) * fb * mul;
+      crew += 1;
     }
   }
   dmg = Math.round(dmg);
-  if (hits) {
+  crew = Math.round(crew);
+  if (hits > 0) {
+    const h0 = E.hull, c0 = E.crew;
     E.hull = Math.max(0, E.hull - dmg);
-    E.crew = Math.max(0, E.crew - Math.max(0, Math.round(hits * 0.8)));
-  }
-  return { ships: esc.length, shots: shots, hits: hits, dmg: dmg };
+    E.crew = Math.max(0, E.crew - crew);
+    dmg = Math.round(h0 - E.hull); crew = c0 - E.crew;
+  } else { dmg = 0; crew = 0; }
+  return { ships: esc.length, shots: shots, hits: hits, dmg: dmg, crew: crew, fromBoard: !!fromBoard };
 }

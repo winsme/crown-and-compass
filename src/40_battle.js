@@ -14,7 +14,23 @@ const BAT = {
   fireMode: 'volley', ammo: 'ball', ammoN: {}, seed: 1, rng: null,
   pirate: null, enemyDef: null, enemyName: { ko: '', en: '' }, enemyLabel: '',
   lastFlee: null, lastFire: null, lastBoard: null, captureInfo: null, test: null,
+  /* 1.0.9 — 해전 손맛 개편: 적 행동 예고 · 조준 타이밍 1탭 · 자동 토글 · 히트스톱 */
+  enemyIntent: null, intentBlocked: false, timing: null, hitstop: 0, auto: false, lastTiming: null,
 };
+const BAT_AUTO_KEY = 'cac.batAuto';
+function batAutoLoad() {
+  try { return localStorage.getItem(BAT_AUTO_KEY) === '1'; } catch (e) { return false; }
+}
+function batAutoOn() { return !!BAT.auto; }
+function batSetAuto(on) {
+  BAT.auto = !!on;
+  try { localStorage.setItem(BAT_AUTO_KEY, BAT.auto ? '1' : '0'); } catch (e) { }
+  batUpdateCmd();
+  try { toast(T(BAT.auto ? '자동 사격 ON — 조준 없이 바로 유효타(×1.0)' : '자동 사격 OFF — 직접 조준해 일제 정타를 노리세요',
+    BAT.auto ? 'Auto fire ON — fires at once for a good hit (×1.0)' : 'Auto fire OFF — time the shot yourself for a perfect hit'), 1900); } catch (e) { }
+  return BAT.auto;
+}
+function batToggleAuto() { return batSetAuto(!BAT.auto); }
 const BSAFE_FALLBACK = { l: 56, r: 56, t: 150, b: 320 };
 const SHIP_HW = 96, SHIP_HH = 128;   // 함선 반폭/반높이(여유 포함)
 
@@ -136,6 +152,9 @@ function batInit(target, opt) {
   for (const a of BAT_AMMO) BAT.ammoN[a.id] = a.start;
   BAT.evadeNext = false; BAT.lastFlee = null; BAT.lastFire = null; BAT.lastBoard = null; BAT.captureInfo = null;
   BAT.escorts = []; BAT.trail = []; BAT.lastSupport = null;
+  /* 1.0.9 — 예고·조준 타이밍·자동 토글 상태 초기화 (자동 토글 설정은 localStorage 유지) */
+  BAT.enemyIntent = null; BAT.intentBlocked = false; BAT.timing = null; BAT.hitstop = 0; BAT.lastTiming = null;
+  BAT.auto = batAutoLoad();
   BAT.pirate = pirate; BAT.test = res.test ? target : null; BAT.enemyDef = def;
   /* 2026-12-23(4차) — 스토리 해전(해전에서 물러설 수 없다)은 도주 자체를 막는다:
      도주 성공 → 「해전에서 물러설 수 없다」 배너가 동시에 뜨는 모순을 없앤다 */
@@ -165,7 +184,7 @@ function batInit(target, opt) {
     starve: (typeof storesEmpty === 'function' && storesEmpty()) ? 1 : 0,
     evade: clamp(cb.evade + Math.max(0, spd - classSpd) * 0.25, 0.03, 0.40),
     speedMul: spd, boardMul: cb.board * (1 + (typeof m6BoardBonus === 'function' ? m6BoardBonus() : 0)) * ((typeof storesEmpty === 'function' && storesEmpty()) ? 0.7 : 1), turnMul: cb.turn,
-    evadeNext: false, maneuver: false, burn: 0
+    evadeNext: false, maneuver: false, burn: 0, counterReady: false
   };
   /* 2026-12-21 — 권역 전용 4척 기함 특수기·패시브 초기화 (65_regional_ships.js) */
   if (typeof regOnBatInit === 'function') { try { regOnBatInit(); } catch (e) { } }
@@ -185,6 +204,7 @@ function batInit(target, opt) {
   BAT.P.a = BAT.P.ta = BAT.bearing + Math.PI / 2;
   BAT.E.a = BAT.E.ta = BAT.bearing - Math.PI / 2;
   batFormation(0);
+  batRollEnemyIntent();   /* 1.0.9 — 이번 턴 적이 할 일을 미리 정해 배지로 예고 */
   BAT.enemyName = { ko: def.ko, en: def.en };
   bLog('적선 발견! ' + def.ko + ' — 제 1 턴, 명령을 고르세요', 'Enemy sighted! ' + def.en + ' — Turn 1, choose your order');
   if (BAT.P && BAT.P.starve) {
@@ -211,10 +231,11 @@ function batSnap() {
     return {
       v: 1, turn: BAT.turn, fireMode: BAT.fireMode, ammo: BAT.ammo, ammoN: Object.assign({}, BAT.ammoN || {}),
       seed: BAT.seed, log: (BAT.log || []).slice(-6),
-      dist: BAT.dist, tdist: BAT.tdist, bearing: BAT.bearing, tbearing: BAT.tbearing,
+      enemyIntent: BAT.enemyIntent, dist: BAT.dist, tdist: BAT.tdist, bearing: BAT.bearing, tbearing: BAT.tbearing,
       P: { x: P.x, y: P.y, a: P.a, ta: P.ta, hull: P.hull, hullMax: P.hullMax, crew: P.crew, crewMax: P.crewMax,
         sailHp: P.sailHp, sailMax: P.sailMax, reload: P.reload, reloadMax: P.reloadMax, evadeNext: P.evadeNext, evade: P.evade,
-        burn: P.burn, starve: P.starve, gun: P.gun, gunsMod: P.gunsMod, speedMul: P.speedMul, boardMul: P.boardMul, turnMul: P.turnMul, cls: P.cls },
+        burn: P.burn, starve: P.starve, gun: P.gun, gunsMod: P.gunsMod, speedMul: P.speedMul, boardMul: P.boardMul, turnMul: P.turnMul, cls: P.cls,
+        counterReady: P.counterReady },
       E: { x: E.x, y: E.y, a: E.a, hull: E.hull, hullMax: E.hullMax, crew: E.crew, crewMax: E.crewMax,
         sailHp: E.sailHp, sailMax: E.sailMax, reload: E.reload, burnTurns: E.burnTurns, surrendered: E.surrendered },
       def: def, enemyName: BAT.enemyName, enemyLabel: BAT.enemyLabel,
@@ -247,6 +268,10 @@ function batResume(snap) {
     BAT.test = snap.testKind ? { testKind: snap.testKind } : null;
     BAT.pirate = null;
     BAT.escorts = (snap.escorts || []).map(s => Object.assign({}, s));
+    BAT.P.counterReady = !!(snap.P && snap.P.counterReady);
+    BAT.timing = null; BAT.hitstop = 0; BAT.intentBlocked = false; BAT.lastTiming = null;
+    BAT.enemyIntent = snap.enemyIntent || null;
+    if (!BAT.enemyIntent) batRollEnemyIntent();
     if (BAT.P) { S.hull = Math.max(1, Math.round(BAT.P.hull)); S.sailHp = Math.max(0, Math.round(BAT.P.sailHp)); S.crew = Math.max(1, Math.round(BAT.P.crew)); }
     BAT.cam.cx = (BAT.P.x + BAT.E.x) / 2; BAT.cam.cy = (BAT.P.y + BAT.E.y) / 2;
     BAT.cam.s = batFitScale();
@@ -422,13 +447,151 @@ function batCheckOutcome() {
   batUpdateCmd();
 }
 
-/* ① 포격 — 일제사격(6문 분산) / 집중포화(3문 조준) × 4탄종 */
+/* =========================================================================
+   1.0.9 — 해전 손맛 개편
+   ① 적 다음 행동 예고(enemyIntent) — 플레이어가 명령을 고를 때 미리 정해 배지로 보여 주고, 적 턴에 그대로 실행한다
+   ② 조준 타이밍 1탭 — 황동 조준 바(∼0.9초 왕복)를 화면 아무 곳이나 탭해 판정(PERFECT ×1.50 · GOOD ×1.00 · GRAZE ×0.65)
+   ③ 호위선 지원 포격 — 호위선 1척당 1발(최대 4척) · 포격·백병전 모두
+   ========================================================================= */
+function batRollEnemyIntent() {
+  const P = BAT.P, E = BAT.E;
+  BAT.intentBlocked = false;
+  if (!P || !E || E.surrendered) { BAT.enemyIntent = null; return null; }
+  let it = 'fire';
+  if (batEnemySurrenders()) it = 'surrender';
+  else if (E.reload > 0) it = 'evade';                                        /* 재장전하는 턴은 기동하며 거리를 벌린다 */
+  else if (E.def.trait === 'flee' && E.hull < E.hullMax * 0.40) it = 'evade';   /* 호송 상선이 돛을 올릴 때 */
+  else {
+    const r = batRand();
+    const close = (BAT.dist <= 470);
+    const canBoard = close && E.crew > E.crewMax * 0.45 && E.hull > E.hullMax * 0.25;
+    const pBoard = canBoard ? 0.34 : 0;
+    const pEvade = (BAT.dist > 760 ? 0.22 : 0.14) + (E.hull < E.hullMax * 0.35 ? 0.10 : 0);
+    if (r < pBoard) it = 'board';
+    else if (r < pBoard + pEvade) it = 'evade';
+    else it = 'fire';
+  }
+  BAT.enemyIntent = it;
+  return it;
+}
+function batIntentInfo(it) {
+  if (it === 'fire') return { key: 'fire', ko: '🔥 포격 준비', en: '🔥 Broadside Ready', col: '#ffb36b', bg: '#2a1308', glow: 'rgba(255,120,50,.55)' };
+  if (it === 'board') return { key: 'board', ko: '⚓ 돌진 예고', en: '⚓ Boarding Charge', col: '#ffe08a', bg: '#2b1e08', glow: 'rgba(255,205,110,.5)' };
+  if (it === 'evade') return { key: 'evade', ko: '💨 회피 기동', en: '💨 Evasive Maneuver', col: '#8fd4ff', bg: '#0b1c2e', glow: 'rgba(110,190,255,.5)' };
+  if (it === 'surrender') return { key: 'surrender', ko: '🏳️ 항복 직전', en: '🏳️ Near Surrender', col: '#b3e6a2', bg: '#0d2414', glow: 'rgba(150,230,150,.45)' };
+  return null;
+}
+
+/* ---- ② 조준 타이밍 1탭 게이지 ---- */
+function batAimZoneAt(p) {
+  if (p >= 0.40 && p <= 0.60) return 'perfect';
+  if (p >= 0.20 && p <= 0.80) return 'good';
+  return 'graze';
+}
+function batStartAim() {
+  BAT.state = 'aim';
+  BAT.timing = { active: true, t: 0, dur: 0.9, maxT: 1.8, pos: 0 };
+  BAT.lastFire = null;   /* 64_sea_upgrade 래퍼가 직전 포격의 lastFire 를 이번 발사로 오인하지 않게 */
+  batUpdateCmd();
+  try { if (typeof haptic === 'function') haptic(8); } catch (e) { }
+  try { if (typeof sfx === 'function') sfx('tap', .3); } catch (e) { }
+}
+function batAimPosAt(tg) {
+  const tt = tg.t % (tg.dur * 2);
+  return tt <= tg.dur ? (tt / tg.dur) : (2 - tt / tg.dur);
+}
+function batUpdateAim(dt) {
+  const tg = BAT.timing; if (!tg || !tg.active) return;
+  tg.t += dt;
+  tg.pos = clamp(batAimPosAt(tg), 0, 1);
+  if (tg.t >= tg.maxT) batAimJudge(true);
+}
+/* 화면 1탭(또는 Space/Enter) → 즉시 판정. 시간 초과는 스침(자동)으로 멈추지 않게 한다 */
+function batAimJudge(timeout) {
+  const tg = BAT.timing; if (!tg || !tg.active) return false;
+  tg.active = false;
+  const p = clamp(tg.pos, 0, 1);
+  const q = timeout ? 'graze' : batAimZoneAt(p);
+  tg.result = q;
+  BAT.lastTiming = { quality: q, pos: Math.round(p * 100) / 100, t: Math.round(tg.t * 100) / 100, timeout: !!timeout };
+  BAT.timing = null;
+  return batCommitFire(q, false);
+}
+
+/* ---- ③ 호위선 지원 포격 (호위선 1촙당 1발 · 최대 4촙 · 포격/백병전 공통) ---- */
+/* textY: null 이면 공통 콜아웃 줄에 직접 그리고, 없으면 기본 자리(적선 위) */
+function batEscortVolleyFx(fromBoard, textY) {
+  if (typeof batEscortSupport !== 'function' || !BAT.escorts || !BAT.escorts.length) return null;
+  const E = BAT.E; if (!E) return null;
+  const sup = batEscortSupport(!!fromBoard);
+  if (!sup || !sup.ships) return null;
+  const esc = BAT.escorts.slice(0, 4);
+  for (let i = 0; i < esc.length; i++) {
+    batFxVolley({ x: esc[i].x, y: esc[i].y }, E, 1, i < sup.hits ? 1 : 0, 'ball');
+  }
+  BAT.lastSupport = sup;
+  bLog('호위선 ' + sup.ships + '척 지원 포격! — ' + sup.hits + '/' + sup.shots + '발 명중 · 적 선체 -' + sup.dmg,
+       'Escort volley — ' + sup.ships + ' ship(s) · ' + sup.hits + '/' + sup.shots + ' hit · hull -' + sup.dmg);
+  if (textY !== null) batFxText(T('호위선 지원! +', 'Escort Volley! +') + sup.dmg, batCalloutX(), textY == null ? E.y - 118 : textY, '#8cc8ff',
+    textY == null ? { size: 24, weight: 800, life: 1.15, attach: 'enemy', slot: 0, slots: 1 } : { size: 24, weight: 800, life: 1.15 });
+  return sup;
+}
+/* 1.0.9 — 적선 위 콜아웃 텍스트 n줄을 아래(피해 숫자 자리)부터 쌓아 올리되,
+   적선이 화면 맨 위에 있을 때 예고 배지·턴 배너를 넘지 않도록 화면 좌표 기준으로 내려 준다 */
+function batCalloutX() {
+  const cam = BAT.cam, s = cam.s || 1, m = batCamMid(), E = BAT.E;
+  if (!E) return CW / 2;
+  const sx = clamp((E.x - cam.cx) * s + m.x, 132, CW - 132);
+  return (sx - m.x) / s + cam.cx;
+}
+function batCalloutYs(n) {
+  const sf = batSafe(), cam = BAT.cam, s = cam.s || 1, m = batCamMid(), E = BAT.E, P = BAT.P;
+  const step = 30;
+  let bottom = E ? ((E.y - 84 - cam.cy) * s + m.y) : (m.y + 60);
+  const topMin = sf.t + 126;
+  if (bottom - (n - 1) * step < topMin) {
+    /* 적선이 화면 맨 위(배지·턴 배너 아래)에 바짝 붙었으면: 두 배 사이 빈 바다 띠 가운데에 띄운다 */
+    const ey = E ? ((E.y - cam.cy) * s + m.y) : m.y;
+    const py = P ? ((P.y - cam.cy) * s + m.y) : (CH - sf.b);
+    const bandTop = ey + 14, bandBot = py - 144 * s - 14;
+    let mid = (bandTop + bandBot) / 2;
+    if (bandBot - bandTop < n * step + 10) mid = Math.min(bandBot, topMin + n * step);
+    mid = clamp(mid, topMin + ((n - 1) * step) / 2, CH - sf.b - 80);
+    bottom = mid + ((n - 1) * step) / 2;
+  }
+  const ys = [];
+  for (let i = 0; i < n; i++) ys.push((bottom - (n - 1 - i) * step - m.y) / s + cam.cy);
+  return ys;
+}
+/* 일제 정타 — 밝은 포구 불꽃 쐐기 + 짙은 연기 */
+function batMuzzleFlash(P, E) {
+  const ang = Math.atan2(E.y - P.y, E.x - P.x);
+  const fx0 = P.x + Math.cos(ang) * 46, fy0 = P.y + Math.sin(ang) * 46;
+  BAT.fx.push({ kind: 'flash', x: fx0, y: fy0, t: 0, life: 0.32, r: 96, ang: ang });
+  for (let i = 0; i < 7; i++) {
+    BAT.fx.push({ kind: 'smoke', x: fx0 + Math.cos(ang) * batRand(4, 42) + batRand(-14, 14), y: fy0 + Math.sin(ang) * batRand(4, 42) + batRand(-14, 14), t: 0, life: 1.15 });
+  }
+}
+
+/* ① 포격 — 일제사격(6문 분산) / 집중포화(3문 조준) × 4탄종
+   1.0.9 — 자동 토글 OFF면 조준 타이밍 게이지를 먼저 연다(화면 1탭). ON이면 바로 유효타(×1.0) 발사 */
 function batPlayerFire() {
   const P = BAT.P, E = BAT.E;
   if (!P || !E || BAT.over || BAT.state !== 'choose') return false;
   if (P.reload > 0) { toast(T('대포를 재장전하는 중입니다 (' + P.reload + '턴 남음)', 'Cannons reloading (' + P.reload + ' turn(s) left)')); return false; }
   const am = BAT_AMMO_BY_ID[BAT.ammo] || BAT_AMMO_BY_ID.ball;
   if ((BAT.ammoN[am.id] || 0) <= 0) { toast(T('탄약이 떨어졌습니다 — 다른 탄종을 고르세요', 'Out of that shot — choose another')); return false; }
+  if (!batAutoOn()) { batStartAim(); return true; }
+  return batCommitFire('good', true);
+}
+
+/* 조준 판정(또는 자동 발사)을 실제 피해로 반영한다 — quality: perfect ×1.50 · good ×1.00 · graze ×0.65 */
+function batCommitFire(quality, auto) {
+  const P = BAT.P, E = BAT.E;
+  if (!P || !E || BAT.over) return false;
+  if (P.reload > 0) { BAT.state = 'choose'; batUpdateCmd(); return false; }
+  const am = BAT_AMMO_BY_ID[BAT.ammo] || BAT_AMMO_BY_ID.ball;
+  if ((BAT.ammoN[am.id] || 0) <= 0) { BAT.state = 'choose'; batUpdateCmd(); return false; }
   BAT.ammoN[am.id]--;
   BAT.state = 'anim';
   const spec = batFireSpec(BAT.fireMode, am.id);
@@ -449,41 +612,87 @@ function batPlayerFire() {
     const _fb = BAT.p4Boss && BAT.p4Boss.critNext;
     if (_fb && BAT.turn <= _fb.untilTurn) { critMul = 1 + (_fb.mul || 0.4); BAT.p4Boss.critNext = null; }
   } catch (e) { }
-  if (critMul > 1) { hullDmg = Math.round(hullDmg * critMul); sailDmg = Math.round(sailDmg * critMul); crewDmg = Math.round(crewDmg * critMul); }
+  /* 1.0.9 — 조준 타이밍 배율 + 상성 카운터 배율 */
+  const qMul = quality === 'perfect' ? 1.50 : (quality === 'graze' ? 0.65 : 1.00);
+  const intent = BAT.enemyIntent;
+  let mul = qMul * critMul;
+  let counterCrit = false, evadeFoiled = false, chargeRepelled = false;
+  if (P.counterReady) { mul *= 1.30; P.counterReady = false; counterCrit = true; }             /* 적 포격 예고 → 회피 반격 */
+  if (intent === 'evade' && am.id === 'chain' && hits > 0) { mul *= 1.25; evadeFoiled = true; BAT.intentBlocked = true; }
+  if (intent === 'board' && am.id === 'grape' && hits > 0) { chargeRepelled = true; BAT.intentBlocked = true; }
+  if (mul !== 1) { hullDmg = Math.round(hullDmg * mul); sailDmg = Math.round(sailDmg * mul); crewDmg = Math.round(crewDmg * mul); }
   /* 2026-12-24(8차) — 적 선체가 남은 양보다 큰 피해를 받을 때 로그·토스트·전리품 표시가 실제 반영량과
      같도록 실제 감소량 기준으로 기록한다 */
   const _eH0 = E.hull, _eS0 = E.sailHp, _eC0 = E.crew;
   E.hull = Math.max(0, E.hull - hullDmg);
   E.sailHp = Math.max(0, E.sailHp - sailDmg);
   E.crew = Math.max(0, E.crew - crewDmg);
+  /* 적 돌진 예고 → 포도탄 포격: 돌진 저지 + 선원 피해 추가 */
+  let repelCrew = 0;
+  if (chargeRepelled && E.hull > 0) {
+    repelCrew = Math.min(E.crew, Math.max(3, Math.round(E.crewMax * 0.10)));
+    E.crew = Math.max(0, E.crew - repelCrew);
+  }
   hullDmg = Math.round(_eH0 - E.hull); sailDmg = Math.round(_eS0 - E.sailHp); crewDmg = Math.round(_eC0 - E.crew);
   let burn = false;
   if (am.id === 'fire' && hits > 0) { E.burnTurns = Math.max(E.burnTurns, 2); burn = true; }
+  /* 64_sea_upgrade — 화염탄 화재 연장(upFireBurn)을 조준 발사 경로에서도 반영 */
+  if (am.id === 'fire' && P.upFireBurn) { E.burnTurns = Math.max(E.burnTurns || 0, 2 + P.upFireBurn); if (burn) burn = 3; }
   P.reload = P.reloadMax;
   BAT.lastFire = { mode: spec.mode, ammo: am.id, shots: spec.shots, hits: hits, hullDmg: hullDmg, sailDmg: sailDmg, crewDmg: crewDmg,
-    burn: burn, hitChance: spec.hitChance, perHit: spec.perHit, expectedHull: spec.expectedHull, crit: critMul > 1 };
+    burn: burn, hitChance: spec.hitChance, perHit: spec.perHit, expectedHull: spec.expectedHull, crit: critMul > 1,
+    quality: quality, qMul: qMul, mul: mul, auto: !!auto, counterCrit: counterCrit, evadeFoiled: evadeFoiled, chargeRepelled: chargeRepelled, repelCrew: repelCrew };
   const mk = spec.mode === 'focus' ? '집중포화' : '일제사격', me = spec.mode === 'focus' ? 'Focus fire' : 'Broadside';
   let sk = '', se = '';
   if (sailDmg) { sk += ' · 돛 -' + sailDmg; se += ' · sail -' + sailDmg; }
   if (crewDmg) { sk += ' · 선원 -' + crewDmg; se += ' · crew -' + crewDmg; }
   if (burn) { sk += ' · 화재!'; se += ' · ablaze!'; }
   if (critMul > 1) { const cp = Math.round((critMul - 1) * 100); sk += ' · 약점 명중 +' + cp + '%'; se += ' · exposed +' + cp + '%'; }
+  if (quality === 'perfect') { sk += ' · 일제 정타!(×1.5)'; se += ' · PERFECT! (×1.5)'; }
+  else if (quality === 'graze') { sk += ' · 스침(×0.65)'; se += ' · graze (×0.65)'; }
+  if (counterCrit) { sk += ' · 반격 치명타 +30%'; se += ' · counter crit +30%'; }
+  if (evadeFoiled) { sk += ' · 회피 무효 +25%'; se += ' · evade foiled +25%'; }
+  if (chargeRepelled) { sk += ' · 돌진 저지! 선원 -' + repelCrew; se += ' · charge stopped! crew -' + repelCrew; }
   bLog(mk + '(' + am.ko + ') — ' + hits + '/' + spec.shots + '발 명중 · 적 선체 -' + hullDmg + sk,
        me + ' (' + am.en + ') — ' + hits + '/' + spec.shots + ' hit · hull -' + hullDmg + se);
   batFxVolley(P, E, spec.shots, hits, am.id, true);
-  try { if (typeof haptic === 'function') haptic(16); } catch (e) { }   /* 해전 포격 발사 — 짧고 묵직한 16ms (명중은 탄착 24ms) */
-  batFxText(hits ? '-' + hullDmg : T('빗나감', 'Miss'), E.x, E.y - 84, hits ? '#ffdf9d' : '#bcd8ee');
-  BAT.shake = hits ? 0.32 : 0.12;
-  /* M6 — 호위선 지원 사격 */
-  if (typeof batEscortSupport === 'function' && BAT.escorts && BAT.escorts.length) {
-    const sup = batEscortSupport();
-    if (sup) {
-      for (const s of BAT.escorts) batFxVolley({ x: s.x, y: s.y }, E, 2, sup.hits > 0 ? 1 : 0, 'ball');
-      BAT.lastSupport = sup;
-      bLog('호위선 ' + sup.ships + '척 지원 사격 — ' + sup.hits + '/' + sup.shots + '발 명중 · 적 선체 -' + sup.dmg,
-           'Escorts fire in support — ' + sup.hits + '/' + sup.shots + ' hit · hull -' + sup.dmg);
-      if (sup.dmg) batFxText(T('호위 -', 'Escort -') + sup.dmg, E.x, E.y - 116, '#8cc8ff');
-    }
+  try { if (typeof haptic === 'function') haptic(quality === 'perfect' ? 28 : 16); } catch (e) { }   /* 해전 포격 발사 — 짧고 묵직한 16ms (명중은 탄착 24ms) */
+  if (quality === 'perfect') {
+    /* 일제 정타 — 짧은 히트스톱(0.06s) + 강한 카메라 흔들림 + 밝은 포구 불꽃/연기 (+ 굵은 금색 플로팅 텍스트는 아래 콜아웃) */
+    BAT.hitstop = 0.06;
+    BAT.shake = 0.85;
+    batMuzzleFlash(P, E);
+  } else if (quality === 'graze') {
+    BAT.shake = hits ? 0.16 : 0.08;
+  } else {
+    BAT.shake = hits ? 0.32 : 0.12;
+  }
+  /* ③ 호위선 지원 포격 (먼저 적용해 피해 숫자를 확정) */
+  const sup = batEscortVolleyFx(false, null);
+  /* 1.0.9 — 플로팅 텍스트: 위→아래 [품질 · 상성 카운터 · 호위선 지원 · 피해 숫자] (상단 UI 아래로 클램프) */
+  const ctrParts = [];
+  if (counterCrit) ctrParts.push(T('반격 치명타 +30%', 'Counter crit +30%'));
+  if (evadeFoiled) ctrParts.push(T('회피 무효 +25%', 'Evade foiled +25%'));
+  if (chargeRepelled) ctrParts.push(T('돌진 저지! 선원 -' + repelCrew, 'Charge stopped! crew -' + repelCrew));
+  const ctrTxt = ctrParts.join(' · ');
+  const qTxt = quality === 'perfect' ? T('일제 정타!', 'PERFECT!') : (quality === 'graze' ? T('스침', 'Graze') : '');
+  const lines = [];
+  if (qTxt) lines.push('q');
+  if (ctrTxt) lines.push('c');
+  if (sup) lines.push('e');
+  lines.push('d');
+  const ys = batCalloutYs(lines.length);
+  const cx = batCalloutX();
+  for (let i = 0; i < lines.length; i++) {
+    const k = lines[i], y = ys[i];
+    if (k === 'q') {
+      if (quality === 'perfect') batFxText(qTxt, cx, y, '#ffd54a', { size: 34, weight: 800, life: 1.25, attach: 'enemy', slot: i, slots: lines.length });
+      else batFxText(qTxt, cx, y, '#bcd8ee', { size: 20, weight: 600, life: 0.9, attach: 'enemy', slot: i, slots: lines.length });
+    } else if (k === 'c') batFxText(ctrTxt, cx, y, chargeRepelled ? '#ffd54a' : (evadeFoiled ? '#8fd4ff' : '#ffe08a'), { size: 24, weight: 800, life: 1.15, attach: 'enemy', slot: i, slots: lines.length });
+    else if (k === 'e') batFxText(T('호위선 지원! +', 'Escort Volley! +') + sup.dmg, cx, y, '#8cc8ff', { size: 24, weight: 800, life: 1.15, attach: 'enemy', slot: i, slots: lines.length });
+    else if (hits) batFxText('-' + hullDmg, cx, y, quality === 'perfect' ? '#ffd54a' : '#ffdf9d',
+      quality === 'perfect' ? { size: 34, weight: 800, life: 1.15, attach: 'enemy', slot: i, slots: lines.length } : { attach: 'enemy', slot: i, slots: lines.length });
+    else batFxText(T('빗나감', 'Miss'), cx, y, '#bcd8ee', { attach: 'enemy', slot: i, slots: lines.length });
   }
   batSetCourse('fire');
   batCheckOutcome();
@@ -519,26 +728,35 @@ function batPlayerBoard() {
     try { if (typeof haptic === 'function') haptic(36); } catch (e) { }   /* 아군 피격 — 묵직한 충격 36ms */
     batFxText('-' + _dmgR, P.x, P.y - 84, '#ff9d7a');
     BAT.shake = 0.25;
-    if (P.hull <= 0) batSchedule('defeat', 0.9); else batSchedule('enemy', 0.85);
+    /* 1.0.9 — 백병전을 실행하면 호위선도 지원 포격 */
+    batEscortVolleyFx(true);
+    if (P.hull <= 0) batSchedule('defeat', 0.9);
+    else if (E.crew <= 0 || batEnemySurrenders()) { E.surrendered = true; batSchedule('surrender', 0.95); }
+    else if (E.hull <= 0) batSchedule('sunk', 0.95);
+    else batSchedule('enemy', 0.85);
     batUpdateCmd(); return true;
   }
   const atk = P.crew * P.boardMul * batRand(0.88, 1.14);
   const hullPen = clamp(0.62 + 0.38 * (frac / 0.72), 0.62, 1);   /* 선체가 낮을수록 갑판이 어수선해 수비가 약해진다 */
   const def = Math.max(1, E.crew * E.def.board * batRand(0.88, 1.14) * hullPen);
   const win = atk >= def;
+  /* 1.0.9 — 적이 회피 기동을 예고한 턴에 백병전 → 회피 무효 + 피해 +25% */
+  const evadeFoiled = (BAT.enemyIntent === 'evade');
   if (win) {
-    const kill = Math.ceil(E.crew * 0.58) + 3;
+    let kill = Math.ceil(E.crew * 0.58) + 3;
+    let hd = Math.round(E.hullMax * 0.08);
+    if (evadeFoiled) { kill = Math.round(kill * 1.25); hd = Math.round(hd * 1.25); BAT.intentBlocked = true; }
     const _ec0 = E.crew, _eh0 = E.hull, _pc0 = P.crew;
     E.crew = Math.max(0, E.crew - kill);
-    const hd = Math.round(E.hullMax * 0.08);
     E.hull = Math.max(0, E.hull - hd);
     const loss = Math.max(1, Math.round(Math.ceil(P.crew * 0.07) * (typeof m6CrewLossMul === 'function' ? m6CrewLossMul() : 1)));
     P.crew = Math.max(1, P.crew - loss);
     const _killR = _ec0 - E.crew, _hdR = Math.round(_eh0 - E.hull), _lossR = _pc0 - P.crew;
-    bLog('백병전 승리! 갑판을 장악했습니다 — 적 선원 -' + _killR + ' · 적 선체 -' + _hdR + ' · 내 선원 -' + _lossR,
-         'Boarding won! Deck taken — enemy crew -' + _killR + ' · enemy hull -' + _hdR + ' · our crew -' + _lossR);
+    bLog('백병전 승리! 갑판을 장악했습니다 — 적 선원 -' + _killR + ' · 적 선체 -' + _hdR + ' · 내 선원 -' + _lossR + (evadeFoiled ? ' · 회피 무효 +25%' : ''),
+         'Boarding won! Deck taken — enemy crew -' + _killR + ' · enemy hull -' + _hdR + ' · our crew -' + _lossR + (evadeFoiled ? ' · evade foiled +25%' : ''));
     batFxText(T('백병전 승리', 'Board won'), E.x, E.y - 92, '#ffe6ab');
-    BAT.lastBoard = { win: win, approach: true, atk: Math.round(atk), def: Math.round(def), kill: _killR, hullDmg: _hdR, loss: _lossR, myCrew: P.crew, enemyCrew: E.crew };
+    if (evadeFoiled) batFxText(T('회피 무효! +25%', 'Evade foiled! +25%'), E.x, E.y - 156, '#8fd4ff', { size: 24, weight: 800, life: 1.15 });
+    BAT.lastBoard = { win: win, approach: true, atk: Math.round(atk), def: Math.round(def), kill: _killR, hullDmg: _hdR, loss: _lossR, myCrew: P.crew, enemyCrew: E.crew, evadeFoiled: evadeFoiled };
     BAT.shake = 0.3;
   } else {
     const _pc0 = P.crew, _ec0 = E.crew;
@@ -553,22 +771,34 @@ function batPlayerBoard() {
     BAT.shake = 0.25;
   }
   if (win) { /* lastBoard 은 위에서 이미 채웠다 */ }
+  /* 1.0.9 — 백병전을 실행하면 호위선도 지원 포격 */
+  batEscortVolleyFx(true);
   if (E.crew <= 0 || batEnemySurrenders()) { E.surrendered = true; batSchedule('surrender', 0.95); }
   else if (E.hull <= 0) batSchedule('sunk', 0.95);
   else batSchedule('enemy', 0.9);
   batUpdateCmd(); return true;
 }
 
-/* ③ 회피/기동 — 다음 턴 받는 피해 -50%, 도주 확률 +12% */
+/* ③ 회피/기동 — 다음 턴 받는 피해 -50%, 도주 확률 +12%
+   1.0.9 — 적이 「포격 준비」를 예고한 턴에 회피하면 반격 기회(P.counterReady): 다음 포격 ×1.30 치명타 */
 function batPlayerEvade() {
   const P = BAT.P;
   if (!P || BAT.over || BAT.state !== 'choose') return false;
   BAT.state = 'anim';
   P.evadeNext = true; P.maneuver = true;
+  const counter = (BAT.enemyIntent === 'fire');
   batSetCourse('evade');
-  bLog('회피 기동 — 바람을 타고 거리를 벌립니다 · 다음 적 포격 피해 -50%',
-       'Evasive manoeuvre — opening the range · next enemy broadside -50%');
-  batFxText(T('회피 기동', 'Evading'), P.x, P.y - 92, '#8cc8ff');
+  if (counter) {
+    P.counterReady = true;
+    bLog('회피 기동 — 적 포격을 흘려보내고 반격 각을 잡습니다! 다음 포격 ×1.30 치명타',
+         'Evasive manoeuvre — slip the broadside and line up a counter! Next fire ×1.30 crit');
+    batFxText(T('반격 기회!', 'Counter ready!'), P.x, P.y - 92, '#ffe08a', { size: 28, weight: 800, life: 1.15 });
+    try { toast(T('🔥 반격 기회! 다음 포격 ×1.30 치명타', '🔥 Counter ready! Next broadside ×1.30 crit'), 2200); } catch (e) { }
+  } else {
+    bLog('회피 기동 — 바람을 타고 거리를 벌립니다 · 다음 적 포격 피해 -50%',
+         'Evasive manoeuvre — opening the range · next enemy broadside -50%');
+    batFxText(T('회피 기동', 'Evading'), P.x, P.y - 92, '#8cc8ff');
+  }
   batSchedule('enemy', 0.8);
   batUpdateCmd(); return true;
 }
@@ -633,13 +863,83 @@ function batEnemyTurn(counter) {
     if (batEnemySurrenders()) { E.surrendered = true; batCapturePrompt(); return; }
   }
   if (E.surrendered) { batNextTurn(); return; }
-  /* 호송 상선 — 선체가 약해지면 도주 시도 */
-  if (E.def.trait === 'flee' && E.hull < E.hullMax * 0.40) {
-    if (batRand() < 0.55) {
-      bLog('상선이 돛을 올리고 달아납니다 — 놓쳤습니다', 'The merchant crowds on sail and slips away — lost');
-      batEscapeNoLoot(); return;
+  /* 1.0.9 — 예고한 적의 다음 행동(BAT.enemyIntent)을 그대로 실행한다 */
+  let intent = BAT.enemyIntent || 'fire';
+  if (counter && E.reload <= 0) intent = 'fire';   /* 도주 실패 추격 포화는 언제나 포격 */
+  const blocked = !!BAT.intentBlocked;
+  BAT.intentBlocked = false;
+
+  if (intent === 'evade') {
+    /* 호송 상선 — 선체가 약해지면 도크를 올리고 달아난다 */
+    if (E.def.trait === 'flee' && E.hull < E.hullMax * 0.40 && !blocked) {
+      if (batRand() < 0.55) {
+        bLog('상선이 돛을 올리고 달아납니다 — 놓쳤습니다', 'The merchant crowds on sail and slips away — lost');
+        batEscapeNoLoot(); return;
+      }
     }
+    if (E.reload > 0) { E.reload--; bLog('적이 포를 재장전하며 기동합니다.', 'The enemy reloads as she manoeuvres.'); }
+    if (blocked) {
+      bLog('적의 예고된 회피 기동이 무력화되었습니다 — 돛이 찢겨 나갔습니다!', 'Her telegraphed evasive manoeuvre is foiled — sails torn!');
+      batFxText(T('회피 무효!', 'Evade foiled!'), E.x, E.y - 92, '#8fd4ff', { size: 26, weight: 800 });
+    } else {
+      BAT.tbearing = BAT.bearing + batRand(-0.35, 0.35);
+      BAT.tdist = clamp(BAT.dist + 260, 300, 1500);
+      E.ta = BAT.bearing; P.ta = BAT.bearing + Math.PI;
+      bLog('적이 돛을 돌려 회피 기동 — 거리를 벌립니다', 'The enemy turns away — evasive manoeuvre, opening the range');
+      batFxText(T('회피 기동', 'Evasive'), E.x, E.y - 92, '#bcd8ee');
+    }
+    BAT.lastEnemy = { turn: BAT.turn, intent: 'evade', counter: !!counter, blocked: blocked };
+    if (batEnemySurrenders()) { E.surrendered = true; batSchedule('surrender', 0.85); batUpdateCmd(); return; }
+    batSchedule('next', 0.85);
+    batUpdateCmd();
+    return;
   }
+
+  if (intent === 'board') {
+    if (E.reload > 0) E.reload--;
+    /* 돌진 — 거리를 좁혀 접현 */
+    BAT.tbearing = BAT.bearing + batRand(-0.25, 0.25);
+    BAT.tdist = 240;
+    E.ta = BAT.tbearing; P.ta = BAT.tbearing + Math.PI;
+    if (blocked) {
+      bLog('포도탄 세례에 적의 돌진이 꺾였습니다 — 갑판이 쓸려나갔습니다', 'Grape shot breaks the boarding charge — her deck is swept clean');
+      batFxText(T('돌진 저지!', 'Charge stopped!'), E.x, E.y - 92, '#ffd54a', { size: 26, weight: 800 });
+      BAT.lastEnemy = { turn: BAT.turn, intent: 'board', counter: !!counter, blocked: true };
+    } else {
+      const atk = E.crew * (E.def.board || 1) * batRand(0.88, 1.14);
+      const def = Math.max(1, P.crew * P.boardMul * batRand(0.88, 1.14));
+      if (atk >= def) {
+        const loss = Math.max(1, Math.round(Math.ceil(P.crew * 0.14) * (typeof m6CrewLossMul === 'function' ? m6CrewLossMul() : 1)));
+        const hd = Math.max(2, Math.round(E.crew * 0.25 * (counter ? 1.25 : 1)));
+        const _pc0 = P.crew, _ph0 = P.hull;
+        P.crew = Math.max(1, P.crew - loss);
+        P.hull = Math.max(0, P.hull - hd);
+        const _lossR = _pc0 - P.crew, _hdR = Math.round(_ph0 - P.hull);
+        bLog('적의 백병전 돌진! 갑판이 뚫렸습니다 — 내 선원 -' + _lossR + ' · 내 선체 -' + _hdR,
+             'Enemy boarding charge! They storm the deck — our crew -' + _lossR + ' · hull -' + _hdR);
+        BAT.lastEnemy = { turn: BAT.turn, intent: 'board', counter: !!counter, crewLoss: _lossR, dmg: _hdR };
+        batFxText('-' + _lossR, P.x, P.y - 84, '#ff9d7a', { size: 28, weight: 800 });
+        BAT.shake = 0.34;
+        try { if (typeof haptic === 'function') haptic(36); } catch (e) { }   /* 아군 피격 36ms */
+        if (P.hull <= 0) { batSchedule('defeat', 0.9); batUpdateCmd(); return; }
+      } else {
+        const ek = Math.max(1, Math.ceil(E.crew * 0.07));
+        const _ec0 = E.crew;
+        E.crew = Math.max(0, E.crew - ek);
+        const _ekR = Math.round(_ec0 - E.crew);
+        bLog('적의 백병전을 격퇴했습니다 — 적 선원 -' + _ekR, 'Enemy boarding repelled — their crew -' + _ekR);
+        BAT.lastEnemy = { turn: BAT.turn, intent: 'board', counter: !!counter, repelled: true, enemyCrewLoss: _ekR };
+        batFxText(T('백병전 격퇴!', 'Boarding repelled!'), P.x, P.y - 92, '#ffe6ab');
+        BAT.shake = 0.24;
+      }
+    }
+    if (batEnemySurrenders()) { E.surrendered = true; batSchedule('surrender', 0.85); batUpdateCmd(); return; }
+    batSchedule('next', 0.85);
+    batUpdateCmd();
+    return;
+  }
+
+  /* intent === 'fire' — 예고한 포격 */
   if (E.reload > 0) {
     E.reload--;
     bLog('적이 포를 재장전합니다.', 'The enemy reloads her guns.');
@@ -662,7 +962,7 @@ function batEnemyTurn(counter) {
     if (S.cheat && S.cheat.inv) bLog('적의 ' + shots + '문 포격 — 무적, 포탄이 튕겨 나갑니다', 'Enemy ' + shots + '-gun broadside — invincible, shot glances off');
     else bLog('적의 ' + shots + '문 포격 — ' + hits + '발 명중 · 내 선체 -' + _dmgR + (P.evadeNext ? ' (기동 회피)' : ''),
               'Enemy ' + shots + '-gun broadside — ' + hits + ' hit · our hull -' + _dmgR + (P.evadeNext ? ' (evaded)' : ''));
-    BAT.lastEnemy = { turn: BAT.turn, counter: !!counter, shots: shots, hits: hits, dmg: _dmgR, evaded: !!P.evadeNext };
+    BAT.lastEnemy = { turn: BAT.turn, intent: 'fire', counter: !!counter, shots: shots, hits: hits, dmg: _dmgR, evaded: !!P.evadeNext };
     batFxVolley(E, P, shots, hits, 'ball');
     if (hits > 0 || _dmgR > 0) { try { if (typeof haptic === 'function') haptic(36); } catch (e) { } }   /* 아군 피격 36ms */
     batFxText(_dmgR ? '-' + _dmgR : T('빗나감', 'Miss'), P.x, P.y - 84, _dmgR ? '#ff9d7a' : '#bcd8ee');
@@ -683,6 +983,8 @@ function batNextTurn() {
   P.evadeNext = false; P.maneuver = false; P.evadeMul = 0;
   if (typeof regOnNextTurn === 'function') { try { regOnNextTurn(); } catch (e) { } }
   BAT.state = 'choose'; BAT.lock = 0; BAT.pending = null;
+  BAT.timing = null; BAT.hitstop = 0;
+  batRollEnemyIntent();   /* 1.0.9 — 새 턴의 적 행동을 미리 정해 배지로 예고 */
   BAT.banner = 1.1;
   batUpdateCmd();
   try { batSavePoint(); } catch (e) { }
@@ -931,7 +1233,7 @@ function repairAll() {
 function batFxText(txt, x, y, color, opt) {
   const o = opt || {};
   BAT.fx.push({ kind: 'txt', text: txt, x: x, y: y, t: 0, life: o.life || 0.95, color: color || '#ffdf9d',
-    size: o.size || 24, weight: o.weight || 500 });
+    size: o.size || 24, weight: o.weight || 500, attach: o.attach || null, slot: o.slot || 0, slots: o.slots || 1 });
 }
 function batFxVolley(from, to, shots, hits, ammo, mine) {
   const n = Math.max(1, shots | 0);
@@ -1089,8 +1391,12 @@ function batUpdateCmd() {
     modeEl.innerHTML =
       '<button class="bchip' + (BAT.fireMode === 'volley' ? ' on' : '') + '" data-bmode="volley">' + T('일제사격', 'Broadside') + '</button>' +
       '<button class="bchip' + (BAT.fireMode === 'focus' ? ' on' : '') + '" data-bmode="focus">' + T('집중포화', 'Focus fire') + '</button>' +
-      '<div class="binfo">' + info + '</div>';
+      /* 1.0.9 — 작고 깔끔한 자동 사격 토글 (기본 OFF · localStorage 유지) */
+      '<button class="bchip bauto' + (BAT.auto ? ' on' : '') + '" data-batauto="1" title="' + T('자동 사격 — 조준 없이 바로 유효타(×1.0)', 'Auto fire — fires at once for a good hit (×1.0)') + '">' +
+        T('자동', 'AUTO') + '<span class="n">' + (BAT.auto ? 'ON' : 'OFF') + '</span></button>' +
+      '<div class="binfo" style="flex:1.9 1 0">' + info + '</div>';
     modeEl.querySelectorAll('[data-bmode]').forEach(b => { b.onclick = () => batSetFireMode(b.getAttribute('data-bmode')); });
+    const ab = modeEl.querySelector('[data-batauto]'); if (ab) ab.onclick = () => batToggleAuto();
   }
   const cmdEl = document.getElementById('bcCmds');
   if (cmdEl) {
@@ -1100,6 +1406,15 @@ function batUpdateCmd() {
     const amName = LANG === 'en' ? am.en : am.ko;
     const fireSmall = reloading ? T('재장전 ' + P.reload + '턴', 'Reload ' + P.reload + ' turn') :
       (BAT.fireMode === 'focus' ? T('집중포화 · ', 'Focus · ') : T('일제사격 · ', 'Broadside · ')) + amName;
+    /* 1.0.9 — 적 예고에 맞은 상성 카운터를 버튼에 바로 안내 (조준 타이밍 중에는 카운터 확정 시에만 표시) */
+    const _intent = BAT.enemyIntent;
+    const fireHints = [];
+    if (!reloading && BAT.state === 'choose') {
+      if (_intent === 'evade' && BAT.ammo === 'chain') fireHints.push(T('회피 무효 +25%', 'evade foiled +25%'));
+      if (_intent === 'board' && BAT.ammo === 'grape') fireHints.push(T('돌진 저지!', 'charge stopped!'));
+    }
+    if (P.counterReady) fireHints.push(T('반격 치명타 ×1.30', 'counter crit ×1.30'));
+    const fireSmall2 = fireSmall + (fireHints.length ? ' · ' + fireHints.join(' · ') : '');
     const fleePct = Math.round(batFleeChance() * 100);
     /* 2026-12-23 — 선택지별 보상·위험 표시: 전리품·나포·회피·수리·도주 계산과 같은 함수에서 뽑는다 */
     const en = (typeof LANG !== 'undefined' && LANG === 'en');
@@ -1127,14 +1442,14 @@ function batUpdateCmd() {
     const rGain = Math.min(rGainFull, Math.max(0, Math.round(P.hullMax - P.hull)));
     const far = BAT.dist > 470;
     const btns = [
-      { a: 'fire', img: iconURI('ball'), label: T('포격', 'Fire!'), small: fireSmall, primary: true, dis: !can || reloading || (BAT.ammoN[BAT.ammo] || 0) <= 0,
+      { a: 'fire', img: iconURI('ball'), label: T('포격', 'Fire!'), small: fireSmall2, primary: true, dis: !can || reloading || (BAT.ammoN[BAT.ammo] || 0) <= 0,
         rw: '💰 ' + num(lootLo) + '–' + num(lootHi) + ' G',
         rk: '⚠ ' + T('반격 · 재장전 ' + P.reloadMax + '턴', 'return fire · reload ' + P.reloadMax) + notoAdd(notoFire) },
       { a: 'board', img: iconURI('swords'), label: T('백병전', 'Board!'), small: far ? T('접근 기동', 'Close in') : T('갈고리 나포', 'Grapple & take'), dis: !can,
-        rw: far ? ('➤ ' + T('다음 턴 접현', 'Grapple next turn')) : ('💰 ' + T('약탈 ', 'loot ') + num(capLo) + '–' + num(capHi) + ' G'),
+        rw: far ? ('➤ ' + T('다음 턴 접현', 'Grapple next turn')) : ('💰 ' + T('약탈 ', 'loot ') + num(capLo) + '–' + num(capHi) + ' G' + (_intent === 'evade' ? ' · ' + T('회피 무효 +25%', 'evade foiled +25%') : '')),
         rk: far ? ('⚠ ' + T('접근 중 적 포격', 'hit while closing')) : ('⚠ ' + T('선체·선원 손실', 'hull & crew loss') + notoAdd(notoBoard)) },
       { a: 'evade', img: iconURI('compass'), label: T('회피 기동', 'Evade'), small: T('바람 타기', 'Catch the wind'), dis: !can,
-        rw: '🛡 ' + T('다음 피격 -50% · 도주 +12%', 'next hit −50% · flee +12%'),
+        rw: _intent === 'fire' ? ('🛡 ' + T('피해 -50% · 반격 기회 ×1.30', 'dmg −50% · counter ×1.30')) : ('🛡 ' + T('다음 피격 -50% · 도주 +12%', 'next hit −50% · flee +12%')),
         rk: '⚠ ' + T('이번 턴 공격 없음', 'no attack this turn') },
       { a: 'repair', img: iconURI('chest'), label: T('수리', 'Repair'), small: T('긴급 수리', 'Emergency repair'), dis: !can || (S.planks || 0) <= 0 || P.hull >= P.hullMax,
         rw: (() => { const _pn = Math.max(0, Math.floor(S.planks || 0)); return '🛠 ' + T('선체 +' + rGain + ' · 목재 ' + _pn + '/1' + (_pn <= 0 ? ' (부족)' : ''), 'hull +' + rGain + ' · timber ' + _pn + '/1' + (_pn <= 0 ? ' (none)' : '')); })(),
@@ -1160,6 +1475,133 @@ function batUpdateCmd() {
 }
 
 /* =========================================================================
+   1.0.9 — 화면 좌표 연출: 적 행동 예고 배지 · 조준 타이밍 황동 바
+   ========================================================================= */
+function batDrawIntentBadge(sf) {
+  const E = BAT.E; if (!E || BAT.over) return;
+  const info = batIntentInfo(BAT.enemyIntent); if (!info) return;
+  const cam = BAT.cam, s = cam.s, m = batCamMid();
+  const ex = (E.x - cam.cx) * s + m.x, ey = (E.y - cam.cy) * s + m.y;
+  const txt = T(info.ko, info.en);
+  ctx.save();
+  ctx.font = '700 20px "Hahmlet","Noto Serif KR",serif';
+  const tw = ctx.measureText(txt).width;
+  const bw = Math.min(CW - 20, Math.ceil(tw) + 30), bh = 36;
+  const bx = clamp(ex - bw / 2, 10, CW - 10 - bw);
+  let by = ey - 144 * s - 28 - bh;
+  const minY = sf.t + 68;
+  if (by < minY) by = minY;   /* 자리가 좁으면 적선 돓머리 위에 얹는다 (배너·거리 게이지 아래) */
+  const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 280);
+  /* 그림자 + 다크 알약 바탕 */
+  ctx.shadowColor = 'rgba(0,0,0,.65)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+  ctx.fillStyle = info.bg;
+  ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, bh / 2); ctx.fill();
+  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  /* 알약을 가리키는 쐄각 */
+  const px = clamp(ex, bx + 18, bx + bw - 18);
+  ctx.fillStyle = '#d8b268';
+  ctx.beginPath(); ctx.moveTo(px - 8, by + bh - 1); ctx.lineTo(px, by + bh + 9); ctx.lineTo(px + 8, by + bh - 1); ctx.closePath(); ctx.fill();
+  /* 황동 테두리 + 잔상 */
+  ctx.lineWidth = 2.6; ctx.strokeStyle = '#e2bd72';
+  ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, bh / 2); ctx.stroke();
+  ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(255,238,190,' + (0.35 + 0.45 * pulse).toFixed(3) + ')';
+  ctx.beginPath(); ctx.roundRect(bx + 2.5, by + 2.5, bw - 5, bh - 5, (bh - 5) / 2); ctx.stroke();
+  /* 글자 */
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillText(txt, bx + bw / 2 + 1.2, by + bh / 2 + 2.2);
+  ctx.fillStyle = info.col; ctx.fillText(txt, bx + bw / 2, by + bh / 2 + 1);
+  ctx.restore();
+}
+function batDrawAimBar(sf) {
+  const tg = BAT.timing; if (!tg || !tg.active) return;
+  const en = (typeof LANG !== 'undefined' && LANG === 'en');
+  const bw = Math.min(520, CW - 120), bh = 50;
+  const bx = (CW - bw) / 2, by = CH - sf.b - 10 - bh;
+  const x0 = bx - 5, y0 = by - 5, fw = bw + 10, fh = bh + 10;
+  ctx.save();
+  /* 바깥 프레임 — 황동 테두리 */
+  ctx.shadowColor = 'rgba(0,0,0,.75)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4;
+  ctx.fillStyle = '#0e0a05';
+  ctx.beginPath(); ctx.roundRect(x0, y0, fw, fh, 12); ctx.fill();
+  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  /* 구간 — 바깥 스침(어두움) · 좌우 유효타(호박) · 가운데 일제 정타(금색) */
+  const zones = [[0, 0.20, 'graze'], [0.20, 0.40, 'good'], [0.40, 0.60, 'perfect'], [0.60, 0.80, 'good'], [0.80, 1.00, 'graze']];
+  for (const z of zones) {
+    const zx = bx + bw * z[0], zw = bw * (z[1] - z[0]);
+    let g;
+    if (z[2] === 'perfect') { g = ctx.createLinearGradient(0, by, 0, by + bh); g.addColorStop(0, '#fff3b8'); g.addColorStop(.45, '#ffd257'); g.addColorStop(1, '#c98a1e'); }
+    else if (z[2] === 'good') { g = ctx.createLinearGradient(0, by, 0, by + bh); g.addColorStop(0, '#c9923f'); g.addColorStop(.5, '#9a6820'); g.addColorStop(1, '#5e3c10'); }
+    else { g = ctx.createLinearGradient(0, by, 0, by + bh); g.addColorStop(0, '#26303f'); g.addColorStop(1, '#141a24'); }
+    ctx.fillStyle = g; ctx.fillRect(zx, by, zw, bh);
+  }
+  ctx.strokeStyle = 'rgba(20,12,4,.7)'; ctx.lineWidth = 2;
+  for (const f of [0.20, 0.40, 0.60, 0.80]) { ctx.beginPath(); ctx.moveTo(bx + bw * f, by); ctx.lineTo(bx + bw * f, by + bh); ctx.stroke(); }
+  /* 구간 라벨 */
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const cx = bx + bw * 0.50;
+  if (en) {
+    ctx.fillStyle = '#3a2408'; ctx.font = '800 19px "Hahmlet","Noto Serif KR",serif'; ctx.fillText('PERFECT', cx, by + bh / 2 + 1);
+    ctx.fillStyle = '#ffe3a8'; ctx.font = '700 15px "Hahmlet","Noto Serif KR",serif';
+    ctx.fillText('GOOD', bx + bw * 0.30, by + bh / 2 + 1); ctx.fillText('GOOD', bx + bw * 0.70, by + bh / 2 + 1);
+    ctx.fillStyle = '#8ea3bb'; ctx.font = '700 12px "Hahmlet","Noto Serif KR",serif';
+    ctx.fillText('GRAZE', bx + bw * 0.10, by + bh / 2 + 1); ctx.fillText('GRAZE', bx + bw * 0.90, by + bh / 2 + 1);
+  } else {
+    ctx.fillStyle = '#3a2408'; ctx.font = '800 11px "Hahmlet","Noto Serif KR",serif'; ctx.fillText('PERFECT', cx, by + 12);
+    ctx.font = '800 20px "Hahmlet","Noto Serif KR",serif'; ctx.fillText('일제 정타!', cx, by + 32);
+    ctx.fillStyle = '#ffe3a8'; ctx.font = '700 10px "Hahmlet","Noto Serif KR",serif';
+    ctx.fillText('GOOD', bx + bw * 0.30, by + 12); ctx.fillText('GOOD', bx + bw * 0.70, by + 12);
+    ctx.font = '700 15px "Hahmlet","Noto Serif KR",serif';
+    ctx.fillText('유효타', bx + bw * 0.30, by + 32); ctx.fillText('유효타', bx + bw * 0.70, by + 32);
+    ctx.fillStyle = '#8ea3bb'; ctx.font = '700 9px "Hahmlet","Noto Serif KR",serif';
+    ctx.fillText('GRAZE', bx + bw * 0.10, by + 12); ctx.fillText('GRAZE', bx + bw * 0.90, by + 12);
+    ctx.font = '700 13px "Hahmlet","Noto Serif KR",serif';
+    ctx.fillText('스침', bx + bw * 0.10, by + 32); ctx.fillText('스침', bx + bw * 0.90, by + 32);
+  }
+  /* 황동 테두리 */
+  const fr = ctx.createLinearGradient(0, y0, 0, y0 + fh);
+  fr.addColorStop(0, '#ffe7a8'); fr.addColorStop(.45, '#cf9d45'); fr.addColorStop(1, '#7a531e');
+  ctx.strokeStyle = fr; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.roundRect(x0, y0, fw, fh, 12); ctx.stroke();
+  ctx.strokeStyle = 'rgba(20,12,4,.85)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.roundRect(bx - 1, by - 1, bw + 2, bh + 2, 8); ctx.stroke();
+  /* 마커 — 밝은 세로 바늘 + 금색 다이아몬드 */
+  const mx = clamp(bx + bw * clamp(tg.pos, 0, 1), bx, bx + bw);
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,242,196,.95)'; ctx.shadowBlur = 14;
+  ctx.fillStyle = '#fff9e6'; ctx.fillRect(mx - 2.5, by - 10, 5, bh + 20);
+  ctx.restore();
+  ctx.fillStyle = '#ffe9b0';
+  ctx.beginPath(); ctx.moveTo(mx, by - 19); ctx.lineTo(mx + 9, by - 10); ctx.lineTo(mx, by - 1); ctx.lineTo(mx - 9, by - 10); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#3a2408'; ctx.lineWidth = 1.6; ctx.stroke();
+  /* 안내 문구 (바 위) */
+  const hint = T('🎯 화면을 탭해 일제사격!', '🎯 Tap anywhere to fire!');
+  ctx.font = '700 18px "Hahmlet","Noto Serif KR",serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(6,4,2,.92)'; ctx.lineJoin = 'round';
+  ctx.strokeText(hint, CW / 2, y0 - 18);
+  ctx.fillStyle = '#ffe6ab'; ctx.fillText(hint, CW / 2, y0 - 18);
+  ctx.restore();
+}
+/* 1.0.9 — 조준 중 화면 아무 곳이나 1탭(또는 Space/Enter)이면 즉시 판정 (다른 입력보다 먼저 가로챈어) */
+addEventListener('pointerdown', e => {
+  if (typeof BAT === 'undefined' || !BAT || !BAT.timing || !BAT.timing.active) return;
+  try { e.preventDefault(); } catch (x) { }
+  e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+  batAimJudge(false);
+}, true);
+addEventListener('keydown', e => {
+  if (typeof BAT === 'undefined' || !BAT || !BAT.timing || !BAT.timing.active) return;
+  if (e.code === 'Space' || e.code === 'Enter') {
+    try { e.preventDefault(); } catch (x) { }
+    e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    batAimJudge(false);
+  } else if (e.code === 'Escape') {
+    /* 조준 중 ESC — 시간 초과와 같은 스침 처리로 빠져나온다 */
+    batAimJudge(true);
+  }
+}, true);
+
+/* =========================================================================
    해전 씬
    ========================================================================= */
 SCENES.battle = {
@@ -1181,11 +1623,15 @@ SCENES.battle = {
   tick(dt) {
     if (!BAT.P) return;
     if (BAT.over) { batUpdateBalls(dt); batUpdateFx(dt); BAT.shake = Math.max(0, BAT.shake - dt * 1.6); return; }
+    /* 1.0.9 — 일제 정타의 짧은 히트스톱(0.06s): 순간적으로 화면을 멈춘다 */
+    if (BAT.hitstop > 0) { BAT.hitstop = Math.max(0, BAT.hitstop - dt); return; }
     BAT.t += dt; if (BAT.banner > 0) BAT.banner -= dt;
     BAT.shake = Math.max(0, BAT.shake - dt * 1.6);
     advanceTime(dt * 3);
     /* M6 — 두 배가 계속 항해하며 거리·진로가 바뀐다 */
     if (typeof batFormation === 'function') batFormation(dt);
+    /* 1.0.9 — 조준 타이밍 게이지 진행 (왕복 0.9초 · 1.8초 초과 시 자동 스침 판정) */
+    if (BAT.state === 'aim' && BAT.timing) batUpdateAim(dt);
     if (BAT.lock > 0) {
       BAT.lock -= dt;
       if (BAT.lock > 0) { batUpdateBalls(dt); batUpdateFx(dt); batCam(dt); batHUD(); return; }
@@ -1303,7 +1749,7 @@ SCENES.battle = {
       }
     }
     /* 조준 링 — 내 차례에는 적선에 황금 링 */
-    if (!BAT.over && BAT.state === 'choose') {      ctx.save();
+    if (!BAT.over && (BAT.state === 'choose' || BAT.state === 'aim')) {      ctx.save();
       ctx.globalAlpha = .5 + Math.sin(t * 4) * .2;
       ctx.strokeStyle = '#ffd980'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]);
       ctx.beginPath(); ctx.arc(E.x, E.y, 96, 0, TAU); ctx.stroke();
@@ -1339,6 +1785,21 @@ SCENES.battle = {
         rg.addColorStop(1, 'rgba(255,120,30,0)');
         ctx.fillStyle = rg; ctx.fillRect(f.x - rr, f.y - rr, rr * 2, rr * 2);
         ctx.restore();
+      } else if (f.kind === 'flash') {
+        /* 1.0.9 — 일제 정타: 밝은 포구 불꽃 쐐기 */
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        const rr2 = (f.r || 90) * (0.55 + 0.45 * (1 - a));
+        const rg2 = ctx.createRadialGradient(f.x, f.y, 2, f.x, f.y, rr2);
+        rg2.addColorStop(0, 'rgba(255,250,222,' + (0.95 * a).toFixed(3) + ')');
+        rg2.addColorStop(.45, 'rgba(255,205,110,' + (0.6 * a).toFixed(3) + ')');
+        rg2.addColorStop(1, 'rgba(255,120,30,0)');
+        ctx.fillStyle = rg2; ctx.fillRect(f.x - rr2, f.y - rr2, rr2 * 2, rr2 * 2);
+        if (f.ang != null) {
+          ctx.translate(f.x, f.y); ctx.rotate(f.ang);
+          ctx.fillStyle = 'rgba(255,246,214,' + (0.88 * a).toFixed(3) + ')';
+          ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(rr2 * 0.95, 0); ctx.lineTo(0, 9); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
       } else if (f.kind === 'smoke') {
         ctx.save(); ctx.globalAlpha = a * .45; ctx.fillStyle = '#cfc9be';
         ctx.beginPath(); ctx.arc(f.x, f.y, 10 + (1 - a) * 40, 0, TAU); ctx.fill(); ctx.restore();
@@ -1358,6 +1819,11 @@ SCENES.battle = {
         }
         ctx.restore();
       } else if (f.kind === 'txt') {
+        /* 1.0.9 — 적선에 붙는 콜아웃은 그리는 시점의 적선 위치를 따라간다 (배가 선회해도 숫자가 떨어지지 않게) */
+        if (f.attach === 'enemy' && BAT.E) {
+          const _ys = batCalloutYs(f.slots);
+          f.x = batCalloutX(); f.y = _ys[Math.min(f.slot, _ys.length - 1)];
+        }
         /* 2026-12-21 — 해전 피해 숫자 가독성: 굵은 검은 외곽선 + 그림자 + 등장 팝 */
         const sz = f.size || 24, wt = f.weight || 500;
         const yy = f.y - (1 - a) * 46;
@@ -1378,7 +1844,7 @@ SCENES.battle = {
     if (!BAT.over) {
       const rgn = batRangeName();
       let bannerTxt = (BAT.state === 'choose' ? T('제 ' + BAT.turn + ' 턴 — 명령을 고르세요', 'Turn ' + BAT.turn + ' — choose your order')
-        : T('제 ' + BAT.turn + ' 턴 — 교전 중', 'Turn ' + BAT.turn + ' — action')) +
+        : (BAT.state === 'aim' ? T('제 ' + BAT.turn + ' 턴 — 조준 중!', 'Turn ' + BAT.turn + ' — aiming!') : T('제 ' + BAT.turn + ' 턴 — 교전 중', 'Turn ' + BAT.turn + ' — action'))) +
         '  ·  ' + T('거리 ' + batDistTxt(BAT.dist) + ' (' + rgn + ')', 'Range ' + batDistTxt(BAT.dist) + ' (' + rgn + ')');
       if (BAT.regBanner && performance.now() < BAT.regBanner.until && typeof regBannerText === 'function') { try { bannerTxt = regBannerText(bannerTxt); } catch (e) { } }
       const bw = 560, bx = CW / 2 - bw / 2, by = sf.t + 6;
@@ -1401,8 +1867,13 @@ SCENES.battle = {
       textC(T('접현', 'Close'), gx - 34, gy + 6, 14, 'rgba(255,170,120,.9)', 'center', 700);
       textC(T('원거리', 'Far'), gx + gw + 36, gy + 6, 14, 'rgba(150,205,255,.9)', 'center', 700);
     }
+    /* 1.0.9 — 적 배 위 1줄 행동 예고 배지 + 조준 타이밍 황동 바 (화면 좌표 · 배를 최대한 가리지 않음) */
+    if (!BAT.over) {
+      try { batDrawIntentBadge(sf); } catch (e) { }
+      if (BAT.state === 'aim' && BAT.timing && BAT.timing.active) { try { batDrawAimBar(sf); } catch (e) { } }
+    }
     /* 내 배 상태 — 선체 아래 작은 속도 패널 대신 풍향은 HUD 풍향계가 담당 */
-    if (!BAT.over && BAT.state !== 'choose') {
+    if (!BAT.over && BAT.state !== 'choose' && BAT.state !== 'aim') {
       ctx.save(); ctx.globalAlpha = .8;
       textC(T('…', '…'), CW / 2, CH - sf.b - 8, 16, 'rgba(226,242,255,.8)', 'center', 500);
       ctx.restore();

@@ -180,11 +180,11 @@ function openMenu() {
   const journalBtn = (typeof m9Journal === 'function')
     ? '<button class="btn journalbig" id="m9openJournal">' + T('📜 항해 일지 열기', '📜 Open ship’s log') + '</button><div class="sep"></div>'
     : '';
-  /* 2026-12-26(1.0.5) — 취침은 여관에서만. 밤에는 안내 문구만, 여관 안이면 「아침까지 자기」 버튼 */
+  /* 2026-12-26(1.0.5) — 취침은 여관에서만. 밤에는 안내 문구만 (1.0.9 — 상태창의 「한 시간 기다리기 · 아침까지 자기」 버튼은 여관 전용으로 빼고 제거) */
   const collectLine = (typeof p4CollectionSummaryLine === 'function') ? '<div class="m9collectline">' + p4CollectionSummaryLine() + '</div>' : '';
   const hereInn = (typeof canSleepHere === 'function') && canSleepHere();
   const menuNight = isNightNow() ? (hereInn
-    ? '<div class="innNight">🌙 ' + T('지금은 밤입니다 (' + clockStr() + ') — 아래 「🌅 아침까지 자기 (07:00)」을 누르면 여관에서 하룻밤 자고 아침에 깨어납니다.', 'It is night (' + clockStr() + ') — tap “🌅 Sleep until morning (07:00)” below to rest at the inn until dawn.') + '</div>'
+    ? '<div class="innNight">🌙 ' + T('지금은 밤입니다 (' + clockStr() + ') — 여관 안입니다. 여관의 잠자리에서 아침까지 잘 수 있습니다.', 'It is night (' + clockStr() + ') — you are at the inn; you can sleep until morning here.') + '</div>'
     : '<div class="innNight">🌙 ' + T('지금은 밤입니다 (' + clockStr() + ') — 잠은 여관에서만 잘 수 있습니다. 여관을 찾아가세요.', 'It is night (' + clockStr() + ') — you can only sleep at an inn. Find the inn to rest.') + '</div>') : '';
   const menuBtns = [
     [T('⛵ 선박 5클래스 · 구매·교체', '⛵ Ship classes · buy & board'), () => { openShipDock(); }, isNightNow() ? 'ghost' : 'primary'],
@@ -192,10 +192,7 @@ function openMenu() {
     [T('📜 현상수배 수배서', '📜 Wanted posters'), () => { openBountyBoard(); }, 'ghost'],
     [T('🛠 선박 개조 · 5슬롯', '🛠 Ship refit · 5 slots'), () => { openShipyardMod('mod'); }, 'ghost'],
     [T('🎨 외형 커스텀', '🎨 Exterior look'), () => { openShipyardMod('look'); }, 'ghost'],
-    [T('화물 장부 보기', 'Cargo ledger'), () => { openCargoSheet(); }, 'ghost'],
-    [T('⏳ 한 시간 기다리기', '⏳ Wait one hour'), () => { waitHours(1); closeSheet(); }, 'ghost']];
-  if (hereInn) menuBtns.push([
-    T('🌅 아침까지 자기 (07:00)', '🌅 Sleep until morning (07:00)'), () => { try { innSleepNow(); } catch (e) { } }, isNightNow() ? 'primary' : 'ghost']);
+    [T('화물 장부 보기', 'Cargo ledger'), () => { openCargoSheet(); }, 'ghost']];
   menuBtns.push([T('닫기', 'Close'), closeSheet, 'ghost']);
   openSheet(T('선장의 기록', 'Captain’s record'), goalBlock + journalBtn + collectLine + menuNight + '<p>' + T('이름 ', 'Name: ') + '<b class="gold">' + heroNm + '</b>' + T(' · 24세', ' · 24') + '</p><p>' + T('선박 ', 'Vessel: ') + (LANG === 'en' ? '' : '') + '<b class="gold">' +
     cls + '</b>' + (LANG === 'en' ? '' : ' (호크 가문)') + ' · ' + T('화물칸 ', 'hold ') + trCargoMax() + '</p>' +
@@ -206,8 +203,7 @@ function openMenu() {
     '<div class="sep"></div><p>' + T('악명', 'Notoriety') + ' <b class="gold">' + Math.round(S.notoriety || 0) + ' / 100</b> · ' +
     T('내 현상금', 'Your bounty') + ' <b class="gold">' + num(typeof m5OwnBounty === 'function' ? m5OwnBounty() : 0) + ' G</b> · ' +
     T('명성', 'Fame') + ' <b class="gold">' + num(S.fame || 0) + '</b></p>' +
-    '<div class="sep"></div><p>' + T('풍향', 'Wind') + ' <b class="gold">' + windName() + '</b>' + (typeof seaWeatherName === 'function' ? T(' · 날씨', ' · Weather') + ' <b class="gold">' + seaWeatherName() + '</b>' : '') + '</p>' +
-    '<div class="sep"></div><p style="font-size:calc(var(--u)*15);color:#8d7f5e">' + T('© 2026 흑풍동자(wins1983). All rights reserved.', '© 2026 wins1983') + '</p>',
+    '<div class="sep"></div><p>' + T('풍향', 'Wind') + ' <b class="gold">' + windName() + '</b>' + (typeof seaWeatherName === 'function' ? T(' · 날씨', ' · Weather') + ' <b class="gold">' + seaWeatherName() + '</b>' : '') + '</p>',
     menuBtns);
   const jb = $('#m9openJournal');
   if (jb) jb.onclick = () => { closeSheet(); setTimeout(() => { try { m9Journal(); } catch (e) { } }, 160); };
@@ -277,8 +273,8 @@ function cheatModalLang() {
     const rb = $('#cheatRun'), rc = $('#cheatClose');
     if (rb) rb.textContent = T('실행', 'Run');
     if (rc) rc.textContent = T('닫기', 'Close');
-    if (ps[1]) ps[1].innerHTML = T('사용 가능: 쇼미더머니 · 지도열기 · 무적 · 즉시건조<br>(show me the money · black sheep wall · power overwhelming · operation cwal)<br>항구명 입력 → 즉시 입항: 런던 · 플리머스 · 리스본<br>M5: 해전 (해전 브리그 · 해전 상선 · 해전 두목) · 현상범 · 악명 · 해적은신처<br>M6: 주점게임 · 주점 주사위 · 길드 · 성당 · 알현실 · 유물<br>M7: 유적 (1층) · 유적2층 · 유적3층 · 뱀의계단',
-      'Available: show me the money · black sheep wall · power overwhelming · operation cwal<br>Port name → enter at once: London · Plymouth · Lisbon<br>M5: battle (battle brig · battle merchant · battle boss) · wanted · notoriety · pirate cove<br>M6: tavern · dice · guild · temple · audience · relic<br>M7: ruin (floor 1) · ruin floor 2 · ruin floor 3 · serpent');
+    if (ps[1]) ps[1].innerHTML = T('사용 가능: 쇼미더머니 · 지도열기 · 무적 · 즉시건조<br>(show me the money · black sheep wall · power overwhelming · operation cwal)<br>1부 · 2부 · 3부 · 4부 (part 1 ~ part 4) → 그 부로 즉시 이동<br>항구명 입력 → 즉시 입항: 런던 · 플리머스 · 리스본<br>M5: 해전 (해전 브리그 · 해전 상선 · 해전 두목) · 현상범 · 악명 · 해적은신처<br>M6: 주점게임 · 주점 주사위 · 길드 · 성당 · 알현실 · 유물<br>M7: 유적 (1층) · 유적2층 · 유적3층 · 뱀의계단',
+      'Available: show me the money · black sheep wall · power overwhelming · operation cwal<br>part 1 · part 2 · part 3 · part 4 → jump straight to that part<br>Port name → enter at once: London · Plymouth · Lisbon<br>M5: battle (battle brig · battle merchant · battle boss) · wanted · notoriety · pirate cove<br>M6: tavern · dice · guild · temple · audience · relic<br>M7: ruin (floor 1) · ruin floor 2 · ruin floor 3 · serpent');
   } catch (e) { }
 }
 function openCheat() {
@@ -416,6 +412,24 @@ function runCheat(raw) {
   const out = $('#cheatLog');
   const ok = m => { out.style.color = '#8ee39a'; out.textContent = m; };
   const no = m => { out.style.color = '#ff9d7a'; out.textContent = m; };
+  /* 2026-12-26 1.0.9 — 치트: 1부 · 2부 · 3부 · 4부 즉시 이동 (part 1 · part1 · 1부 …) */
+  {
+    let _pc = 0;
+    const _m1 = code.match(/^(?:제\s*)?([1-4])\s*부(?:\s*(?:로|으로|부터|시작|이동|가기|점프|go|jump|start))?$/);
+    const _m2 = _m1 ? null : code.match(/^part\s*([1-4])(?:\s*(?:start|go|jump))?$/);
+    if (_m1) _pc = parseInt(_m1[1], 10); else if (_m2) _pc = parseInt(_m2[1], 10);
+    if (_pc >= 1 && _pc <= 4) {
+      closeCheat();
+      try { closeSheet(); } catch (e) { }
+      const goPart = () => {
+        try { if (_pc === 1) m9NewGame(); else m9StartPartFresh(_pc); } catch (e) { }
+        /* 시작 연출(이전 부 fx 재생)이 끝난 뒤에 이동 토스트를 띄운다 */
+        try { toast(T('치트 · ' + _pc + '부로 이동', 'Cheat · Jumped to Part ' + _pc), 2200); } catch (e) { }
+      };
+      try { fadeTo(goPart); } catch (e) { goPart(); }
+      return;
+    }
+  }
   /* 항구 즉시 이동 — 항구 한글/영문명 또는 id */
   const pid = (typeof cheatPortLookup === 'function') ? cheatPortLookup(raw) : null;
   if (pid) {
