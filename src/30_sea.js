@@ -919,6 +919,56 @@ function seaWeatherName(mode) {
   const n = SEA_WX_NAMES[m] || SEA_WX_NAMES.clear;
   return LANG === 'en' ? n.en : n.ko;
 }
+/* 2026-12-26 (1.0.3) — 가벼운 바람 손맛
+   · 풍향(S.wind.a): 바다 항해 중 45~90초마다 새 목표 풍향(SEA.wx.windTargetA)을 잡고 천천히 돈다.
+     스콜은 변동 폭이 크고 짧게, 맑음·해무는 완만하게. 처음(seaWeatherInit)은 기존 -0.7(북동풍) 근처에서 시작.
+   · 돛 효율: 순풍 1.16 · 측풍 0.515 · 역풍 0.30(바닥 — 3.5kn 안팎). 기존 순풍/역풍 끝값은 그대로 두고 측풍을 중간값으로.
+   · 풍속 보정(seaWindSpeedMul): 6.2kn=1.0 · 스콜(약 12kn) 순풍 ▲ 최대 1.20 · 해무(약 5kn) ▼ 약 0.93.
+     역풍은 풍속 보정 뒤에도 0.30 바닥 아래로 내려가지 않는다. */
+const SEA_WIND_BASE = 6.2, SEA_WIND_A0 = -0.7, SEA_WIND_FLOOR = 0.30;
+function seaWindCos() {
+  const wa = (S.wind && isFinite(S.wind.a)) ? S.wind.a : SEA_WIND_A0;
+  const sa = (SEA.ship && isFinite(SEA.ship.a)) ? SEA.ship.a : 0;
+  return clamp(Math.cos(sa - wa), -1, 1);
+}
+function seaWindKind() {
+  const c = seaWindCos();
+  return c >= 0.45 ? 'tail' : (c <= -0.45 ? 'head' : 'beam');   /* ±63° 안쪽이면 순풍·역풍, 그 사이는 측풍 */
+}
+function seaWindLabel(kind) {
+  const k = kind || seaWindKind();
+  return k === 'tail' ? T('순풍', 'tail') : (k === 'head' ? T('역풍', 'head') : T('측풍', 'beam'));
+}
+function seaWindEff(c) {
+  /* 돛 효율 곡선 — c=1 순풍 1.16 · c=0 측풍 0.515 · c=-1 역풍 0.30(바닥). 호출부에서 regWindFactor(바글라 역풍 무시)를 먼저 적용한다 */
+  const cc = (c == null) ? seaWindCos() : c;
+  return SEA_WIND_FLOOR + 0.86 * Math.pow((1 + cc) / 2, 2);
+}
+function seaWindSpeedMul(c) {
+  const s = (S.wind && isFinite(S.wind.s)) ? S.wind.s : SEA_WIND_BASE;
+  const d = (s - SEA_WIND_BASE) / SEA_WIND_BASE;     /* 해무 5kn → -0.19 · 스콜 12kn → +0.94 */
+  let m;
+  if (d > 0) m = 1 + Math.min(0.20, d * 0.21 * Math.max(0, c));   /* 강풍: 순풍 기운이 있을 때만 더 밀어 준다(최대 +20%) */
+  else m = 1 + Math.max(-0.10, d * 0.36);                          /* 미풍·해무: 소폭 완만(5kn → 0.93) */
+  return clamp(m, 0.90, 1.20);
+}
+function seaWindNextTarget() {
+  /* 새 목표 풍향 — 스콜은 폭 63~137°·45~65초, 맑음·해무는 34~86°·60~90초 */
+  if (!SEA.wx) SEA.wx = { cur: 'clear', t: 50, fog: 0, rain: 0, flash: 0 };
+  const wx = SEA.wx;
+  const squall = wx.cur === 'squall';
+  const cur = isFinite(wx.windTargetA) ? wx.windTargetA : (isFinite(S.wind.a) ? S.wind.a : SEA_WIND_A0);
+  const span = squall ? (1.1 + Math.random() * 1.3) : (0.6 + Math.random() * 0.9);
+  const sign = Math.random() < 0.5 ? -1 : 1;
+  wx.windTargetA = cur + sign * span;
+  wx.windT = squall ? (45 + Math.random() * 20) : (60 + Math.random() * 30);
+  /* 큰 풍향 변화만 90초에 한 번 짧게 알린다 */
+  if (span >= 1.047 && (wx.windToastT || 0) <= 0 && S.mode === 'sea') {
+    wx.windToastT = 90;
+    const wn = windNameShort() + ' ' + S.wind.s.toFixed(1) + T('노트', ' kn');
+    toast(T('풍향이 바뀝니다 — ' + wn, 'The wind shifts — ' + wn), 2200);
+  }
+}
 function seaWeatherSet(mode, hold, quiet) {
   if (!SEA.wx) SEA.wx = { cur: 'clear', t: 50, fog: 0, rain: 0, flash: 0 };
   if (!SEA_WX_NAMES[mode]) return;
@@ -935,7 +985,8 @@ function seaWeatherSet(mode, hold, quiet) {
 }
 function seaWeatherInit() {
   if (SEA.wx) return;
-  SEA.wx = { cur: 'clear', t: 46 + Math.random() * 18, fog: 0, rain: 0, flash: 0 };
+  const a0 = (S.wind && isFinite(S.wind.a)) ? S.wind.a : SEA_WIND_A0;   /* 첫 항해는 기존 -0.7(북동풍) 근처에서 시작 */
+  SEA.wx = { cur: 'clear', t: 46 + Math.random() * 18, fog: 0, rain: 0, flash: 0, windTargetA: a0, windT: 45 + Math.random() * 20, windToastT: 0 };
   S.wind.s = 6.2;
 }
 function seaWeatherTick(dt) {
@@ -954,6 +1005,19 @@ function seaWeatherTick(dt) {
   if (wx.cur === 'squall' && Math.random() < dt * 0.20) wx.flash = 1;
   const wtarget = 6.2 + (wx.cur === 'squall' ? 5.8 : 0) + (wx.cur === 'fog' ? -1.2 : 0);
   S.wind.s += (wtarget - S.wind.s) * Math.min(1, dt * 0.5);
+  /* 1.0.3 — 동적 풍향: 45~90초마다 새 목표를 잡고 천천히 돈다(스콜은 조금 빠르게) */
+  if (!S.wind || !isFinite(S.wind.a)) { S.wind = S.wind || {}; S.wind.a = SEA_WIND_A0; }
+  if (!isFinite(wx.windTargetA)) wx.windTargetA = S.wind.a;
+  if (!isFinite(wx.windT)) wx.windT = 45 + Math.random() * 20;
+  wx.windT -= dt;
+  if (wx.windT <= 0) seaWindNextTarget();
+  if (wx.windToastT > 0) wx.windToastT = Math.max(0, wx.windToastT - dt);
+  const dAw = relAngle(wx.windTargetA, S.wind.a);
+  if (Math.abs(dAw) > 0.004) {
+    const rate = (wx.cur === 'squall' ? 0.17 : 0.13) * dt;   /* ≈ 7~10°/초 — 90° 회전에 10초 안팎 */
+    S.wind.a += clamp(dAw, -rate, rate);
+    if (!isFinite(S.wind.a)) S.wind.a = SEA_WIND_A0;
+  }
 }
 /* 날씨 화면 효과 — 해무(뿌연 안개) · 비/스콜(빗줄기·번개·어둡기) */
 function drawSeaWeather(wx, cam, t) {
@@ -1410,8 +1474,12 @@ SCENES.sea = {
       sh.sail = Math.min(1, sh.sail + .5 * step);
     }
     // 바람 — 순풍/역풍 차이를 크게 (2026-12-21 — 바글라: 역풍 페널티 무시 regWindFactor)
-    const wf0 = 0.30 + 0.86 * Math.cos(sh.a - S.wind.a);   /* 2026-12-24(6차) — 역풍 바닥값(0.30)과 순풍(1.16) 유지 */
-    const wf = (typeof regWindFactor === 'function') ? regWindFactor(wf0) : wf0;
+    /* 2026-12-26 (1.0.3) — 가벼운 바람 손맛: 순풍 1.16 · 측풍 0.515 · 역풍 0.30(바닥) 곡선 + 풍속 보정(6.2kn=1.0 · 스콜 순풍 ≤1.20 · 해무 0.93).
+       역풍 바닥(0.30, 약 3.5kn)은 풍속 보정 뒤에도 SEA_WIND_FLOOR 로 막는다. */
+    const wfc = seaWindCos();
+    const wf0 = seaWindEff(wfc);
+    const wfR = (typeof regWindFactor === 'function') ? regWindFactor(wf0) : wf0;
+    const wf = Math.max(SEA_WIND_FLOOR, wfR * seaWindSpeedMul(wfc));
     /* 2026-12-20 — 0 상태(식량·물 0)면 항해 속도 ×0.6 (-40%) 는 seaTargetV 안에서 */
     let targetV = seaTargetV(sh, wf);
     if (SEA.auto && SEA.turnSlow) targetV = Math.min(targetV, 78);   /* 급선회 중 감속 */
@@ -1589,9 +1657,10 @@ SCENES.sea = {
     if (SEA.launch > 0) SEA.launch = Math.max(0, SEA.launch - dt);
     seaReveal(sh.x, sh.y, 470, false);
     seaCam();
-    // 항적
-    if (Math.random() < dt * 18 && sh.v > 24) {
-      SEA.trail.push({ x: sh.x, y: sh.y, a: sh.a, t: 0, life: 1.9, s: clamp(sh.v / (170 * (SEA.speedK || 1)), .45, 1.25) });
+    // 항적 — 1.0.3: 순풍을 잘 타면 더 크고 촘촘하게, 역풍 정면이면 옅고 드물게
+    const _wtrailK = (function () { const k = seaWindKind(); return k === 'tail' ? 1.22 : (k === 'head' ? 0.74 : 1); })();
+    if (Math.random() < dt * 18 * _wtrailK && sh.v > 24) {
+      SEA.trail.push({ x: sh.x, y: sh.y, a: sh.a, t: 0, life: 1.9, s: clamp(sh.v / (170 * (SEA.speedK || 1)), .45, 1.25) * _wtrailK });
     }
     for (const q of SEA.trail) q.t += dt;
     SEA.trail = SEA.trail.filter(q => q.t < q.life);
@@ -1924,10 +1993,16 @@ SCENES.sea = {
     const sx = sh.x - cam.x, sy = sh.y - cam.y;
     const cls = shipClassNow();
     const spdK = clamp((sh.v || 0) / 90, 0, 1);
-    const wakeA = 0.42 + 0.5 * spdK + 0.05 * Math.sin(t * 3.2);
+    /* 1.0.3 — 순풍을 잘 탈 때는 항적·물보라를 살짝 키우고, 역풍 정면에서는 차분하게 */
+    const wKind = seaWindKind();
+    const wAk = wKind === 'tail' ? 1.08 : (wKind === 'head' ? 0.72 : 1);
+    const wakeA = (0.42 + 0.5 * spdK) * wAk + (wKind === 'tail' ? 0.06 : 0) + 0.05 * Math.sin(t * 3.2);
     if (!(typeof ship8Draw === 'function' && ship8Draw(ctx, cls, sx, sy, sh.a, {
       scale: 1, look: (typeof shipLookNow === 'function' ? shipLookNow() : null),
-      wakeA: clamp(wakeA, 0, 0.98), bob: Math.round(Math.sin(t * 1.7) * 0.8), phase: 0.4
+      wakeA: clamp(wakeA, 0, 0.98), bob: Math.round(Math.sin(t * 1.7) * 0.8), phase: 0.4,
+      sprayN: wKind === 'tail' ? 6 : (wKind === 'head' ? 2 : 4),
+      sprayA: wKind === 'tail' ? 1.15 : (wKind === 'head' ? 0.6 : 1),
+      sprayS: wKind === 'tail' ? 1.25 : (wKind === 'head' ? 0.8 : 1)
     }))) {
       const csz = shipClassSize(cls, SEA_SHIP_LEN);
       ctx.save();
@@ -2394,7 +2469,6 @@ function drawSeaCompass() {
   const sw = document.getElementById('seawind');
   if (sw) {
     const kn = (((SEA.ship && isFinite(SEA.ship.v)) ? SEA.ship.v : 0) / (26 * ((isFinite(SEA.speedK) && SEA.speedK) ? SEA.speedK : 1))).toFixed(1);
-    const head = Math.cos(SEA.ship.a - S.wind.a) < -0.2;
     const wxn = (typeof seaWeatherName === 'function' && SEA.wx) ? seaWeatherName() : '';
     /* 2026-12-23 — 나침반 프레임 테두리 겹침 수정: 세 줄로 나눈다
        1줄: 풍향·풍속 / 2줄: 속도·역풍 / 3줄: 날씨 — 긴 날씨 문구(Sea fog·Heavy storm 등)도 박스 안쪽에 들어온다 */
@@ -2403,11 +2477,13 @@ function drawSeaCompass() {
     if (!isFinite(SEA.ship.a)) SEA.ship.a = 0;
     if (!isFinite(SEA.ship.v)) SEA.ship.v = 0;
     if (!S.wind || !isFinite(S.wind.s)) { S.wind = S.wind || {}; S.wind.s = 0; if (!isFinite(S.wind.a)) S.wind.a = 0; }
+    /* 2026-12-26 (1.0.3) — 2줄에 순풍/측풍/역풍을 붙이고 색으로 구분: 순풍 #7ef2c4 · 측풍 #9fd4ff · 역풍 #ffb27a */
+    const wk = (typeof seaWindKind === 'function') ? seaWindKind() : 'beam';
     const l1 = windNameShort() + ' ' + S.wind.s.toFixed(1);
-    const l2 = kn + T('노트', 'kn') + (head ? ' · ' + T('역풍', 'head') : '');
+    const l2 = kn + T('노트', 'kn') + ' · ' + ((typeof seaWindLabel === 'function') ? seaWindLabel(wk) : T('측풍', 'beam'));
     const lines = [l1, l2]; if (wxn) lines.push(wxn);
     sw.textContent = lines.join('\n');
-    sw.style.color = head ? '#ffb27a' : (SEA.wx && SEA.wx.rain > .4 ? '#c8d6e8' : '#9fd4ff');
+    sw.style.color = wk === 'tail' ? '#7ef2c4' : (wk === 'head' ? '#ffb27a' : '#9fd4ff');
     sw.style.whiteSpace = 'pre-line';
     sw.style.textAlign = 'center';
     sw.style.lineHeight = '1.24';

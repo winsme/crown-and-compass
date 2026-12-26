@@ -1480,6 +1480,8 @@ function m9ResetRun() {
   window.__hudPrevGold = null;
   S.shipClass = 'caravel';
   S.year = 1588; S.mon = 4; S.day = 12; S.min = 10 * 60;
+  /* 2026-12-26 (1.0.3) — 새 항해는 바람도 처음(-0.7 북동풍)부터. 직전 항해의 동적 풍향·목표를 이어받지 않는다 */
+  try { S.wind = { a: -0.7, s: 6.2 }; if (typeof SEA !== 'undefined' && SEA.wx) { SEA.wx.windTargetA = -0.7; SEA.wx.windT = 45 + Math.random() * 20; } } catch (e) { }
   S.cargo = {}; S.flags = { pirate: true };
   S.fame = 0; S.royal = 0; S.notoriety = 0; S.marque = null; S.relics = [];
   S.ruin = null; S.inv = {};

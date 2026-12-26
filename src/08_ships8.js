@@ -219,18 +219,21 @@ function ship8Draw(g, cls, x, y, a, opt) {
     }
   }
   if (o.spray !== false) {
-    /* 뱃머리 위로 튀는 반짝이는 거품 몇 점 (시간에 따라 깜빡) */
+    /* 뱃머리 위로 튀는 반짝이는 거품 몇 점 (시간에 따라 깜빡)
+       2026-12-26 (1.0.3) — o.sprayN(개수)·o.sprayA(진하기)·o.sprayS(튀는 거리)로 바람 체감을 살짝 조절(기본값은 예전 그대로 4·1·1) */
     const t = performance.now() / 1000 + (o.phase || 0);
     const ax = ship8Axis(F);
+    const spN = Math.max(0, Math.round(o.sprayN == null ? 4 : o.sprayN));
+    const spA = o.sprayA == null ? 1 : o.sprayA, spS = o.sprayS == null ? 1 : o.sprayS;
     g.fillStyle = 'rgba(244,252,255,.92)';
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < spN; i++) {
       const ph = (t * (1.6 + i * 0.35) + i * 1.7) % 1;
-      const d = (2 + ph * Math.max(5, F.w * 0.10)) * k;
+      const d = (2 + ph * Math.max(5, F.w * 0.10)) * k * spS;
       const lat = Math.sin(i * 2.4 + t * 1.3) * 2.2 * k;
       const sx = tx - F.ax * k + (F.bx + ax.ux * (d / k) + ax.px * (lat / k)) * k;
       const sy = ty - F.ay * k + (F.by + ax.uy * (d / k) + ax.py * (lat / k)) * k;
       const a = (1 - ph) * 0.9;
-      g.globalAlpha = a;
+      g.globalAlpha = Math.min(1, a * spA);
       g.fillRect(Math.round(sx), Math.round(sy), k >= 2 ? k : 1, 1);
     }
     g.globalAlpha = 1;
