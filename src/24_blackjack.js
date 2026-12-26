@@ -57,7 +57,7 @@ function bjBodyHTML() {
   const dV = BJS.hidden ? bjVal(BJS.dealer.slice(0, 1)) : bjVal(BJS.dealer);
 
   let h = '<div class="m6host">' + m6Portrait(cx.where === 'plymouth' ? 'npc_tavern_keeper' : 'ws_sailor') +
-    '<div class="m6hostmain"><div class="m6nm">' + T(cx.where === 'plymouth' ? '주모' : '톰 배럿', cx.where === 'plymouth' ? 'The keeper' : 'Tom Barrett') +
+    '<div class="m6hostmain"><div class="m6nm">' + T(cx.where === 'plymouth' ? '주모' : '샘 배럿', cx.where === 'plymouth' ? 'The keeper' : 'Sam Barrett') +
     '<span class="m6tag">' + T('딜러', 'Dealer') + '</span></div>' +
     '<div class="m6st">' + T('하루 3판 · 남은 판 ', 'Three hands a day · left ') + '<b>' + left + '</b></div></div>' +
     '<div class="m6pot">' + T('건 돈', 'Staked') + '<b>' + num(BJS.bet) + ' G</b></div></div>';
@@ -226,7 +226,7 @@ function diceBodyHTML() {
   const yh = DCS.yh || (DCS.you.every(v => v > 0) ? diceHand(DCS.you) : null);
   const dh = DCS.dh;
   let h = '<div class="m6host">' + m6Portrait('ws_sailor') +
-    '<div class="m6hostmain"><div class="m6nm">' + T('톰 배럿', 'Tom Barrett') + '<span class="m6tag">' + T('항해사 · 상대', 'Sailor · opponent') + '</span></div>' +
+    '<div class="m6hostmain"><div class="m6nm">' + T('샘 배럿', 'Sam Barrett') + '<span class="m6tag">' + T('항해사 · 상대', 'Sailor · opponent') + '</span></div>' +
     '<div class="m6st">' + T('하루 3판 · 남은 판 ', 'Three rounds a day · left ') + '<b>' + left + '</b></div></div>' +
     '<div class="m6pot">' + T('건 돈', 'Staked') + '<b>' + num(DCS.bet) + ' G</b></div></div>';
 

@@ -71,7 +71,7 @@ const M9_CAST = {
     cast: [
       { pt: 'martin_hall', name: { ko: '마틴 홀', en: 'Martin Hall' }, role: { ko: '호크 가문의 항해사', en: 'Navigator of the Hawk line' }, badge: 'ally', tag: { ko: '항해사', en: 'Navigator' },
         line: { ko: '바람과 항로를 읽으며 끝까지 곁을 지킨다.', en: 'Reads wind and course, and stands by you to the end.' } },
-      { pt: 'martins', name: { ko: '마틴스', en: 'Martins' }, role: { ko: '플리머스의 채권자', en: 'Creditor of Plymouth' }, badge: 'warn', tag: { ko: '채권자', en: 'Creditor' },
+      { pt: 'martins', name: { ko: '크레이븐', en: 'Craven' }, role: { ko: '플리머스의 채권자', en: 'Creditor of Plymouth' }, badge: 'warn', tag: { ko: '채권자', en: 'Creditor' },
         line: { ko: '어음을 들고 배와 이름까지 경매에 넘기려 한다.', en: 'Holds the note and means to auction off ship and name alike.' } },
       { pt: 'greta', name: { ko: '그레타', en: 'Greta' }, role: { ko: '여관 「소금과 그물」 주모', en: 'Innkeeper of The Salt & Net' }, badge: 'friend', tag: { ko: '소금과 그물', en: 'The Salt & Net' },
         line: { ko: '소문과 일거리를 호크의 귀에 전해 준다.', en: 'Passes rumour and honest work your way.' } },
@@ -101,7 +101,7 @@ const M9_CAST = {
     cast: [
       { pt: 'martin_hall', name: { ko: '마틴 홀', en: 'Martin Hall' }, role: { ko: '호크 가문의 항해사', en: 'Navigator of the Hawk line' }, badge: 'ally', tag: { ko: '항해사', en: 'Navigator' },
         line: { ko: '아버지의 마지막 항해를 알고 있는 유일한 증인.', en: 'The one witness who knows your father’s last voyage.' } },
-      { pt: 'martins', name: { ko: '마틴스', en: 'Martins' }, role: { ko: '플리머스의 채권자', en: 'Creditor of Plymouth' }, badge: 'warn', tag: { ko: '채권자', en: 'Creditor' },
+      { pt: 'martins', name: { ko: '크레이븐', en: 'Craven' }, role: { ko: '플리머스의 채권자', en: 'Creditor of Plymouth' }, badge: 'warn', tag: { ko: '채권자', en: 'Creditor' },
         line: { ko: '빚을 받는 동시에 약관의 존재를 의심한다.', en: 'Collects the debt — and doubts the clause is worth anything.' } },
       { pt: 'lisbon_courier', name: { ko: '리스본 전령', en: 'Lisbon courier' }, role: { ko: '봉쇄 소식을 나르는 전령', en: 'Courier bearing news of the blockade' }, badge: 'friend', tag: { ko: '리스본', en: 'Lisbon' },
         line: { ko: '리스본이 닫혔다는 소식을 부두에 내려놓는다.', en: 'Leaves word at the quay that Lisbon has been closed.' } },
@@ -116,7 +116,7 @@ const M9_CAST = {
     cast: [
       { pt: 'martin_hall', name: { ko: '마틴 홀', en: 'Martin Hall' }, role: { ko: '호크 가문의 항해사', en: 'Navigator of the Hawk line' }, badge: 'ally', tag: { ko: '항해사', en: 'Navigator' },
         line: { ko: '유적의 지도와 등불을 챙겨 함께 내려간다.', en: 'Brings the chart and lantern and goes down with you.' } },
-      { pt: 'martins', name: { ko: '마틴스', en: 'Martins' }, role: { ko: '플리머스의 채권자', en: 'Creditor of Plymouth' }, badge: 'warn', tag: { ko: '채권자', en: 'Creditor' },
+      { pt: 'martins', name: { ko: '크레이븐', en: 'Craven' }, role: { ko: '플리머스의 채권자', en: 'Creditor of Plymouth' }, badge: 'warn', tag: { ko: '채권자', en: 'Creditor' },
         line: { ko: '빚은 받았지만 이 배가 왜 살아남았는지는 모른다.', en: 'Paid in full — and still wondering why this ship survived.' } },
       { pt: 'greta', name: { ko: '그레타', en: 'Greta' }, role: { ko: '여관 「소금과 그물」 주모', en: 'Innkeeper of The Salt & Net' }, badge: 'friend', tag: { ko: '플리머스', en: 'Plymouth' },
         line: { ko: '유적으로 떠나는 배에 보급을 싸 준다.', en: 'Packs the stores for the run to the ruin.' } },
@@ -131,11 +131,11 @@ const M9_CAST = {
     cast: [
       { pt: 'lucas_brandt', name: { ko: '루카스 브란트', en: 'Lucas Brandt' }, role: { ko: '연맹 봉쇄선 사령', en: 'Commander of the League blockade' }, badge: 'warn', tag: { ko: '봉쇄선', en: 'Blockade' },
         line: { ko: '봉쇄선을 지휘하며 지나가는 배마다 명세를 요구한다.', en: 'Commands the blockade line and demands a manifest from every hull.' } },
-      { pt: 'beatriz_loubo', name: { ko: '베아트리스 로보', en: 'Beatriz Loubo' }, role: { ko: '주모 · 리스본 「소금그릇」', en: 'Keeper of the Salt Bowl, Lisbon' }, badge: 'friend', tag: { ko: '소금그릇', en: 'Salt Bowl' },
+      { pt: 'beatriz_loubo', name: { ko: '베아트리스 로부', en: 'Beatriz Lobo' }, role: { ko: '주모 · 리스본 「소금그릇」', en: 'Keeper of the Salt Bowl, Lisbon' }, badge: 'friend', tag: { ko: '소금그릇', en: 'Salt Bowl' },
         line: { ko: '봉쇄의 틈과 숨은 뱃길을 안다.', en: 'Knows the gaps in the blockade and the hidden lanes.' } },
       { pt: 'lorenzo_morosini', name: { ko: '로렌초 모로시니', en: 'Lorenzo Morosini' }, role: { ko: '베네치아 책략가', en: 'Venetian schemer' }, badge: 'friend', tag: { ko: '베네치아', en: 'Venice' },
         line: { ko: '곡물선을 잃은 만큼 자기 이익으로 먼저 손을 내민다.', en: 'Having lost his grain ship, he reaches out first — for his own interest.' } },
-      { pt: 'maarten_vandijck', name: { ko: '마르턴 반 데이크', en: 'Maarten van Dijk' }, role: { ko: '검은 닻 연맹 집행이사', en: 'Director of the Black Anchor League' }, badge: 'foe', tag: { ko: '집행이사', en: 'Director' },
+      { pt: 'maarten_vandijck', name: { ko: '마르턴 호프만', en: 'Maarten Hofman' }, role: { ko: '검은 닻 연맹 집행이사', en: 'Director of the Black Anchor League' }, badge: 'foe', tag: { ko: '집행이사', en: 'Director' },
         line: { ko: '청산의 칼을 쥔 남자. 모든 항구를 장부로 묶는다.', en: 'Holds the blade of the clearing; every port is to be bound in a ledger.' } }
     ]
   },
@@ -161,9 +161,9 @@ const M9_CAST = {
     cast: [
       { pt: 'agnes_dubois', name: { ko: '아녜스 뒤부아', en: 'Agnès Dubois' }, role: { ko: '연맹 수리사', en: 'Actuary of the League' }, badge: 'foe', tag: { ko: '수리사', en: 'Actuary' },
         line: { ko: '초대장을 보내고 당신의 값을 직접 매긴다.', en: 'Sends the invitation — and puts a price on you herself.' } },
-      { pt: 'maarten_vandijck', name: { ko: '마르턴 반 데이크', en: 'Maarten van Dijk' }, role: { ko: '검은 닻 연맹 집행이사', en: 'Director of the Black Anchor League' }, badge: 'foe', tag: { ko: '집행이사', en: 'Director' },
+      { pt: 'maarten_vandijck', name: { ko: '마르턴 호프만', en: 'Maarten Hofman' }, role: { ko: '검은 닻 연맹 집행이사', en: 'Director of the Black Anchor League' }, badge: 'foe', tag: { ko: '집행이사', en: 'Director' },
         line: { ko: '부두에 내려와 함께 하자며 손을 내민다.', en: 'Comes down to the quay and offers his hand — join us.' } },
-      { pt: 'yusuf_kaffa', name: { ko: '유수프', en: 'Yusuf' }, role: { ko: '성벽 주막 주인', en: 'Keeper of the gate tavern' }, badge: 'friend', tag: { ko: '카파', en: 'Kaffa' },
+      { pt: 'yusuf_kaffa', name: { ko: '케말', en: 'Kemal' }, role: { ko: '성벽 주막 주인', en: 'Keeper of the gate tavern' }, badge: 'friend', tag: { ko: '카파', en: 'Kaffa' },
         line: { ko: '초대장이 오는 밤과 밀수 부두의 사정을 안다.', en: 'Knows the night the letter came and how the quay really works.' } },
       { pt: 'martin_hall', name: { ko: '마틴 홀', en: 'Martin Hall' }, role: { ko: '호크 가문의 항해사', en: 'Navigator of the Hawk line' }, badge: 'ally', tag: { ko: '항해사', en: 'Navigator' },
         line: { ko: '연맹의 제안을 의심하며 끝까지 곁을 지킨다.', en: 'Distrusts the League’s offer, and stays at your side.' } }
@@ -180,7 +180,7 @@ const M9_CAST = {
         line: { ko: '은의 돛을 달고 마카오로 향한다.', en: 'Bears the Silver Sail for Macao.' } },
       { pt: 'martin_hall', name: { ko: '마틴 홀', en: 'Martin Hall' }, role: { ko: '호크 가문의 항해사', en: 'Navigator of the Hawk line' }, badge: 'ally', tag: { ko: '항해사', en: 'Navigator' },
         line: { ko: '동방 항로의 첫 돛을 올린다.', en: 'Sets the first sail on the eastern road.' } },
-      { pt: 'yusuf_kaffa', name: { ko: '유수프', en: 'Yusuf' }, role: { ko: '성벽 주막 주인', en: 'Keeper of the gate tavern' }, badge: 'friend', tag: { ko: '카파', en: 'Kaffa' },
+      { pt: 'yusuf_kaffa', name: { ko: '케말', en: 'Kemal' }, role: { ko: '성벽 주막 주인', en: 'Keeper of the gate tavern' }, badge: 'friend', tag: { ko: '카파', en: 'Kaffa' },
         line: { ko: '카파에서 동방의 소문을 전해 준다.', en: 'Passes on the rumours of the East from Kaffa.' } }
     ]
   },
@@ -206,7 +206,7 @@ const M9_CAST = {
     cast: [
       { pt: 'isabela_costa', name: { ko: '이자벨라 코스타', en: 'Isabela Costa' }, role: { ko: '거울공의 딸 · 리스본', en: 'Daughter of the mirror-maker, Lisbon' }, badge: 'friend', tag: { ko: '거울공의 딸', en: 'Mirror-maker’s daughter' },
         line: { ko: '1571년 거울 주형을 지켜 온 증인. 약관의 원문을 알고 있다.', en: 'Kept the 1571 mirror mould safe; she knows the clause in the original.' } },
-      { pt: 'eleonora_vdbergh', name: { ko: '엘레오노라 반 데르 베르흐', en: 'Eleonora van der Bergh' }, role: { ko: '연맹 창립자 · 총수', en: 'Founder of the League · Grand Master' }, badge: 'foe', tag: { ko: '총수', en: 'Grand Master' },
+      { pt: 'eleonora_vdbergh', name: { ko: '엘레오노라 베르흐', en: 'Eleonora Bergh' }, role: { ko: '연맹 창립자 · 수장', en: 'Founder · Grand Master' }, badge: 'foe', tag: { ko: '수장', en: 'Grand Master' },
         line: { ko: '증인을 지우려 명령서를 내린다.', en: 'Issues the seizure order to erase the witness.' } },
       { pt: 'agnes_dubois', name: { ko: '아녜스 뒤부아', en: 'Agnès Dubois' }, role: { ko: '연맹 수리사', en: 'Actuary of the League' }, badge: 'foe', tag: { ko: '수리사', en: 'Actuary' },
         line: { ko: '증인 사냥꾼을 풀어 공방을 노린다.', en: 'Looses witness-hunters on the workshop.' } },
@@ -234,7 +234,7 @@ const M9_CAST = {
     sum: { ko: '아조레스의 등불 아래 일곱 증언을 맞춘다. 원본 약관의 마지막 조항이 밝혀진다.',
       en: 'Under the lanterns of the Azores the seven testimonies are set side by side. The last clause of the original is read.' },
     cast: [
-      { pt: 'eleonora_vdbergh', name: { ko: '엘레오노라 반 데르 베르흐', en: 'Eleonora van der Bergh' }, role: { ko: '연맹 창립자 · 총수', en: 'Founder of the League · Grand Master' }, badge: 'foe', tag: { ko: '총수', en: 'Grand Master' },
+      { pt: 'eleonora_vdbergh', name: { ko: '엘레오노라 베르흐', en: 'Eleonora Bergh' }, role: { ko: '연맹 창립자 · 수장', en: 'Founder · Grand Master' }, badge: 'foe', tag: { ko: '수장', en: 'Grand Master' },
         line: { ko: '청산 함대를 보내 원본 약관을 거둬 가려 한다.', en: 'Sends the clearing fleet to take the original clause away.' } },
       { pt: 'isabela_costa', name: { ko: '이자벨라 코스타', en: 'Isabela Costa' }, role: { ko: '거울공의 딸 · 리스본', en: 'Daughter of the mirror-maker, Lisbon' }, badge: 'friend', tag: { ko: '증인', en: 'Witness' },
         line: { ko: '약관의 원문을 읽어 일곱 번째 증언을 완성한다.', en: 'Reads the original aloud and completes the seventh testimony.' } },
@@ -249,7 +249,7 @@ const M9_CAST = {
     sum: { ko: '일곱 증언이 맞춰졌다. 남은 것은 겨울의 리스본, 청산소의 마지막 계산이다.',
       en: 'The seven testimonies agree. What remains is Lisbon in winter — the last reckoning at the clearing house.' },
     cast: [
-      { pt: 'eleonora_vdbergh', name: { ko: '엘레오노라 반 데르 베르흐', en: 'Eleonora van der Bergh' }, role: { ko: '연맹 창립자 · 총수', en: 'Founder of the League · Grand Master' }, badge: 'foe', tag: { ko: '총수', en: 'Grand Master' },
+      { pt: 'eleonora_vdbergh', name: { ko: '엘레오노라 베르흐', en: 'Eleonora Bergh' }, role: { ko: '연맹 창립자 · 수장', en: 'Founder · Grand Master' }, badge: 'foe', tag: { ko: '수장', en: 'Grand Master' },
         line: { ko: '리스본 청산소에서 직접 회의를 소집한다.', en: 'Calls the council in person at the Lisbon clearing house.' } },
       { pt: 'isabela_costa', name: { ko: '이자벨라 코스타', en: 'Isabela Costa' }, role: { ko: '거울공의 딸', en: 'Daughter of the mirror-maker' }, badge: 'friend', tag: { ko: '증인', en: 'Witness' },
         line: { ko: '증언을 안고 겨울 리스본으로 간다.', en: 'Travels to winter Lisbon with her testimony.' } },
@@ -261,15 +261,15 @@ const M9_CAST = {
   },
   'P4:11': {
     head: { ko: '4부 · Ch11 닻의 계절 · 리스본 청산소', en: 'Part Four · Ch11 The Season of the Anchor · Lisbon clearing house' },
-    sum: { ko: '1589년 겨울, 리스본 청산소. 연맹이 열두 항구를 삼키려는 날, 총수의 최후안을 듣고 네 갈래 길을 고른다.',
+    sum: { ko: '1589년 겨울, 리스본 청산소. 연맹이 열두 항구를 삼키려는 날, 수장의 최후안을 듣고 네 갈래 길을 고른다.',
       en: 'Winter, 1589, at the Lisbon clearing house. On the day the League would swallow twelve ports, you hear the Grand Master’s last offer and choose among four roads.' },
     cast: [
       { pt: 'martin_hall', name: { ko: '마틴 홀', en: 'Martin Hall' }, role: { ko: '호크 가문의 항해사', en: 'Navigator of the Hawk line' }, badge: 'ally', tag: { ko: '항해사', en: 'Navigator' },
         line: { ko: '단서와 항로를 챙기며 끝까지 곁을 지킨다.', en: 'Keeps the clues and the course — and stays by you to the end.' } },
-      { pt: 'eleonora_vdbergh', name: { ko: '엘레오노라 반 데르 베르흐', en: 'Eleonora van der Bergh' }, role: { ko: '연맹 창립자 · 총수', en: 'Founder of the League · Grand Master' }, badge: 'foe', tag: { ko: '총수', en: 'Grand Master' },
+      { pt: 'eleonora_vdbergh', name: { ko: '엘레오노라 베르흐', en: 'Eleonora Bergh' }, role: { ko: '연맹 창립자 · 수장', en: 'Founder · Grand Master' }, badge: 'foe', tag: { ko: '수장', en: 'Grand Master' },
         line: { ko: '배신당한 바다를 돈과 약관으로 통제하려는 여인.', en: 'Would rule a betrayed sea by coin and clause.' } },
-      { pt: 'cornelis_dewitt', name: { ko: '코르넬리스 드 비트', en: 'Cornelis de Witt' }, role: { ko: '청산소 집행관', en: 'Enforcer of the clearing house' }, badge: 'warn', tag: { ko: '집행관', en: 'Enforcer' },
-        line: { ko: '총수의 계산을 현장에서 집행한다.', en: 'Carries out the Grand Master’s reckoning on the spot.' } },
+      { pt: 'cornelis_dewitt', name: { ko: '코르넬리스 비트', en: 'Cornelis Witt' }, role: { ko: '청산소 집행관', en: 'Enforcer of the clearing house' }, badge: 'warn', tag: { ko: '집행관', en: 'Enforcer' },
+        line: { ko: '수장의 계산을 현장에서 집행한다.', en: 'Carries out the Grand Master’s reckoning on the spot.' } },
       { pt: 'agnes_dubois', name: { ko: '아녜스 뒤부아', en: 'Agnès Dubois' }, role: { ko: '연맹 수리사', en: 'Actuary of the League' }, badge: 'foe', tag: { ko: '수리사', en: 'Actuary' },
         line: { ko: '마지막 장부의 숫자를 맞춘다.', en: 'Balances the figures in the final ledger.' } }
     ]
@@ -279,7 +279,7 @@ const M9_CAST = {
     sum: { ko: '일곱 가문의 발언이 끝나면 바다가 누구의 것인지 정해진다. 네 갈래 결말 중 하나를 고른다.',
       en: 'When the seven houses have spoken, the sea will belong to someone. One of four endings is yours to choose.' },
     cast: [
-      { pt: 'eleonora_vdbergh', name: { ko: '엘레오노라 반 데르 베르흐', en: 'Eleonora van der Bergh' }, role: { ko: '연맹 창립자 · 총수', en: 'Founder of the League · Grand Master' }, badge: 'foe', tag: { ko: '총수', en: 'Grand Master' },
+      { pt: 'eleonora_vdbergh', name: { ko: '엘레오노라 베르흐', en: 'Eleonora Bergh' }, role: { ko: '연맹 창립자 · 수장', en: 'Founder · Grand Master' }, badge: 'foe', tag: { ko: '수장', en: 'Grand Master' },
         line: { ko: '마지막 계산에서 바다의 주인을 정하려 한다.', en: 'Means to settle who owns the sea at the last reckoning.' } },
       { pt: 'martin_hall', name: { ko: '마틴 홀', en: 'Martin Hall' }, role: { ko: '호크 가문의 항해사', en: 'Navigator of the Hawk line' }, badge: 'ally', tag: { ko: '항해사', en: 'Navigator' },
         line: { ko: '당신의 선택이 어떤 결말이든 함께 배를 띄운다.', en: 'Whatever you choose, he sails out beside you.' } },
@@ -327,8 +327,8 @@ function m9JournalCastHTML() {
       '<div class="rl">' + T(c.role.ko, c.role.en) + '</div>' +
       '<div class="ln">' + T(c.line.ko, c.line.en) + '</div></div></div>';
   }
-  h += '<div class="m9castnote">' + T('106명 다 외울 필요 없이, 지금 챕터에 나오는 3~4명만 표로 정리해 줍니다. 배지 색 — 초록: 내 편·동맹 / 노랑: 경계 / 빨강: 최종 적.',
-    'No need to remember 106 names — just the three or four who matter in this chapter. Badge colours — green: my side and allies / amber: wary / red: final foe.') + '</div>';
+  h += '<div class="m9castnote">' + T('118명 다 외울 필요 없이, 지금 챕터에 나오는 3~4명만 표로 정리해 줍니다. 배지 색 — 초록: 내 편·동맹 / 노랑: 경계 / 빨강: 최종 적.',
+    'No need to remember 118 names — just the three or four who matter in this chapter. Badge colours — green: my side and allies / amber: wary / red: final foe.') + '</div>';
   return h;
 }
 

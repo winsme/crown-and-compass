@@ -368,7 +368,7 @@ const heroNpc = (k, zid, tx, ty, name, lines, filter) => {
   LON_NPCS.push(n); return n;
 };
 /* Z1 부두 */
-heroNpc('docker', 'z1', 13.90, 4.25, '부두 노동자 톰',
+heroNpc('docker', 'z1', 13.90, 4.25, '부두 노동자 벤',
   ['선장님, 오늘 물결이 사납습니다. 템스 어귀는 안개가 짙어요.',
    '「붉은 갈고리」라 불리는 해적선이 요즘 서쪽 바다를 맴돈다더군요.']);
 heroNpc('official', 'z1', 11.00, 11.80, '항만 관리인 그레고리',

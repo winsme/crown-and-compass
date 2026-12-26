@@ -18,7 +18,7 @@ window.M9_SCENES.push(
       { t: 'n', ko: '1589년 봄. 대서양 한가운데 아조레스의 섬. 밤 안개 속에서 섬의 등불이 하나둘 켜지고, 작은 포구에는 저마다 다른 깃을 단 배들이 나란히 매여 있다. 일곱 가문의 깃이 한 자리에 모인 것이다.',
         en: 'Spring 1589. An island of the Azores in the mid-Atlantic. In the night mist the island’s lanterns come alight one by one, and in the little harbour ships of many different colours lie moored side by side. The colours of seven houses have come to one place.' },
       { t: 's', w: '헬레나 반 데이크', we: 'Helena van Dijk', r: '북유럽 · 암스테르담', re: 'North Europe · Amsterdam',
-        ko: '호크. 오래 기다리지 않았어. 봉쇄 때 사들이던 보험 증권을 이제는 이 섬에 들고 왔지. 당신이 읽은 장부와 내 장부가 같은 곳을 가리키고 있다는 걸 나도 알고 있어.',
+        ko: '호크. 오래 기다리지 않았어. 봉쇄 때 사들이던 보험 증권을 이제는 이 섬에 들고 왔지. 네가 읽은 장부와 내 장부가 같은 곳을 가리키고 있다는 걸 나도 알고 있어.',
         en: 'Hawk. I did not wait long. The insurance policies I bought during the blockade — I have brought them to this island. I too know that your ledger and mine point to the same place.' },
       { t: 's', w: '로렌초 모로시니', we: 'Lorenzo Morosini', r: '베네치아 · 지중해', re: 'Venice · Mediterranean',
         ko: '우리가 같은 바다를 보면서 서로 다른 거울을 들고 있었다는 게 참 우습지. 오늘 그 거울들을 한 탁자에 펼쳐 놓을 거다.',
@@ -27,7 +27,7 @@ window.M9_SCENES.push(
         ko: '일곱 사람 전부가 모였습니까?',
         en: 'Have all seven come?' },
       { t: 's', w: '헬레나 반 데이크', we: 'Helena van Dijk', r: '북유럽 · 암스테르담', re: 'North Europe · Amsterdam',
-        ko: '엘미나의 투레, 부산포의 도윤, 보스턴의 리드, 아바나의 살라자르까지 — 전부 여관에 들어가 있다. 호크, 당신이 마지막이야.',
+        ko: '엘미나의 투레, 부산포의 도윤, 보스턴의 리드, 아바나의 살라자르까지 — 전부 여관에 들어가 있다. 호크, 네가 마지막이야.',
         en: 'Touré of Elmina, Kang of Busanpo, Reed of Boston, Salazar of Havana — all are inside the inn. Hawk, you are the last.' },
       { t: 'fx', fx: 'flag:p3_azores_seen|flag:p3_seven_gathered' }
     ]
@@ -106,7 +106,7 @@ window.M9_SCENES.push(
     steps: [
       { t: 'ti', ko: '10-5 · 동맹, 아니면 결렬', en: '10-5 · Alliance or Parting' },
       { t: 's', w: '헬레나 반 데이크', we: 'Helena van Dijk', r: '북유럽 · 암스테르담', re: 'North Europe · Amsterdam',
-        ko: '호크. 마지막 결정은 당신이 해. 우리가 같은 배를 타고 일곱 번째 증언을 세상에 내놓을 것인지.',
+        ko: '호크. 마지막 결정은 네가 해. 우리가 같은 배를 타고 일곱 번째 증언을 세상에 내놓을 것인지.',
         en: 'Hawk. The last decision is yours. Whether we sail together and bring the seventh testimony before the world.' },
       { t: 'c', ko: '어떻게 답할까?', en: 'How do you answer?', o: [
         { ko: '동맹을 맺는다 — 일곱 개의 거울로 하나의 함대를 이룬다', en: 'Forge the alliance — seven mirrors as one fleet', fx: 'flag:p3_alliance|flag:p3_choice_alliance|fame:15|royal:5|heg:atlantic:crown:+3|heg:iberia:anchor:-3|heg:west_eu:anchor:-3' },
@@ -141,7 +141,7 @@ window.M9_SCENES.push(
       { t: 's', w: '다리우스 투레', we: 'Darius Touré', r: '엘미나 · 아프리카', re: 'Elmina · Africa',
         ko: '제5조. 구조된 자는 구조한 자의 것이 된다. 제6조. 겨울에 떠난 배는 여름에 돌아오지 않는다.',
         en: 'Clause Five. He who is saved becomes the property of him who saved him. Clause Six. A ship that leaves in winter does not come home in summer.' },
-      { t: 's', w: '엘레오노라 반 데르 베르흐', we: 'Eleonora van der Bergh', r: '연맹 창립자 · 총수', re: 'Founder of the League · Grand Master',
+      { t: 's', w: '엘레오노라 베르흐', we: 'Eleonora Bergh', r: '연맹 창립자 · 수장', re: 'Grand Master',
         ko: '…제7조. 서명은 피로 하고, 효력은 영원하다. 그리고 여덟째 줄 — 일곱 가문의 서명까지. …호크, 네가 그 마지막 줄을 달리 읽을 셈이로군.',
         en: '…Clause Seven. Signed in blood, binding for ever. And the eighth line — down to the seals of seven houses. …So, Hawk. You mean to read that last line another way.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
@@ -156,16 +156,16 @@ window.M9_SCENES.push(
     obj: { ko: '연맹 기함 「검은 닻」을 격퇴하자', en: 'Repel the League flagship “Black Anchor”' },
     steps: [
       { t: 'ti', ko: '10-7 · 검은 닻의 청산 함대', en: '10-7 · The Black Anchor’s Clearing Fleet' },
-      { t: 'n', ko: '아조레스 앞바다. 원본 약관이 공개되자마자 섬의 수평선에 검은 돛이 나타난다. 연맹의 청산 함대 — 맨 앞에는 네 층 갑판의 거대한 기함 「검은 닻」이 서 있다. 마르턴 반 데이크가 함교에 서 있다.',
-        en: 'Off the Azores. The moment the original clause is made public, black canvas rises on the horizon. The League’s clearing fleet — and at its head the huge four-decked flagship, the “Black Anchor.” Maarten van Dijk stands on her bridge.' },
-      { t: 's', w: '마르턴 반 데이크', we: 'Maarten van Dijk', r: '검은 닻 연맹 집행이사', re: 'Executive Director, Black Anchor League',
+      { t: 'n', ko: '아조레스 앞바다. 원본 약관이 공개되자마자 섬의 수평선에 검은 돛이 나타난다. 연맹의 청산 함대 — 맨 앞에는 네 층 갑판의 거대한 기함 「검은 닻」이 서 있다. 마르턴 호프만이 함교에 서 있다.',
+        en: 'Off the Azores. The moment the original clause is made public, black canvas rises on the horizon. The League’s clearing fleet — and at its head the huge four-decked flagship, the “Black Anchor.” Maarten Hofman stands on her bridge.' },
+      { t: 's', w: '마르턴 호프만', we: 'Maarten Hofman', r: '검은 닻 연맹 집행이사', re: 'Director · Black Anchor',
         ko: '호크. 그 증서를 공개하는 순간, 바다에는 다시 불확실성이 돌아온다. 배는 폭풍 없이도 가라앉고, 사람들은 다시 두려움 속에서 산다. 우리가 사 온 것은 그 두려움을 잠재우는 일이었다.',
         en: 'Hawk. The moment you publish that deed, uncertainty returns to the sea. Ships sink without storms, and people live in fear again. What we bought was the quieting of that fear.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '그 값을 치르는 사람은 언제나 다른 사람들이었다. 오늘은 내가 계산을 틀리게 만들겠다.',
         en: 'The ones who paid that price were always someone else. Today I make your reckoning wrong.' },
       { t: 'b', kind: 'anchor_manowar' },
-      { t: 'n', ko: '「검은 닻」의 검은 돛이 찢어지며 바다로 내려앉는다. 마르턴은 마지막 구명정에서 바다 너머를 바라보듯 말한다 — 「…계산은 아직 끝나지 않았다. 총수가 기다린다.」',
+      { t: 'n', ko: '「검은 닻」의 검은 돛이 찢어지며 바다로 내려앉는다. 마르턴은 마지막 구명정에서 바다 너머를 바라보듯 말한다 — 「…계산은 아직 끝나지 않았다. 수장이 기다린다.」',
         en: 'The “Black Anchor”’s black canvas tears and falls into the sea. From a last longboat Maarten speaks as if looking past the water — “…The reckoning is not finished. The Grand Master waits.”' },
       { t: 'fx', fx: 'flag:p3_final_beaten|flag:p3_clearing_broken|heg:atlantic:crown:+3|heg:atlantic:anchor:-5|fame:20' }
     ]
@@ -185,7 +185,7 @@ window.M9_SCENES.push(
         ko: '우리는 각자의 항로로 돌아가지만 — 일곱 번째 증언은 이미 바다의 것이다. 다음 겨울, 다시 이 자리에서 만나자.',
         en: 'We return to our own courses — but the seventh testimony is already the sea’s. Next winter, meet here again.' },
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
-        ko: '선장님, 리스본의 닻의 청산소에서 총수 엘레오노라가 직접 회의를 연다고 합니다. 다음 겨울, 거기서 이 계산이 끝납니다.',
+        ko: '선장님, 리스본의 닻의 청산소에서 수장 엘레오노라가 직접 회의를 연다고 합니다. 다음 겨울, 거기서 이 계산이 끝납니다.',
         en: 'Captain, word from the Anchor’s Clearing House at Lisbon: Eleonora, the Grand Master, will call a council herself. Next winter, this reckoning ends there.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '일곱 번째 증언은 바다에 돌려주었다. 이제 남은 것은 계산을 틀리게 만드는 일뿐이다.',
@@ -205,7 +205,7 @@ window.M9_SCENES.push(
         ko: '선장님, 동료들이 모두 합류한 것, 그리고 거울의 각인이 여덟 줄까지 열린 것 — 항해 일지에 다 적어 두었습니다.',
         en: 'Captain, the officers who joined you and the mirror’s clauses opened to eight lines — it is all in the ship’s log.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '이제 총수 엘레오노라를 만나러 간다. 그녀의 계산을 틀리게 만들 준비를 하자.',
+        ko: '이제 수장 엘레오노라를 만나러 간다. 그녀의 계산을 틀리게 만들 준비를 하자.',
         en: 'Now we go to meet Grand Master Eleonora. Let us make ready to make her reckoning wrong.' },
       { t: 'fx', fx: 'flag:p3_next_winter' }
     ]
@@ -224,7 +224,7 @@ window.M9_SCENES.push(
         ko: '선장님, 「{ship}」의 돛은 아직 멀쩡합니다. 다음 항로는 어디로 잡을까요?',
         en: 'Captain, the {ship}’s canvas is still sound. Where shall we set the next course?' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '리스본이다. 총수의 청산 회의 — 거기서 이 계산의 끝을 보자.',
+        ko: '리스본이다. 수장의 청산 회의 — 거기서 이 계산의 끝을 보자.',
         en: 'Lisbon. The Grand Master’s clearing council — there we will see the end of this reckoning.' },
       { t: 'n', ko: '일곱 시점의 증언이 하나로 맞물렸고, 원본 약관의 여덟째 줄이 바다에 돌려졌다. 은과 화약의 동쪽 — 그 여정은 4부 「닻의 계절」에서 계속된다.',
         en: 'Seven testimonies locked into one, and the eighth line of the original clause was given back to the sea. Silver and Powder in the East — the journey continues in Part Four: The Season of the Anchor.' },

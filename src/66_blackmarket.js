@@ -13,7 +13,7 @@ const BM_CITIES = {
     region: 'korea', roomKey: 'm8rr_bm_busanpo', bgKey: 'blackmkt_busanpo',
     ko: '부산포 밀거래 창고', en: 'Busanpo Smugglers’ Warehouse',
     keeper: {
-      id: 'bm_keeper_busanpo', ko: '밀상 송만복', en: 'Song Manbok the Smuggler', role: '밀거래 객주', roleEn: 'Smuggling broker',
+      id: 'bm_keeper_busanpo', ko: '송만복', en: 'Song Manbok', role: '밀상 · 밀거래 객주', roleEn: 'Smuggler · Smuggling broker',
       lines: [
         ['밤이 되어야 문을 여는 곳이지요. 조선의 인삼과 청자는 바다를 건너면 금값이 됩니다.', 'We only open after dark. Ginseng and celadon from Joseon are worth their weight in gold across the sea.'],
         ['관아에는 비밀이고, 당신에게는 기회입니다. 유럽 항구에서 되팔면 큰돈이 됩니다.', 'A secret to the magistrate, an opportunity for you. Resell in Europe for a fine profit.']
@@ -30,7 +30,7 @@ const BM_CITIES = {
     region: 'japan', roomKey: 'm8rr_bm_nagasaki', bgKey: 'blackmkt_nagasaki',
     ko: '데지마 난학 상점', en: 'Dejima Rangaku Shop',
     keeper: {
-      id: 'bm_keeper_nagasaki', ko: '난학 상인 모리 시게토', en: 'Mori Shigeto, the Rangaku Merchant', role: '데지마 밀교역 상인', roleEn: 'Dejima clandestine trader',
+      id: 'bm_keeper_nagasaki', ko: '모리 시게토', en: 'Mori Shigeto', role: '난학 상인 · 데지마 밀교역 상인', roleEn: 'Rangaku merchant · Dejima clandestine trader',
       lines: [
         ['데지마의 창고 문은 밤에만 열립니다. 아리타의 비색과 에도의 옻칠 — 모두 금지된 물건이지요.', 'The Dejima stores open only at night. Arita blue-and-white and Edo lacquer — all forbidden goods.'],
         ['막부의 눈을 피해 모은 것이니, 유럽의 값은 말하지 않아도 아시겠지요.', 'Gathered away from the shogunate’s eyes — you know what Europe will pay.']
@@ -47,7 +47,7 @@ const BM_CITIES = {
     region: 'japan', roomKey: 'm8rr_bm_hirado', bgKey: 'blackmkt_hirado',
     ko: '왜관 뒷골목 밀수방', en: 'Hirado Back-Alley Smuggling Den',
     keeper: {
-      id: 'bm_keeper_hirado', ko: '남만 밀수꾼 안드레', en: 'André, the Nanban Smuggler', role: '남만 밀수상', roleEn: 'Nanban smuggler',
+      id: 'bm_keeper_hirado', ko: '안드레', en: 'André', role: '남만 밀수꾼 · 남만 밀수상', roleEn: 'Nanban smuggler',
       lines: [
         ['포르투갈풍 뒷골목 — 번주님도 눈감아 주는 곳이지요. 조총 부품과 은괴는 유럽에서 불티나게 팔립니다.', 'A Portuguese quarter the lord pretends not to see. Matchlock parts and silver ingots sell like fire in Europe.'],
         ['소리 내지 마시오. 밤과 낮이 바뀌는 문이니 시계를 잘 보시지요.', 'Keep your voice down. This door keeps night hours — watch your clock.']

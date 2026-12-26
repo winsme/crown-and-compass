@@ -34,7 +34,7 @@ function p4PolarEvidence() { try { return !!(M9.flags && M9.flags.p4_polar_evide
       { id: 'c11_compass', ev: 4, title: { ko: '얼어붙은 나침반의 항해 일지', en: 'The Log of the Frozen Compass' },
         text: { ko: '남극 빙하 동굴에서 나온 1571년 첫 거울선의 항해 일지. 「검은 닻」의 첫 계약서에는 저울 없는 닻이 이미 찍혀 있었다 — 최종 기함의 장갑과 포문 배치까지 적혀 있다.', en: 'The 1571 log of the first mirror ship, found in the Antarctic ice cave. The Black Anchor’s first contract already bore the scale-less anchor — and it records her final flagship’s armour and gun lays.' } },
       { id: 'c11_clearing', ev: 4, title: { ko: '청산소 최종 원장', en: 'The Clearing House’s Final Ledger' },
-        text: { ko: '리스본 청산소의 최종 원장. 파산한 항구 열두 곳의 채권이 한 탁자에서 계산되고, 맨 마지막 줄에 총수 엘레오노라의 서명이 남아 있다.', en: 'The final ledger of the Lisbon clearing house. The debts of twelve bankrupt ports are reckoned on one table, and at the last line stands Grand Master Eleonora’s signature.' } },
+        text: { ko: '리스본 청산소의 최종 원장. 파산한 항구 열두 곳의 채권이 한 탁자에서 계산되고, 맨 마지막 줄에 수장 엘레오노라의 서명이 남아 있다.', en: 'The final ledger of the Lisbon clearing house. The debts of twelve bankrupt ports are reckoned on one table, and at the last line stands Grand Master Eleonora’s signature.' } },
       { id: 'c12_charter', ev: 4, title: { ko: '모두의 바다 정관', en: 'Charter of the Common Sea' },
         text: { ko: '청산 회의에서 펼쳐진 새 정관. 일곱 가문의 증언과 항로가 상회·왕실·자유항 어느 한 곳의 독점이 되지 않도록 적었다.', en: 'The new charter unfolded at the clearing council. Seven houses’ testimonies and sea lanes are written so they never again belong to one house, crown or free port alone.' } }
     ];
@@ -61,9 +61,9 @@ const P4_BOSS_PHASES = [
 (function p4EnemyTypes() {
   if (typeof BAT_ENEMY_TYPES === 'undefined') return;
   BAT_ENEMY_TYPES.black_anchor_final = { kind: 'black_anchor_final',
-    ko: '연맹 최종 기함 「검은 닻」 — 코르넬리스 드 비트', en: 'League final flagship “Black Anchor” — Cornelis de Witt',
+    ko: '연맹 최종 기함 「검은 닻」 — 코르넬리스 비트', en: 'League final flagship “Black Anchor” — Cornelis Witt',
     /* 2026-12-25(10차) — 전투 HUD 이름표는 한 줄에 들어가는 짧은 이름(잘림 방지) */
-    short: { ko: '「검은 닻」 코르넬리스 드 비트', en: '“Black Anchor” · Cornelis de Witt' },
+    short: { ko: '「검은 닻」 코르넬리스 비트', en: '“Black Anchor” · Cornelis Witt' },
     hull: 900, crew: 140, gun: 1.44, speed: 0.92, evade: 0.08, acc: 0.61, shots: 6, reload: 2, sailHp: 270,
     prize: 5200, loot: [2000, 3100], board: 1.24, capClass: 'ship_of_line', p4boss: true,
     look: { paint: 'black', sail: 'anchor', figure: 'sea_god', flag: 'royal' } };
@@ -550,7 +550,7 @@ function p4Begin() {
     P4.started = true;
     if (M9.flags) M9.flags.p4_started = 1;
     if (S.flags) S.flags.p4 = 1;
-    try { p2NewsAdd('리스본 청산소에 총수 엘레오노라가 최후의 청산 회의를 소집한다 — 검은 닻의 계절이 온다', 'At the Lisbon clearing house Grand Master Eleonora calls a last clearing council — the season of the Black Anchor is come'); } catch (e) { }
+    try { p2NewsAdd('리스본 청산소에 수장 엘레오노라가 최후의 청산 회의를 소집한다 — 검은 닻의 계절이 온다', 'At the Lisbon clearing house Grand Master Eleonora calls a last clearing council — the season of the Black Anchor is come'); } catch (e) { }
   }
   /* 남극 극지 발견물 완료(S.polar 3/3) → 히든 대사·증거 플래그 (나침반 일지 증거까지 발동) */
   try {

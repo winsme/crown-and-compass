@@ -1,7 +1,7 @@
 /* =========================================================================
    59 — 3부 Ch9 「청산」 (c9-1 ~ c9-10) — 1589년 3월 15일 · 베네치아 · 런던 · 인도 · 동아시아
    · 연맹의 항구 인수(1589-03-15). 12개 항구가 파산 위기 — 플리머스·리스본도 표적
-   · 왕실 감찰 수락/거절 선택(p3_royal_accept) · 청산 집행선 해전 · 총수 엘레오노라의 편지
+   · 왕실 감찰 수락/거절 선택(p3_royal_accept) · 청산 집행선 해전 · 수장 엘레오노라의 편지
    © 2026 흑풍동자(wins1983). All rights reserved.
    ========================================================================= */
 'use strict';
@@ -58,7 +58,7 @@ window.M9_SCENES.push(
       { t: 'n', ko: '베네치아 상회. 로렌초가 상회 서기 앞에 은 거래 장부와 가문의 인장을 펼쳐 놓는다. 방 안의 상인들이 숨을 죽인 채 탁자를 내려다본다.',
         en: 'The Venice guild. Before the guild clerk Lorenzo spreads the silver ledger and his family seal. The merchants in the room hold their breath over the table.' },
       { t: 's', w: '로렌초 모로시니', we: 'Lorenzo Morosini', r: '베네치아 책략가', re: 'Venetian schemer',
-        ko: '베네치아 상단은 오늘부터 이중 장부를 쓰지 않는다. 우리 은은 한 번만 팔고, 그 값을 상회 장부에 공개한다. 호크 — 당신이 동방 무역 장부를 되찾은 자로서 증인이 되어 주게.',
+        ko: '베네치아 상단은 오늘부터 이중 장부를 쓰지 않는다. 우리 은은 한 번만 팔고, 그 값을 상회 장부에 공개한다. 호크 — 자네가 동방 무역 장부를 되찾은 자로서 증인이 되어 주게.',
         en: 'From today the Venetian merchants keep no double ledger. Our silver is sold once, and its price is opened in the guild book. Hawk — stand as witness, you who recovered the eastern trade ledger.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '증인이 되겠습니다. 그리고 이 도시의 이름으로 — 연맹의 청산을 거부합니다.',
@@ -75,16 +75,16 @@ window.M9_SCENES.push(
     obj: { ko: '런던 앞바다로 나가 청산 집행선을 막자', en: 'Put out off London and stop the clearing enforcer' },
     steps: [
       { t: 'ti', ko: '9-4 · 왕실 감찰', en: '9-4 · The Royal Inspection' },
-      { t: 'n', ko: '런던. 화이트홀 궁전의 창문마다 촛불이 밝혀져 있고, 부두에는 왕실의 깃발을 단 배들이 빼곡하다. 궁정 서기 체임벌린 윈덤이 계단 위에서 기다리고 있다.',
+      { t: 'n', ko: '런던. 화이트홀 궁전의 창문마다 촛불이 밝혀져 있고, 부두에는 왕실의 깃발을 단 배들이 빼곡하다. 궁정 서기 윌리엄 윈덤이 계단 위에서 기다리고 있다.',
         en: 'London. Candles burn in every window of Whitehall, and ships under royal colours crowd the quay. Court secretary Wyndham waits at the head of the stairs.' },
-      { t: 's', w: '체임벌린 윈덤', we: 'Chamberlain Wyndham', r: '궁정 서기 · 여왕의 사절', re: 'Court secretary · the Queen’s envoy',
+      { t: 's', w: '윌리엄 윈덤', we: 'William Wyndham', r: '궁정 서기 · 여왕의 사절', re: 'Court secretary · Envoy',
         ko: '호크 선장. 궁정은 검은 닻 연맹의 「청산」을 알고 있소. 왕실은 감찰관을 보내 항구들의 장부를 조사할 수 있지만 — 선장이 감찰 수락의 서명을 해야 그 명분이 선다.',
         en: 'Captain Hawk. The court knows of the Black Anchor League’s Clearing. The Crown may send inspectors to examine the ports’ ledgers — but the warrant has force only if you sign to accept the royal inspection.' },
       { t: 'c', ko: '왕실의 감찰을 어떻게 할까?', en: 'What will you do about the royal inspection?', o: [
         { ko: '왕실 감찰을 수락한다 — 왕실의 이름으로 연맹의 청산을 조사한다', en: 'Accept the royal inspection — examine the clearing in the Crown’s name', fx: 'flag:p3_royal_accept|royal:10|fame:8|heg:west_eu:crown:+4|heg:west_eu:anchor:-3' },
         { ko: '거절한다 — 항구의 신용은 항구가 스스로 세운다', en: 'Refuse — the ports will stand up their own credit', fx: 'flag:p3_royal_refuse|fame:8|heg:west_eu:grey:+4|heg:west_eu:anchor:-2' }
       ] },
-      { t: 's', w: '체임벌린 윈덤', we: 'Chamberlain Wyndham', r: '궁정 서기 · 여왕의 사절', re: 'Court secretary · the Queen’s envoy',
+      { t: 's', w: '윌리엄 윈덤', we: 'William Wyndham', r: '궁정 서기 · 여왕의 사절', re: 'Court secretary · Envoy',
         ko: '…좋소. 어느 쪽이든 왕실은 이제 이 청산을 눈여겨보게 될 것이오. 다만 서두르시오 — 연맹의 청산 집행선이 이미 런던 앞바다에 닿았소.',
         en: '…Very well. Either way the Crown now keeps its eye on this clearing. But make haste — the League’s clearing enforcer has already reached the waters off London.' },
       { t: 'fx', fx: 'flag:p3_london_seen|heg:west_eu:grey:+2' }
@@ -119,9 +119,9 @@ window.M9_SCENES.push(
       { t: 'n', ko: '고아. 만도비 강 부두에 청산 전령이 세운 검은 깃발이 펄럭인다. 붉은 성벽 아래 후추 창고들의 문이 굳게 닫혀 있고, 상인들이 상회 앞에 모여 있다.',
         en: 'Goa. A black clearing flag flutters on the Mandovi quay. Below the red walls the pepper stores stand shut, and merchants gather before the guild.' },
       { t: 's', w: '아르준 나이르', we: 'Arjun Nair', r: '몬순 항해사 · 고아', re: 'Monsoon navigator · Goa',
-        ko: '말라바르의 후추 창고가 전부 연맹의 담보로 잡혔소. 코친도, 캘리컷도 같은 편지를 받았지. 몬순을 타면 하루면 닿소 — 선장, 함께 가시오.',
+        ko: '말라바르의 후추 창고가 전부 연맹의 담보로 잡혔습니다. 코친도, 캘리컷도 같은 편지를 받았지요. 몬순을 타면 하루면 닿습니다 — 선장님, 함께 가십시오.',
         en: 'Every pepper store of Malabar is pledged to the League. Cochin and Calicut got the same letter. On the monsoon it is a day’s sail — come with me, Captain.' },
-      { t: 's', w: '상회장 비크람', we: 'Vikram the Guild Master', r: '상회장 · 인도·동남아', re: 'Guild Master · India & Southeast Asia',
+      { t: 's', w: '비크람', we: 'Vikram', r: '상회장 · 인도·동남아', re: 'Guild Master · India & SE Asia',
         ko: '우리는 은을 판매한 값으로 빚을 갚지 않겠소. 후추를 우리 손으로 팔아 상회의 신용을 세우겠소. 선장이 증인이 되어 이 장부에 서명해 주시오.',
         en: 'We will not pay our debt with the price of sold silver. We will sell our pepper with our own hands and stand up our guild’s credit. Sign this book as witness, Captain.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
@@ -141,8 +141,8 @@ window.M9_SCENES.push(
       { t: 's', w: '박도현', we: 'Park Dohyeon', r: '수군 포술장 · 부산포', re: 'Naval gunner · Busanpo',
         ko: '이 항구의 포문은 아직 조선의 것이다. 밀수선 화물 명세에 적힌 이름은 조정으로 올려 보냈다 — 이제 상관의 청산도 빛을 잃었소.',
         en: 'The guns of this harbour are still Joseon’s. The names on the smuggler manifest have gone up to the court — and now even my superior’s clearing has lost its force.' },
-      { t: 's', w: '상회장 황', we: 'Hwang the Guild Master', r: '상회장 · 동아시아', re: 'Guild Master · East Asia',
-        ko: '조정의 문서가 도착하면 연맹의 청산은 부산포에서 효력이 없소. 그 문서를 나르는 배에 선장의 깃을 걸어 주시오 — 조정 문서와 함께라면 아무도 막지 못하오.',
+      { t: 's', w: '황덕명', we: 'Huang Deming', r: '상회장 · 동아시아', re: 'Guild Master · East Asia',
+        ko: '조정의 문서가 도착하면 연맹의 청산은 부산포에서 효력이 없습니다. 그 문서를 나르는 배에 선장님의 깃을 걸어 주십시오 — 조정 문서와 함께라면 아무도 막지 못합니다.',
         en: 'Once the court’s papers arrive, the League’s clearing has no force at Busanpo. Fly your colours on the ship that carries them — with the court’s papers no one can stop it.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '조정 문서와 함께 청산을 거부하는 성명을 마카오로 보내겠습니다.',
@@ -158,11 +158,11 @@ window.M9_SCENES.push(
       { t: 'ti', ko: '9-8 · 은의 값, 도자기의 값', en: '9-8 · The Price of Silver, the Price of Porcelain' },
       { t: 'n', ko: '마카오. 홍등 거리 상회 창고의 문이 활짝 열려 있고, 은괴와 청화백자 상자가 부두로 쏟아져 나온다. 린웨이가 주판을 두드리며 장부를 펼친다.',
         en: 'Macao. The doors of the Lantern Street warehouse stand wide, and chests of silver and blue-and-white porcelain pour onto the quay. Lin Wei clicks her abacus over the open ledger.' },
-      { t: 's', w: '린웨이', we: 'Lin Wei', r: '은·도자기 교역상 · 마카오', re: 'Silver & porcelain trader · Macao',
+      { t: 's', w: '린웨이', we: 'Lin Wei', r: '은·도자기 교역상 · 마카오', re: 'Silver & porcelain · Macao',
         ko: '연맹이 은 값을 한 순간에 끌어올리고 도자기를 싸게 쓸어 담았습니다. 서류를 파헤쳐 보니 — 청산 자금의 절반이 마카오의 은과 도자기에서 나왔더군요. 제 장부에 그 흐름을 뒤집어 적어 두었습니다.',
         en: 'The League drove the silver price up in a moment and swept up porcelain cheap. Going through the papers — half their clearing funds came out of Macao’s silver and porcelain. I have written that flow backwards in my ledger.' },
-      { t: 's', w: '린웨이', we: 'Lin Wei', r: '은·도자기 교역상 · 마카오', re: 'Silver & porcelain trader · Macao',
-        ko: '이제 은과 도자기는 시장에서 공개된 값으로만 거래됩니다. 연맹의 계산이 어긋나기 시작했어요. 선장, 당신이 이 장부에 서명해 주세요.',
+      { t: 's', w: '린웨이', we: 'Lin Wei', r: '은·도자기 교역상 · 마카오', re: 'Silver & porcelain · Macao',
+        ko: '이제 은과 도자기는 시장에서 공개된 값으로만 거래됩니다. 연맹의 계산이 어긋나기 시작했어요. 선장, 이 장부에 서명해 주세요.',
         en: 'From now on silver and porcelain trade only at the public price. The League’s reckoning has begun to slip. Captain — sign this ledger for me.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '서명하겠습니다. 그리고 아조레스로 가겠습니다 — 일곱 증언이 거기서 만납니다.',
@@ -172,16 +172,16 @@ window.M9_SCENES.push(
   },
   {
     id: 'c9-9', num: '9-9', part: 3, ch: 9, at: 'sea', cut: 1,
-    title: { ko: '총수의 편지', en: 'The Grand Master’s Letter' },
+    title: { ko: '수장의 편지', en: 'The Grand Master’s Letter' },
     obj: { ko: '아조레스로 항해하자', en: 'Sail for the Azores' },
     steps: [
-      { t: 'ti', ko: '9-9 · 총수의 편지', en: '9-9 · The Grand Master’s Letter' },
+      { t: 'ti', ko: '9-9 · 수장의 편지', en: '9-9 · The Grand Master’s Letter' },
       { t: 'n', ko: '대서양. 검은 돛의 작은 전령선 한 척이 「{ship}」 곁을 스치며 봉인된 편지를 던지고 사라진다. 봉인에는 저울 없는 닻 — 편지를 펴자, 잉크처럼 또렷한 목소리가 바다 위에 울린다.',
         en: 'The Atlantic. A small black-sailed courier skims past the {ship}, drops a sealed letter, and is gone. The seal bears a scale-less anchor — opened, the letter speaks over the water in a voice as clear as ink.' },
-      { t: 's', w: '엘레오노라 반 데르 베르흐', we: 'Eleonora van der Bergh', r: '연맹 창립자 · 총수', re: 'Founder of the League · Grand Master',
-        ko: '호크 선장. 나는 엘레오노라 반 데르 베르흐다. 스무 해 전, 바다가 나를 배신했을 때 나는 결심했지. 바다는 언제나 배신한다. 그렇다면 그 배신을 미리 사 두자고.',
-        en: 'Captain Hawk. I am Eleonora van der Bergh. Twenty years ago the sea betrayed me, and I made up my mind: the sea will always betray you — so buy the betrayal in advance.' },
-      { t: 's', w: '엘레오노라 반 데르 베르흐', we: 'Eleonora van der Bergh', r: '연맹 창립자 · 총수', re: 'Founder of the League · Grand Master',
+      { t: 's', w: '엘레오노라 베르흐', we: 'Eleonora Bergh', r: '연맹 창립자 · 수장', re: 'Grand Master',
+        ko: '호크 선장. 나는 엘레오노라 베르흐다. 스무 해 전, 바다가 나를 배신했을 때 나는 결심했지. 바다는 언제나 배신한다. 그렇다면 그 배신을 미리 사 두자고.',
+        en: 'Captain Hawk. I am Eleonora Bergh. Twenty years ago the sea betrayed me, and I made up my mind: the sea will always betray you — so buy the betrayal in advance.' },
+      { t: 's', w: '엘레오노라 베르흐', we: 'Eleonora Bergh', r: '연맹 창립자 · 수장', re: 'Grand Master',
         ko: '네가 내 장부를 흐트러뜨렸다. 하지만 장부를 흐트러뜨리는 일도 내 계산 안에 들어 있지. 아조레스로 오너라. 일곱 증언이 모이는 자리라면 나도 관심이 있으니.',
         en: 'You have upset my reckoning. But even an upset reckoning sits inside the odds. Come to the Azores — if seven testimonies are to meet there, I too have an interest.' },
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',

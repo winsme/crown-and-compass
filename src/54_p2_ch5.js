@@ -18,13 +18,13 @@ window.M9_SCENES.push(
       { t: 'n', ko: '1588년 8월. 엘미나. 성 조지 요새의 흰 성벽 아래로 붉은 흙 부두가 이어진다. 정박지에는 돛대가 부러진 배 한 척이 간신히 기대어 있고, 선원들이 사슬과 밧줄을 나르며 무엇인가를 숨기고 있다.',
         en: 'August, 1588. Elmina. A red-earth quay runs below the white walls of St George’s Castle. In the anchorage a ship with a snapped mast leans against the pier, and sailors haul chain and rope as if hiding something.' },
       { t: 's', w: '아마라', we: 'Amara', r: '별의 제단의 지기', re: 'Keeper of the Altar of Stars',
-        ko: '호크 가문의 선장. 별이 늦게 오는 밤이지요. …저 배를 보셨나요? 봉쇄를 피해 돌아가던 배가 표류해 왔어요. 선창에 실린 것이 곡물이 아니라 사람이었소.',
+        ko: '호크 가문의 선장. 별이 늦게 오는 밤이오. …저 배를 보셨소? 봉쇄를 피해 돌아가던 배가 표류해 왔소. 선창에 실린 것이 곡물이 아니라 사람이었지.',
         en: 'Captain of the Hawk line. A night when the stars come late. …Did you see that ship? She drifted in running from the blockade. What lay in her hold was not grain — it was people.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '사람들은 어디로 갔습니까?',
         en: 'Where have the people gone?' },
       { t: 's', w: '아마라', we: 'Amara', r: '별의 제단의 지기', re: 'Keeper of the Altar of Stars',
-        ko: '이미 내려졌소. 자유인으로 남은 이는 한 사람뿐 — 여관 「금가루 잔」에 숨어 있소. 그가 당신에게 말해 줄 게 있대요.',
+        ko: '이미 내려졌소. 자유인으로 남은 이는 한 사람뿐 — 여관 「금가루 잔」에 숨어 있소. 그가 당신에게 해 줄 말이 있소.',
         en: 'Landed already. Only one man remains a free man — hidden at the Gold Dust Cup. He says he has something to tell you.' },
       { t: 'fx', fx: 'heg:africa:grey:+3|flag:p2_elmina_seen' }
     ]
@@ -35,17 +35,17 @@ window.M9_SCENES.push(
     obj: { ko: '케이프타운으로 항해하자 — 희망봉 전초', en: 'Sail for Cape Town — the outpost of the Cape' },
     steps: [
       { t: 'ti', ko: '5-2 · 금가루 잔', en: '5-2 · The Gold Dust Cup' },
-      { t: 'n', ko: '여관 「금가루 잔」. 산호석 벽에 금가루 냄새가 배어 있다. 구석 자리에 사슬 자국이 남은 팔을 한 선원이 앉아 있다.',
+      { t: 'n', ko: '여관 「금가루 잔」. 산호석 벽에 금가루 냄새가 배어 있다. 구석 자리에는 사슬 자국이 남은 팔뚝을 한 선원이 앉아 있다.',
         en: 'The Gold Dust Cup. Coral-stone walls breathe the smell of gold dust. In the corner sits a sailor whose arm still carries the mark of a chain.' },
-      { t: 's', w: '표류선 선원', we: 'Drifting ship’s sailor', r: '봉쇄선에서 풀려난 선원', re: 'Sailor freed from a blockade ship',
-        ko: '봉쇄선에서 사람을 실어 내렸습니다. 창고가 비면 우리를 곡물 대신 채워 넣었어요. …리스본의 창고는 이미 비어 있었습니다.',
+      { t: 's', w: '표류선 선원', we: 'Drifting ship’s sailor', r: '봉쇄선에서 풀려난 선원', re: 'Freed blockade sailor',
+        ko: '봉쇄선에서 사람을 실어 내렸습니다. 창고가 비면 우리를 곡물 대신 채워 넣었습니다. …리스본의 창고는 이미 비어 있었습니다.',
         en: 'They loaded people off the blockade ships. When a store ran empty they put us in instead of grain. …The Lisbon stores were already empty.' },
       { t: 'c', ko: '어떻게 할까?', en: 'What will you do?', o: [
         { ko: '선원의 증언을 장부에 적는다', en: 'Enter the sailor’s account in the ledger', fx: 'clue:e1_elmina|test:E1-toure:part|fame:4' },
         { ko: '그를 항구 당국에 넘기겠다고 약속한다', en: 'Promise to bring him before the port authority', fx: 'clue:e1_elmina|test:E1-toure:part|royal:4' }
       ] },
       { t: 's', w: '아마라', we: 'Amara', r: '별의 제단의 지기', re: 'Keeper of the Altar of Stars',
-        ko: '이 바다에서 별은 길을 알려 주지. 그러나 사람이 별을 팔면, 길도 함께 팔린다. …희망봉으로 가시오. 오지 않은 폭풍 이야기가 벌써 그쪽에서 들려오니.',
+        ko: '이 바다에서 별은 길을 알려 주오. 그러나 사람이 별을 팔면 길도 함께 팔리지. …희망봉으로 가시오. 오지 않은 폭풍 이야기가 벌써 그쪽에서 들려오니.',
         en: 'On this sea the stars show the road. But when a man sells the stars, the road is sold with them. …Go to the Cape. Word of a storm that never came is already blowing from there.' },
       { t: 'fx', fx: 'heg:africa:anchor:-2|heg:africa:grey:+2' }
     ]
@@ -60,14 +60,14 @@ window.M9_SCENES.push(
         en: 'Cape Town. The flat shadow of Table Mountain lies on the bay. At the storm observatory a black cloth hangs from the mast, and every ship in the repair dock lies tied up with her canvas down.' },
       { t: 'n', ko: '부두에는 사람들이 모여 있다. 다들 같은 이야기를 한다 — 지난주 밤, 폭풍이 몰아친 사이 보험 걸린 선단 네 척이 사라졌다고.',
         en: 'People crowd the quay, all saying the same thing — last week, under a gale, four insured ships vanished.' },
-      { t: 's', w: '마르타', we: 'Marta', r: '주인 노파 · 「폭풍의 정박」', re: 'Old proprietress · The Storm’s Anchorage',
+      { t: 's', w: '마르타', we: 'Marta', r: '주인 노파 · 「폭풍의 정박」', re: 'Old proprietress · Storm’s Anchorage',
         ko: '폭풍? 이 늙은이가 사십 년을 이 만에서 보았는데 — 그날 밤 여기엔 폭풍이 없었어. 관측소 장부에도 없다고 적혀 있고.',
         en: 'Storm? I have kept this bay forty years — that night there was no storm here. The observatory ledger says so too.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '네 척이 폭풍 없이 사라졌다면, 배들은 어디로 갔습니까?',
         en: 'If four ships vanished without a storm — where did they go?' },
-      { t: 's', w: '마르타', we: 'Marta', r: '주인 노파 · 「폭풍의 정박」', re: 'Old proprietress · The Storm’s Anchorage',
-        ko: '희망봉 앞바다. 파도가 아니라 「서류」를 건지러 그 쪽에 검은 배들이 먼저 갔더라고. …우리 여관으로 와요. 따뜻한 거 한 잔 주면서 얘기하지.',
+      { t: 's', w: '마르타', we: 'Marta', r: '주인 노파 · 「폭풍의 정박」', re: 'Old proprietress · Storm’s Anchorage',
+        ko: '희망봉 앞바다. 파도가 아니라 「서류」를 건지러 그쪽에 검은 배들이 먼저 갔더라고. …우리 여관으로 가자. 따뜻한 거 한 잔 주면서 얘기하자.',
         en: 'Off the Cape. Black ships went out before the waves did — to fish up “papers”, they say. …Come to my house. I will pour you something warm and we will talk.' }
     ]
   },
@@ -79,20 +79,20 @@ window.M9_SCENES.push(
       { t: 'ti', ko: '5-4 · 폭풍의 정박', en: '5-4 · The Storm’s Anchorage' },
       { t: 'n', ko: '여관 「폭풍의 정박」. 벽에는 배에서 건져 올린 조각들이 걸려 있다. 마르타가 관측소 장부를 펼친다.',
         en: 'The Storm’s Anchorage. Pieces salvaged from ships hang on the walls. Marta opens the observatory ledger.' },
-      { t: 's', w: '마르타', we: 'Marta', r: '주인 노파 · 「폭풍의 정박」', re: 'Old proprietress · The Storm’s Anchorage',
-        ko: '보라. 그날 밤 풍속은 0. 바람 한 점 없었어. 그런데 그날 밤 다른 어부는 희망봉 쪽에서 구조 신호를 보았다고 했지.',
+      { t: 's', w: '마르타', we: 'Marta', r: '주인 노파 · 「폭풍의 정박」', re: 'Old proprietress · Storm’s Anchorage',
+        ko: '봐. 그날 밤 풍속은 0이었어. 바람 한 점 없었지. 그런데 그날 밤 다른 어부는 희망봉 쪽에서 구조 신호를 보았다고 하더군.',
         en: 'Look. That night the wind was nothing — not a breath. Yet a fisherman swore he saw a distress flare towards the Cape.' },
-      { t: 's', w: '마르타', we: 'Marta', r: '주인 노파 · 「폭풍의 정박」', re: 'Old proprietress · The Storm’s Anchorage',
-        ko: '어부가 달려갔더니 사람은 없고 배만 불타고 있었대. 연기는 아래에서 위로 피어올랐다고 — 선창에서 불을 지른 거지. 보험 걸린 배를 구조하려 간 게 아니라, 보험을 태우러 간 배가 있어.',
-        en: 'He rowed out and found no one — only a ship burning, smoke rising from below. Someone had fired the hold. Whoever went out there did not go to rescue an insured ship; they went to burn one.' },
+      { t: 's', w: '마르타', we: 'Marta', r: '주인 노파 · 「폭풍의 정박」', re: 'Old proprietress · Storm’s Anchorage',
+        ko: '어부가 달려갔더니 사람은 없고, 배 한 척만 불타고 있었대. 연기는 선창에서부터 피어올랐다고 — 누군가 창고에 불을 질러 놓은 거야. 그건 구조하러 간 배가 아니라, 보험을 태우러 간 배였어.',
+        en: 'He rowed out and found no one — only a ship burning, smoke rising from the hold. Someone had fired her. Whoever went out there did not go to rescue an insured ship; they went to burn one.' },
       { t: 'c', ko: '어떻게 할까?', en: 'What will you do?', o: [
         { ko: '관측소 장부의 사본을 받는다', en: 'Take a copy of the observatory ledger', fx: 'clue:e2_storm|test:E2-reed:part|flag:p2_ledger_copy' },
         { ko: '어부를 찾아가 이야기를 듣는다', en: 'Seek out the fisherman and hear him', fx: 'clue:e2_storm|test:E2-reed:part|heg:africa:grey:+2' }
       ] },
       { t: 'n', ko: '벽에 걸린 조각 하나가 눈에 띈다. 검게 탄 선미판 — 그 위에 희미하게, 저울 없는 닻의 자국.',
-        en: 'One piece on the wall catches your eye. A scorched stern board, with on it the faint mark of a scale-less anchor.' },
+        en: 'One piece on the wall catches your eye. A scorched stern board, with the faint mark of a scale-less anchor still on it.' },
       { t: 'fx', fx: 'heg:africa:anchor:-2|flag:p2_observatory' },
-      { t: 's', w: '마르타', we: 'Marta', r: '주인 노파 · 「폭풍의 정박」', re: 'Old proprietress · The Storm’s Anchorage',
+      { t: 's', w: '마르타', we: 'Marta', r: '주인 노파 · 「폭풍의 정박」', re: 'Old proprietress · Storm’s Anchorage',
         ko: '희망봉 정박지로 가. 난파 현장은 그보다 조금 더 남쪽이야. 조심하라고 — 그 바다는 지금 산 자보다 죽은 자가 많은데, 산 자가 더 나쁘단다.',
         en: 'Go to the Cape Anchorage. The wreck lies a little further south. Be careful — out there the dead now outnumber the living, and the living are the worse company.' }
     ]
@@ -106,13 +106,13 @@ window.M9_SCENES.push(
       { t: 'n', ko: '희망봉 정박지. 암초 사이로 부서진 돛대와 통 조각들이 떠다닌다. 천막 대피소에 모인 선원들은 하나같이 바다 쪽을 피해 앉아 있다.',
         en: 'The Cape Anchorage. Broken spars and staves drift among the reefs. The sailors gathered by the tent shelter all sit facing away from the water.' },
       { t: 's', w: '천막 대피소의 노선원', we: 'Old sailor at the shelter', r: '희망봉 정박지', re: 'Cape Anchorage',
-        ko: '밤에 검은 배 하나가 들어왔다가 다시 나갔어요. 돛에 거울이 그려져 있었죠. 이튿날 아침, 바다에는 그 배들의 깃발만 떠 있었습니다.',
+        ko: '밤에 검은 배 하나가 들어왔다가 다시 나갔어요. 돛에 거울이 그려져 있었죠. 이튿날 아침, 바다에는 그 배들의 깃발만 떠 있었어요.',
         en: 'A black ship came in at night and went straight out again — a mirror on her canvas. By morning only their colours were left floating on the water.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '검은 배는 어느 쪽으로 갔습니까?',
         en: 'Which way did the black ship go?' },
       { t: 's', w: '천막 대피소의 노선원', we: 'Old sailor at the shelter', r: '희망봉 정박지', re: 'Cape Anchorage',
-        ko: '그대로 바다 쪽이요. 아직도 나뭇조각을 건지고 있을 거예요. …선장, 저놈들은 사람을 구하러 온 게 아니에요. 찾아온 게 따로 있지.',
+        ko: '그대로 바다 쪽이요. 아직도 나뭇조각을 건지고 있을 거예요. …선장, 저놈들은 사람을 구하러 온 게 아니었어요. 찾는 게 따로 있었던 거지요.',
         en: 'Straight out to sea. They will still be fishing timbers out of the water. …Captain, those men did not come to save anyone. They came looking for something else.' },
       { t: 'fx', fx: 'flag:p2_anchorage_seen' }
     ]
@@ -141,8 +141,8 @@ window.M9_SCENES.push(
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
         ko: '선장님… 이 필체는 아버님의 것입니다. 「네 척은 폭풍에 침몰하지 않았다. 나처럼. — R. H.」',
         en: 'Captain… this is your father’s hand. “These four did not go down in a storm. Nor did I. — R. H.”' },
-      { t: 'n', ko: '일지의 마지막 줄: 「보험 증서는 이미 청구되었다. 우리는 손실이 아니라 숫자다.」 난파선의 뱃머리에는 겨우 이름 한 줄이 남아 있다 — 「아버지가 타고 나갔던 바로 그 배와 같은 조선소의 이름」.',
-        en: 'Last line of the log: “The policies are already claimed. We are not a loss. We are a number.” On the bow of the wreck one line of lettering survives — the mark of the very yard that built your father’s ship.' }
+      { t: 'n', ko: '일지의 마지막 줄: 「보험 증서는 이미 청구되었다. 우리는 손실이 아니라 숫자다.」 난파선의 뱃머리에는 겨우 이름 한 줄이 남아 있다 — 아버지가 타고 나갔던 바로 그 배를 지은 조선소의 이름이다.',
+        en: 'Last line of the log: “The policies are already claimed. We are not a loss. We are a number.” On the bow of the wreck one line of lettering survives — the name of the very yard that built your father’s ship.' }
     ]
   },
   {
@@ -154,7 +154,7 @@ window.M9_SCENES.push(
       { t: 'n', ko: '세인트헬레나. 바다 위에 홀로 솟은 화산섬의 절벽 아래, 절벽 여관의 등불이 저녁 안개에 떠 있다. 창가에 앉은 사내가 별자리 표를 펼쳐 놓고 있다.',
         en: 'St Helena. Beneath the cliffs of a volcanic isle alone in the sea, a lantern at the cliff inn floats in the evening haze. At the window a man sits over a star chart.' },
       { t: 's', w: '음바레', we: 'Mbare', r: '항해사 · 몸바사', re: 'Navigator · Mombasa',
-        ko: '당신이 희망봉의 난파선을 뒤진 선장이군요. 나는 음바레. 그날 밤 그 선단의 키를 잡았던 배가 나였소.',
+        ko: '당신이 희망봉의 난파선을 뒤진 선장이오? 나는 음바레. 그날 밤 그 선단의 키를 잡았던 배가 바로 나였소.',
         en: 'You are the captain who searched the wreck at the Cape. I am Mbare. I was at the helm of that convoy that night.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '당신이 키를 잡고 있었는데 폭풍이었단 말입니까?',
@@ -181,7 +181,7 @@ window.M9_SCENES.push(
       { t: 'n', ko: '잔지바르. 정향 냄새가 바다까지 밀려온다. 다층 아치 궁전 아래, 정향 건조장의 널판 위에 붉은 정향이 말라가고 있다. 그 사이로 검은 옷의 서기 하나가 급히 지나간다.',
         en: 'Zanzibar. The smell of cloves rolls out to sea. Below the many-arched palace red cloves dry on the boards of the drying yard, and among them a clerk in black hurries past.' },
       { t: 's', w: '네피사', we: 'Nepisa', r: '통역 · 정향 건조장 여관', re: 'Interpreter · Clove-drying inn',
-        ko: '선장님이 찾는 게 그 장부겠지요. 방금 그 서기가 같은 걸 찾다가 비어 갔어요. 제가 먼저 챙겨 두었습니다.',
+        ko: '선장님이 찾는 게 그 장부겠지요. 방금 그 서기가 같은 걸 찾아 왔다가 빈손으로 갔어요. 제가 먼저 챙겨 두었지요.',
         en: 'The ledger, I suppose. The clerk in black came hunting the same thing and left empty-handed. I had put it aside first.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '왜 우리를 도와주는 겁니까?',
@@ -206,7 +206,7 @@ window.M9_SCENES.push(
         ko: '선단에 화약을 싣고 있던 배도 있었습니까?',
         en: 'Was there a ship carrying powder in the convoy?' },
       { t: 's', w: '네피사', we: 'Nepisa', r: '통역 · 정향 건조장 여관', re: 'Interpreter · Clove-drying inn',
-        ko: '한 척요. 화물 명세에 「조선행 화약 — 상관 성명」이라고 적혀 있더군요. 그리고 장부 끝에는… 이상한 항로 표시가 하나 있습니다. 흑해의 카파 — 「성벽 밀수 부두」.',
+        ko: '한 척요. 화물 명세에 「조선행 화약 — 상관 성명」이라고 적혀 있더군요. 그리고 장부 끝에는… 이상한 항로 표시가 하나 있더군요. 흑해의 카파 — 「성벽 밀수 부두」.',
         en: 'One. The manifest reads “Powder bound for Joseon — the officer’s name.” And at the end of the ledger is… an odd course mark. Kaffa, on the Black Sea — “the walled smuggling quay”.' },
       { t: 'c', ko: '어떻게 할까?', en: 'What will you do?', o: [
         { ko: '장부와 유언장을 모두 챙긴다', en: 'Take both the ledger and the will', fx: 'clue:e2_envelope|clue:e2_ledger|test:E2-helena:part|test:E2-lorenzo:part|test:E2-doyun:part|flag:p2_copy_ledger' },
@@ -214,8 +214,8 @@ window.M9_SCENES.push(
       ] },
       { t: 'fx', fx: 'heg:africa:anchor:-3|heg:africa:grey:+2' },
       { t: 's', w: '네피사', we: 'Nepisa', r: '통역 · 정향 건조장 여관', re: 'Interpreter · Clove-drying inn',
-        ko: '선장, 빨리 떠나세요. 검은 웃음을 가진 서기가 당신 배를 봤어요. 그 장부를 쥔 채로 이 바다를 떠나면 — 그들이 쫓아올 겁니다.',
-        en: 'Captain, leave quickly. The clerk with the black smile has seen your ship. Sail out holding that ledger, and they will follow.' }
+        ko: '선장, 빨리 떠나세요. 검은 옷의 서기가 당신 배를 봤어요. 그 장부를 쥔 채로 이 바다를 떠나면 — 그들이 쫓아올 겁니다.',
+        en: 'Captain, leave quickly. The clerk in black has seen your ship. Sail out holding that ledger, and they will follow.' }
     ]
   },
   {
@@ -225,7 +225,7 @@ window.M9_SCENES.push(
     steps: [
       { t: 'ti', ko: '5-10 · 봉쇄의 추격', en: '5-10 · The Blockade’s Pursuit' },
       { t: 'n', ko: '잔지바르를 떠난 지 반나절. 뒤에서 검은 돛 하나가 빠르게 따라온다. 돛에는 저울 없는 닻 — 연맹 추격선이다.',
-        en: 'Half a day out of Zanzibar, a black sail comes up fast astern. An scale-less anchor on her canvas — a League chaser.' },
+        en: 'Half a day out of Zanzibar, a black sail comes up fast astern. A scale-less anchor on her canvas — a League chaser.' },
       { t: 's', w: '추격선 선장', we: 'Chaser captain', r: '연맹 추격선', re: 'League chaser',
         ko: '호크 선장. 장부를 내려놓고 가라. 그 종이는 네가 읽을 수 있는 종이가 아니다.',
         en: 'Captain Hawk. Set the ledger down and go. That paper was never yours to read.' },

@@ -303,7 +303,7 @@ SCENES.throne = {
     closeDialog();
     if (!S.flags.audienceSeen) {
       S.flags.audienceSeen = 1;
-      setTimeout(() => say('체임벌린 윈덤', T('호크 선장이오. 왕실 알현실에 온 것을 환영하오. 용건을 말하시오.',
+      setTimeout(() => say('윌리엄 윈덤', T('호크 선장이오. 왕실 알현실에 온 것을 환영하오. 용건을 말하시오.',
         'Captain Hawk. Welcome to the royal presence chamber. State your business.'), [
         { label: T('알현하기', 'Attend audience'), icon: null, fn: throneAudienceStart },
         { label: '나가기', icon: null, fn: closeDialog }], T('궁정 서기', 'Court secretary')), 700);
@@ -338,7 +338,7 @@ function throneTalk() {
         [{ label: T('물러난다', 'Step back'), icon: null, fn: throneTalk }], T('왕실 사략선 선장', 'Captain of a royal privateer')) },
     { label: T('닫기', 'Close'), icon: null, fn: closeDialog },
   ];
-  say('체임벌린 윈덤', m6MarqueState() === 'granted'
+  say('윌리엄 윈덤', m6MarqueState() === 'granted'
     ? T('면장은 이미 그대의 손에 있소. 바다에서 이름을 남기시오.', 'The letter is already in your hand. Make your name at sea.')
     : T('용건을 말하시오, 호크 선장.', 'State your business, Captain Hawk.'), opts, T('궁정 서기', 'Court secretary'));
 }

@@ -1030,7 +1030,7 @@ function m9Ending() {
       '<div class="nh">' + T('4부 예고 · 닻의 계절', 'Part Four · The Season of the Anchor') + '</div>' +
       '<ul>' +
       '<li>' + T('일곱 번째 증언 — 일곱 가문의 원본 증서와 동맹의 조건', 'The Seventh Testimony — the seven houses’ original deed and the terms of alliance') + '</li>' +
-      '<li>' + T('엘레오노라 반 데르 베르흐 — 총수의 청산 회의', 'Eleonora van der Bergh — the Grand Master’s clearing council') + '</li>' +
+      '<li>' + T('엘레오노라 베르흐 — 수장의 청산 회의', 'Eleonora Bergh — the Grand Master’s clearing council') + '</li>' +
       '<li>' + T('『검은 닻』 최종 봉쇄전 — 4대 엔딩', 'The final blockade of the “Black Anchor” — four endings') + '</li>' +
       '</ul></div>' +
       '<div class="cr">' +
