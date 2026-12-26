@@ -1,5 +1,7 @@
 /* =========================================================================
    69 — 2026-12-26 (1.1.1) 자유 항해 · 5대 세계 유적 탐험 · 발견 CG 5장 · 세계 발견록 도감
+   · 2026-12-27 (1.1.4) 모바일 가독성 긴급 패치 — 세계 발견록 카드 14.5~16u → 19~21u, 제목 26u,
+     설명 1~2줄 요약(WONDER_LINE_SHORT) · 단서/보상/버튼 확대 · 줄 간격 1.5
    · 스토리용 「뱀의 계단」(37_m7_ruin.js)과는 완전히 별개의 자유 항해 전용 콘텐츠.
    · 5대 세계 유적 (100% 오리지널 아트·대사·이름):
        1. 북해·유럽   — 스톤헨지          (bristol · plymouth · london)
@@ -25,42 +27,45 @@
     const st = document.createElement('style');
     st.id = 'wd-style';
     st.textContent = [
-      '.wd-sum{padding:calc(var(--u)*10) calc(var(--u)*12);border-radius:calc(var(--u)*9);border:calc(var(--u)*1.3) solid rgba(201,163,83,.45);background:rgba(14,20,34,.72);text-align:left;margin-bottom:calc(var(--u)*8)}',
-      '.wd-sum b{font-size:calc(var(--u)*22);color:#ffe6ab;font-weight:800}',
-      '.wd-sum .sub{display:block;font-size:calc(var(--u)*15.5);color:#c2b390;line-height:1.5;margin-top:calc(var(--u)*4)}',
-      '.wd-card{margin:calc(var(--u)*8) 0;padding:calc(var(--u)*10) calc(var(--u)*11);border-radius:calc(var(--u)*9);border:calc(var(--u)*1.2) solid rgba(201,163,83,.34);background:rgba(16,24,40,.68);text-align:left}',
+      /* 1.1.4 — 세계 발견록 · 유적 시트 모바일 가독성 (393px 기준 본문 19~21u · 제목 26u · 뱃지 19u) */
+      '.wd-sum{padding:calc(var(--u)*12) calc(var(--u)*14);border-radius:calc(var(--u)*10);border:calc(var(--u)*1.3) solid rgba(201,163,83,.45);background:rgba(14,20,34,.72);text-align:left;margin-bottom:calc(var(--u)*10)}',
+      '.wd-sum b{font-size:calc(var(--u)*26);color:#ffe6ab;font-weight:800;line-height:1.3}',
+      '.wd-sum .sub{display:block;font-size:calc(var(--u)*20);color:#e0d3b3;line-height:1.55;margin-top:calc(var(--u)*5)}',
+      '.wd-card{margin:calc(var(--u)*12) 0;padding:calc(var(--u)*13) calc(var(--u)*13);border-radius:calc(var(--u)*11);border:calc(var(--u)*1.4) solid rgba(201,163,83,.4);background:rgba(16,24,40,.74);text-align:left}',
       '.wd-card.found{border-color:rgba(120,220,150,.55);background:linear-gradient(180deg,rgba(16,36,28,.8),rgba(12,24,22,.8))}',
-      '.wd-hd{display:flex;align-items:center;gap:calc(var(--u)*7);flex-wrap:wrap}',
-      '.wd-no{flex:0 0 auto;width:calc(var(--u)*30);height:calc(var(--u)*30);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*17);font-weight:800;color:#241606;background:linear-gradient(180deg,#e8c977,#b58c3c)}',
-      '.wd-name{font-size:calc(var(--u)*21.5);font-weight:800;color:#ffe6ab;line-height:1.2}',
-      '.wd-reg{font-size:calc(var(--u)*13.5);font-weight:800;padding:calc(var(--u)*1.5) calc(var(--u)*7);border-radius:calc(var(--u)*999);border:calc(var(--u)*1.1) solid rgba(201,163,83,.6);color:#f0d79a;white-space:nowrap}',
-      '.wd-badge{margin-left:auto;flex:0 0 auto;font-size:calc(var(--u)*14.5);font-weight:800;padding:calc(var(--u)*2) calc(var(--u)*8);border-radius:calc(var(--u)*999);border:calc(var(--u)*1.2) solid currentColor;white-space:nowrap}',
-      '.wd-badge.found{color:#8ee39a;background:rgba(70,160,96,.18)}',
-      '.wd-badge.clue{color:#ffd27a;background:rgba(170,120,40,.18)}',
-      '.wd-badge.off{color:#a99a76;background:rgba(80,70,50,.2)}',
-      '.wd-sub{margin-top:calc(var(--u)*3);font-size:calc(var(--u)*16);color:#e9d8b0;line-height:1.4}',
-      '.wd-sub .dim{color:#b9a97f}',
-      '.wd-line{margin-top:calc(var(--u)*5);font-size:calc(var(--u)*15.5);color:#cdbf9e;line-height:1.5}',
-      '.wd-clue{margin-top:calc(var(--u)*6);padding:calc(var(--u)*6) calc(var(--u)*8);border-radius:calc(var(--u)*7);border:calc(var(--u)*1) solid rgba(201,163,83,.3);background:rgba(10,14,22,.45);font-size:calc(var(--u)*14.5);color:#b7a782;line-height:1.5}',
+      '.wd-hd{display:flex;align-items:center;gap:calc(var(--u)*8)}',
+      '.wd-no{flex:0 0 auto;width:calc(var(--u)*36);height:calc(var(--u)*36);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*21);font-weight:800;color:#241606;background:linear-gradient(180deg,#e8c977,#b58c3c)}',
+      '.wd-name{flex:1 1 auto;min-width:0;font-size:calc(var(--u)*26);font-weight:800;color:#ffe6ab;line-height:1.3}',
+      '.wd-reg{display:inline-block;font-size:calc(var(--u)*19);font-weight:800;padding:calc(var(--u)*2.5) calc(var(--u)*9);border-radius:calc(var(--u)*999);border:calc(var(--u)*1.2) solid rgba(201,163,83,.65);color:#f8e4b0;background:rgba(30,24,12,.55);white-space:nowrap;line-height:1.35;vertical-align:middle;margin-left:calc(var(--u)*4)}',
+      '.wd-badge{flex:0 0 auto;font-size:calc(var(--u)*19);font-weight:800;padding:calc(var(--u)*3) calc(var(--u)*9);border-radius:calc(var(--u)*999);border:calc(var(--u)*1.3) solid currentColor;white-space:nowrap;line-height:1.35}',
+      '.wd-badge.found{color:#a8f0b8;background:rgba(70,160,96,.26)}',
+      '.wd-badge.clue{color:#ffd98a;background:rgba(170,120,40,.28)}',
+      '.wd-badge.off{color:#f3e6c4;background:rgba(90,78,54,.42)}',
+      '.wd-sub{margin-top:calc(var(--u)*6);font-size:calc(var(--u)*19.5);color:#f0e5c8;line-height:1.5}',
+      '.wd-sub .dim{color:#d2c4a0}',
+      '.wd-sub .near{white-space:nowrap}',
+      '.wd-sub b{color:#ffe6ab}',
+      '.wd-line{margin-top:calc(var(--u)*7);font-size:calc(var(--u)*20.5);color:#ebdeb8;line-height:1.5}',
+      '.wd-clue{margin-top:calc(var(--u)*8);padding:calc(var(--u)*8) calc(var(--u)*10);border-radius:calc(var(--u)*8);border:calc(var(--u)*1.1) solid rgba(201,163,83,.36);background:rgba(10,14,22,.5);font-size:calc(var(--u)*19.5);color:#e0d3b3;line-height:1.55}',
       '.wd-clue.on{color:#ffe6ab;border-color:rgba(255,210,122,.55);background:rgba(60,40,10,.42)}',
-      '.wd-meta{margin-top:calc(var(--u)*5);font-size:calc(var(--u)*14.5);color:#c9b78f;line-height:1.45}',
+      '.wd-meta{margin-top:calc(var(--u)*8);font-size:calc(var(--u)*19.5);color:#e6d9b8;line-height:1.5}',
       '.wd-meta b{color:#ffe6ab}',
-      '.wd-relic{margin-top:calc(var(--u)*4);font-size:calc(var(--u)*15);color:#ffd98c;line-height:1.45}',
+      '.wd-relic{margin-top:calc(var(--u)*7);font-size:calc(var(--u)*19.5);color:#ffd98c;line-height:1.55}',
       '.wd-relic b{color:#ffe6ab}',
-      '.wd-btns{display:flex;flex-wrap:wrap;gap:calc(var(--u)*6);margin-top:calc(var(--u)*8)}',
-      '.wd-btn{flex:1 1 calc(var(--u)*120);min-height:calc(var(--u)*42);padding:calc(var(--u)*5) calc(var(--u)*8);border-radius:calc(var(--u)*8);font-family:inherit;font-weight:800;font-size:calc(var(--u)*16);cursor:pointer;line-height:1.25}',
-      '.wd-btn.primary{background:linear-gradient(180deg,#f0c65e,#b07a26);color:#231404;border:calc(var(--u)*1.3) solid #ffe6ab}',
-      '.wd-btn.ghost{background:rgba(255,240,200,.05);color:#e2cf9f;border:calc(var(--u)*1.2) solid rgba(201,163,83,.45)}',
-      '.wd-btn.off{background:rgba(60,52,36,.5);color:#9c8d6c;border:calc(var(--u)*1.2) dashed rgba(201,163,83,.35)}',
-      '.wd-note{margin:calc(var(--u)*4) 0 calc(var(--u)*8);padding:calc(var(--u)*8) calc(var(--u)*10);border-radius:calc(var(--u)*7);border:calc(var(--u)*1) dashed rgba(201,163,83,.32);font-size:calc(var(--u)*14.5);color:#a99a76;line-height:1.5;text-align:left}',
-      '.wd-q{margin:calc(var(--u)*4) 0 calc(var(--u)*8);padding:calc(var(--u)*9) calc(var(--u)*10);border-radius:calc(var(--u)*8);border:calc(var(--u)*1.2) solid rgba(201,163,83,.4);background:rgba(16,24,40,.72);font-size:calc(var(--u)*17.5);color:#ffe6ab;line-height:1.5;text-align:left;font-weight:700}',
-      '.wd-opts{display:flex;flex-direction:column;gap:calc(var(--u)*7)}',
-      '.wd-opt{display:block;width:100%;text-align:left;padding:calc(var(--u)*10) calc(var(--u)*11);border-radius:calc(var(--u)*8);border:calc(var(--u)*1.3) solid rgba(201,163,83,.5);background:rgba(20,18,12,.6);color:#ffe8b6;font-family:inherit;font-weight:700;font-size:calc(var(--u)*17);line-height:1.4;cursor:pointer}',
+      '.wd-btns{display:flex;flex-wrap:wrap;gap:calc(var(--u)*7);margin-top:calc(var(--u)*11)}',
+      '.wd-btn{flex:1 1 calc(var(--u)*190);min-height:calc(var(--u)*54);padding:calc(var(--u)*7) calc(var(--u)*9);border-radius:calc(var(--u)*9);font-family:inherit;font-weight:800;font-size:calc(var(--u)*19.5);cursor:pointer;line-height:1.3}',
+      '.wd-btn.primary{background:linear-gradient(180deg,#f0c65e,#b07a26);color:#231404;border:calc(var(--u)*1.4) solid #ffe6ab}',
+      '.wd-btn.ghost{background:rgba(255,240,200,.06);color:#f0e2b6;border:calc(var(--u)*1.3) solid rgba(201,163,83,.5)}',
+      '.wd-btn.off{background:rgba(60,52,36,.5);color:#c9b993;border:calc(var(--u)*1.2) dashed rgba(201,163,83,.4)}',
+      '.wd-note{margin:calc(var(--u)*6) 0 calc(var(--u)*10);padding:calc(var(--u)*10) calc(var(--u)*12);border-radius:calc(var(--u)*8);border:calc(var(--u)*1.1) dashed rgba(201,163,83,.38);font-size:calc(var(--u)*19);color:#d2c4a0;line-height:1.55;text-align:left}',
+      '.wd-q{margin:calc(var(--u)*4) 0 calc(var(--u)*10);padding:calc(var(--u)*11) calc(var(--u)*12);border-radius:calc(var(--u)*9);border:calc(var(--u)*1.3) solid rgba(201,163,83,.45);background:rgba(16,24,40,.74);font-size:calc(var(--u)*21);color:#ffe6ab;line-height:1.55;text-align:left;font-weight:700}',
+      '.wd-opts{display:flex;flex-direction:column;gap:calc(var(--u)*8)}',
+      '.wd-opt{display:block;width:100%;text-align:left;padding:calc(var(--u)*12) calc(var(--u)*13);min-height:calc(var(--u)*52);border-radius:calc(var(--u)*9);border:calc(var(--u)*1.3) solid rgba(201,163,83,.55);background:rgba(20,18,12,.6);color:#ffe8b6;font-family:inherit;font-weight:700;font-size:calc(var(--u)*20);line-height:1.42;cursor:pointer}',
       '.wd-opt:active{background:rgba(70,50,20,.8)}',
       '.wd-opt.bad{border-color:rgba(220,90,70,.85);background:rgba(70,20,14,.72);color:#ffb9a6;opacity:.85}',
       '.wd-opt.good{border-color:#8ee39a;background:rgba(30,90,56,.8);color:#d8ffe2}',
-      '.wd-hint{margin-top:calc(var(--u)*7);padding:calc(var(--u)*6) calc(var(--u)*8);border-radius:calc(var(--u)*7);font-size:calc(var(--u)*14.5);line-height:1.5;color:#ffcf8a;border:calc(var(--u)*1) solid rgba(255,180,100,.5);background:rgba(60,30,10,.45)}',
-      '.wd-msg{margin-top:calc(var(--u)*7);font-size:calc(var(--u)*15.5);line-height:1.5;color:#ffb9a6;font-weight:700}',
+      '.wd-hint{margin-top:calc(var(--u)*8);padding:calc(var(--u)*8) calc(var(--u)*10);border-radius:calc(var(--u)*8);font-size:calc(var(--u)*19);line-height:1.55;color:#ffd9a0;border:calc(var(--u)*1.1) solid rgba(255,180,100,.5);background:rgba(60,30,10,.45)}',
+      '.wd-msg{margin-top:calc(var(--u)*8);font-size:calc(var(--u)*19.5);line-height:1.55;color:#ffb9a6;font-weight:700}',
       '.wd-msg.ok{color:#a8f0bd}'
     ].join('\n');
     document.head.appendChild(st);
@@ -423,6 +428,15 @@ const WONDERS = {
   }
 };
 
+/* 1.1.4 — 세계 발견록 카드용 1~2줄 요약 (장문 w.line 은 데이터로 남겨 둔다) */
+const WONDER_LINE_SHORT = {
+  stonehenge: { ko: '솔즈베리 벌판의 거대한 돌 원 — 동지의 첫 햇살이 제단석에 닿는다.', en: 'A ring of giant stones on Salisbury Plain — the solstice dawn touches the altar.' },
+  giza: { ko: '사막 위로 솟은 돌산 — 인면사자상과 상형문자 오벨리스크가 길을 안내한다.', en: 'A stone mountain above the desert — its sphinx and carved obelisk show the way.' },
+  taj_mahal: { ko: '긴 연못에 비친 하얀 대리석 돔 궁전 — 사계절 정원의 물길을 따라.', en: 'A white marble domed palace mirrored in a long pool — follow the garden’s channels.' },
+  grotto: { ko: '파도 부서지는 절벽의 석굴 — 거대한 돌부처가 바다를 내려다본다.', en: 'A cliffside grotto above the waves — a great stone Buddha watches over the sea.' },
+  jungle_pyramid: { ko: '정글 깊은 곳 계단 피라미드 — 제단 광장과 꼭대기 신전.', en: 'A stepped pyramid deep in the jungle — altar courtyard and summit shrine.' }
+};
+
 /* 런타임 정의(이미지·좌표·캐시) — WONDERS 원본은 그대로 두고 참조만 만든다 */
 function wonderDef(id) {
   const w = WONDERS[id]; if (!w) return null;
@@ -569,17 +583,19 @@ function wonderCardHTML(id, noBtns) {
   const isFree = (typeof freeOn === 'function') ? freeOn() : false;
   const ports = w.nearPorts.map(p => wonderPortName(p)).join(' · ');
   const bonus = w.reward.clueBonus || 0;
+  const short = (typeof WONDER_LINE_SHORT !== 'undefined' && WONDER_LINE_SHORT[id]) ? T(WONDER_LINE_SHORT[id].ko, WONDER_LINE_SHORT[id].en) : T(w.line.ko, w.line.en);
   let h = '<div class="wd-card' + (found ? ' found' : '') + '" data-wdcard="' + id + '">' +
-    '<div class="wd-hd"><span class="wd-no">' + w.ord + '</span><span class="wd-name">' + T(w.name.ko, w.name.en) + '</span>' +
-    '<span class="wd-reg">' + T(w.region.ko, w.region.en) + '</span>' + wonderStatusBadge(id) + '</div>' +
-    '<div class="wd-sub">' + T(w.sub.ko, w.sub.en) + ' · <span class="dim">' + T('인근 항구', 'Near ports') + '</span> <b>' + ports + '</b></div>' +
-    '<div class="wd-line">' + T(w.line.ko, w.line.en) + '</div>' +
+    '<div class="wd-hd"><span class="wd-no">' + w.ord + '</span>' +
+    '<span class="wd-name">' + T(w.name.ko, w.name.en) + '<span class="wd-reg">' + T(w.region.ko, w.region.en) + '</span></span>' +
+    wonderStatusBadge(id) + '</div>' +
+    '<div class="wd-sub">' + T(w.sub.ko, w.sub.en) + ' <span class="near">· <span class="dim">' + T('인근 항구', 'Near ports') + '</span> <b>' + ports + '</b></span></div>' +
+    '<div class="wd-line">' + short + '</div>' +
     '<div class="wd-clue' + (clue ? ' on' : '') + '">📜 ' + (clue ? T(w.clue.ko, w.clue.en)
-      : T('소문 미획득 — 인근 항구의 여관·상회·교역소 안내인에게 말을 걸면 소문 한 줄을 들을 수 있습니다 (들으면 퍼즐 힌트 + 금화 보너스)',
-        'No rumour yet — speak to the inn, guild and trade-house keepers in a nearby port for one line of rumour (a hint for the puzzle and a gold bonus).')) + '</div>' +
-    '<div class="wd-meta">' + T('조사 지점', 'Survey points') + ' <b>' + spSeen + ' / ' + spTot + '</b> · ' +
-    T('보상', 'Reward') + ' <b>' + T('금화 ' + num(w.reward.gold) + ' G · 명성 +' + w.reward.fame, num(w.reward.gold) + ' gold · +' + w.reward.fame + ' fame') + '</b>' +
-    (clue ? ' · ' + T('단서 보너스 <b>+' + num(bonus) + ' G</b>', 'rumour bonus <b>+' + num(bonus) + ' gold</b>') : '') + '</div>' +
+      : T('소문 미획득 — 인근 항구의 여관·상회·교역소에서 듣습니다 (퍼즐 힌트 · 금화 보너스).',
+        'No rumour yet — ask at a nearby port’s inn, guild or trade house (puzzle hint · bonus gold).')) + '</div>' +
+    '<div class="wd-meta">' + T('조사 지점', 'Survey') + ' <b>' + spSeen + ' / ' + spTot + '</b> · ' +
+    T('보상', 'Reward') + ' <b>' + T('금화 ' + num(w.reward.gold) + ' G · 명성 +' + w.reward.fame, num(w.reward.gold) + ' G · +' + w.reward.fame + ' fame') + '</b>' +
+    (clue ? '<br>' + T('단서 보너스 <b>+' + num(bonus) + ' G</b>', 'Rumour bonus <b>+' + num(bonus) + ' gold</b>') : '') + '</div>' +
     (found ? '<div class="wd-relic">🏺 ' + T('희귀 유물 「' + w.relic.ko + '」 — ' + w.relic.d.ko, 'Rare relic “' + w.relic.en + '” — ' + w.relic.d.en) + '</div>' : '');
   if (noBtns) return h + '</div>';
   h += '<div class="wd-btns">';
@@ -618,13 +634,13 @@ function wonderOpenCodex() {
     const isFree = (typeof freeOn === 'function') ? freeOn() : false;
     const n = wonderFoundCount();
     let h = '<div class="wd-sum"><b>🏛 ' + T('세계 발견록 ' + n + ' / 5', 'World wonders ' + n + ' / 5') + '</b>' +
-      '<span class="sub">' + T('다섯 해역에 잠든 5대 세계 유적. 인근 항구에서 소문(단서)을 듣고, 유적 맵을 직접 걸어 조사 지점(!)을 찾아 퍼즐을 풀면 발견 CG와 희귀 유물이 기록됩니다.',
-        'Five world wonders sleeping across the five seas. Hear the rumour in a nearby port, walk the site map, examine the ! points and solve the riddle to record each discovery CG and rare relic.') + '</span>' +
+      '<span class="sub">' + T('다섯 해역에 잠든 5대 세계 유적. 인근 항구에서 소문을 듣고, 유적 맵을 직접 걸어 조사 지점(!)을 찾아 퍼즐을 풀면 발견 CG와 희귀 유물이 기록됩니다.',
+        'Five world wonders across the five seas. Hear the rumour in a nearby port, walk the site, examine the ! points and solve the riddle to record each discovery CG and rare relic.') + '</span>' +
       (!isFree ? '<span class="sub" style="color:#ffb07a">' + T('※ 세계 유적 탐험은 타이틀 → 자유 항해 모드에서 도전할 수 있습니다.', '※ World wonder exploration is played in Free Sail mode.') + '</span>' : '') +
       '</div>';
     for (const id of WONDER_ORDER) h += wonderCardHTML(id);
-    h += '<div class="wd-note">' + T('여는 방법 — ① 인근 항구 도시의 「🏛 유적 탐험」 버튼(또는 메뉴) ② 항해 메뉴 → 해역 패권 지도 → 「🏛 세계 발견록」 ③ 세계 해도의 🏛 핀. 소문을 들은 유적은 지도에서 금빛으로, 발견한 유적은 초록으로 빛납니다. 기록은 자유 항해 저장(cac.freeSave)에만 남고 스토리 저장은 건드리지 않습니다.',
-      'How to open — ① the “🏛 Explore the wonder” button (or menu) in a nearby port city ② Captain’s record → Sea dominance chart → “🏛 World wonders” ③ the 🏛 pins on the world chart. Ruins with a rumour glow gold on the chart, discovered ones glow green. Records live only in the free-save slot (cac.freeSave) — the story save is never touched.') + '</div>';
+    h += '<div class="wd-note">' + T('여는 방법 — ① 인근 항구의 「🏛 유적 탐험」 ② 메뉴 → 해역 패권 지도 → 「🏛 세계 발견록」 ③ 세계 해도의 🏛 핀. 소문을 들은 유적은 금빛, 발견한 유적은 초록으로 빛납니다. 기록은 자유 항해 저장(cac.freeSave)에만 남고 스토리 저장은 건드리지 않습니다.',
+      'How to open — ① “🏛 Explore wonder” in a nearby port ② Menu → Sea dominance chart → “🏛 World wonders” ③ the 🏛 pins on the world chart. Ruins with a rumour glow gold; discovered ones glow green. Records live only in the free-save slot (cac.freeSave) — the story save is never touched.') + '</div>';
     openSheet(T('세계 발견록', 'World wonders codex'), h, [[T('닫기', 'Close'), closeSheet, 'ghost']]);
     const mb = document.querySelector('#modalBody'); if (mb) mb.classList.add('up-sheet');
     wonderBindCardButtons();
@@ -642,10 +658,10 @@ function wonderOpenSheet(id, opts) {
     /* 가까운 항구에서 열었다면 아직 단서가 없어도 「소문 묻기」로 바로 얻을 수 있게 한다 */
     let h = wonderCardHTML(id, true);
     if (!isFree) h += '<div class="wd-note" style="color:#ffb07a">' + T('※ 유적에 들어가 직접 탐험하려면 타이틀 → 자유 항해 모드로 시작하세요.', '※ To walk the site yourself, start from the title in Free Sail mode.') + '</div>';
-    else if (here && !clue) h += '<div class="wd-note">' + T('이 항구에 온 김에 여관·상회·교역소 안내인에게 「' + w.name.ko + ' 소문」을 묻거나, 아래 「📜 소문 묻기」를 누르세요 — 퍼즐 힌트와 금화 보너스 ' + num(w.reward.clueBonus || 0) + ' G를 받습니다.',
-      'While you are in this port, ask the inn, guild or trade-house keepers about ' + w.name.en + ' — or tap “📜 Ask for the rumour” below: you gain a puzzle hint and a ' + num(w.reward.clueBonus || 0) + ' gold bonus.') + '</div>';
-    else if (clue) h += '<div class="wd-note">' + T('📜 단서의 출처 — ' + w.clueSrc.ko + '. 퍼즐에서 힌트로 쓰이고, 정답 시 금화 +' + num(w.reward.clueBonus || 0) + ' G 보너스.',
-      '📜 Rumour source — ' + w.clueSrc.en + '. It hints at the puzzle and adds +' + num(w.reward.clueBonus || 0) + ' gold when you answer correctly.') + '</div>';
+    else if (here && !clue) h += '<div class="wd-note">' + T('이 항구의 여관·상회·교역소 안내인에게 「' + w.name.ko + ' 소문」을 묻거나 아래 「📜 소문 묻기」를 누르세요 — 퍼즐 힌트 + 금화 보너스 ' + num(w.reward.clueBonus || 0) + ' G.',
+      'Ask a keeper here about ' + w.name.en + ', or tap “📜 Ask for the rumour” below — puzzle hint + ' + num(w.reward.clueBonus || 0) + ' gold bonus.') + '</div>';
+    else if (clue) h += '<div class="wd-note">' + T('📜 단서의 출처 — ' + w.clueSrc.ko + '. 퍼즐 힌트로 쓰이고, 정답 시 금화 +' + num(w.reward.clueBonus || 0) + ' G.',
+      '📜 Rumour source — ' + w.clueSrc.en + '. It hints at the puzzle and adds +' + num(w.reward.clueBonus || 0) + ' gold for a correct answer.') + '</div>';
     const btns = [];
     if (isFree) btns.push([T('🏛 탐험 시작', '🏛 Explore'), () => { closeSheet(); setTimeout(() => { try { wonderEnter(id, { port: curPort }); } catch (e) { } }, 120); }, 'primary']);
     if (isFree && here && !clue) btns.push([T('📜 소문 묻기', '📜 Ask for the rumour'), () => { wonderClueGet(id); closeSheet(); setTimeout(() => { try { wonderOpenSheet(id, { port: curPort }); } catch (e) { } }, 160); }, 'ghost']);
@@ -668,8 +684,8 @@ function wonderPuzzleOpen(id) {
     h += '<div class="wd-opts">';
     w.puzzle.choices.forEach((c, i) => { h += '<button type="button" class="wd-opt" data-wdopt="' + i + '">' + T(c.ko, c.en) + '</button>'; });
     h += '</div><div id="wdMsg" class="wd-msg" style="display:none"></div>';
-    h += '<div class="wd-note">' + T('정답이면 이 유적을 발견 완료하고 보상(금화 ' + num(w.reward.gold + (clue ? (w.reward.clueBonus || 0) : 0)) + ' G · 명성 +' + w.reward.fame + (clue ? ' · 단서 보너스 포함' : '') + ' · 희귀 유물 「' + w.relic.ko + '」)을 받습니다. 틀려도 몇 번이든 다시 고를 수 있습니다.',
-      'A correct answer discovers the wonder and grants its reward (' + num(w.reward.gold + (clue ? (w.reward.clueBonus || 0) : 0)) + ' gold · +' + w.reward.fame + ' fame' + (clue ? ' incl. rumour bonus' : '') + ' · rare relic “' + w.relic.en + '”). A wrong answer never locks you out — try again.') + '</div>';
+    h += '<div class="wd-note">' + T('정답이면 발견 완료 — 금화 ' + num(w.reward.gold + (clue ? (w.reward.clueBonus || 0) : 0)) + ' G · 명성 +' + w.reward.fame + (clue ? ' (단서 보너스 포함)' : '') + ' · 희귀 유물 「' + w.relic.ko + '」. 틀려도 몇 번이든 다시 고를 수 있습니다.',
+      'A correct answer discovers the wonder — ' + num(w.reward.gold + (clue ? (w.reward.clueBonus || 0) : 0)) + ' gold · +' + w.reward.fame + ' fame' + (clue ? ' (incl. rumour bonus)' : '') + ' · rare relic “' + w.relic.en + '”. A wrong answer never locks you out — try again.') + '</div>';
     openSheet(T(w.name.ko + ' — ' + w.puzzle.title.ko, w.name.en + ' — ' + w.puzzle.title.en), h, [[T('잠시 물러나기', 'Step back'), closeSheet, 'ghost']]);
     const mb = document.querySelector('#modalBody'); if (mb) mb.classList.add('up-sheet');
     mb.querySelectorAll('[data-wdopt]').forEach(el => {

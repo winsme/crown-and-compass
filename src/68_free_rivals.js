@@ -1,5 +1,7 @@
 /* =========================================================================
    68 — 2026-12-26 (1.1.0) 자유 항해 모드 · 5해역 라이벌 상단 패권 · 해역 제압 CG 7장
+   · 2026-12-27 (1.1.4) 모바일 가독성 긴급 패치 — 해역 패권 지도 카드 본문 14.5~16u → 19~21u, 제목 25~26u,
+     장황한 설명 1줄 요약(FREE_LINE_SHORT)·제압 혜택 칩 3개(관세 0% · 특산 -10% · 안전 항로)·제압 CG 고아 줄바꿈 제거
    · 타이틀 「새 항해 시작」 → [스토리 모드 | 자유 항해 모드] 2택 카드 · 저장 슬롯 완전 분리
      - 스토리 모드: 기존 cac.m9save* 그대로
      - 자유 항해 모드: cac.freeSave (전용 슬롯, S.gameMode = 'free') — 서로 덮어쓰지 않는다
@@ -155,6 +157,15 @@ const FREE_RIVALS = {
   }
 };
 
+/* 1.1.4 — 해역 패권 지도 카드용 핵심 1줄 요약 (장황한 3줄 설명 r.line 은 데이터로 남겨 둔다) */
+const FREE_LINE_SHORT = {
+  europe: { ko: '입문 상대 — 항구 투자와 교역으로 밀어낼 수 있다.', en: 'Entry rival — outpace via investment and trade.' },
+  med: { ko: '중급 상대 — 두꺼운 갤리온, 포격을 몰아쳐야 한다.', en: 'Intermediate — thick galleon; pound its hull.' },
+  afro_ind: { ko: '중상급 상대 — 넓은 해역, 투자와 수배를 함께 묶어야.', en: 'Advanced — wide sea; invest and hunt bounties.' },
+  east_asia: { ko: '상급 상대 — 전열함, 회피로 반격하고 조준 정타를.', en: 'Expert — ship of the line; evade, then aim true.' },
+  americas: { ko: '최종 결전 — 풀 함대와 호위선을 총동원하라.', en: 'Final duel — bring the full fleet and escorts.' }
+};
+
 /* 라이벌 기함 — BAT_ENEMY_TYPES 에 등록 (1.0.9 해전 시스템 그대로 사용) */
 const FREE_RIVAL_BAT = {
   europe: { kind: 'brig', ko: '프리깃 「북풍의 서약」', en: 'Frigate “Northwind Oath”', short: { ko: '「북풍의 서약」 한스', en: '“Northwind Oath” · Hans' },
@@ -207,63 +218,68 @@ const FREE = { battleFrom: null, cardOpen: null, afterCard: null, badgeLast: 0, 
     '.frm-chip.on{background:linear-gradient(180deg,#e8c977,#b58c3c);color:#241606;border-color:#f0d79a}',
     '.frm-note{font-size:calc(var(--u)*15.5);color:#b7a782;line-height:1.5;text-align:left;margin-top:calc(var(--u)*6)}',
     '.frm-note.warn{color:#ffb07a}',
-    /* 해역 패권 지도 시트 */
-    '.frv-sum{padding:calc(var(--u)*10) calc(var(--u)*12);border-radius:calc(var(--u)*9);border:calc(var(--u)*1.3) solid rgba(201,163,83,.45);background:rgba(14,20,34,.72);text-align:left;margin-bottom:calc(var(--u)*8)}',
-    '.frv-sum b{font-size:calc(var(--u)*22);color:#ffe6ab;font-weight:800}',
-    '.frv-sum .sub{display:block;font-size:calc(var(--u)*15.5);color:#c2b390;line-height:1.5;margin-top:calc(var(--u)*4)}',
-    '.frv-card{margin:calc(var(--u)*8) 0;padding:calc(var(--u)*10) calc(var(--u)*11);border-radius:calc(var(--u)*9);border:calc(var(--u)*1.2) solid rgba(201,163,83,.34);background:rgba(16,24,40,.68);text-align:left}',
+    /* 해역 패권 지도 시트 — 1.1.4 모바일 가독성 (393px 기준 본문 19~21u · 제목 25~26u · 뱃지 19u) */
+    '.frv-sum{padding:calc(var(--u)*12) calc(var(--u)*14);border-radius:calc(var(--u)*10);border:calc(var(--u)*1.3) solid rgba(201,163,83,.45);background:rgba(14,20,34,.72);text-align:left;margin-bottom:calc(var(--u)*10)}',
+    '.frv-sum b{font-size:calc(var(--u)*26);color:#ffe6ab;font-weight:800;line-height:1.3}',
+    '.frv-sum .sub{display:block;font-size:calc(var(--u)*20);color:#e0d3b3;line-height:1.55;margin-top:calc(var(--u)*5)}',
+    '.frv-sum .sub.tit{color:#ffe6ab}',
+    '.frv-card{margin:calc(var(--u)*12) 0;padding:calc(var(--u)*13) calc(var(--u)*13);border-radius:calc(var(--u)*11);border:calc(var(--u)*1.4) solid rgba(201,163,83,.4);background:rgba(16,24,40,.74);text-align:left}',
     '.frv-card.out{border-color:rgba(120,220,150,.55);background:linear-gradient(180deg,rgba(16,36,28,.8),rgba(12,24,22,.8))}',
-    '.frv-card.lock{opacity:.86}',
-    '.frv-hd{display:flex;align-items:center;gap:calc(var(--u)*7);flex-wrap:wrap}',
-    '.frv-no{flex:0 0 auto;width:calc(var(--u)*30);height:calc(var(--u)*30);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*17);font-weight:800;color:#241606;background:linear-gradient(180deg,#e8c977,#b58c3c)}',
-    '.frv-reg{font-size:calc(var(--u)*21.5);font-weight:800;color:#ffe6ab;line-height:1.2}',
-    '.frv-tier{font-size:calc(var(--u)*13.5);font-weight:800;padding:calc(var(--u)*1.5) calc(var(--u)*7);border-radius:calc(var(--u)*999);border:calc(var(--u)*1.1) solid rgba(201,163,83,.6);color:#f0d79a;white-space:nowrap}',
-    '.frv-badge{margin-left:auto;flex:0 0 auto;font-size:calc(var(--u)*14.5);font-weight:800;padding:calc(var(--u)*2) calc(var(--u)*8);border-radius:calc(var(--u)*999);border:calc(var(--u)*1.2) solid currentColor;white-space:nowrap}',
-    '.frv-badge.win{color:#8ee39a;background:rgba(70,160,96,.18)}',
-    '.frv-badge.open{color:#ffd27a;background:rgba(170,120,40,.18)}',
-    '.frv-badge.off{color:#a99a76;background:rgba(80,70,50,.2)}',
-    '.frv-who{margin-top:calc(var(--u)*5);font-size:calc(var(--u)*16.5);color:#eadfbf;line-height:1.45}',
-    '.frv-who b{color:#ffe6ab;font-weight:800}',
-    '.frv-who .dim{color:#b9a97f}',
-    '.frv-bar{position:relative;height:calc(var(--u)*15);margin:calc(var(--u)*8) 0 calc(var(--u)*4);border-radius:calc(var(--u)*999);border:calc(var(--u)*1.2) solid rgba(201,163,83,.55);background:rgba(4,8,14,.7);overflow:hidden}',
-    '.frv-fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#8a6c34,#e8c977);border-radius:calc(var(--u)*999)}',
-    '.frv-card.out .frv-fill{background:linear-gradient(90deg,#3f8f5c,#8ee39a)}',
-    '.frv-mark{position:absolute;top:0;bottom:0;left:70%;width:calc(var(--u)*2);background:#fff2cc;opacity:.9}',
-    '.frv-pct{display:flex;justify-content:space-between;font-size:calc(var(--u)*14.5);color:#c9b78f;line-height:1.3}',
-    '.frv-pct b{color:#ffe6ab}',
-    '.frv-parts{margin-top:calc(var(--u)*3);font-size:calc(var(--u)*14.5);color:#a99a76;line-height:1.45}',
-    '.frv-line{margin-top:calc(var(--u)*5);font-size:calc(var(--u)*15.5);color:#cdbf9e;line-height:1.5}',
-    '.frv-rew{margin-top:calc(var(--u)*4);font-size:calc(var(--u)*14.5);color:#e2cf9f;line-height:1.45}',
-    '.frv-rew b{color:#ffe6ab}',
-    '.frv-go{display:block;width:100%;margin-top:calc(var(--u)*8);height:calc(var(--u)*46);border-radius:calc(var(--u)*8);font-family:inherit;font-weight:800;font-size:calc(var(--u)*19);cursor:pointer}',
-    '.frv-go.on{background:linear-gradient(180deg,#f0c65e,#b07a26);color:#231404;border:calc(var(--u)*1.3) solid #ffe6ab}',
-    '.frv-go.dis{background:rgba(60,52,36,.5);color:#9c8d6c;border:calc(var(--u)*1.2) dashed rgba(201,163,83,.35);cursor:default}',
-    '.frv-go.out{background:rgba(40,110,70,.4);color:#a8f0bd;border:calc(var(--u)*1.2) solid rgba(120,220,150,.6);cursor:default}',
-    '.frv-note{margin:calc(var(--u)*4) 0 calc(var(--u)*8);padding:calc(var(--u)*8) calc(var(--u)*10);border-radius:calc(var(--u)*7);border:calc(var(--u)*1) dashed rgba(201,163,83,.32);font-size:calc(var(--u)*14.5);color:#a99a76;line-height:1.5;text-align:left}',
-    '.frv-tyco{margin-top:calc(var(--u)*10);padding:calc(var(--u)*10) calc(var(--u)*11);border-radius:calc(var(--u)*9);border:calc(var(--u)*1.3) solid rgba(201,163,83,.45);background:rgba(20,22,34,.72);text-align:left}',
-    '.frv-tyco .tt{font-size:calc(var(--u)*20);font-weight:800;color:#ffe6ab}',
-    '.frv-tyco .row{font-size:calc(var(--u)*15.5);color:#cdbf9e;margin-top:calc(var(--u)*5);line-height:1.4}',
-    '.frv-tyco .row b{color:#ffe6ab}',
-    '.frv-cgmarks{display:flex;flex-wrap:wrap;gap:calc(var(--u)*5);margin-top:calc(var(--u)*6)}',
-    '.frv-cg{font-size:calc(var(--u)*13.5);padding:calc(var(--u)*2) calc(var(--u)*7);border-radius:calc(var(--u)*999);border:calc(var(--u)*1) solid rgba(201,163,83,.4);color:#c9b78f}',
-    '.frv-cg.on{color:#8ee39a;border-color:rgba(120,220,150,.6);background:rgba(40,110,70,.22)}',
-    /* 제압 축하 카드 안의 혜택 칩 */
-    '.frc-ben{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*6);margin:calc(var(--u)*8) 0 calc(var(--u)*4)}',
-    '.frc-ben span{font-size:calc(var(--u)*16);font-weight:700;color:#ffe6ab;border:calc(var(--u)*1.2) solid rgba(201,163,83,.6);border-radius:calc(var(--u)*999);padding:calc(var(--u)*3) calc(var(--u)*10);background:rgba(20,30,44,.6)}'
-    ,
-    /* 1.1.3 — 라이벌 카드: 16비트 초상화 + 새 이름 + 📍 본거지 + 💬 대화 / ⚔ 결전 도전 */
-    '.frv-top{display:flex;align-items:flex-start;gap:calc(var(--u)*9)}',
-    '.frv-ptbox{flex:0 0 auto;width:calc(var(--u)*62);height:calc(var(--u)*82);border:calc(var(--u)*1.4) solid #c9a353;border-radius:calc(var(--u)*4);background:#0c0e14;overflow:hidden;box-shadow:inset 0 0 0 calc(var(--u)*1.5) #3a2a12,0 calc(var(--u)*2) calc(var(--u)*6) rgba(0,0,0,.55)}',
+    '.frv-card.lock{opacity:.9}',
+    '.frv-hd{display:flex;align-items:center;gap:calc(var(--u)*8);flex-wrap:wrap}',
+    '.frv-no{flex:0 0 auto;width:calc(var(--u)*36);height:calc(var(--u)*36);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*21);font-weight:800;color:#241606;background:linear-gradient(180deg,#e8c977,#b58c3c)}',
+    '.frv-reg{font-size:calc(var(--u)*26);font-weight:800;color:#ffe6ab;line-height:1.2}',
+    '.frv-tier{display:inline-block;font-size:calc(var(--u)*19);font-weight:800;padding:calc(var(--u)*2.5) calc(var(--u)*9);border-radius:calc(var(--u)*999);border:calc(var(--u)*1.2) solid rgba(201,163,83,.65);color:#f8e4b0;background:rgba(30,24,12,.55);white-space:nowrap;line-height:1.35;vertical-align:middle}',
+    '.frv-badge{margin-left:auto;flex:0 0 auto;font-size:calc(var(--u)*19);font-weight:800;padding:calc(var(--u)*3) calc(var(--u)*9);border-radius:calc(var(--u)*999);border:calc(var(--u)*1.3) solid currentColor;white-space:nowrap;line-height:1.35}',
+    '.frv-badge.win{color:#a8f0b8;background:rgba(70,160,96,.26)}',
+    '.frv-badge.open{color:#ffd98a;background:rgba(170,120,40,.28)}',
+    '.frv-badge.off{color:#f3e6c4;background:rgba(90,78,54,.42)}',
+    '.frv-top{display:flex;align-items:flex-start;gap:calc(var(--u)*11);margin-top:calc(var(--u)*9)}',
+    '.frv-ptbox{flex:0 0 auto;width:calc(var(--u)*72);height:calc(var(--u)*96);border:calc(var(--u)*1.6) solid #c9a353;border-radius:calc(var(--u)*5);background:#0c0e14;overflow:hidden;box-shadow:inset 0 0 0 calc(var(--u)*1.5) #3a2a12,0 calc(var(--u)*2) calc(var(--u)*6) rgba(0,0,0,.55)}',
     '.frv-pt{display:block;width:100%;height:100%;image-rendering:pixelated;-ms-interpolation-mode:nearest-neighbor}',
     '.frv-info{flex:1 1 auto;min-width:0}',
-    '.frv-nm{font-size:calc(var(--u)*18.5);color:#ffe6ab;font-weight:800}',
-    '.frv-hub{margin-top:calc(var(--u)*3);font-size:calc(var(--u)*15.5);color:#ffd98a;line-height:1.4}',
+    '.frv-who{margin-top:0;font-size:calc(var(--u)*20.5);color:#f0e5c8;line-height:1.5}',
+    '.frv-who b{color:#ffe6ab;font-weight:800}',
+    '.frv-who .dim{color:#d2c4a0}',
+    '.frv-epi{white-space:nowrap}',
+    '.frv-nm{font-size:calc(var(--u)*25);color:#ffe6ab;font-weight:800;line-height:1.3}',
+    '.frv-hub{margin-top:calc(var(--u)*5);font-size:calc(var(--u)*20);color:#ffdf9c;line-height:1.42}',
     '.frv-hub b{color:#ffe6ab}',
-    '.frv-hub2{margin-top:calc(var(--u)*2);font-size:calc(var(--u)*14.5);color:#b7a782;line-height:1.4}',
-    '.frv-hub2 b{color:#e2cf9f}',
-    '.frv-acts{display:flex;align-items:stretch;gap:calc(var(--u)*6);margin-top:calc(var(--u)*8)}',
-    '.frv-acts .frv-go{margin-top:0;flex:1 1 auto;width:auto;min-width:0;font-size:calc(var(--u)*16.5);height:auto;min-height:calc(var(--u)*46);padding:calc(var(--u)*4) calc(var(--u)*6);line-height:1.25}',
-    '.frv-talk{flex:0 0 auto;font-family:inherit;font-weight:800;font-size:calc(var(--u)*17);cursor:pointer;padding:0 calc(var(--u)*10);border-radius:calc(var(--u)*8);border:calc(var(--u)*1.3) solid rgba(120,200,180,.7);background:linear-gradient(180deg,rgba(22,56,56,.9),rgba(14,34,40,.9));color:#a9f0dd;white-space:nowrap}',
+    '.frv-hub2{margin-top:calc(var(--u)*3);font-size:calc(var(--u)*19);color:#d6c8a4;line-height:1.45}',
+    '.frv-hub2 b{color:#f3e2b8}',
+    '.frv-bar{position:relative;height:calc(var(--u)*18);margin:calc(var(--u)*11) 0 calc(var(--u)*7);border-radius:calc(var(--u)*999);border:calc(var(--u)*1.3) solid rgba(201,163,83,.6);background:rgba(4,8,14,.7);overflow:hidden}',
+    '.frv-fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#8a6c34,#e8c977);border-radius:calc(var(--u)*999)}',
+    '.frv-card.out .frv-fill{background:linear-gradient(90deg,#3f8f5c,#8ee39a)}',
+    '.frv-mark{position:absolute;top:0;bottom:0;left:70%;width:calc(var(--u)*2.6);background:#fff2cc;opacity:.95}',
+    '.frv-pct{display:flex;justify-content:space-between;align-items:baseline;gap:calc(var(--u)*8);flex-wrap:wrap;font-size:calc(var(--u)*19.5);color:#e6d9b8;line-height:1.35}',
+    '.frv-pct b{color:#ffe6ab;font-size:calc(var(--u)*21)}',
+    '.frv-parts{margin-top:calc(var(--u)*5);font-size:calc(var(--u)*19);color:#d2c4a0;line-height:1.45}',
+    '.frv-line{margin-top:calc(var(--u)*8);font-size:calc(var(--u)*20.5);color:#ebdeb8;line-height:1.5}',
+    '.frv-rew{margin-top:calc(var(--u)*8);font-size:calc(var(--u)*20.5);color:#f0e2b6;line-height:1.55}',
+    '.frv-rew b{color:#ffe6ab}',
+    '.frv-benlbl{margin-top:calc(var(--u)*9);font-size:calc(var(--u)*20.5);color:#f0e2b6;line-height:1.4}',
+    '.frv-ben{display:flex;flex-wrap:wrap;gap:calc(var(--u)*6);margin-top:calc(var(--u)*5)}',
+    '.frv-ben span{display:inline-flex;align-items:center;gap:calc(var(--u)*3);font-size:calc(var(--u)*19);font-weight:800;color:#ffe6ab;border:calc(var(--u)*1.3) solid rgba(201,163,83,.65);border-radius:calc(var(--u)*999);padding:calc(var(--u)*3.5) calc(var(--u)*8.5);background:rgba(26,36,52,.8);white-space:nowrap;line-height:1.25}',
+    '.frv-ben span.cg{border-color:rgba(120,220,150,.6);color:#a8f0b8;background:rgba(40,110,70,.24)}',
+    '.frv-go{display:block;width:100%;margin-top:calc(var(--u)*8);height:calc(var(--u)*50);border-radius:calc(var(--u)*9);font-family:inherit;font-weight:800;font-size:calc(var(--u)*20);cursor:pointer}',
+    '.frv-go.on{background:linear-gradient(180deg,#f0c65e,#b07a26);color:#231404;border:calc(var(--u)*1.4) solid #ffe6ab}',
+    '.frv-go.dis{background:rgba(60,52,36,.5);color:#d8c7a0;border:calc(var(--u)*1.2) dashed rgba(201,163,83,.45);cursor:default}',
+    '.frv-go.out{background:rgba(40,110,70,.42);color:#b8f4c8;border:calc(var(--u)*1.3) solid rgba(120,220,150,.6);cursor:default}',
+    '.frv-note{margin:calc(var(--u)*6) 0 calc(var(--u)*10);padding:calc(var(--u)*10) calc(var(--u)*12);border-radius:calc(var(--u)*8);border:calc(var(--u)*1.1) dashed rgba(201,163,83,.38);font-size:calc(var(--u)*19);color:#d2c4a0;line-height:1.55;text-align:left}',
+    '.frv-tyco{margin-top:calc(var(--u)*12);padding:calc(var(--u)*12) calc(var(--u)*13);border-radius:calc(var(--u)*10);border:calc(var(--u)*1.3) solid rgba(201,163,83,.45);background:rgba(20,22,34,.72);text-align:left}',
+    '.frv-tyco .tt{font-size:calc(var(--u)*23);font-weight:800;color:#ffe6ab;line-height:1.35}',
+    '.frv-tyco .row{font-size:calc(var(--u)*19.5);color:#ebdeb8;margin-top:calc(var(--u)*6);line-height:1.5}',
+    '.frv-tyco .row b{color:#ffe6ab}',
+    '.frv-cgmarks{display:flex;flex-wrap:wrap;gap:calc(var(--u)*5);margin-top:calc(var(--u)*6)}',
+    '.frv-cg{display:inline-block;font-size:calc(var(--u)*18);font-weight:800;padding:calc(var(--u)*2) calc(var(--u)*8);border-radius:calc(var(--u)*999);border:calc(var(--u)*1.1) solid rgba(201,163,83,.5);color:#f0e2b6;white-space:nowrap}',
+    '.frv-cg.on{color:#a8f0b8;border-color:rgba(120,220,150,.6);background:rgba(40,110,70,.22)}',
+    /* 제압 축하 카드 안의 혜택 칩 */
+    '.frc-ben{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*6);margin:calc(var(--u)*8) 0 calc(var(--u)*4)}',
+    '.frc-ben span{font-size:calc(var(--u)*18);font-weight:700;color:#ffe6ab;border:calc(var(--u)*1.2) solid rgba(201,163,83,.6);border-radius:calc(var(--u)*999);padding:calc(var(--u)*3) calc(var(--u)*10);background:rgba(20,30,44,.6)}',
+    /* 1.1.3 — 라이벌 카드: 16비트 초상화 + 새 이름 + 📍 본거지 + 💬 대화 / ⚔ 결전 도전 (1.1.4 확대) */
+    '.frv-acts{display:flex;align-items:stretch;gap:calc(var(--u)*7);margin-top:calc(var(--u)*11)}',
+    '.frv-acts .frv-go{margin-top:0;flex:1 1 auto;width:auto;min-width:0;font-size:calc(var(--u)*19.5);height:auto;min-height:calc(var(--u)*54);padding:calc(var(--u)*6) calc(var(--u)*8);line-height:1.3;display:flex;align-items:center;justify-content:center;text-align:center}',
+    '.frv-talk{flex:0 0 auto;font-family:inherit;font-weight:800;font-size:calc(var(--u)*19.5);cursor:pointer;padding:0 calc(var(--u)*11);min-height:calc(var(--u)*54);border-radius:calc(var(--u)*9);border:calc(var(--u)*1.4) solid rgba(120,200,180,.72);background:linear-gradient(180deg,rgba(22,56,56,.9),rgba(14,34,40,.9));color:#b4f4e2;white-space:nowrap}',
     '.frv-talk:active{transform:scale(.97)}',
     /* 1.1.3 — 라이벌 전용 대화 모달 (금장 초상화 액자 + 어두운 배경 + 탭해서 계속 ▼) */
     '#frvd{position:absolute;inset:0;z-index:85;display:flex;flex-direction:column;color:#f2e6c8;overflow:hidden}',
@@ -889,40 +905,44 @@ function freeRivalCardHTML(tid) {
   const can = freeCanChallenge(tid);
   const sh = freeShare(tid);
   const pts = freePtsOf(tid), need = freeNeed(tid);
-  const b = FREE_RIVAL_BAT[tid];
   const statusCls = out ? 'win' : (can ? 'open' : 'off');
-  const statusTxt = out ? T('제압 완료', 'Held') : (can ? T('결전 가능', 'Duel ready') : T('점유율 ' + sh + '%', sh + '% share'));
+  const statusTxt = out ? T('제압 완료', 'Held') : (can ? T('결전 가능', 'Duel ready') : T('미제압', 'Not held'));
   const cgSeen = !!(F && F.cgSeen && F.cgSeen[r.cg]);
+  const nPorts = freePortList(tid).length;
   let act;
-  if (out) act = '<div class="frv-go out">✓ ' + T('제압 완료 — 관세 면제 · 특산 -10% · 안전 항로', 'Held — customs waived · local goods −10% · safe lanes') + '</div>';
+  if (out) act = '<div class="frv-go out">✓ ' + T('제압 완료 — 혜택 적용 중', 'Held — benefits active') + '</div>';
   else if (can) act = '<button type="button" class="frv-go on" data-frvgo="' + tid + '">⚔ ' + T('결전 도전 — ' + r.name.ko + ' 기함', 'Duel — ' + r.name.en + '’s flagship') + '</button>';
-  else act = '<div class="frv-go dis">' + T('🔒 70% 이상이면 결전 (지금 ' + sh + '%)', '🔒 70% share to duel (now ' + sh + '%)') + '</div>';
+  else act = '<div class="frv-go dis">' + T('🔒 70%에서 결전 (지금 ' + sh + '%)', '🔒 Duel at 70% (now ' + sh + '%)') + '</div>';
   const rw = r.reward;
   const talkBtn = '<button type="button" class="frv-talk" data-frvtalk="' + tid + '">💬 ' + T('대화', 'Talk') + '</button>';
+  const short = (typeof FREE_LINE_SHORT !== 'undefined' && FREE_LINE_SHORT[tid]) ? T(FREE_LINE_SHORT[tid].ko, FREE_LINE_SHORT[tid].en) : T(r.line.ko, r.line.en);
+  const cgChip = (out || cgSeen) ? '<span class="cg">🖼 ' + T('제압 CG ✓ 확인', 'Conquest CG ✓ seen') + '</span>' : '';
+  const breakdown = freePtsBreakdown(tid);
   return '<div class="frv-card' + (out ? ' out' : '') + '">' +
+    '<div class="frv-hd"><span class="frv-no">' + (FREE_TERR_BY_ID[tid] ? FREE_TERR_BY_ID[tid].n : '') + '</span>' +
+      '<span class="frv-reg">' + T(r.reg.ko, r.reg.en) + '</span>' +
+      '<span class="frv-badge ' + statusCls + '">' + statusTxt + '</span></div>' +
     '<div class="frv-top">' +
       '<div class="frv-ptbox"><canvas class="frv-pt" data-frvpt="' + r.pt + '" width="120" height="160"></canvas></div>' +
       '<div class="frv-info">' +
-        '<div class="frv-hd"><span class="frv-no">' + (FREE_TERR_BY_ID[tid] ? FREE_TERR_BY_ID[tid].n : '') + '</span>' +
-        '<span class="frv-reg">' + T(r.reg.ko, r.reg.en) + '</span>' +
-        '<span class="frv-tier">' + T(r.tier.ko, r.tier.en) + ' · ' + '★'.repeat(r.stars) + '</span>' +
-        '<span class="frv-badge ' + statusCls + '">' + statusTxt + '</span></div>' +
-        '<div class="frv-who"><b class="frv-nm">' + T(r.name.ko, r.name.en) + '</b> ' + T(r.epi.ko, r.epi.en) + '<br>' +
+        '<div class="frv-who"><span class="frv-tier">' + T(r.tier.ko, r.tier.en) + ' · ' + '★'.repeat(r.stars) + '</span> ' +
+        '<b class="frv-nm">' + T(r.name.ko, r.name.en) + '</b> <span class="frv-epi">' + T(r.epi.ko, r.epi.en) + '</span><br>' +
         '<span class="dim">' + T(r.house.ko, r.house.en) + '</span></div>' +
-        '<div class="frv-hub">📍 ' + T('본거지: ' + r.hubName.ko + '항', r.hubName.en + ' harbour') + '</div>' +
+        '<div class="frv-hub">📍 ' + T('본거지: ' + r.hubName.ko + '항 · 해역 항구 ' + nPorts + '곳', r.hubName.en + ' harbour · ' + nPorts + ' harbours') + '</div>' +
         '<div class="frv-hub2">' + T('기함 ', 'Flagship ') + '<b>' + T(r.cls.ko + ' ' + r.flag.ko, r.cls.en + ' ' + r.flag.en) + '</b></div>' +
-        '<div class="frv-hub2">' + T(r.fleet.ko, r.fleet.en) + ' · ' + T('해역 항구 ' + freePortList(tid).length + '곳', freePortList(tid).length + ' harbours in this sea') + '</div>' +
+        '<div class="frv-hub2">' + T(r.fleet.ko, r.fleet.en) + '</div>' +
       '</div>' +
     '</div>' +
     freeBarHTML(out ? 100 : sh) +
     '<div class="frv-pct"><span>' + T('점유율', 'Share') + ' <b>' + (out ? 100 : sh) + '%</b></span>' +
     '<span>' + T('70% 결전 · 100% 평화 퇴출', '70% duel · 100% bought out') + '</span></div>' +
     '<div class="frv-parts">' + T('포인트 ' + pts + ' / ' + need, 'Points ' + pts + ' / ' + need) +
-    (freePtsBreakdown(tid) ? ' — ' + freePtsBreakdown(tid) : '') + '</div>' +
-    '<div class="frv-line">' + T(r.line.ko, r.line.en) + '</div>' +
-    '<div class="frv-rew">' + T('보상', 'Reward') + ' <b>' + num(rw.gold) + ' G</b> · ' + T('명성 +' + rw.fame, 'fame +' + rw.fame) + ' · ' + T('칭호 「' + rw.title.ko + '」', 'title “' + rw.title.en + '”') + '<br>' +
-    T('제압 혜택', 'Benefit') + ' <b>🛃 ' + T('관세 면제', 'customs waived') + ' · 📦 ' + T('특산 -10%', 'local goods −10%') + ' · 🛡 ' + T('안전 항로', 'safe lanes') + '</b>' +
-    ' · <span class="frv-cg' + (cgSeen ? ' on' : '') + '">🖼 ' + T('제압 CG ', 'Conquest CG ') + (cgSeen ? '✓ ' + T('확인', 'seen') : T('미확인', 'not yet')) + '</span></div>' +
+    (breakdown ? ' — ' + breakdown : '') + '</div>' +
+    '<div class="frv-line">' + short + '</div>' +
+    '<div class="frv-rew">' + T('보상', 'Reward') + ' <b>' + num(rw.gold) + ' G</b> · ' + T('명성', 'fame') + ' <b>+' + rw.fame + '</b><br>' +
+    T('칭호', 'Title') + ' <b>' + T('「' + rw.title.ko + '」', '“' + rw.title.en + '”') + '</b></div>' +
+    '<div class="frv-benlbl">' + T('제압 혜택', 'On conquest') + '</div>' +
+    '<div class="frv-ben"><span>🛃 ' + T('관세 0%', 'tariff 0%') + '</span><span>📦 ' + T('특산 -10%', 'local −10%') + '</span><span>🛡 ' + T('안전 항로', 'safe lanes') + '</span>' + cgChip + '</div>' +
     '<div class="frv-acts">' + talkBtn + act + '</div></div>';
 }
 
@@ -942,7 +962,7 @@ function freeTycoonBlockHTML() {
   h += '</div>';
   h += '<div class="frv-tyco">';
   h += '<div class="tt">🏆 ' + T('바다의 거상', 'Merchant Prince of the Sea') + (seen ? ' <span class="frv-cg on">✓ ' + T('확인', 'seen') + '</span>' : '') + '</div>';
-  h += '<div class="row">' + T('총자산 <b>' + num(st.assets) + ' G</b> / ' + num(st.assetsGoal) + ' G <span style="color:#a99a76">(금화 + 화물 기준가 + 항구 투자 누적액)</span>', 'Total assets <b>' + num(st.assets) + ' G</b> / ' + num(st.assetsGoal) + ' G <span style="color:#a99a76">(gold + cargo at base price + port investment)</span>') + '</div>';
+  h += '<div class="row">' + T('총자산 <b>' + num(st.assets) + ' G</b> / ' + num(st.assetsGoal) + ' G <span style="color:#cfc19e">(금화 + 화물 기준가 + 항구 투자 누적액)</span>', 'Total assets <b>' + num(st.assets) + ' G</b> / ' + num(st.assetsGoal) + ' G <span style="color:#cfc19e">(gold + cargo at base price + port investment)</span>') + '</div>';
   h += freeBarHTML(pa);
   h += '<div class="row">' + T('발전도 Lv.2 이상 항구 <b>' + st.lv2 + '</b> / ' + st.lv2Goal + '곳', 'Ports at development Lv.2+ <b>' + st.lv2 + '</b> / ' + st.lv2Goal) + '</div>';
   h += freeBarHTML(pl);
@@ -958,15 +978,15 @@ function freeOpenRivalsSheet() {
     const F = freeStRO();
     const tits = (F && F.titles) ? F.titles.map(id => freeTitleName(id)).filter(Boolean).map(t => '「' + T(t.ko, t.en) + '」') : [];
     let h = '<div class="frv-sum"><b>🏴 ' + T('해역 제압 ' + n + ' / 5', 'Seas held ' + n + ' / 5') + '</b>' +
-      (tits.length ? '<span class="sub">' + T('칭호 ', 'Titles ') + tits.join(' ') + '</span>' : '') +
-      '<span class="sub">' + T('다섯 해역의 라이벌 상단이 바다를 나눠 가지고 있습니다. 항구 투자·교역·수배서·상회 의뢰·해적 소탕으로 점유율을 올리고, 70%를 넘기면 라이벌 기함에 결전을 걸어 한 번에 끝낼 수 있습니다. 100%까지 채워 평화롭게 내보내도 됩니다.',
-        'Five rival houses divide these waters. Raise your share with port investment, trade, wanted bounties, guild commissions and raids — past 70% you may duel the rival flagship and finish them in one blow, or fill the bar to 100% and buy them out.') + '</span>' +
+      (tits.length ? '<span class="sub tit">' + T('칭호 ', 'Titles ') + tits.join(' ') + '</span>' : '') +
+      '<span class="sub">' + T('다섯 해역의 라이벌 상단이 바다를 나눠 가지고 있습니다. 항구 투자·교역·수배·의뢰·소탕으로 점유율을 올리세요. 70%면 결전, 100%면 평화 퇴출.',
+        'Five rival houses divide these waters. Raise your share with port investment, trade, bounties, commissions and raids — duel them at 70%, or buy them out at 100%.') + '</span>' +
       (!isFree ? '<span class="sub" style="color:#ffb07a">' + T('※ 해역 패권 다툼은 타이틀 → 자유 항해 모드에서 도전할 수 있습니다.', '※ The dominance contest is played in Free Sail mode.') + '</span>' : '') +
       '</div>';
     for (const tid of FREE_ORDER) h += freeRivalCardHTML(tid);
     h += freeTycoonBlockHTML();
-    h += '<div class="frv-note">' + T('점유율 오르는 법 — 항구 투자 발전도 Lv.2 +8 · Lv.3 +15 · Lv.4 +22 · Lv.5 +30 / 해역 교역 1,000 G당 +1 / 수배서 해적 처치 등급×5 / 상회 의뢰 완료 +8 (특별 +15) / 해적선 격파·나포 +3. 결전에서 패해도 게임오버가 아닙니다 — 가까운 항구로 구조되어 다시 도전할 수 있습니다.',
-      'Raising your share — port investment Lv.2 +8 · Lv.3 +15 · Lv.4 +22 · Lv.5 +30 / trade 1,000 G +1 / wanted pirate tier × 5 / guild commission +8 (special +15) / pirate sunk or captured +3. Losing the duel is not game over — a rescue ship carries you to the nearest port to try again.') + '</div>';
+    h += '<div class="frv-note">' + T('점유율 오르는 법 — 항구 투자 발전도 Lv.2 +8 · Lv.3 +15 · Lv.4 +22 · Lv.5 +30 · 교역 1,000 G당 +1 · 수배서 등급×5 · 상회 의뢰 +8 (특별 +15) · 해적선 격파·나포 +3. 결전에서 패해도 게임오버가 아닙니다 — 가까운 항구로 구조되어 다시 도전할 수 있습니다.',
+      'Raising your share — port investment Lv.2 +8 · Lv.3 +15 · Lv.4 +22 · Lv.5 +30 · trade +1 per 1,000 G · bounties tier × 5 · guild commission +8 (special +15) · pirates sunk or captured +3. Losing a duel is not game over — you are rescued to the nearest port and may try again.') + '</div>';
     openSheet(T('해역 패권 지도', 'Sea dominance chart'), h, [
       [T('🏛 세계 발견록', '🏛 World wonders'), () => { closeSheet(); setTimeout(() => { try { if (typeof wonderOpenCodex === 'function') wonderOpenCodex(); } catch (e) { } }, 150); }, 'ghost'],
       [T('닫기', 'Close'), closeSheet, 'ghost']]);
@@ -1022,7 +1042,7 @@ function freeChallengeSheet(tid) {
       '<div class="frv-who"><b>' + T(r.house.ko + ' · ' + r.name.ko, r.house.en + ' · ' + r.name.en) + '</b> ' + T(r.epi.ko, r.epi.en) + '<br>' +
       T('기함', 'Flagship') + ' <b>' + T(r.cls.ko + ' ' + r.flag.ko, r.cls.en + ' ' + r.flag.en) + '</b><br>' +
       T('선체 ' + b.hull + ' · 선원 ' + b.crew + ' · 포문 ' + b.shots + '문 · ' + r.fleet.ko, 'Hull ' + b.hull + ' · crew ' + b.crew + ' · ' + b.shots + ' guns · ' + r.fleet.en) + '</div></div>' +
-      '<p style="font-size:calc(var(--u)*17);color:#e9dcbd;line-height:1.5;text-align:left">' +
+      '<p style="font-size:calc(var(--u)*20);color:#ebe0c4;line-height:1.55;text-align:left">' +
       T('내 기함 <b>' + clsN + '</b> · 선체 ' + Math.round(S.hull || 0) + ' / ' + (S.hullMax || 0) + ' · 선원 ' + Math.round(S.crew || 0) + '명 · 호위선 ' + esc + '척.<br>적의 다음 행동 예고를 읽고, 회피로 반격 기회를 만들거나 포격의 조준 타이밍을 노려 일제 정타를 꽂으세요.',
         'Your flagship <b>' + clsN + '</b> · hull ' + Math.round(S.hull || 0) + ' / ' + (S.hullMax || 0) + ' · crew ' + Math.round(S.crew || 0) + ' · escorts ' + esc + '.<br>Read the enemy telegraph, evade to earn a counter, and time your broadside for a perfect volley.') + '</p>' +
       '<div class="frv-note" style="margin-top:0">' + T('⚔ 승리하면 해역 제압 — 라이벌 영구 퇴출 + 제압 CG + 관세 면제 · 특산 -10% · 안전 항로.<br>패배해도 게임오버가 아닙니다. 가까운 항구로 구조되어 다시 도전할 수 있습니다.',
