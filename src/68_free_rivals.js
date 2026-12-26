@@ -1470,16 +1470,21 @@ function freeShowIntro() {
       T('1588년 봄 — <b>자유 항해</b>. 빚도, 정해진 이야기도 없습니다. 그러나 다섯 해역의 바다는 <b>라이벌 상단</b>들이 나눠 가지고 있습니다.<br><br>' +
         '· 항구 <b>투자</b> · 해역 <b>교역</b> · 수배서 <b>해적</b> · 상회 <b>의뢰</b> · <b>해적 소탕</b>으로 그 해역 점유율을 올리세요.<br>' +
         '· 점유율 <b>70%</b>를 넘기면 라이벌 기함에 <b>결전</b>을 걸어 한 번에 몰아낼 수 있습니다. 또는 <b>100%</b>까지 채워 평화롭게 내보내도 됩니다.<br>' +
-        '· 해역을 제압하면 그 바다는 영구히 당신의 것 — <b>관세 면제 · 특산 -10% · 안전 항로</b>가 열립니다.<br><br>' +
-        '위쪽 <b>🏴 자유 항해 배지</b>를 누르면 언제든 <b>해역 패권 지도</b>를 엽니다. 저장은 스토리 모드와 완전히 분리된 <b>자유 항해 전용 슬롯</b>에 됩니다.',
+        '· 해역을 제압하면 그 바다는 영구히 당신의 것 — <b>관세 면제 · 특산 -10% · 안전 항로</b>가 열립니다.<br><br>',
         'Spring 1588 — <b>Free Sail</b>. No debt, no scripted tale. Yet the five seas are divided among <b>rival companies</b>.<br><br>' +
         '· Raise your share in each sea with port <b>investment</b>, <b>trade</b>, wanted <b>bounties</b>, guild <b>commissions</b> and <b>raids</b>.<br>' +
         '· Past <b>70%</b> share you may duel the rival flagship and oust them in one blow — or fill the bar to <b>100%</b> and buy them out peacefully.<br>' +
-        '· A sea you hold is yours for good: <b>customs waived · local goods −10% · safe lanes</b>.<br><br>' +
-        'Tap the <b>🏴 Free Sail badge</b> at the top to open the <b>sea dominance chart</b> any time. Your free voyage saves to its own slot, fully separate from the story.') + '</p>';
+        '· A sea you hold is yours for good: <b>customs waived · local goods −10% · safe lanes</b>.<br><br>') +
+      (rc.id === 'explorer'
+        ? T('위쪽 <b>🏛️ 탐험가의 길 배지</b>를 누르면 언제든 <b>세계 발견록</b>을 엽니다. 저장은 스토리 모드와 완전히 분리된 <b>자유 항해 전용 슬롯</b>에 됩니다.',
+            'Tap the <b>🏛️ Explorer badge</b> at the top to open the <b>World Wonders codex</b> any time. Your free voyage saves to its own slot, fully separate from the story.')
+        : T('위쪽 <b>' + rc.icon + ' ' + rc.ko + ' 배지</b>를 누르면 언제든 <b>해역 패권 지도</b>를 엽니다. 저장은 스토리 모드와 완전히 분리된 <b>자유 항해 전용 슬롯</b>에 됩니다.',
+            'Tap the <b>' + rc.icon + ' ' + rc.en + ' badge</b> at the top to open the <b>sea dominance chart</b> any time. Your free voyage saves to its own slot, fully separate from the story.')) + '</p>';
     openSheet(T('자유 항해 — 다섯 해역의 라이벌', 'Free sail — five rival seas'), html, [
       [T('항해 시작', 'Set sail'), closeSheet, 'primary'],
-      [T('🏴 해역 패권 지도 보기', '🏴 Open dominance chart'), () => { closeSheet(); setTimeout(freeOpenRivalsSheet, 140); }, 'ghost']
+      (rc.id === 'explorer'
+        ? [T('🏛️ 세계 발견록 보기', '🏛️ Open World Wonders codex'), () => { closeSheet(); setTimeout(() => { try { wonderOpenCodex(); } catch (e) { } }, 140); }, 'ghost']
+        : [T('🏴 해역 패권 지도 보기', '🏴 Open dominance chart'), () => { closeSheet(); setTimeout(freeOpenRivalsSheet, 140); }, 'ghost'])
     ]);
   } catch (e) { }
 }
