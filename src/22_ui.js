@@ -90,7 +90,8 @@ addEventListener('click', e => {
 }, true);
 function openSheet(title, html, buttons) {
   const m = $('#modal'), b = $('#modalBody');
-  b.classList.remove('shmod');
+  /* 1.0.8 — 새 시트를 열 때 이전 시트의 전용 클래스가 남지 않게(여백·테마 통일) */
+  b.classList.remove('shmod'); b.classList.remove('trsheet'); b.classList.remove('up-sheet'); b.classList.remove('up-en'); b.classList.remove('m7parch');
   b.innerHTML = '<h3>' + tr(title) + '</h3><div class="sep"></div>' + html + '<div id="mbtns" style="margin-top:calc(var(--u)*14)"></div>';
   const bb = b.querySelector('#mbtns');
   for (const [label, fn, cls] of buttons) {
@@ -123,6 +124,7 @@ function openSheet(title, html, buttons) {
     bb.appendChild(el);
   }
   m.classList.remove('hidden');
+  try { b.scrollTop = 0; } catch (e) { }   /* 1.0.8 — 새 시트는 항상 맨 위부터(이전 시트의 스크롤 위치가 남지 않게 · display:none 해제 뒤에 설정해야 반영) */
   window.__reopenSheet = null;
   try {
     const stg = $('#stage'); if (stg) stg.classList.add('sheetopen');
@@ -140,7 +142,7 @@ function sheetScrollCue(b) {
   }
   requestAnimationFrame(() => { try { b.classList.toggle('more', b.scrollHeight - b.scrollTop - b.clientHeight > 10); } catch (e) { } });
 }
-function closeSheet() { $('#modal').classList.add('hidden'); const b = $('#modalBody'); if (b) { b.classList.remove('m7parch'); b.classList.remove('shmod'); b.classList.remove('trsheet'); b.classList.remove('more'); } try { const stg = $('#stage'); if (stg) stg.classList.remove('sheetopen'); const tt = $('#toast'); if (tt) tt.classList.remove('overmodal'); } catch (e) { } }
+function closeSheet() { $('#modal').classList.add('hidden'); const b = $('#modalBody'); if (b) { b.classList.remove('m7parch'); b.classList.remove('shmod'); b.classList.remove('trsheet'); b.classList.remove('more'); b.classList.remove('up-sheet'); b.classList.remove('up-en'); } try { const stg = $('#stage'); if (stg) stg.classList.remove('sheetopen'); const tt = $('#toast'); if (tt) tt.classList.remove('overmodal'); } catch (e) { } }
 
 function openMap() {
   const rows = [

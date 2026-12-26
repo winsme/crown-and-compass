@@ -3053,66 +3053,153 @@ function seaRestockAndSail(tg, needShown) {
   else { try { window.__seaRestockToast = rmsg; } catch (e) { } }
   return true;
 }
+/* =========================================================================
+   1.0.8 — 자동항해 목적지 시트 개편
+   · 최상단 고정: 🎯 현재 퀘스트 목표 항구 카드 (1탭 출항 · 거리/소요일 · 식량·물 OK/부족)
+   · 해역 필터 칩 1줄 가로 스크롤: 전체 / 유럽 / 지중해 / 아프리카 / 인도 / 동아시아 / 아메리카 / 보급
+   · 항구 카드는 한 줄 컴팩트: 항구명 · 거리/소요일 · 식량·물 OK/부족 · 🌙 암시장 / 특산 / 보급 / 현재 위치 배지
+   ========================================================================= */
+const AS_REGIONS = [
+  { id: 'all', ko: '전체', en: 'All' },
+  { id: 'europe', ko: '유럽', en: 'Europe', regs: ['north', 'iberia'] },
+  { id: 'med', ko: '지중해', en: 'Med', regs: ['med', 'ottoman'], extra: ['kaffa'] },
+  { id: 'africa', ko: '아프리카', en: 'Africa', regs: ['africa', 'atlantic'], skip: ['kaffa'] },
+  { id: 'india', ko: '인도', en: 'India', regs: ['india_sea'] },
+  { id: 'east_asia', ko: '동아시아', en: 'East Asia', regs: ['east_asia'] },
+  { id: 'america', ko: '아메리카', en: 'Americas', regs: ['north_america', 'caribbean'] },
+  { id: 'supply', ko: '보급', en: 'Supply', supply: true }
+];
+let AS_REGION = 'all';
+function asPortInRegion(p, rid) {
+  if (rid === 'all') return true;
+  const R = AS_REGIONS.find(r => r.id === rid); if (!R) return false;
+  if (R.supply) return p.tier === 'supply';
+  const hit = !!(R.regs && R.regs.indexOf(p.region) >= 0 && !(R.skip && R.skip.indexOf(p.id) >= 0));
+  return hit || !!(R.extra && R.extra.indexOf(p.id) >= 0);
+}
+function asPortTags(p, here) {
+  let h = '';
+  if (p.id !== here) {
+    try { if (typeof BM_CITIES !== 'undefined' && BM_CITIES[p.id]) h += '<span class="as-tag bm">' + T('🌙 암시장', '🌙 Black market') + '</span>'; } catch (e) { }
+  }
+  if (p.tier === 'supply') h += '<span class="as-tag sup">' + T('⚓ 보급항', '⚓ Supply port') + '</span>';
+  if (p.id !== here) {
+    try {
+      const tp = (typeof TR_PORTS !== 'undefined' && TR_PORTS[p.id]);
+      if (tp && tp.spec && tp.spec.length) {
+        const gs = tp.spec.slice(0, 2).map(id => { const g = trGood(id); return g ? (LANG === 'en' ? g.en : g.ko) : ''; }).filter(Boolean);
+        if (gs.length) h += '<span class="as-tag sp">' + T('특산 ', 'Local ') + gs.join('·') + '</span>';
+      }
+    } catch (e) { }
+  }
+  if (here && p.id === here) h += '<span class="as-tag here">' + T('📍 현재 위치', '📍 You are here') + '</span>';
+  if (SEA.auto && SEA.target && SEA.target.id === p.id) h += '<span class="as-tag sail">' + T('🧭 자동항해 중', '🧭 Now sailing') + '</span>';
+  return h;
+}
+function asSupplyBadge(tg) {
+  let short = false;
+  try { short = !!seaTripSupplyNeed(tg).short; } catch (e) { }
+  return short ? '<span class="as-badge low">' + T('식량·물 부족', 'Stores low') + '</span>'
+               : '<span class="as-badge ok">' + T('식량·물 OK', 'Stores OK') + '</span>';
+}
+function asCompactCard(p, here) {
+  const e = seaTripEstimate(p);
+  const isHere = !!(here && p.id === here);
+  const sailing = !!(SEA.auto && SEA.target && SEA.target.id === p.id);
+  return '<button type="button" class="as-card' + (isHere ? ' here' : '') + (sailing ? ' sail' : '') + '" data-asp="' + p.id + '">' +
+    '<span class="as-cl"><span class="as-c1"><span class="as-nm">' + T(p.name, p.en || p.name) + '</span>' +
+    '<span class="as-sub">' + T(p.sub || '', p.subEn || p.sub || '') + '</span></span>' +
+    '<span class="as-tags">' + asPortTags(p, here) + '</span></span>' +
+    '<span class="as-cr"><span class="as-dist">' + seaNmTxt(e.leagues) + ' · ' + seaTripEtaTxt(e) + '</span>' + asSupplyBadge(p) + '</span></button>';
+}
+function asQuestCard(questP) {
+  const e = seaTripEstimate(questP);
+  const sailing = !!(SEA.auto && SEA.target && SEA.target.id === questP.id);
+  const short = (() => { try { return !!seaTripSupplyNeed(questP).short; } catch (e2) { return false; } })();
+  return '<button type="button" class="as-quest" data-asp="' + questP.id + '">' +
+    '<span class="asq-top"><span class="asq-k">🎯 ' + T('현재 퀘스트 목표 항구', 'Current quest target port') + '</span>' +
+    '<span class="asq-go">' + (sailing ? T('🧭 자동항해 중', '🧭 Sailing') : T('1탭 출항 ▶', 'Sail in 1 tap ▶')) + '</span></span>' +
+    '<span class="asq-mid"><span class="asq-nl"><span class="asq-nm">' + T(questP.name, questP.en || questP.name) + '</span>' +
+    '<span class="asq-sub">' + T(questP.sub || '', questP.subEn || questP.sub || '') + '</span></span>' +
+    '<span class="asq-dist">' + seaNmTxt(e.leagues) + ' · ' + seaTripEtaTxt(e) + '</span></span>' +
+    '<span class="asq-bot">' + asSupplyBadge(questP) +
+    '<span class="asq-note">' + (short ? T('누르면 「채우고 출항」 확인', 'Tap to restock & sail') : T('눌러서 바로 출항합니다', 'Tap to set sail at once')) + '</span>' +
+    '</span></button>';
+}
 function openAutoSailSheet() {
   /* 2026-12-23(4차) — 해전 중에는 자동항해 창을 열 수 없다 */
   if (S.mode === 'battle' || S.mode === 'title') { toast(T('해전 중에는 자동항해를 열 수 없습니다', 'No auto-sail during a battle'), 2000); return; }
   try { if (typeof m7SyncSeen === 'function') m7SyncSeen(); } catch (e) { }
+  if (!AS_REGIONS.some(r => r.id === AS_REGION)) AS_REGION = 'all';
   const here = (S.mode === 'sea') ? (SEA.near ? SEA.near.id : null) : (((typeof m9PortId === 'function') ? m9PortId() : '') || null);
-  const list = SEA.ports.filter(p => p.seen && p.id !== here);
-  /* 2026-12-24(6차) — 퀘스트 목적지 항구가 아직 미발견이어도(예: 2부 4-2 닫힌 항구의 리스본) 자동항해 목록 맨 위에 넣는다 */
+  /* 퀘스트 목표 항구 — 발견 여부와 상관없이 최상단 고정 카드 (1탭 출항) */
   let questP = null;
   try {
     const q = (typeof m9QuestTarget === 'function') ? m9QuestTarget() : null;
     if (q && (q.kind === 'city' || q.kind === 'room') && q.city !== here) questP = SEA.ports.find(x => x.id === q.city) || null;
-    if (questP && list.indexOf(questP) >= 0) questP = null;
   } catch (e) { }
   const ruinOn = (typeof M7_RUIN !== 'undefined' && M7_RUIN.seen);
-  let cards = '';
-  const cardFor = (p, tag) => {
-    const sailing = SEA.auto && SEA.target && SEA.target.id === p.id;
-    return '<div class="pcard" data-asp="' + p.id + '">' +
-      '<div class="prow"><span class="pname">' + T(p.name, p.en || p.name) + (tag ? ' <span style="color:#ffcf7a;font-size:.82em">' + T('🎯 목표', '🎯 Goal') + '</span>' : '') + '</span>' +
-      '<span class="pstar">' + (sailing ? '🧭' : '⚓') + '</span></div>' +
-      '<div class="psub">' + T(p.sub, p.subEn || p.sub) + (p.home ? T(' · 본거지', ' · home port') : '') + '</div>' +
-      (() => { const e = seaTripEstimate(p); return '<div class="pmeta"><span>' + T('거리', 'Distance') + ' <b>' + seaNmTxt(e.leagues) + ' · ' + seaTripEtaTxt(e) + '</b></span>'; })() +
-      (sailing ? '<span>' + T('자동항해 중', 'Now sailing') + '</span>' : '') + '</div></div>';
-  };
-  if (questP) cards += cardFor(questP, true);
-  for (const p of list) {
-    const sailing = SEA.auto && SEA.target && SEA.target.id === p.id;
-    cards += '<div class="pcard" data-asp="' + p.id + '">' +
-      '<div class="prow"><span class="pname">' + T(p.name, p.en || p.name) + '</span>' +
-      '<span class="pstar">' + (sailing ? '🧭' : '⚓') + '</span></div>' +
-      '<div class="psub">' + T(p.sub, p.subEn || p.sub) + (p.home ? T(' · 본거지', ' · home port') : '') + '</div>' +
-      (() => { const e = seaTripEstimate(p); return '<div class="pmeta"><span>' + T('거리', 'Distance') + ' <b>' + seaNmTxt(e.leagues) + ' · ' + seaTripEtaTxt(e) + '</b></span>'; })() +
-      (sailing ? '<span>' + T('자동항해 중', 'Now sailing') + '</span>' : '') + '</div></div>';
+  /* 목록: 발견한 항구 + 현재 위치 항구(있으면) — 퀘스트 카드와 같은 항구는 목록에서 뺀다 */
+  const pool = SEA.ports.filter(p => p.seen && (!questP || p.id !== questP.id));
+  const cntOf = rid => pool.filter(p => asPortInRegion(p, rid)).length;
+  let h = '';
+  if (questP) h += asQuestCard(questP);
+  /* 해역 필터 칩 — 1줄 가로 스크롤 (줄바꿈 금지) */
+  h += '<div class="as-chips" id="asChips">';
+  for (const R of AS_REGIONS) {
+    h += '<button type="button" class="as-chip' + (AS_REGION === R.id ? ' on' : '') + '" data-asreg="' + R.id + '">' + T(R.ko, R.en) + ' <i>' + cntOf(R.id) + '</i></button>';
   }
-  if (ruinOn) {
-    const sailing = SEA.auto && SEA.target === M7_RUIN;
-    cards += '<div class="pcard" data-asp="serpent">' +
-      '<div class="prow"><span class="pname">' + T(M7_RUIN.ko, M7_RUIN.en) + '</span>' +
-      '<span class="pstar">' + (sailing ? '🧭' : '🏛') + '</span></div>' +
-      '<div class="psub">' + T(M7_RUIN.subKo + ' · 유적', M7_RUIN.subEn + ' · ruin') + '</div>' +
-      (() => { const e = seaTripEstimate({ id: 'serpent', dx: M7_RUIN.x, dy: M7_RUIN.y, x: M7_RUIN.x, y: M7_RUIN.y }); return '<div class="pmeta"><span>' + T('거리', 'Distance') + ' <b>' + seaNmTxt(e.leagues) + ' · ' + seaTripEtaTxt(e) + '</b></span></div></div>'; })();
-  }
-  const head = '<p style="font-size:calc(var(--u)*16);color:#d8c8a4;line-height:1.45;margin-bottom:calc(var(--u)*8)">' +
-    T('발견한 항구 가운데 목적지를 고르면 자동항해를 시작합니다. 조타륜·D패드를 누르면 수동 조타로 돌아옵니다. 식량·물이 모자라면 「채우고 출항」으로 한 번에 채워 출발합니다.',
-      'Pick a discovered harbour and the ship sails herself there. Touching the helm resumes manual steering. Short on stores? “Restock & Sail” fills up and sets off in one tap.') +
-    (S.mode !== 'sea' ? T(' 지금은 항구 — 목적지를 고르면 출항과 함께 그 항구로 자동항해합니다.', ' You are in port — picking a harbour sails out and straight on to her.') : '') +
-    '</p>';
-  const body = cards || ('<p style="color:#c8b78e;font-size:calc(var(--u)*16)">' +
-    T('아직 자동항해로 갈 수 있는 발견 항구가 없습니다.', 'No discovered harbour to sail for yet.') + '</p>');
-  openSheet(T('자동항해 · 목적지', 'Auto-sail · Destination'), head + body,
-    [[T('닫기', 'Close'), closeSheet, 'ghost']]);
-  document.querySelectorAll('#modalBody [data-asp]').forEach(el => {
-    el.onclick = () => {
-      const id = el.getAttribute('data-asp');
-      const tg = (id === 'serpent' && typeof M7_RUIN !== 'undefined') ? M7_RUIN : SEA.ports.find(p => p.id === id);
-      if (!tg) return;
-      if (!tg.seen) { tg.seen = true; }   /* 퀘스트 목적지로 골랐으면 항구를 연다(입항·도착 판정이 발견 항구만 보므로) */
-      seaAutoSailAsk(tg);                 /* 9차 — 보급이 모자라면 출발 확인 시트(「채우고 출항」)를 거친다 */
-    };
+  h += '</div>';
+  h += '<div class="as-head-note">' +
+    T('발견한 항구를 누르면 자동항해가 시작됩니다 · 식량·물이 모자라면 「채우고 출항」을 먼저 확인합니다.',
+      'Tap a discovered harbour to set sail · if stores are short you will see the “Restock & Sail” check first.') +
+    (S.mode !== 'sea' ? T(' 지금은 항구 — 고르면 출항과 함께 그 항구로 자동항해합니다.', ' In port — picking a harbour sails out and straight on to her.') : '') +
+    '</div>';
+  /* 필터된 항구 — 현재 위치 → 자동항해 중 → 가까운 순 */
+  let rows = pool.filter(p => asPortInRegion(p, AS_REGION));
+  const dOf = p => { try { return seaTripEstimate(p).leagues; } catch (e) { return 99999; } };
+  rows.sort((a, b) => {
+    if (a.id === here) return -1; if (b.id === here) return 1;
+    const aS = (SEA.auto && SEA.target && SEA.target.id === a.id) ? 0 : 1, bS = (SEA.auto && SEA.target && SEA.target.id === b.id) ? 0 : 1;
+    if (aS !== bS) return aS - bS;
+    return dOf(a) - dOf(b);
   });
+  let cards = rows.map(p => asCompactCard(p, here)).join('');
+  if (ruinOn && (AS_REGION === 'all' || AS_REGION === 'med')) {
+    const rq = { id: 'serpent', dx: M7_RUIN.x, dy: M7_RUIN.y, x: M7_RUIN.x, y: M7_RUIN.y };
+    const e = seaTripEstimate(rq);
+    const sailing = SEA.auto && SEA.target === M7_RUIN;
+    let short = false; try { short = !!seaTripSupplyNeed(rq).short; } catch (er) { }
+    cards += '<button type="button" class="as-card' + (sailing ? ' sail' : '') + '" data-asp="serpent">' +
+      '<span class="as-cl"><span class="as-c1"><span class="as-nm">' + T(M7_RUIN.ko, M7_RUIN.en) + '</span>' +
+      '<span class="as-sub">' + T(M7_RUIN.subKo + ' · 유적', M7_RUIN.subEn + ' · ruin') + '</span></span>' +
+      '<span class="as-tags"><span class="as-tag">' + T('🏛 유적', '🏛 Ruin') + '</span>' + (sailing ? '<span class="as-tag sail">' + T('🧭 자동항해 중', '🧭 Now sailing') + '</span>' : '') + '</span></span>' +
+      '<span class="as-cr"><span class="as-dist">' + seaNmTxt(e.leagues) + ' · ' + seaTripEtaTxt(e) + '</span>' +
+      (short ? '<span class="as-badge low">' + T('식량·물 부족', 'Stores low') + '</span>' : '<span class="as-badge ok">' + T('식량·물 OK', 'Stores OK') + '</span>') + '</span></button>';
+  }
+  const body = cards ? '<div class="as-list">' + cards + '</div>'
+    : '<div class="as-empty">' + T('이 해역에는 발견한 항구가 없습니다. 다른 해역을 골라 보세요.', 'No discovered harbours in this water. Pick another region.') + '</div>';
+  openSheet(T('자동항해 · 목적지', 'Auto-sail · Destination'), h + body,
+    [[T('닫기', 'Close'), closeSheet, 'ghost']]);
+  const mb = document.querySelector('#modalBody');
+  if (mb) {
+    mb.classList.add('up-sheet');
+    const bar = mb.querySelector('#asChips'), on = bar && bar.querySelector('.as-chip.on');
+    if (bar && on) { try { bar.scrollLeft = Math.max(0, on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2); } catch (e) { } }
+    mb.querySelectorAll('[data-asreg]').forEach(b => {
+      b.onclick = () => { AS_REGION = b.getAttribute('data-asreg'); openAutoSailSheet(); };
+    });
+    mb.querySelectorAll('[data-asp]').forEach(el => {
+      el.onclick = () => {
+        const id = el.getAttribute('data-asp');
+        const tg = (id === 'serpent' && typeof M7_RUIN !== 'undefined') ? M7_RUIN : SEA.ports.find(p => p.id === id);
+        if (!tg) return;
+        if (id === here) { toast(T('지금 이 항구에 있습니다 — 다른 목적지를 고르세요', 'You are already at this harbour — pick another destination'), 1800); return; }
+        if (!tg.seen) { tg.seen = true; }   /* 퀘스트 목적지로 골랐으면 항구를 연다(입항·도착 판정이 발견 항구만 보므로) */
+        seaAutoSailAsk(tg);                 /* 9차 — 보급이 모자라면 출발 확인 시트(「채우고 출항」)를 거친다 */
+      };
+    });
+  }
 }
 let CHART = { sel: null, cv: null, region: 'all', lastLabels: [], lastDots: 0, lastOverlaps: 0, lastRegionRects: [], lastButtons: [] };
 /* 2026-12-20 최종 시안 — 세계 해도: 위쪽 깨끗한 지도(전체=점+8권역 이름 / 권역 확대=내 배+권역 항구 점·이름)
