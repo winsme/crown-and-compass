@@ -608,6 +608,8 @@ function m9Journal() {
   openSheet(T('항해 일지', 'Ship’s log'), _jtabs + _jbody, [
     [T('📖 증언 장부', '📖 Testimony ledger'), () => { closeSheet(); setTimeout(() => p2OpenLedger('test'), 150); }, 'primary'],
     [T('⚖ 패권 지도', '⚖ Balance of power'), () => { closeSheet(); setTimeout(p2OpenHegemony, 150); }, 'ghost'],
+    /* 1.1.0 — 해역 패권 지도 (자유 항해의 5해역 라이벌 상단 · 제압 현황) */
+    [T('🏴 해역 패권 지도', '🏴 Sea dominance chart'), () => { closeSheet(); setTimeout(() => { try { if (typeof freeOpenRivalsSheet === 'function') freeOpenRivalsSheet(); } catch (e) { } }, 150); }, 'ghost'],
     [T('배 조종법 다시보기', 'Sailing guide again'), () => { closeSheet(); setTimeout(() => m9Tut('sea'), 240); }, 'ghost'],
     [T('설정 · 저장', 'Settings & save'), () => { closeSheet(); setTimeout(m9Settings, 180); }, 'ghost'],
     [T('닫기', 'Close'), closeSheet, 'ghost']
