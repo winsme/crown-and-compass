@@ -529,7 +529,7 @@ function m8cArtMask(d) {
   for (let k = 0; k < N; k++) {
     let ok = score[k] >= CFG.THR;
     if (solid[k] || roof[k]) ok = ok && score[k] >= CFG.THR * 1.35;
-    if (rect[k] && !roof[k]) ok = true;
+    if (rect[k] && !roof[k] && !(d.walkOnly && water[k])) ok = true;
     if (d.noRoof && roof[k]) ok = false;   /* 2026-12-18 리스본 — 지붕 위는 절대 밟지 않는다 (force 로 여는 길 제외) */
     mask[k] = ok ? 1 : 0;
   }
@@ -545,6 +545,12 @@ function m8cArtMask(d) {
       if (n >= CFG.DILTHR) nxt[k] = 1;
     }
     mask.set(nxt);
+  }
+  /* 2026-12-26(1.0.6) — walkOnly: 손으로 지정한 보행 사각형(walk) 밖은 길이 아니다.
+     아트의 밝은 석재(담장·절벽·건물 벽·잔디)가 전 도시에서 보행으로 새던 문제를 막는다.
+     여기서 자른 뒤에도 force · 문 앞(carve) · 잔교(openDock) · 연결 통로(connectTo)는 직접 연다. */
+  if (d.walkOnly) {
+    for (let k = 0; k < N; k++) if (!rect[k] && mask[k]) mask[k] = 0;
   }
   /* ⑦ 걸어 다닐 수 있는 덩어리 — 스폰·문·큰 광장이 속한 곳만 남긴다 */
   const lab = new Int32Array(N).fill(-1);
@@ -611,7 +617,7 @@ function m8cArtMask(d) {
     }
     mask.set(nxt);
   }
-  d._am = { w: W, h: H, m: mask, street: street, roof: roof, solid: solid, water: water };
+  d._am = { w: W, h: H, m: mask, street: street, roof: roof, solid: solid, water: water, rect: rect };
   /* 주인공 시작점은 무조건 서 있어야 한다 — 부두·계단 끝에서 물에 서는 일 방지.
      마스크 위라도 주변 10px 가 막혀 있으면(▲가 안 먹는다) 조금 넓게 열고 길에 잇는다. */
   try {
@@ -755,9 +761,18 @@ function m8cConnectTo(d, x, y, maxR) {
   for (let k = 0; k <= n; k++) {
     const i = Math.round(ci + (bi - ci) * k / n), j = Math.round(cj + (bj - cj) * k / n);
     /* 2026-12-18 — 연결 통로를 9px → 27px 폭으로 넓힌다(12px 보행 격자가 통과하도록) */
-    for (let w = -3; w <= 3; w++) {
+    for (let w = -4; w <= 4; w++) {
       if (A.m[j * A.w + i + w] !== undefined && i + w > 0 && i + w < A.w - 1) A.m[j * A.w + i + w] = 1;
       if (A.m[(j + w) * A.w + i] !== undefined && j + w > 0 && j + w < A.h - 1) A.m[(j + w) * A.w + i] = 1;
+    }
+    /* 1.0.6 — 27px 통로는 12px 격자 몸통(±8px)이 빠듯해 한 칸도 못 건너는 문이 있었다 — 통로 양옆을 한 칸 더 연다 */
+    for (let w = -4; w <= 4; w++) {
+      if (j + w > 0 && j + w < A.h - 1) for (let u = -1; u <= 1; u++) {
+        if (i + u > 0 && i + u < A.w - 1) A.m[(j + w) * A.w + i + u] = 1;
+      }
+      if (i + w > 0 && i + w < A.w - 1) for (let u = -1; u <= 1; u++) {
+        if (j + u > 0 && j + u < A.h - 1) A.m[(j + u) * A.w + i + w] = 1;
+      }
     }
   }
 }
@@ -771,19 +786,20 @@ function m8cFixDoors(d) {
     const ap = (dd.apy != null) ? Math.round(dd.apy * d.h) : m8cDoorApron(d, dd);
     if (ap != null) { dd.ap = ap; dd.ay = Math.round(ap - 24); }
     else { dd.ap = Math.round(dd.y * d.h + 44); dd.ay = Math.round(dd.y * d.h); }
-    m8cCarve(d, dd.x * d.w, dd.ap, 26, 20);
+    m8cCarve(d, dd.x * d.w, dd.ap, 30, 24);
     /* 2026-12-19 — 문 앞 발판 주변을 넉넉히 연다(폭 68px · 발판 앞뒤 12~42px).
        아트의 계단 그림자·디딤돌 틈으로 마스크가 끊겨 퇴장 직후 발이 붙는 곳을 없앤다. */
     {
       const A = d._am;
       if (A) {
         const ci = Math.round(dd.x * d.w / M8C_AMS), cj = Math.round(dd.ap / M8C_AMS);
-        const hw = Math.round(34 / M8C_AMS), hj0 = Math.round(12 / M8C_AMS), hj1 = Math.round(42 / M8C_AMS);
+        const hw = Math.round(38 / M8C_AMS), hj0 = Math.round(12 / M8C_AMS), hj1 = Math.round(46 / M8C_AMS);
         for (let j = cj - hj0; j <= cj + hj1; j++) for (let i = ci - hw; i <= ci + hw; i++) {
           if (i > 0 && j > 0 && i < A.w - 1 && j < A.h - 1) A.m[j * A.w + i] = 1;
         }
       }
     }
+    /* 1.0.6 — (문 앞 발판 상자 ap-12..ap+42 는 그대로 두어 격자 칸이 설 자리를 확보한다) */
     m8cConnectTo(d, dd.x * d.w, dd.ap);
   }
   /* 2026-12-18 — ⚓ 출항 승선 지점(나무 잔교 끝·돌부두)까지 보행 마스크를 뚫고 본래 길과 잇는다.
@@ -794,8 +810,85 @@ function m8cFixDoors(d) {
       m8cOpenDock(d, dx, dy);
     } catch (e) { }
   }
+  /* 2026-12-26(1.0.6) — walkOnly 로 사각형 밖을 자른 뒤 격자(12px)가 끊긴 곳(문 앞·잔교·계단틈)을
+     가장 짧은 거리의 통로로 이어 준다. 통로는 건물·물을 되도록 피하고(비용), 길이가 36px 폭이다. */
+  try { m8cGridRepair(d); } catch (e) { }
   if (typeof m8cBuildGrid === 'function') m8cBuildGrid();
   return true;
+}
+function m8cGridRepair(d) {
+  const A = d && d._am; if (!A) return;
+  const CELL = M8C_GRID_CELL;
+  for (let iter = 0; iter < 80; iter++) {
+    m8cBuildGrid();
+    const G = M8C.grid, cols = G.cols, rows = G.rows, g = G.g;
+    const N = cols * rows;
+    const comp = new Int32Array(N).fill(-1);
+    let nc = 0; const sizes = [];
+    for (let s0 = 0; s0 < N; s0++) {
+      if (!g[s0] || comp[s0] >= 0) continue;
+      const q = [s0]; comp[s0] = nc; let cnt = 0;
+      for (let h = 0; h < q.length; h++) {
+        const cur = q[h], c = cur % cols, r = (cur - c) / cols; cnt++;
+        for (const dv of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const cc = c + dv[0], rr = r + dv[1];
+          if (cc < 0 || rr < 0 || cc >= cols || rr >= rows) continue;
+          const ni = rr * cols + cc;
+          if (!g[ni] || comp[ni] >= 0) continue;
+          if (!m8cCellEdge(c, r, cc, rr)) continue;
+          comp[ni] = nc; q.push(ni);
+        }
+      }
+      sizes.push(cnt); nc++;
+    }
+    if (nc <= 1) return;
+    /* 본체 = 스폰이 속한 컴포넌트(없으면 가장 큰 것) */
+    const sp = d.spawn || [0.5, 0.9];
+    const sc0 = Math.max(0, Math.min(cols - 1, Math.floor(sp[0] * d.w / CELL)));
+    const sr0 = Math.max(0, Math.min(rows - 1, Math.floor(sp[1] * d.h / CELL)));
+    let main = comp[sr0 * cols + sc0];
+    if (main < 0) { let bi = 0; for (let i = 1; i < nc; i++) if (sizes[i] > sizes[bi]) bi = i; main = bi; }
+    /* 다익스트라: 본체의 모든 칸에서 출발 → 다른 컴포넌트의 '걸을 수 있는 칸'에 닿으면 통로를 연다 */
+    const cost = new Float32Array(N).fill(1e9);
+    const prev = new Int32Array(N).fill(-1);
+    const done = new Uint8Array(N);
+    const q = [];
+    for (let k = 0; k < N; k++) if (comp[k] === main) { cost[k] = 0; q.push(k); }
+    let goal = -1;
+    while (q.length) {
+      let bi = 0;
+      for (let i = 1; i < q.length; i++) if (cost[q[i]] < cost[q[bi]]) bi = i;
+      const cur = q[bi]; q[bi] = q[q.length - 1]; q.pop();
+      if (done[cur]) continue; done[cur] = 1;
+      const c = cur % cols, r = (cur - c) / cols;
+      if (comp[cur] !== main && comp[cur] >= 0 && g[cur]) { goal = cur; break; }
+      for (const dv of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const cc = c + dv[0], rr = r + dv[1];
+        if (cc < 0 || rr < 0 || cc >= cols || rr >= rows) continue;
+        const ni = rr * cols + cc;
+        if (done[ni]) continue;
+        const cx = (cc + .5) * CELL, cy = (rr + .5) * CELL;
+        const mi = Math.max(0, Math.min(A.w - 1, Math.floor(cx / M8C_AMS))), mj = Math.max(0, Math.min(A.h - 1, Math.floor(cy / M8C_AMS)));
+        let step = 1;
+        if (!g[ni]) step += A.water[mj * A.w + mi] ? 22 : (A.roof[mj * A.w + mi] ? 14 : 8);
+        const ncst = cost[cur] + step;
+        if (ncst < cost[ni]) { cost[ni] = ncst; prev[ni] = cur; q.push(ni); }
+      }
+    }
+    if (goal < 0) return;
+    /* 경로를 따라 36px 폭으로 마스크를 연다 */
+    let k = goal; let guard = 0;
+    while (k >= 0 && guard++ < 4000) {
+      const c = k % cols, r = (k - c) / cols;
+      const cx = (c + .5) * CELL, cy = (r + .5) * CELL;
+      const ci = Math.round(cx / M8C_AMS), cj = Math.round(cy / M8C_AMS);
+      const R = 6;
+      for (let j = cj - R; j <= cj + R; j++) for (let i = ci - R; i <= ci + R; i++) {
+        if (i > 0 && j > 0 && i < A.w - 1 && j < A.h - 1) A.m[j * A.w + i] = 1;
+      }
+      k = prev[k];
+    }
+  }
 }
 /* 잔교 승선 지점: ① 먼저 본래 열린 길 덩어리에서 가장 가까운 칸을 찾고 ② 잔교 끝을 타원으로 열고
    ③ 둘 사이를 9px 폭 통로로 잇는다 — 물을 가로지르지 않고 잔교 방향으로만 이어지게. */
@@ -820,16 +913,22 @@ function m8cOpenDock(d, x, y) {
     }
     if (bi >= 0 && r * r > bd) break;
   }
-  m8cCarve(d, x, y, 38, 28);
+  m8cCarve(d, x, y, 44, 34);
   if (bi < 0) return;
   const n = Math.max(Math.abs(bi - ci), Math.abs(bj - cj));
   for (let k = 0; k <= n; k++) {
     const i = Math.round(ci + (bi - ci) * k / Math.max(1, n));
     const j = Math.round(cj + (bj - cj) * k / Math.max(1, n));
     /* 2026-12-18 — 잔교 통로 27px(±3) → 2026-12-19 33px(±5): 좁은 나무 잔교(노로냐 등)에서 몸(±4px)이 걸리지 않게 */
-    for (let w = -5; w <= 5; w++) {
+    for (let w = -6; w <= 6; w++) {
       for (const q of [[i + w, j], [i, j + w]]) {
         if (q[0] > 0 && q[1] > 0 && q[0] < A.w - 1 && q[1] < A.h - 1) A.m[q[1] * A.w + q[0]] = 1;
+      }
+    }
+    for (let w = -6; w <= 6; w++) {
+      for (let u = -1; u <= 1; u++) {
+        if (i + w > 0 && i + w < A.w - 1 && j + u > 0 && j + u < A.h - 1) A.m[(j + u) * A.w + i + w] = 1;
+        if (j + w > 0 && j + w < A.h - 1 && i + u > 0 && i + u < A.w - 1) A.m[(j + w) * A.w + i + u] = 1;
       }
     }
   }
@@ -1135,6 +1234,10 @@ function openM8CityMap() {
   for (const sp of (d.spots || [])) {
     pins += '<div class="m8cp sp" style="left:' + (sp.x * 100).toFixed(2) + '%;top:' + (sp.y * 100).toFixed(2) + '%"></div>';
   }
+  /* 2026-12-26(1.0.6) — 지도에 「출항」 잔교 핀 (누르면 자동 보행으로 잔교까지 걷는다) */
+  if (d.dock) {
+    pins += '<div class="m8cp dock" id="m8cdockpin" style="left:' + (d.dock[0] * 100).toFixed(2) + '%;top:' + (d.dock[1] * 100).toFixed(2) + '%">⚓ <span>' + T('출항', 'Sail') + '</span></div>';
+  }
   pins += '<div class="m8cp me" style="left:' + (M8C.px / d.w * 100).toFixed(2) + '%;top:' + (M8C.py / d.h * 100).toFixed(2) + '%"></div>';
   /* 2026-12-23 — Z1·Z2 같은 개발용 구역 코드는 숨기고 실제 구역명만 */
   const zones = (d.zones || []).map(z => '<div class="m8cz" style="left:' + (z.rect[0] * 100).toFixed(1) + '%;top:' + (z.rect[1] * 100).toFixed(1) +
@@ -1153,14 +1256,17 @@ function openM8CityMap() {
       (goal ? '🎯 ' : '') + dd.n + '. ' + T(nm.ko, nm.en) + '</button>';
   });
   listHtml += '</div>';
+  if (d.dock) {
+    listHtml += '<button type="button" data-m8dock="1" style="width:100%;text-align:left;margin-top:calc(var(--u)*5);padding:calc(var(--u)*7) calc(var(--u)*9);border-radius:calc(var(--u)*7);border:calc(var(--u)*1.4) solid rgba(120,210,205,.75);background:rgba(18,54,58,.72);color:#d8fbf6;font-family:Hahmlet,serif;font-weight:700;font-size:calc(var(--u)*17);cursor:pointer">⚓ ' + T('출항 잔교로 걸어가기', 'Walk to the sail jetty') + '</button>';
+  }
   const h = '<div class="m8cmap">' +
     (uri ? '<img class="m8cimg" src="' + uri + '" alt="">' : '<div class="m8cimg" style="background:#0c1727"></div>') +
     zones + pins + '</div>' +
     (indoor ? '<div class="indoor-note">🏠 ' + T('실내에서는 지도로 이동할 수 없습니다 — 「밖으로 나가기」로 나간 뒤 다시 고르세요. (핀은 비활성)', 'Indoors, the map cannot walk you there — tap “Go outside”, then pick a destination. (Pins disabled)') + '</div>' : '') +
     listHtml +
     '<div class="trnote">' + (indoor ? T('지금 실내입니다. 지도는 참고용입니다.', 'You are indoors. This chart is for reference only.') :
-      T('1:1 도시 지도 — 번호 핀 = 건물 문 · ⦿ = 나의 위치 · 🎯 금빛 핀 = 퀘스트 목표. 핀을 누르면 걸어 갑니다.',
-      'City 1:1 chart — numbered pins are doors · ⦿ you · 🎯 gold pin = quest goal. Tap a numbered pin to walk there.')) + '</div>';
+      T('1:1 도시 지도 — 번호 핀 = 건물 문 · ⚓ = 출항 잔교 · ⦿ = 나의 위치 · 🎯 금빛 핀 = 퀘스트 목표. 핀을 누르면 걸어 갑니다(방향키를 누르면 멈춤).',
+      'City 1:1 chart — numbered pins are doors · ⚓ = sail jetty · ⦿ you · 🎯 gold pin = quest goal. Tap a pin to walk there (a direction key stops the walk).')) + '</div>';
   const btns = [[T('닫기', 'Close'), closeSheet, 'ghost']];
   if (indoor) btns.unshift([T('🚪 밖으로 나가기', '🚪 Go outside'), () => { closeSheet(); if (typeof indoorExitNow === 'function') indoorExitNow(); }, 'primary']);
   openSheet(T(M8C.d.ko + ' 도시 지도', M8C.d.en + ' City Chart'), h, btns);
@@ -1184,6 +1290,16 @@ function openM8CityMap() {
     sheet.querySelectorAll('[data-m8door]').forEach((el) => {
       el.addEventListener('click', () => { const dd = d.doors[+el.getAttribute('data-m8door')]; if (dd) walkDoor(dd); });
     });
+    const walkDock = () => {
+      if (!d.dock) return;
+      if (indoor) { try { toast(T('실내에서는 지도로 이동할 수 없습니다 — 밖으로 나가세요', 'Indoors: the map cannot walk you — go outside first'), 2000); } catch (e) { } return; }
+      closeSheet();
+      try { toast(T('⚓ 출항 잔교로 걸어갑니다', 'Walking to the sail jetty'), 1700); } catch (e) { }
+      m8cWalkTo(d.dock[0] * d.w, d.dock[1] * d.h, () => { try { openDepart(); } catch (e) { } });
+    };
+    const dp = sheet.querySelector('#m8cdockpin');
+    if (dp) { if (indoor) dp.classList.add('dis'); dp.addEventListener('click', walkDock); }
+    sheet.querySelectorAll('[data-m8dock]').forEach((el) => { if (indoor) el.classList.add('dis'); el.addEventListener('click', walkDock); });
   }, 80);
 }
 
@@ -1439,7 +1555,9 @@ SCENES.m8city = {
     M8C.t += dt;
     if (typeof advanceTime === 'function') advanceTime(dt * 1.6);
     if (typeof m8cTickWalkers === 'function') m8cTickWalkers(dt);
-    const moving = m8cTickWalk(dt);
+    let moving = m8cTickWalk(dt);
+    /* 2026-12-26(1.0.6) — 자동 보행 중 방향키를 누르면 즉시 수동 조작으로 전환 */
+    if (moving && M8C._path && (IN.right || IN.left || IN.up || IN.down)) { M8C._path = null; M8C._goto = null; M8C._retry = 0; M8C.mv = false; moving = false; }
     if (!moving) {
       const dx = (IN.right - IN.left), dy = (IN.down - IN.up);
       if (dx && dy) { /* 대각선 */
@@ -1485,10 +1603,14 @@ SCENES.m8city = {
   draw() { m8cDraw(); }
 };
 
+/* 1.0.6 — 컷씬 동안에는 도시 그림을 화면 전체에 꽉 채운다(컷씬 배경이 빈 남색 벽으로 비지 않게) */
+function m8cCutView() {
+  try { const el = document.getElementById('m9c'); return !!(el && el.classList.contains('on') && !el.classList.contains('hidden') && el.classList.contains('cut')); } catch (e) { return false; }
+}
 function m8cCam() {
   const d = M8C.d;
   const band = (typeof m8Band === 'function') ? m8Band() : { top: 215 };
-  const visH = CH - band.top - 304;
+  const visH = m8cCutView() ? CH : CH - band.top - 304;
   M8C.camx = clamp(M8C.px - CW / 2, 0, Math.max(0, d.w - CW));
   M8C.camy = clamp(M8C.py - visH / 2, 0, Math.max(0, d.h - visH));
 }
@@ -1543,7 +1665,9 @@ function m8cDrawFloorPads(d, band) {
 }
 function m8cDraw() {
   const d = M8C.d;
-  const band = (typeof m8Band === 'function') ? m8Band() : { top: 215, h: CH - 215 - 304 };
+  const cutv = m8cCutView();
+  if (cutv) { M8C.camx = clamp(M8C.px - CW / 2, 0, Math.max(0, d.w - CW)); M8C.camy = clamp(M8C.py - CH / 2, 0, Math.max(0, d.h - CH)); }
+  const band = cutv ? { top: 0, h: CH } : ((typeof m8Band === 'function') ? m8Band() : { top: 215, h: CH - 215 - 304 });
   const im = IMG['bg.city_' + M8C.id];
   ctx.fillStyle = '#0a1a2e';
   ctx.fillRect(0, 0, CW, CH);
@@ -1583,7 +1707,7 @@ function m8cDraw() {
     if (mx < -60 || mx > CW + 60 || my < band.top - 6 || my > CH - 230) continue;
     const kk = dd.kind === 'landmark' ? (dd.room || 'temple') : dd.kind;
     const nn = (typeof M8_ROOMNAME !== 'undefined' && M8_ROOMNAME[kk]) ? M8_ROOMNAME[kk] : null;
-    const lab = nn ? T(nn.ko, nn.en) : T('문', 'Door');
+    const lab = (dd.kind === 'bm' && typeof bmIsNight === 'function') ? (bmIsNight() ? T('암시장', 'Black market') : T('암시장 (닫힘)', 'Black market (closed)')) : (nn ? T(nn.ko, nn.en) : T('문', 'Door'));
     const nearD = Math.hypot(M8C.px - wx2, M8C.py - wy2);
     const fade = nearD < 220 ? 1 : Math.max(.55, 1 - (nearD - 220) / 700);
     const pulse = .60 + .40 * Math.sin(M8C.t * 2.6 + (dd.n || 0) * 1.7);

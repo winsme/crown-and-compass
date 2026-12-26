@@ -341,17 +341,25 @@ function openShipDock() {
       '</div>';
   }
   const prev = (typeof shipPrevHTML === 'function') ? shipPrevHTML(T('현재 내 배', 'Current ship') + ' · ' + shipClassName(cur)) : '';
-  const html = prev + rows +
+  /* 2026-12-26(1.0.6) — 호위선 매도·편성 진입점: 조선소 시트 맨 위에 눈에 띄게 바로가기 */
+  let fleetN = 1, fleetMx = 3;
+  try { fleetN = (typeof fleetSize === 'function') ? fleetSize() : ((S.fleetShips || []).length + 1); } catch (e) { }
+  try { fleetMx = (typeof fleetMax === 'function') ? fleetMax() : 3; } catch (e) { }
+  const fleetBtn = '<button type="button" id="shFleetTop" style="display:block;width:100%;margin-bottom:calc(var(--u)*9);padding:calc(var(--u)*10) calc(var(--u)*10);border-radius:calc(var(--u)*7);border:calc(var(--u)*1.5) solid #ffe6ab;background:linear-gradient(180deg,#f7d488,#d79a3c 45%,#7a4a14);color:#2a1504;font-family:Hahmlet,serif;font-weight:800;font-size:calc(var(--u)*19);line-height:1.25;cursor:pointer;box-shadow:0 calc(var(--u)*2) calc(var(--u)*6) rgba(0,0,0,.45)">⚓ ' +
+    T('함대 편성 · 매도 — 호위선 붙이기 / 매도 (' + fleetN + ' / ' + fleetMx + '척)', '⚓ Fleet formation & sell — escorts (' + fleetN + ' / ' + fleetMx + ')') + '</button>';
+  const html = fleetBtn + prev + rows +
     '<div class="sep"></div><p style="font-size:calc(var(--u)*14);color:#8d7f5e">' +
     T('금화로 배를 건조해 보유하면 갈아탈 수 있고, 시험 탑승으로도 바로 갈아탈 수 있습니다. 대양에서는 현재 배의 모습으로 항해합니다.',
       'Build a ship with gold to add it to your fleet and board her, or take a trial sail at once. At sea you sail the ship you chose.') + '</p>';
   openSheet(T('조선소 · 함선 5클래스', 'Shipyard · Five ship classes'), html,
-    [[T('선박 개조', 'Ship refit'), () => { openShipyardMod('mod'); }, 'primary'],
+    [[T('⚓ 함대 편성 · 매도', '⚓ Fleet formation & sell'), () => { openFleetSheet(); }, 'primary'],
+     [T('선박 개조', 'Ship refit'), () => { openShipyardMod('mod'); }, 'ghost'],
      [T('외형 커스텀', 'Exterior look'), () => { openShipyardMod('look'); }, 'ghost'],
      [T('🚢 권역 전용 4척 · 특별 건조', '🚢 4 regional ships · Special build'), () => { openRegionalShipyard(); }, 'ghost'],
      [T('닫기', 'Close'), closeSheet, 'ghost']]);
   try { window.__reopenSheet = openShipDock; } catch (e) { }   /* 2026-12-24(7차) — 언어 전환 시 새 언어로 다시 열기 */
   if (typeof drawShipPreview === 'function') drawShipPreview();
+  try { const fbtn = document.getElementById('shFleetTop'); if (fbtn) fbtn.onclick = () => { openFleetSheet(); }; } catch (e) { }
   document.querySelectorAll('#modalBody [data-ship]').forEach(b => {
     b.onclick = () => {
       setShipClass(b.getAttribute('data-ship'));

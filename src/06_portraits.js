@@ -239,6 +239,13 @@ function ptBustPlace() {
     if (!wrap || !box || !stage || wrap.classList.contains('hidden')) return;
     const br = box.getBoundingClientRect(), sr = stage.getBoundingClientRect();
     if (!br.height) return;
+    if (PT.cut) {
+      /* 2026-12-26(1.0.6) — 승인 시안: 컷씬 반신 액자는 화면 중앙(위에서 40%)에 균형 배치, 대화창은 그림 하단 안쪽 */
+      const fr = document.getElementById('m9cBustFrame');
+      const fh = fr ? fr.offsetHeight : 0;
+      wrap.style.bottom = Math.max(0, Math.round(sr.height * 0.605 - fh / 2)) + 'px';
+      return;
+    }
     const boxTop = br.top - sr.top;
     const overlap = Math.min(Math.round(sr.height * 0.07), Math.round(br.height * 0.30));
     const bottom = Math.max(0, Math.round(sr.height - boxTop - overlap));
@@ -271,6 +278,8 @@ function ptCutOn(on) {
   PT.cut = !!on;
   const m9c = document.getElementById('m9c');
   if (m9c) m9c.classList.toggle('cut', !!on);
+  /* 2026-12-26(1.0.6) — 항구 도시 안 나레이션: 그림(하단 976u)과 대사창 사이 빈 남색 띠를 없애도록 대사창을 그림 하단 안쪽으로 올린다 */
+  try { if (m9c) m9c.classList.toggle('citylift', !on && typeof S !== 'undefined' && S && S.mode === 'm8city'); } catch (e) { }
   const sh = document.getElementById('m9cCutShade');
   if (sh) sh.classList.toggle('hidden', !on);
   const tl = document.getElementById('m9cCutTitle');
