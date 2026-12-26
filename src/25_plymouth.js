@@ -1602,6 +1602,8 @@ function openPlyMap(tab) {
   openSheet(T('지도', 'Chart'), '<div id="pmapTabs" style="display:flex;gap:calc(var(--u)*8)"></div>' +
     '<div id="pmapBody2" style="margin-top:calc(var(--u)*10)"></div>',
     btns);
+  /* 1.0.9 — 세계 해도 탭은 내용이 시트보다 길어져 「닫기」 버튼이 반쯤 잘리던 것: 시트 바닥 고정 바(shmod)로 */
+  try { const _mb = document.getElementById('modalBody'); if (_mb) _mb.classList.add('shmod'); } catch (e) { }
   plyMapTabs();
   plyMapBody();
 }

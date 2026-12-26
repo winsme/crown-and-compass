@@ -3334,7 +3334,7 @@ function chartPortsList() {
     CHART.lastButtons = [];
     return;
   }
-  html += '<div id="chartPortGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*6)">';
+  html += '<div id="chartPortGrid" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(var(--u)*6)">';
   for (const p of ports) {
     /* 2026-12-23 — 항구(또는 어느 화면)에서 열어도 항로 기반 단일 계산(seaTripEstimate)을 써서
        세계해도 예상 일수 = 자동항해 예상 일수 · 거리도 같은 값으로 보여 준다 */
@@ -3347,7 +3347,7 @@ function chartPortsList() {
     html += '<button type="button" data-chartport="' + p.id + '" style="display:flex;align-items:center;gap:calc(var(--u)*5);width:100%;min-height:calc(var(--u)*56);padding:calc(var(--u)*8) calc(var(--u)*9);border-radius:calc(var(--u)*9);border:calc(var(--u)*1.5) solid ' + bc + ';background:' + bg + ';color:#ffe8b6;font-family:Hahmlet,serif;font-weight:700;font-size:calc(var(--u)*16.5);text-align:left;cursor:pointer;box-sizing:border-box">' +
       '<i style="flex:0 0 auto;font-style:normal;font-size:calc(var(--u)*14);color:' + (sup ? '#9fd4ff' : '#ffd980') + '">' + (sup ? '⚓' : (big ? '◆' : '•')) + '</i>' +
       '<span style="flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + T(p.name, p.en || p.name) + '</span>' +
-      '<span style="flex:0 0 auto;font-size:calc(var(--u)*13);color:#cdb98c;white-space:nowrap">' + T('· ' + _te.leagues + ' 해리 · ', '· ' + _te.leagues + ' nm · ') + etastr + '</span></button>';
+      '<span style="flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:calc(var(--u)*13);color:#cdb98c;white-space:nowrap">' + T('· ' + _te.leagues + ' 해리 · ', '· ' + _te.leagues + ' nm · ') + etastr + '</span></button>';
   }
   if (ruinSeen) {
     /* 2026-12-23 — 뱀의 계단을 세계해도 목록에도 넣는다 (4-3 목적지가 목록에서 사라지던 것) */
