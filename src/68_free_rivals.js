@@ -879,7 +879,9 @@ function freeOpenRivalsSheet() {
     h += freeTycoonBlockHTML();
     h += '<div class="frv-note">' + T('점유율 오르는 법 — 항구 투자 발전도 Lv.2 +8 · Lv.3 +15 · Lv.4 +22 · Lv.5 +30 / 해역 교역 1,000 G당 +1 / 수배서 해적 처치 등급×5 / 상회 의뢰 완료 +8 (특별 +15) / 해적선 격파·나포 +3. 결전에서 패해도 게임오버가 아닙니다 — 가까운 항구로 구조되어 다시 도전할 수 있습니다.',
       'Raising your share — port investment Lv.2 +8 · Lv.3 +15 · Lv.4 +22 · Lv.5 +30 / trade 1,000 G +1 / wanted pirate tier × 5 / guild commission +8 (special +15) / pirate sunk or captured +3. Losing the duel is not game over — a rescue ship carries you to the nearest port to try again.') + '</div>';
-    openSheet(T('해역 패권 지도', 'Sea dominance chart'), h, [[T('닫기', 'Close'), closeSheet, 'ghost']]);
+    openSheet(T('해역 패권 지도', 'Sea dominance chart'), h, [
+      [T('🏛 세계 발견록', '🏛 World wonders'), () => { closeSheet(); setTimeout(() => { try { if (typeof wonderOpenCodex === 'function') wonderOpenCodex(); } catch (e) { } }, 150); }, 'ghost'],
+      [T('닫기', 'Close'), closeSheet, 'ghost']]);
     const mb = document.querySelector('#modalBody'); if (mb) mb.classList.add('up-sheet');
     document.querySelectorAll('#modalBody [data-frvgo]').forEach(el => {
       el.onclick = (ev) => { ev.stopPropagation(); if (ev.stopImmediatePropagation) ev.stopImmediatePropagation(); freeChallenge(el.getAttribute('data-frvgo')); };
@@ -1010,11 +1012,16 @@ function freeSnapshot() {
         shipMods: S.shipMods, invest: S.invest, mkt: S.mkt, titleIdx: S.titleIdx, relics: S.relics, crewList: S.crewList,
         crewAboard: S.crewAboard, bless: S.bless, guild: S.guild,
         polar: S.polar,
+        wonders: S.wonders,
         wanted: S.wanted, upInv: { prog: S.invProg, total: S.invTotal, div: S.invDiv },
         upGear: { owned: S.gearOwned, equip: S.gearEquip, wantedAt: S.wantedAt },
         upMkt: { hist: S.mktHist, move: S.mktMove, tax: S.portTax }
       }
     };
+    /* 1.1.1 — 세계 유적 보행 씬에서 저장하면 그 유적 위치까지 이어서 복원한다 */
+    if (S.mode === 'wonder' && typeof wonderSnap === 'function') {
+      try { const ws = wonderSnap(); if (ws) { d.mode = 'wonder'; d.port = ws.port; d.wonder = ws; } } catch (e) { }
+    }
     return d;
   } catch (e) { return null; }
 }
@@ -1032,7 +1039,7 @@ function freeRestore(d) {
   try {
     const s = d.s || {};
     for (const k of ['gold', 'food', 'water', 'hull', 'hullMax', 'sailHp', 'sailMax', 'planks', 'planksMax', 'crew', 'shipClass', 'fame', 'royal', 'notoriety', 'marque', 'cargo', 'year', 'mon', 'day', 'min',
-      'fleetM8', 'fleetShips', 'shipOwned', 'shipLook', 'shipLookOwned', 'shipMods', 'invest', 'mkt', 'titleIdx', 'relics', 'crewList', 'crewAboard', 'bless', 'guild', 'polar', 'wanted']) {
+      'fleetM8', 'fleetShips', 'shipOwned', 'shipLook', 'shipLookOwned', 'shipMods', 'invest', 'mkt', 'titleIdx', 'relics', 'crewList', 'crewAboard', 'bless', 'guild', 'polar', 'wanted', 'wonders']) {
       if (s[k] !== undefined) S[k] = s[k];
     }
     S.invProg = (s.upInv && s.upInv.prog) ? s.upInv.prog : {};
@@ -1062,6 +1069,10 @@ function freeRestore(d) {
     const mode = d.mode || '';
     const enter = () => {
       try {
+        /* 1.1.1 — 세계 유적 보행 씬 복원 */
+        if (mode === 'wonder' && d.wonder && d.wonder.id && typeof wonderResume === 'function' && typeof WONDERS !== 'undefined' && WONDERS[d.wonder.id]) {
+          wonderResume(d.wonder); return;
+        }
         if (mode === 'sea') {
           const sv = d.sea || null;
           SCENES.sea.enter(sv ? { depart: sv.depart || port || 'london', keep: true } : { depart: port || 'london' });
@@ -1110,6 +1121,8 @@ function freeStart(hero, port) {
   } catch (e) { }
   S.gameMode = 'free';
   S.free = { v: 1, pts: {}, out: {}, tradeAcc: {}, cgSeen: {}, endings: {}, titles: [], hero: ((typeof M9 !== 'undefined' && M9 && M9.hero) || 'edward'), startPort: port || 'london', born: Date.now() };
+  /* 1.1.1 — 세계 유적 발견 기록(S.wonders)도 새 자유 항해에서 초기화 */
+  try { delete S.wonders; } catch (e) { S.wonders = null; }
   freeSt();
   /* 자유 항해 시작 자금 · 보급 · 모든 항구 개방 */
   S.gold = 12000; S.food = 80; S.water = 90;

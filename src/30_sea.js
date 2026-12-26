@@ -3201,7 +3201,7 @@ function openAutoSailSheet() {
     });
   }
 }
-let CHART = { sel: null, cv: null, region: 'all', lastLabels: [], lastDots: 0, lastOverlaps: 0, lastRegionRects: [], lastButtons: [] };
+let CHART = { sel: null, cv: null, region: 'all', lastLabels: [], lastDots: 0, lastOverlaps: 0, lastRegionRects: [], lastButtons: [], lastWonders: [] };
 /* 2026-12-20 최종 시안 — 세계 해도: 위쪽 깨끗한 지도(전체=점+8권역 이름 / 권역 확대=내 배+권역 항구 점·이름)
    + 권역 칩 1탭 전환 + 아래쪽 2열 큰 항구 버튼 1탭 자동항해 출발 */
 const CHART_REGIONS = [
@@ -3384,6 +3384,20 @@ function chartPortsList() {
 }
 function chartMapTap(q) {
   const V = chartView(), x = q.x, y = q.y;
+  /* 1.1.1 — 세계 유적 핀(전체·권역 보기 모두) — 누르면 유적 정보 시트 */
+  try {
+    if (typeof wonderChartPins === 'function' && typeof freeOn === 'function' && freeOn()) {
+      for (const wp of wonderChartPins(V, CHART.cv ? CHART.cv.width : 700, CHART.cv ? CHART.cv.height : 500)) {
+        if (Math.hypot(wp.x - x, wp.y + 4 - y) < 24) {
+          CHART.sel = 'wonder:' + wp.id;
+          try { drawChart(); } catch (e) { }
+          closeSheet();
+          setTimeout(() => { try { wonderOpenSheet(wp.id, { port: WONDERS[wp.id].port }); } catch (e) { } }, 150);
+          return;
+        }
+      }
+    }
+  } catch (e) { }
   if (V.all) {
     /* 전체 보기: 권역 이름표 → 그 권역 확대 / 항구 점 → 그 항구가 속한 권역 확대 */
     for (const r of CHART.lastRegionRects) {
@@ -3517,7 +3531,7 @@ function drawChart() {
     g.quadraticCurveTo((sx + dx2) / 2, (sy + dy2) / 2 - 18 * k, dx2, dy2);
     g.stroke(); g.setLineDash([]); g.restore();
   }
-  CHART.lastLabels = []; CHART.lastRegionRects = []; CHART.lastDots = 0;
+  CHART.lastLabels = []; CHART.lastRegionRects = []; CHART.lastDots = 0; CHART.lastWonders = [];
   if (V.all) {
     /* 전체 보기 — 62개 항구 깔끔한 점 + 8권역 이름표 (항구 이름표 없음) */
     for (const p of SEA.ports) {
@@ -3658,6 +3672,25 @@ function drawChart() {
       g.restore();
     }
   }
+  /* 1.1.1 — 자유 항해 5대 세계 유적 핀 (소문=금빛 · 발견=초록 · 미발견=흐림) */
+  try {
+    if (typeof wonderChartPins === 'function') {
+      for (const wp of wonderChartPins(V, W, H)) {
+        if (wp.x < 20 || wp.x > W - 20 || wp.y < 20 || wp.y > H - 30) continue;
+        g.save();
+        g.font = '700 20px "Hahmlet","Noto Serif KR","Apple Color Emoji","Segoe UI Emoji",sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+        g.globalAlpha = wp.found ? 1 : (wp.clue ? 0.96 : 0.62);
+        g.lineWidth = 3.4; g.strokeStyle = wp.found ? 'rgba(140,245,180,.95)' : (wp.clue ? 'rgba(255,224,140,.95)' : 'rgba(240,232,210,.85)');
+        g.strokeText('🏛', wp.x, wp.y + 4);
+        g.fillStyle = wp.found ? '#1f6a3a' : (wp.clue ? '#8a5a14' : '#5a5344');
+        g.fillText('🏛', wp.x, wp.y + 4);
+        if (wp.clue && !wp.found) { g.globalAlpha = 1; g.lineWidth = 2.2; g.strokeStyle = '#ffe08a'; g.beginPath(); g.arc(wp.x, wp.y - 4, 13, 0, TAU); g.stroke(); }
+        g.restore();
+        CHART.lastWonders.push({ id: wp.id, x: Math.round(wp.x), y: Math.round(wp.y), clue: wp.clue, found: wp.found });
+      }
+    }
+  } catch (e) { }
   /* 내 배 */
   {
     const yp = (typeof chartYouPos === 'function') ? chartYouPos() : sailFrom;
@@ -3732,7 +3765,7 @@ function drawChart() {
 }
 window.chartQA = {
   state: () => { const V = chartView(); return { region: CHART.region, sel: CHART.sel, labels: CHART.lastLabels.slice(), overlaps: CHART.lastOverlaps,
-      dots: CHART.lastDots, regions: CHART.lastRegionRects.slice(), buttons: CHART.lastButtons.slice(), k: V.k, all: V.all,
+      dots: CHART.lastDots, regions: CHART.lastRegionRects.slice(), buttons: CHART.lastButtons.slice(), wonders: (CHART.lastWonders || []).slice(), k: V.k, all: V.all,
       shipRegion: chartShipRegion(), total: SEA.ports.length, ship: { x: SEA.ship.x, y: SEA.ship.y }, you: (typeof chartYouPos === 'function') ? { x: chartYouPos().x, y: chartYouPos().y } : null }; },
   setRegion: (id) => chartSetRegion(id), regionOf: (id) => chartRegionOfPort(id), regionPorts: (id) => chartRegionPorts(id).map(p => p.id)
 };

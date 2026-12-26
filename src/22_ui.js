@@ -196,6 +196,8 @@ function openMenu() {
     [T('🛠 선박 개조 · 5슬롯', '🛠 Ship refit · 5 slots'), () => { openShipyardMod('mod'); }, 'ghost'],
     [T('🎨 외형 커스텀', '🎨 Exterior look'), () => { openShipyardMod('look'); }, 'ghost'],
     [T('화물 장부 보기', 'Cargo ledger'), () => { openCargoSheet(); }, 'ghost']];
+  /* 1.1.1 — 자유 항해: 이 항구의 유적 탐험 · 세계 발견록 버튼 */
+  try { if (typeof wonderMenuItems === 'function') { for (const it of wonderMenuItems()) menuBtns.push(it); } } catch (e) { }
   menuBtns.push([T('닫기', 'Close'), closeSheet, 'ghost']);
   openSheet(T('선장의 기록', 'Captain’s record'), goalBlock + journalBtn + collectLine + menuNight + '<p>' + T('이름 ', 'Name: ') + '<b class="gold">' + heroNm + '</b>' + T(' · 24세', ' · 24') + '</p><p>' + T('선박 ', 'Vessel: ') + (LANG === 'en' ? '' : '') + '<b class="gold">' +
     cls + '</b>' + (LANG === 'en' ? '' : ' (호크 가문)') + ' · ' + T('화물칸 ', 'hold ') + trCargoMax() + '</p>' +

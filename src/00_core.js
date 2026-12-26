@@ -826,6 +826,7 @@ function refreshActsLang() {
     if (m === 'plymouth' && typeof plySetActs === 'function') { plySetActs(); return; }
     if (m === 'm8port' && typeof m8SetActs === 'function') { m8SetActs(); return; }
     if (m === 'm8city') { if (typeof m8cSetActs === 'function') { m8cSetActs(); return; } }
+    if (m === 'wonder') { if (typeof wonderSetActs === 'function') { wonderSetActs(); return; } }
     if (LAST_ACTS) setActs(LAST_ACTS);
   } catch (e) { }
 }
