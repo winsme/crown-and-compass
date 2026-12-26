@@ -40,13 +40,15 @@ const FREE_TYCOON = { assets: 120000, lv2: 15 };
 /* 점유율 70% → 결전 도전 */
 const FREE_CHALLENGE_PCT = 70;
 
-/* 5해역 라이벌 상단 — 100% 오리지널 (계단식 난이도) */
+/* 5해역 라이벌 상단 — 100% 오리지널 (계단식 난이도 · 1.1.3 대표 5인 전면 리뉴얼)
+   1.1.3 — 한글 발음 쉬운 개명(여3:남2) · 16비트 개인 초상화(rival_*) · 6단계 30장면 대사 · 5개 본거지 항구 도트 NPC 직접 대면 */
 const FREE_RIVALS = {
   europe: {
     id: 'europe', tier: { ko: '입문', en: 'Novice' }, stars: 1, need: 120,
     reg: { ko: '북해·유럽', en: 'North Sea & Europe' },
     house: { ko: '푸른 나침반 상단', en: 'The Blue Compass Company' },
-    name: { ko: '하르트만 셸크', en: 'Hartmann Schelk' },
+    name: { ko: '한스 베버', en: 'Hans Weber' }, sex: 'm', pt: 'rival_hans',
+    hub: 'hamburg', hubName: { ko: '함부르크', en: 'Hamburg' },
     epi: { ko: '「북풍의 저울」', en: '“The Northwind Scale”' },
     flag: { ko: '「북풍의 서약」', en: '“Northwind Oath”' },
     flagShort: { ko: '「북풍의 서약」', en: '“Northwind Oath”' },
@@ -55,15 +57,20 @@ const FREE_RIVALS = {
     reward: { gold: 6000, fame: 25, title: { ko: '북해의 항해자', en: 'Voyager of the North Sea' } },
     cg: 'conq_europe',
     line: { ko: '북해와 유럽의 항로를 푸른 나침반 상단의 깃발로 나눠 가진 입문 상대. 항구 투자와 청어·밀 교역만으로도 충분히 밀어낼 수 있다.',
-      en: 'The entry rival — she divides the North Sea and European lanes under the Blue Compass banner. Port investment and herring-and-wheat trade alone can push her out.' },
-    defeat: { ko: '하르트만이 부러진 돛대를 붙들고 무릎을 꿇었다. 「북풍의 서약」이 붉은 깃을 내린다.',
-      en: 'Hartmann drops to one knee on her splintered deck. “Northwind Oath” strikes her colours.' }
+      en: 'The entry rival — he divides the North Sea and European lanes under the Blue Compass banner. Port investment and herring-and-wheat trade alone can push him out.' },
+    defeat: { ko: '한스가 부러진 돛대를 붙들고 무릎을 꿇었다. 「북풍의 서약」이 붉은 깃을 내린다.',
+      en: 'Hans drops to one knee on his splintered deck, and “Northwind Oath” strikes its colours.' },
+    greet: { ko: '북해의 안개가 짙군. 자네 선장이 요즘 부두마다 이름을 올리고 있다더군.',
+      en: 'The North Sea fog is thick. They say your name is rising on every quay, Captain.' },
+    farewell: { ko: '「북풍의 서약」은 이미 북해를 떠났네. 그 자리에 남은 것은 안개뿐이지.',
+      en: '“Northwind Oath” has already left the North Sea. Only fog remains where she stood.' }
   },
   med: {
     id: 'med', tier: { ko: '중급', en: 'Intermediate' }, stars: 2, need: 150,
     reg: { ko: '지중해', en: 'Mediterranean' },
     house: { ko: '황금 저울 상단', en: 'The Golden Scale Company' },
-    name: { ko: '비토리아 말체티', en: 'Vittoria Malchetti' },
+    name: { ko: '비앙카 로시', en: 'Bianca Rossi' }, sex: 'f', pt: 'rival_bianca',
+    hub: 'venice', hubName: { ko: '베네치아', en: 'Venice' },
     epi: { ko: '「황금 저울」', en: '“The Golden Scale”' },
     flag: { ko: '「금빛 저울」', en: '“The Golden Scale”' },
     flagShort: { ko: '「금빛 저울」', en: '“The Golden Scale”' },
@@ -73,14 +80,19 @@ const FREE_RIVALS = {
     cg: 'conq_med',
     line: { ko: '베네치아·제노바·이스탄불의 시장을 황금 저울로 재는 중급 상대. 갤리온의 두꺼운 선체를 노려 보급하고 포격을 몰아쳐야 한다.',
       en: 'A seasoned house that weighs the markets of Venice, Genoa and Istanbul on its golden scales. Her galleon carries thick timbers — wear her down and press the broadside.' },
-    defeat: { ko: '비토리아가 저울을 내려놓고 웃었다. 「오늘은 당신 편이 더 무겁군요.」 금빛 저울이 부서진 돛과 함께 내려앉는다.',
-      en: 'Vittoria sets her scales down and smiles. “Yours is the heavier side today.” The golden scale sinks with her tattered sail.' }
+    defeat: { ko: '비앙카가 저울을 내려놓고 웃었다. 「오늘은 당신 편이 더 무겁군요.」 금빛 저울이 부서진 돛과 함께 내려앉는다.',
+      en: 'Bianca sets her scales down and smiles. “Yours is the heavier side today.” The golden scale sinks with her tattered sail.' },
+    greet: { ko: '오늘은 저울에 아무것도 올리지 않았어요. 당신이 올릴 값을 보고 있지요.',
+      en: 'I have put nothing on the scales today. I am watching to see what you will place there.' },
+    farewell: { ko: '황금 저울 상단은 산마르코의 물길로 돌아갔어요. 저울은 당신 몫으로 남아 있답니다.',
+      en: 'The Golden Scale has gone back to San Marco’s canals. The scales are left in your keeping.' }
   },
   afro_ind: {
     id: 'afro_ind', tier: { ko: '중상급', en: 'Advanced' }, stars: 3, need: 190,
     reg: { ko: '아프리카·인도양', en: 'Africa & Indian Ocean' },
     house: { ko: '붉은 사암 상단', en: 'The Red Sandstone Company' },
-    name: { ko: '오바데이 아킨솔라', en: 'Obadei Akinsola' },
+    name: { ko: '코피 다우', en: 'Kofi Dao' }, sex: 'm', pt: 'rival_kofi',
+    hub: 'calicut', hubName: { ko: '캘리컷', en: 'Calicut' },
     epi: { ko: '「붉은 사암」', en: '“Red Sandstone”' },
     flag: { ko: '「사암의 왕관」', en: '“Sandstone Crown”' },
     flagShort: { ko: '「사암의 왕관」', en: '“Sandstone Crown”' },
@@ -90,14 +102,19 @@ const FREE_RIVALS = {
     cg: 'conq_afro_ind',
     line: { ko: '희망봉에서 인도양까지 향신료 항로를 쥔 중상급 상대. 넓은 해역이라 항구 투자와 수배서 해적 처치를 함께 묶어야 한다. 호위선 2~3척 권장.',
       en: 'A rising power holding the spice lanes from the Cape to the Indian Ocean. Spread wide — link port investment with wanted-pirate bounties. Two or three escorts advised.' },
-    defeat: { ko: '오바데이의 기함이 모래빛 돛을 내리고 흔들린다. 「사암의 왕관은 당신의 관이 되었군.」',
-      en: 'Obadei’s flagship strikes her sand-coloured sails and rolls low. “The Sandstone Crown is your crown now.”' }
+    defeat: { ko: '코피의 기함이 모래빛 돛을 내리고 흔들린다. 「사암의 왕관은 이제 자네 것이네.」',
+      en: 'Kofi’s flagship strikes its sand-coloured sails and rolls low. “The Sandstone Crown is yours now.”' },
+    greet: { ko: '하하! 캘리컷에 또 왔군. 향신료 향을 맡으러 온 건가, 아니면… 다른 속셈인가?',
+      en: 'Haha! Back in Calicut again? Come to smell the spice — or for something else?' },
+    farewell: { ko: '붉은 사암 상단은 몬순을 타고 떠났네. 허나 향신료 향은 이 부두에 아직 남아 있지.',
+      en: 'The Red Sandstone Company sailed away with the monsoon. But the scent of spice still hangs over this quay.' }
   },
   east_asia: {
     id: 'east_asia', tier: { ko: '상급', en: 'Expert' }, stars: 4, need: 175,
     reg: { ko: '동아시아', en: 'East Asia' },
     house: { ko: '창해 상단', en: 'The Azure Sea Company' },
-    name: { ko: '위안펑', en: 'Yuan Feng' },
+    name: { ko: '임청', en: 'Lin Qing' }, sex: 'f', pt: 'rival_linqing',
+    hub: 'busanpo', hubName: { ko: '부산포', en: 'Busanpo' },
     epi: { ko: '「청룡의 눈」', en: '“Eye of the Azure Dragon”' },
     flag: { ko: '「창해의 청룡」', en: '“Azure Dragon of the Deep”' },
     flagShort: { ko: '「창해의 청룡」', en: '“Azure Dragon of the Deep”' },
@@ -107,14 +124,19 @@ const FREE_RIVALS = {
     cg: 'conq_east_asia',
     line: { ko: '부산포·마카오·나가사키의 바다를 내려다보는 상급 상대. 전열함의 포문이 두 겹이라 회피로 반격 기회를 만들고 조준 정타를 노려야 한다.',
       en: 'An expert house watching over Busanpo, Macao and Nagasaki. Her ship of the line fires in heavy tiers — use evasion to open counter windows and aim for perfect volleys.' },
-    defeat: { ko: '위안펑이 청룡 깃을 천천히 접었다. 「동쪽 바다가 당신의 이름을 부르기 시작했군.」',
-      en: 'Yuan Feng lowers the azure dragon banner. “The eastern sea is beginning to call your name.”' }
+    defeat: { ko: '임청이 청룡 깃을 천천히 접었다. 「동쪽 바다가 당신의 이름을 부르기 시작했군요.」',
+      en: 'Lin Qing lowers the azure dragon banner. “The eastern sea is beginning to call your name.”' },
+    greet: { ko: '부산포의 물결이 오늘은 잔잔합니다. 선장의 깃은 아직 이 장부에 오르지 않았지요.',
+      en: 'Busanpo’s swell is calm today. Your banner has not yet been entered in this ledger.' },
+    farewell: { ko: '창해 상단의 깃은 이미 내려졌습니다. 동쪽 바다는 선장의 장부에 맡기겠습니다.',
+      en: 'The Azure Sea Company’s banner is already lowered. I leave the eastern sea to your ledger.' }
   },
   americas: {
     id: 'americas', tier: { ko: '최종 결전', en: 'Final Duel' }, stars: 5, need: 210,
     reg: { ko: '아메리카', en: 'The Americas' },
     house: { ko: '황금 독수리 상회', en: 'The Golden Eagle Company' },
-    name: { ko: '카탈리나 데 라 베가', en: 'Catalina de la Vega' },
+    name: { ko: '카르멘 베가', en: 'Carmen Vega' }, sex: 'f', pt: 'rival_carmen',
+    hub: 'havana', hubName: { ko: '아바나', en: 'Havana' },
     epi: { ko: '「황금 독수리」', en: '“The Golden Eagle”' },
     flag: { ko: '「황금 독수리」', en: '“Golden Eagle”' },
     flagShort: { ko: '「황금 독수리」', en: '“Golden Eagle”' },
@@ -124,26 +146,30 @@ const FREE_RIVALS = {
     cg: 'conq_americas',
     line: { ko: '카리브 보물선단과 북미 항로를 모두 쥔 최종 결전 상대. 풀 함대와 조준 타이밍·호위선 지원을 총동원해 기함을 격파하라.',
       en: 'The final rival, holding the Caribbean treasure fleet and the northern colonies alike. Bring the full fleet, perfect aim and every escort volley to break her flagship.' },
-    defeat: { ko: '카탈리나가 황금 독수리 깃을 찢어 바다에 던졌다. 「신대륙의 바다는… 이제 당신의 것이오.」',
-      en: 'Catalina tears the golden eagle banner and casts it on the swell. “The New World’s seas are yours now.”' }
+    defeat: { ko: '카르멘이 황금 독수리 깃을 찢어 바다에 던졌다. 「신대륙의 바다는… 이제 네 것이야.」',
+      en: 'Carmen tears the golden eagle banner and casts it on the swell. “The New World’s seas are yours now.”' },
+    greet: { ko: '아바나의 햇살은 여전히 뜨겁지. 네 깃발이 어디까지 번지는지, 독수리가 지켜보고 있어.',
+      en: 'Havana’s sun is as hot as ever. The eagle is watching how far your banner spreads.' },
+    farewell: { ko: '황금 독수리 상회는 아바나를 떠났어. 신대륙의 바다는 이제 네 이름으로 불리겠군.',
+      en: 'The Golden Eagle Company has left Havana. The New World’s seas will carry your name now.' }
   }
 };
 
 /* 라이벌 기함 — BAT_ENEMY_TYPES 에 등록 (1.0.9 해전 시스템 그대로 사용) */
 const FREE_RIVAL_BAT = {
-  europe: { kind: 'brig', ko: '프리깃 「북풍의 서약」', en: 'Frigate “Northwind Oath”', short: { ko: '「북풍의 서약」 하르트만 셸크', en: '“Northwind Oath” · Hartmann Schelk' },
+  europe: { kind: 'brig', ko: '프리깃 「북풍의 서약」', en: 'Frigate “Northwind Oath”', short: { ko: '「북풍의 서약」 한스', en: '“Northwind Oath” · Hans' },
     hull: 280, crew: 44, gun: 1.02, speed: 1.02, evade: 0.11, acc: 0.56, shots: 5, reload: 1, sailHp: 140, prize: 1800, loot: [500, 800], board: 0.95, capClass: 'frigate',
     look: { paint: 'blue', sail: 'star', figure: 'none', flag: 'royal' } },
-  med: { kind: 'galleon', ko: '갤리온 「금빛 저울」', en: 'Galleon “The Golden Scale”', short: { ko: '「금빛 저울」 비토리아', en: '“Golden Scale” · Vittoria' },
+  med: { kind: 'galleon', ko: '갤리온 「금빛 저울」', en: 'Galleon “The Golden Scale”', short: { ko: '「금빛 저울」 비앙카', en: '“Golden Scale” · Bianca' },
     hull: 360, crew: 68, gun: 1.16, speed: 0.90, evade: 0.08, acc: 0.58, shots: 6, reload: 2, sailHp: 170, prize: 2400, loot: [700, 1100], board: 1.04, capClass: 'galleon',
     look: { paint: 'ochre', sail: 'compass', figure: 'lion', flag: 'royal' } },
-  afro_ind: { kind: 'galleon', ko: '갤리온 「사암의 왕관」', en: 'Galleon “Sandstone Crown”', short: { ko: '「사암의 왕관」 오바데이', en: '“Sandstone Crown” · Obadei' },
+  afro_ind: { kind: 'galleon', ko: '갤리온 「사암의 왕관」', en: 'Galleon “Sandstone Crown”', short: { ko: '「사암의 왕관」 코피', en: '“Sandstone Crown” · Kofi' },
     hull: 420, crew: 80, gun: 1.24, speed: 0.88, evade: 0.08, acc: 0.59, shots: 6, reload: 2, sailHp: 195, prize: 3000, loot: [900, 1400], board: 1.10, capClass: 'galleon',
     look: { paint: 'red', sail: 'dragon', figure: 'sea_serpent', flag: 'royal' } },
-  east_asia: { kind: 'boss', ko: '전열함 「창해의 청룡」', en: 'Ship of the line “Azure Dragon of the Deep”', short: { ko: '「창해의 청룡」 위안펑', en: '“Azure Dragon” · Yuan Feng' },
+  east_asia: { kind: 'boss', ko: '전열함 「창해의 청룡」', en: 'Ship of the line “Azure Dragon of the Deep”', short: { ko: '「창해의 청룡」 임청', en: '“Azure Dragon” · Lin Qing' },
     hull: 470, crew: 94, gun: 1.30, speed: 0.92, evade: 0.10, acc: 0.61, shots: 6, reload: 2, sailHp: 220, prize: 3600, loot: [1200, 1800], board: 1.16, capClass: 'ship_of_line',
     look: { paint: 'blue', sail: 'wave', figure: 'sea_god', flag: 'royal' } },
-  americas: { kind: 'boss', ko: '전열함 「황금 독수리」', en: 'Ship of the line “Golden Eagle”', short: { ko: '「황금 독수리」 카탈리나', en: '“Golden Eagle” · Catalina' },
+  americas: { kind: 'boss', ko: '전열함 「황금 독수리」', en: 'Ship of the line “Golden Eagle”', short: { ko: '「황금 독수리」 카르멘', en: '“Golden Eagle” · Carmen' },
     hull: 560, crew: 112, gun: 1.38, speed: 0.94, evade: 0.11, acc: 0.63, shots: 6, reload: 2, sailHp: 250, prize: 4800, loot: [1800, 2600], board: 1.24, capClass: 'ship_of_line',
     look: { paint: 'red', sail: 'crown', figure: 'golden_fish', flag: 'royal' } }
 };
@@ -224,6 +250,53 @@ const FREE = { battleFrom: null, cardOpen: null, afterCard: null, badgeLast: 0, 
     /* 제압 축하 카드 안의 혜택 칩 */
     '.frc-ben{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*6);margin:calc(var(--u)*8) 0 calc(var(--u)*4)}',
     '.frc-ben span{font-size:calc(var(--u)*16);font-weight:700;color:#ffe6ab;border:calc(var(--u)*1.2) solid rgba(201,163,83,.6);border-radius:calc(var(--u)*999);padding:calc(var(--u)*3) calc(var(--u)*10);background:rgba(20,30,44,.6)}'
+    ,
+    /* 1.1.3 — 라이벌 카드: 16비트 초상화 + 새 이름 + 📍 본거지 + 💬 대화 / ⚔ 결전 도전 */
+    '.frv-top{display:flex;align-items:flex-start;gap:calc(var(--u)*9)}',
+    '.frv-ptbox{flex:0 0 auto;width:calc(var(--u)*62);height:calc(var(--u)*82);border:calc(var(--u)*1.4) solid #c9a353;border-radius:calc(var(--u)*4);background:#0c0e14;overflow:hidden;box-shadow:inset 0 0 0 calc(var(--u)*1.5) #3a2a12,0 calc(var(--u)*2) calc(var(--u)*6) rgba(0,0,0,.55)}',
+    '.frv-pt{display:block;width:100%;height:100%;image-rendering:pixelated;-ms-interpolation-mode:nearest-neighbor}',
+    '.frv-info{flex:1 1 auto;min-width:0}',
+    '.frv-nm{font-size:calc(var(--u)*18.5);color:#ffe6ab;font-weight:800}',
+    '.frv-hub{margin-top:calc(var(--u)*3);font-size:calc(var(--u)*15.5);color:#ffd98a;line-height:1.4}',
+    '.frv-hub b{color:#ffe6ab}',
+    '.frv-hub2{margin-top:calc(var(--u)*2);font-size:calc(var(--u)*14.5);color:#b7a782;line-height:1.4}',
+    '.frv-hub2 b{color:#e2cf9f}',
+    '.frv-acts{display:flex;align-items:stretch;gap:calc(var(--u)*6);margin-top:calc(var(--u)*8)}',
+    '.frv-acts .frv-go{margin-top:0;flex:1 1 auto;width:auto;min-width:0;font-size:calc(var(--u)*16.5);height:auto;min-height:calc(var(--u)*46);padding:calc(var(--u)*4) calc(var(--u)*6);line-height:1.25}',
+    '.frv-talk{flex:0 0 auto;font-family:inherit;font-weight:800;font-size:calc(var(--u)*17);cursor:pointer;padding:0 calc(var(--u)*10);border-radius:calc(var(--u)*8);border:calc(var(--u)*1.3) solid rgba(120,200,180,.7);background:linear-gradient(180deg,rgba(22,56,56,.9),rgba(14,34,40,.9));color:#a9f0dd;white-space:nowrap}',
+    '.frv-talk:active{transform:scale(.97)}',
+    /* 1.1.3 — 라이벌 전용 대화 모달 (금장 초상화 액자 + 어두운 배경 + 탭해서 계속 ▼) */
+    '#frvd{position:absolute;inset:0;z-index:85;display:flex;flex-direction:column;color:#f2e6c8;overflow:hidden}',
+    '#frvd.hidden{display:none}',
+    '#frvd .sh{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 36%,rgba(12,18,32,.72) 0%,rgba(5,8,15,.93) 60%,rgba(3,5,10,.97) 100%);-webkit-backdrop-filter:blur(1.2px) brightness(.5) saturate(.85);backdrop-filter:blur(1.2px) brightness(.5) saturate(.85)}',
+    '#frvd .hd{position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:calc(var(--u)*4) calc(var(--u)*10);padding:calc(var(--u)*16) calc(var(--u)*12) 0;text-align:center}',
+    '#frvd .hd .rg{font-size:calc(var(--u)*18);font-weight:700;color:#d8b06a;letter-spacing:calc(var(--u)*.6)}',
+    '#frvd .hd .hs{font-family:"Hahmlet",serif;font-size:calc(var(--u)*24);font-weight:800;color:#f1dcae;letter-spacing:calc(var(--u)*.3);text-shadow:0 calc(var(--u)*2) calc(var(--u)*8) rgba(0,0,0,.9);text-align:center}',
+    '#frvd .mid{position:relative;z-index:2;flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*9);padding:calc(var(--u)*4) calc(var(--u)*16);min-height:0}',
+    '#frvd .mid .ptfr.hido{display:none}',
+    '#frvd .cap{font-family:"Hahmlet",serif;font-weight:700;font-size:calc(var(--u)*21);color:#ffe6ab;letter-spacing:calc(var(--u)*.4);text-shadow:0 calc(var(--u)*2) calc(var(--u)*6) rgba(0,0,0,.9);text-align:center}',
+    '#frvd .bx{position:relative;z-index:3;margin:0 calc(var(--u)*12) calc(var(--u)*16);padding:calc(var(--u)*13) calc(var(--u)*16) calc(var(--u)*10);border:calc(var(--u)*1.7) solid rgba(214,180,116,.92);border-radius:calc(var(--u)*8);background-image:linear-gradient(180deg,rgba(24,34,54,.97) 0%,rgba(9,14,26,.985) 60%,rgba(5,9,17,.99) 100%);box-shadow:0 calc(var(--u)*8) calc(var(--u)*26) rgba(0,0,0,.7),inset 0 0 calc(var(--u)*30) rgba(201,163,83,.07)}',
+    '#frvd .bx .nm{display:flex;align-items:baseline;gap:calc(var(--u)*8);margin-bottom:calc(var(--u)*6);padding-bottom:calc(var(--u)*6);border-bottom:calc(var(--u)*1) solid rgba(201,163,83,.28);min-width:0}',
+    '#frvd .bx .nm span{font-family:"Hahmlet",serif;font-weight:700;font-size:calc(var(--u)*28);color:#ffdf9d;letter-spacing:calc(var(--u)*.2);white-space:nowrap;flex:0 0 auto}',
+    '#frvd .bx .nm i{font-style:normal;font-size:calc(var(--u)*16.5);color:#c8b58b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;margin-left:auto;text-align:right}',
+    '#frvd .bx.narr .nm{display:none}',
+    '#frvdTx{font-family:"Hahmlet",serif;font-weight:500;font-size:calc(var(--u)*27);line-height:1.62;color:#f8efd8;min-height:calc(var(--u)*90);letter-spacing:calc(var(--u)*.1);text-shadow:0 calc(var(--u)*1) calc(var(--u)*2) rgba(0,0,0,.45)}',
+    '#frvd .bx.narr #frvdTx{color:#e6dcc0;font-style:italic}',
+    '#frvdTx .brq{font-style:normal}',
+    '#frvdTx .brq.ro{margin-right:-0.34em}',
+    '#frvdTx .brq.lo{margin-left:-0.05em}',
+    '#frvdNote{margin-top:calc(var(--u)*7);padding:calc(var(--u)*6) calc(var(--u)*9);border-radius:calc(var(--u)*6);border:calc(var(--u)*1) dashed rgba(201,163,83,.4);font-size:calc(var(--u)*16);color:#e2cf9f;line-height:1.45;text-align:center}',
+    '#frvdNote:empty{display:none}',
+    '#frvdNx{display:block;text-align:right;margin-top:calc(var(--u)*2);padding-right:calc(var(--u)*6);font-size:calc(var(--u)*16);line-height:1.5;color:#d8b877;animation:m9bob 1.1s ease-in-out infinite}',
+    '#frvdNx.off{display:none}',
+    '#frvdOpts{display:flex;flex-direction:column;gap:calc(var(--u)*6);margin-top:calc(var(--u)*8)}',
+    '#frvdOpts:empty{display:none}',
+    '#frvdOpts .opt{display:flex;align-items:center;gap:calc(var(--u)*8);width:100%;text-align:left;cursor:pointer;padding:calc(var(--u)*9) calc(var(--u)*12);border-radius:calc(var(--u)*6);border:calc(var(--u)*1.2) solid rgba(201,163,83,.45);background:rgba(255,240,200,.045);color:#f6ebce;font-family:"Hahmlet",serif;font-size:calc(var(--u)*24);font-weight:500;min-height:calc(var(--u)*56)}',
+    '#frvdOpts .opt span{color:#d8b877}',
+    '#frvdOpts .opt b{font-weight:500}',
+    '#frvdOpts .opt.pri{border-color:#ffd98a;background:linear-gradient(180deg,#e8c977,#b58c3c);color:#241606}',
+    '#frvdOpts .opt.pri span{color:#3a2608}',
+    '#frvdOpts .opt.pri b{font-weight:800}'
   ].join('\n');
   document.head.appendChild(st);
 })();
@@ -237,7 +310,7 @@ function freeOn() {
 function freeSt() {
   if (typeof S === 'undefined' || !S) return null;
   if (!S.free || typeof S.free !== 'object') {
-    S.free = { v: 1, pts: {}, out: {}, tradeAcc: {}, cgSeen: {}, endings: {}, titles: [] };
+    S.free = { v: 1, pts: {}, out: {}, tradeAcc: {}, cgSeen: {}, endings: {}, titles: [], rv: {} };
   }
   const F = S.free;
   if (!F.pts || typeof F.pts !== 'object') F.pts = {};
@@ -250,6 +323,7 @@ function freeSt() {
   if (!F.cgSeen || typeof F.cgSeen !== 'object') F.cgSeen = {};
   if (!F.endings || typeof F.endings !== 'object') F.endings = {};
   if (!Array.isArray(F.titles)) F.titles = [];
+  if (!F.rv || typeof F.rv !== 'object') F.rv = {};
   return F;
 }
 function freeStRO() {
@@ -580,6 +654,8 @@ function freeBindHooks() {
   try { freeHookTradeFee(); } catch (e) { }
   try { freeHookBattle(); } catch (e) { }
   try { freeHookSafeLane(); } catch (e) { }
+  try { freeHookM8City(); } catch (e) { }
+  try { freeHookBattleDefeat(); } catch (e) { }
   /* 상단 목표 배지 — 자유 항해에서는 스토리 목표(1-1 …) 대신 자유 목표 배지를 그리게 갈아끼운다 */
   try {
     if (typeof m9GoalBadge === 'function' && !m9GoalBadge._freeWrapped) {
@@ -626,7 +702,11 @@ function freeConquer(tid, how) {
     F.cgSeen[r.cg] = 1;
     try { syncHUD(); if (typeof sfx === 'function') sfx('coin', .55); } catch (e) { }
     try { freeSave(); } catch (e) { }
-    freeConquestPopup(tid, how);
+    /* 1.1.3 — 제압 대화(결전 승리 win / 100% 평화 퇴출 peace100) → 기존 제압 CG 카드 */
+    const stage = (how === 'peace') ? 'peace100' : 'win';
+    try {
+      freeRivalTalk(tid, stage, { endLabel: T('계속', 'Continue'), onDone: () => freeConquestPopup(tid, how) });
+    } catch (e) { freeConquestPopup(tid, how); }
   } catch (e) { }
 }
 function freeCgCardHTML(o) {
@@ -809,24 +889,31 @@ function freeRivalCardHTML(tid) {
   const can = freeCanChallenge(tid);
   const sh = freeShare(tid);
   const pts = freePtsOf(tid), need = freeNeed(tid);
-  const free = freeOn();
   const b = FREE_RIVAL_BAT[tid];
   const statusCls = out ? 'win' : (can ? 'open' : 'off');
   const statusTxt = out ? T('제압 완료', 'Held') : (can ? T('결전 가능', 'Duel ready') : T('점유율 ' + sh + '%', sh + '% share'));
   const cgSeen = !!(F && F.cgSeen && F.cgSeen[r.cg]);
-  let btn;
-  if (out) btn = '<div class="frv-go out">✓ ' + T('제압 완료 — 관세 면제 · 특산 -10% · 안전 항로', 'Held — customs waived · local goods −10% · safe lanes') + '</div>';
-  else if (can) btn = '<button type="button" class="frv-go on" data-frvgo="' + tid + '">⚔ ' + T('결전 도전 — ' + r.name.ko + ' 기함', 'Duel the flagship — ' + r.name.en) + '</button>';
-  else btn = '<div class="frv-go dis">' + T('🔒 점유율 70% 이상이면 결전 도전 (지금 ' + sh + '%)', '🔒 Reach 70% share to challenge (now ' + sh + '%)') + '</div>';
+  let act;
+  if (out) act = '<div class="frv-go out">✓ ' + T('제압 완료 — 관세 면제 · 특산 -10% · 안전 항로', 'Held — customs waived · local goods −10% · safe lanes') + '</div>';
+  else if (can) act = '<button type="button" class="frv-go on" data-frvgo="' + tid + '">⚔ ' + T('결전 도전 — ' + r.name.ko + ' 기함', 'Duel — ' + r.name.en + '’s flagship') + '</button>';
+  else act = '<div class="frv-go dis">' + T('🔒 70% 이상이면 결전 (지금 ' + sh + '%)', '🔒 70% share to duel (now ' + sh + '%)') + '</div>';
   const rw = r.reward;
+  const talkBtn = '<button type="button" class="frv-talk" data-frvtalk="' + tid + '">💬 ' + T('대화', 'Talk') + '</button>';
   return '<div class="frv-card' + (out ? ' out' : '') + '">' +
-    '<div class="frv-hd"><span class="frv-no">' + (FREE_TERR_BY_ID[tid] ? FREE_TERR_BY_ID[tid].n : '') + '</span>' +
-    '<span class="frv-reg">' + T(r.reg.ko, r.reg.en) + '</span>' +
-    '<span class="frv-tier">' + T(r.tier.ko, r.tier.en) + ' · ' + '★'.repeat(r.stars) + '</span>' +
-    '<span class="frv-badge ' + statusCls + '">' + statusTxt + '</span></div>' +
-    '<div class="frv-who"><b>' + T(r.house.ko, r.house.en) + '</b> — <b>' + T(r.name.ko, r.name.en) + '</b> ' + T(r.epi.ko, r.epi.en) + '<br>' +
-    '<span class="dim">' + T('기함', 'Flagship') + '</span> <b>' + T(r.cls.ko + ' ' + r.flag.ko, r.cls.en + ' ' + r.flag.en) + '</b> <span class="dim">(' + T(r.cls.ko, r.cls.en) + ')</span><br>' +
-    '<span class="dim">' + T(r.fleet.ko, r.fleet.en) + ' · ' + T('해역 항구 ' + freePortList(tid).length + '곳', freePortList(tid).length + ' harbours in this sea') + '</span></div>' +
+    '<div class="frv-top">' +
+      '<div class="frv-ptbox"><canvas class="frv-pt" data-frvpt="' + r.pt + '" width="120" height="160"></canvas></div>' +
+      '<div class="frv-info">' +
+        '<div class="frv-hd"><span class="frv-no">' + (FREE_TERR_BY_ID[tid] ? FREE_TERR_BY_ID[tid].n : '') + '</span>' +
+        '<span class="frv-reg">' + T(r.reg.ko, r.reg.en) + '</span>' +
+        '<span class="frv-tier">' + T(r.tier.ko, r.tier.en) + ' · ' + '★'.repeat(r.stars) + '</span>' +
+        '<span class="frv-badge ' + statusCls + '">' + statusTxt + '</span></div>' +
+        '<div class="frv-who"><b class="frv-nm">' + T(r.name.ko, r.name.en) + '</b> ' + T(r.epi.ko, r.epi.en) + '<br>' +
+        '<span class="dim">' + T(r.house.ko, r.house.en) + '</span></div>' +
+        '<div class="frv-hub">📍 ' + T('본거지: ' + r.hubName.ko + '항', r.hubName.en + ' harbour') + '</div>' +
+        '<div class="frv-hub2">' + T('기함 ', 'Flagship ') + '<b>' + T(r.cls.ko + ' ' + r.flag.ko, r.cls.en + ' ' + r.flag.en) + '</b></div>' +
+        '<div class="frv-hub2">' + T(r.fleet.ko, r.fleet.en) + ' · ' + T('해역 항구 ' + freePortList(tid).length + '곳', freePortList(tid).length + ' harbours in this sea') + '</div>' +
+      '</div>' +
+    '</div>' +
     freeBarHTML(out ? 100 : sh) +
     '<div class="frv-pct"><span>' + T('점유율', 'Share') + ' <b>' + (out ? 100 : sh) + '%</b></span>' +
     '<span>' + T('70% 결전 · 100% 평화 퇴출', '70% duel · 100% bought out') + '</span></div>' +
@@ -836,8 +923,9 @@ function freeRivalCardHTML(tid) {
     '<div class="frv-rew">' + T('보상', 'Reward') + ' <b>' + num(rw.gold) + ' G</b> · ' + T('명성 +' + rw.fame, 'fame +' + rw.fame) + ' · ' + T('칭호 「' + rw.title.ko + '」', 'title “' + rw.title.en + '”') + '<br>' +
     T('제압 혜택', 'Benefit') + ' <b>🛃 ' + T('관세 면제', 'customs waived') + ' · 📦 ' + T('특산 -10%', 'local goods −10%') + ' · 🛡 ' + T('안전 항로', 'safe lanes') + '</b>' +
     ' · <span class="frv-cg' + (cgSeen ? ' on' : '') + '">🖼 ' + T('제압 CG ', 'Conquest CG ') + (cgSeen ? '✓ ' + T('확인', 'seen') : T('미확인', 'not yet')) + '</span></div>' +
-    btn + '</div>';
+    '<div class="frv-acts">' + talkBtn + act + '</div></div>';
 }
+
 function freeTycoonBlockHTML() {
   const st = freeTycoonStats();
   const F = freeStRO();
@@ -872,7 +960,7 @@ function freeOpenRivalsSheet() {
     let h = '<div class="frv-sum"><b>🏴 ' + T('해역 제압 ' + n + ' / 5', 'Seas held ' + n + ' / 5') + '</b>' +
       (tits.length ? '<span class="sub">' + T('칭호 ', 'Titles ') + tits.join(' ') + '</span>' : '') +
       '<span class="sub">' + T('다섯 해역의 라이벌 상단이 바다를 나눠 가지고 있습니다. 항구 투자·교역·수배서·상회 의뢰·해적 소탕으로 점유율을 올리고, 70%를 넘기면 라이벌 기함에 결전을 걸어 한 번에 끝낼 수 있습니다. 100%까지 채워 평화롭게 내보내도 됩니다.',
-        'Five rival houses divide these waters. Raise your share with port investment, trade, wanted bounties, guild commissions and raids — past 70% you may duel the rival flagship and finish her in one blow, or fill the bar to 100% and buy her out.') + '</span>' +
+        'Five rival houses divide these waters. Raise your share with port investment, trade, wanted bounties, guild commissions and raids — past 70% you may duel the rival flagship and finish them in one blow, or fill the bar to 100% and buy them out.') + '</span>' +
       (!isFree ? '<span class="sub" style="color:#ffb07a">' + T('※ 해역 패권 다툼은 타이틀 → 자유 항해 모드에서 도전할 수 있습니다.', '※ The dominance contest is played in Free Sail mode.') + '</span>' : '') +
       '</div>';
     for (const tid of FREE_ORDER) h += freeRivalCardHTML(tid);
@@ -883,6 +971,18 @@ function freeOpenRivalsSheet() {
       [T('🏛 세계 발견록', '🏛 World wonders'), () => { closeSheet(); setTimeout(() => { try { if (typeof wonderOpenCodex === 'function') wonderOpenCodex(); } catch (e) { } }, 150); }, 'ghost'],
       [T('닫기', 'Close'), closeSheet, 'ghost']]);
     const mb = document.querySelector('#modalBody'); if (mb) mb.classList.add('up-sheet');
+    /* 1.1.3 — 카드 16비트 초상화(ptPaint) + 💬 대화 버튼 */
+    document.querySelectorAll('#modalBody [data-frvpt]').forEach(cv => {
+      try {
+        const id = cv.getAttribute('data-frvpt');
+        ptImg(id); ptPaint(cv, id);
+        const im = PT.imgs[id];
+        if (im && !im.complete) im.addEventListener('load', () => { try { ptPaint(cv, id); } catch (e) { } }, { once: true });
+      } catch (e) { }
+    });
+    document.querySelectorAll('#modalBody [data-frvtalk]').forEach(el => {
+      el.onclick = (ev) => { ev.stopPropagation(); if (ev.stopImmediatePropagation) ev.stopImmediatePropagation(); freeRivalNpcTalk(el.getAttribute('data-frvtalk'), true); };
+    });
     document.querySelectorAll('#modalBody [data-frvgo]').forEach(el => {
       el.onclick = (ev) => { ev.stopPropagation(); if (ev.stopImmediatePropagation) ev.stopImmediatePropagation(); freeChallenge(el.getAttribute('data-frvgo')); };
     });
@@ -895,7 +995,21 @@ function freeOpenRivalsSheet() {
 /* =========================================================================
    7. 결전 도전 → 라이벌 기함 해전
    ========================================================================= */
+/* 1.1.3 — 결전 도전: 첫 도전이면 duel70 대면 컷씬(4~5줄) 뒤 결전 확인 시트 → 1.0.9 해전 */
 function freeChallenge(tid) {
+  try {
+    if (!freeOn()) { toast(T('해역 패권 다툼은 자유 항해 모드에서 즐길 수 있습니다', 'The dominance contest is played in Free Sail mode'), 2200); return; }
+    const r = FREE_RIVALS[tid]; if (!r) return;
+    if (freeRivalOut(tid)) { toast(T('이미 제압한 해역입니다', 'This sea is already yours'), 1800); return; }
+    if (!freeCanChallenge(tid)) { toast(T('점유율 70% 이상이 되어야 결전을 걸 수 있습니다 — 지금 ' + freeShare(tid) + '%', 'Reach 70% share before the decisive battle — now ' + freeShare(tid) + '%'), 2400); return; }
+    const F = freeSt();
+    const key = 'd70_' + tid;
+    if (F.rv[key]) { freeChallengeSheet(tid); return; }
+    F.rv[key] = 1; try { freeSave(); } catch (e) { }
+    freeRivalTalk(tid, 'duel70', { endLabel: '⚔ ' + T('결전 준비', 'Prepare the duel'), onDone: () => freeChallengeSheet(tid) });
+  } catch (e) { }
+}
+function freeChallengeSheet(tid) {
   try {
     if (!freeOn()) { toast(T('해역 패권 다툼은 자유 항해 모드에서 즐길 수 있습니다', 'The dominance contest is played in Free Sail mode'), 2200); return; }
     const r = FREE_RIVALS[tid]; if (!r) return;
@@ -929,7 +1043,7 @@ function freeStartRivalBattle(tid) {
       try { SCENES.battle.enter({ kind: 'rival_' + tid, rivalId: tid, alive: true }); }
       catch (e) { }
     });
-    toast(T('⚔ 결전 — ' + r.cls.ko + ' ' + r.flag.ko + '가 포문을 열었습니다', '⚔ Decisive battle — ' + r.cls.en + ' ' + r.flag.en + ' opens her gunports'), 2400);
+    toast(T('⚔ 결전 — ' + r.cls.ko + ' ' + r.flag.ko + '가 포문을 열었습니다', '⚔ Decisive battle — ' + r.cls.en + ' ' + r.flag.en + ' opens all gunports'), 2400);
   } catch (e) { }
 }
 
@@ -1120,7 +1234,7 @@ function freeStart(hero, port) {
     try { localStorage.setItem('cac.m9hero', M9.hero); } catch (e) { }
   } catch (e) { }
   S.gameMode = 'free';
-  S.free = { v: 1, pts: {}, out: {}, tradeAcc: {}, cgSeen: {}, endings: {}, titles: [], hero: ((typeof M9 !== 'undefined' && M9 && M9.hero) || 'edward'), startPort: port || 'london', born: Date.now() };
+  S.free = { v: 1, pts: {}, out: {}, tradeAcc: {}, cgSeen: {}, endings: {}, titles: [], rv: {}, hero: ((typeof M9 !== 'undefined' && M9 && M9.hero) || 'edward'), startPort: port || 'london', born: Date.now() };
   /* 1.1.1 — 세계 유적 발견 기록(S.wonders)도 새 자유 항해에서 초기화 */
   try { delete S.wonders; } catch (e) { S.wonders = null; }
   freeSt();
@@ -1153,7 +1267,7 @@ function freeShowIntro() {
         '위쪽 <b>🏴 자유 항해 배지</b>를 누르면 언제든 <b>해역 패권 지도</b>를 엽니다. 저장은 스토리 모드와 완전히 분리된 <b>자유 항해 전용 슬롯</b>에 됩니다.',
         'Spring 1588 — <b>Free Sail</b>. No debt, no scripted tale. Yet the five seas are divided among <b>rival companies</b>.<br><br>' +
         '· Raise your share in each sea with port <b>investment</b>, <b>trade</b>, wanted <b>bounties</b>, guild <b>commissions</b> and <b>raids</b>.<br>' +
-        '· Past <b>70%</b> share you may duel the rival flagship and oust her in one blow — or fill the bar to <b>100%</b> and buy her out peacefully.<br>' +
+        '· Past <b>70%</b> share you may duel the rival flagship and oust them in one blow — or fill the bar to <b>100%</b> and buy them out peacefully.<br>' +
         '· A sea you hold is yours for good: <b>customs waived · local goods −10% · safe lanes</b>.<br><br>' +
         'Tap the <b>🏴 Free Sail badge</b> at the top to open the <b>sea dominance chart</b> any time. Your free voyage saves to its own slot, fully separate from the story.') + '</p>';
     openSheet(T('자유 항해 — 다섯 해역의 라이벌', 'Free sail — five rival seas'), html, [
@@ -1314,6 +1428,542 @@ try {
 } catch (e) { }
 
 /* =========================================================================
+   10b. 라이벌 6단계 대사 (1명당 6장면 × 5명 = 30장면 · 한/영) + 전용 대화 모달
+        + 5개 본거지 항구 도트 NPC(`!`) 직접 대면   — 1.1.3
+   · first(첫 대면) · warn35(35% 돌파 견제) · duel70(70% 결전 직전 컷씬)
+     · win(결전 승리) · peace100(100% 평화 퇴출) · lose(결전 패배)
+   · w: 'r' 라이벌 · 'h' 주인공 · 'n' 나레이션
+   ========================================================================= */
+const FREE_RIVAL_TALK = {
+  europe: {
+    first: [
+      { w: 'r', ko: '북해의 안개 속에서 낯선 돛을 보면, 보통은 그냥 지나치지 않소. 자네가 요즘 함부르크 부두에서 이름을 올리고 있다더군.', en: 'When a strange sail shows in the North Sea fog, I seldom let it pass. Word has it your name is rising on the Hamburg quays.' },
+      { w: 'h', ko: '푸른 나침반 상단의 한스 베버 선장. 북해의 항로를 나눠 가진 분으로 들었습니다.', en: 'Captain Hans Weber of the Blue Compass Company. They say you hold the North Sea lanes in your share.' },
+      { w: 'r', ko: '나눠 가졌다? 허, 이 바다의 바람은 누구의 것도 아니지. 다만 누가 그 바람을 제일 오래 견디는가의 문제일 뿐이야.', en: 'In my share? Hah — no man owns this wind. The only question is who endures it longest.' },
+      { w: 'r', ko: '북풍의 서약이 지켜보겠소. 내 바다에서 장사할 테면, 내 방식대로 배워 오시오.', en: 'The Northwind Oath will be watching. If you mean to trade in my waters, learn the trade my way.' }
+    ],
+    warn35: [
+      { w: 'r', ko: '자네 장부가 부쩍 두꺼워졌더군. 함부르크 창고에도, 뤼베크 계단에도 자네 이름이 오르내리오.', en: 'Your ledger has thickened of late. Your name is spoken in the Hamburg warehouses and on the Lübeck stairs.' },
+      { w: 'r', ko: '북해는 넓지 않소. 안개가 걷히면 누가 어느 자리에 서 있는지 다 보이는 법이지.', en: 'The North Sea is not wide. When the fog lifts, every man sees who stands where.' },
+      { w: 'r', ko: '한 번만 더 내 항로를 건드리면 — 그때는 나침반이 아니라 포문으로 인사하겠소.', en: 'Touch my lanes once more and I will salute you with gunports, not a compass.' }
+    ],
+    duel70: [
+      { w: 'r', ko: '끝내 여기까지 왔군. 자네 깃발이 내 북해의 절반을 가리기 시작했어.', en: 'So you have come this far after all. Your colours now cover half my North Sea.' },
+      { w: 'h', ko: '물러설 생각은 없습니다. 이 바다의 몫은 직접 겨루어 정하죠.', en: 'You know I will not back down. Let us settle this sea’s share by force of arms.' },
+      { w: 'r', ko: '좋아. 나는 서른 해 동안 이 바다에서 서약을 지켜 왔소. 오늘 그 서약의 값을 보여 주겠소.', en: 'Good. For thirty years I have kept my oath on this water. Today I will show you what it is worth.' },
+      { w: 'r', ko: '「북풍의 서약」, 돛을 올려라! 북해가 어느 쪽 편인지 가려 보자!', en: 'Northwind Oath, make sail! Let the North Sea show whose side it takes!' }
+    ],
+    win: [
+      { w: 'r', ko: '…부러진 돛대를 붙들고 서 있는 것도 이제 끝이군. 자네 포문이 내 서약보다 무거웠어.', en: '…There is an end to standing by a splintered mast. Your guns weighed heavier than my oath.' },
+      { w: 'h', ko: '좋은 항해였습니다, 선장님.', en: 'That was a fine fight, Captain.' },
+      { w: 'r', ko: '북해는 자네 것이라네. 허나 안개는 배신하지 않지 — 자네가 나보다 오래 버티길 빌겠소.', en: 'The North Sea is yours now. But the fog does not betray — I hope you hold it longer than I did.' },
+      { w: 'n', ko: '「북풍의 서약」이 붉은 깃을 내리고, 푸른 나침반의 깃발이 안개 속으로 사라졌다.', en: '“Northwind Oath” strikes its colours, and the Blue Compass banner fades into the fog.' }
+    ],
+    peace100: [
+      { w: 'r', ko: '백 번을 세어 보았소. 함부르크의 창고도, 베르겐의 대구도, 이제 전부 자네 나침반을 가리키고 있더군.', en: 'I have counted a hundred times. The Hamburg warehouses, the Bergen cod — all of it points to your compass now.' },
+      { w: 'h', ko: '싸우지 않고 끝내고 싶었습니다. 북해의 선장님이 떠나지 않으셔도 됩니다.', en: 'I wanted to end this without a fight. You need not leave the North Sea, Captain.' },
+      { w: 'r', ko: '아니, 서약은 서약이오. 상단의 깃발을 접겠소. 대신 이 바다를 늙은 선장의 나침반처럼 아껴 주게.', en: 'No. An oath is an oath. I fold the company’s banner — only keep this sea like an old captain keeps his compass.' },
+      { w: 'n', ko: '한스 베버가 「북풍의 서약」의 깃발을 접고, 함부르크의 안개 속으로 조용히 물러났다.', en: 'Hans Weber folds the banner of “Northwind Oath” and slips quietly into the Hamburg fog.' }
+    ],
+    lose: [
+      { w: 'r', ko: '훌륭한 포격이었네. 허나 북해에서 서약을 꺾으려면 서른 해는 더 항해해야 할걸.', en: 'A fine broadside. But to break an oath in the North Sea, you will need thirty more years of sailing.' },
+      { w: 'h', ko: '…배를 고치고 다시 오겠습니다. 서약은 그때 듣겠습니다.', en: '…I will repair my ship and return. I will hear your oath then.' }
+    ]
+  },
+  med: {
+    first: [
+      { w: 'r', ko: '베네치아의 다리 위에서 당신 이야기를 들었어요. ‘바다의 한 몫을 정직하게 세는 선장’이라고요.', en: 'I heard of you on a bridge in Venice. ‘A captain who counts their share of the sea honestly,’ they said.' },
+      { w: 'h', ko: '황금 저울 상단의 비앙카 로시. 지중해의 값을 매기는 분이군요.', en: 'Bianca Rossi of the Golden Scale Company. You are the one who sets the price of the Middle Sea.' },
+      { w: 'r', ko: '값을 매기는 게 아니라, 저울의 접시에 무엇을 올릴지 정하는 거지요. 당신이 올린 것은… 아직 가볍네요.', en: 'I do not set prices — I decide what goes on the pans. What you have placed there… is still light.' },
+      { w: 'r', ko: '좋아요. 이 바다에서 우리 저울과 견줄 배를 만들 수 있나, 두고 보죠.', en: 'Very well. Let us see whether you can build a ship that balances my scales.' }
+    ],
+    warn35: [
+      { w: 'r', ko: '당신의 몫이 눈에 띄게 무거워졌어요. 제노바의 창고에서도, 이스탄불의 시장에서도 들리는군요.', en: 'Your share has grown heavy enough to notice. It is spoken of in Genoa’s warehouses and in Istanbul’s bazaar.' },
+      { w: 'r', ko: '저울은 정직하지만, 저울을 가진 자는 정직하지 않아도 되지요. 다음에는 조금 아프게 재 드릴게요.', en: 'A scale is honest — its holder need not be. Next time I shall weigh you a little more painfully.' }
+    ],
+    duel70: [
+      { w: 'r', ko: '드디어 저울이 당신 쪽으로 기울기 시작했군요. 이대로 두면 내 이름이 당신 뒤에 붙겠어요.', en: 'At last the scale is tipping your way. Left alone, my name will be written behind yours.' },
+      { w: 'h', ko: '당신이 정한 값이면, 오늘 그 값을 치르겠습니다.', en: 'If that is the price you set, I will pay it today.' },
+      { w: 'r', ko: '값은 금화가 아니에요, 선장. 이 바다에서 누가 더 무거운가 — 그것이 저울의 질문이지요.', en: 'The price is not gold, Captain. Who weighs more on this sea — that is the question the scales ask.' },
+      { w: 'r', ko: '「금빛 저울」, 포문을 열어라! 베네치아의 계산은 틀린 적이 없어요.', en: 'Golden Scale, open the gunports! Venice’s arithmetic has never been wrong.' }
+    ],
+    win: [
+      { w: 'r', ko: '…접시가 뒤집혔군요. 이렇게 무거운 쪽은 처음 봅니다.', en: '…The pans have overturned. I have never seen the heavier side weigh like this.' },
+      { w: 'h', ko: '저울은 정직하다고 하셨지요. 오늘은 제 편이 더 무거웠습니다.', en: 'You said the scale is honest. Today mine was the heavier side.' },
+      { w: 'r', ko: '가져가세요, 지중해의 몫을. 다만 기억하세요 — 저울은 언제든 다시 기울 수 있다는 걸.', en: 'Take the Mediterranean’s share. Only remember — the scales can tip again at any time.' },
+      { w: 'n', ko: '비앙카가 금빛 저울을 내려놓았다. 부서진 돛과 함께 황금 저울 상단의 깃발이 물 위로 내려앉았다.', en: 'Bianca sets down her golden scales. With her tattered sails, the banner of the Golden Scale sinks onto the water.' }
+    ],
+    peace100: [
+      { w: 'r', ko: '계산이 끝났어요. 백 번을 더 재어도 답은 하나 — 이 바다의 값은 이제 당신이 정하게 됩니다.', en: 'The reckoning is done. Weigh it a hundred times more and the answer is one: you set the price of this sea now.' },
+      { w: 'h', ko: '정직한 거래였습니다, 비앙카.', en: 'It was honest trade, Bianca.' },
+      { w: 'r', ko: '정직한 거래라… 상단은 깃발을 접겠어요. 대신 금화를 셀 때 저울을 잊지 마세요.', en: 'Honest trade… The company will fold its banner. Only do not forget the scales when you count your gold.' },
+      { w: 'n', ko: '비앙카 로시가 산마르코 광장 쪽으로 돌아섰다. 황금 저울 상단의 깃발이 천천히 내려졌다.', en: 'Bianca Rossi turns back toward Piazza San Marco. The Golden Scale’s banner is lowered, slowly.' }
+    ],
+    lose: [
+      { w: 'r', ko: '접시가 당신 쪽으로 기울지 않았네요. 다음에는 계산을 더 정확히 해 오세요.', en: 'The pan did not tip your way. Come back next time with your arithmetic more exact.' },
+      { w: 'h', ko: '…저울은 이제부터 제가 다시 재겠습니다.', en: '…From now on, I will weigh the scales myself.' }
+    ]
+  },
+  afro_ind: {
+    first: [
+      { w: 'r', ko: '하하! 캘리컷 연꽃 연못까지 새 돛이 들어왔다고 해서 나왔지. 자네가 그 호크 선장인가?', en: 'Haha! They told me a new sail had come into Calicut’s lotus pond. So you are Captain Hawk?' },
+      { w: 'h', ko: '붉은 사암 상단의 코피 다우. 인도양의 향신료를 쥔 분으로 들었습니다.', en: 'Kofi Dao of the Red Sandstone Company. They say the spices of the Indian Ocean are in your hands.' },
+      { w: 'r', ko: '향신료는 쥐는 게 아니라, 몬순과 함께 찾아와 누구에게나 향기를 남기는 걸세. 자네도 한 번 맡아 보게!', en: 'Spice is not held — it comes with the monsoon and leaves its scent on everyone. Take a breath of it yourself!' },
+      { w: 'r', ko: '좋아, 마음에 들었어. 하지만 이 바다의 사암 빛은 아직 내 것이니, 함부로 밟지 말게나.', en: 'Good, I like you. But the sandstone colour of this sea is still mine — mind where you step.' }
+    ],
+    warn35: [
+      { w: 'r', ko: '허, 자네 장부가 코친에서 고아까지 소문났네. 내 향신료 창고에 자네 깃이 걸리기 시작했어.', en: 'Ho — your ledger is the talk from Cochin to Goa. Your colours are beginning to hang over my spice stores.' },
+      { w: 'r', ko: '인도양의 바람은 오래 불지 않네. 오늘 자네 편이면, 내일은 내 편이지.', en: 'The winds of the Indian Ocean do not blow long for one man. With you today, with me tomorrow.' },
+      { w: 'r', ko: '몬순이 바뀔 때까지는… 내 바다에서 조심하는 게 좋을 걸세.', en: 'Until the monsoon turns… best tread lightly in my sea.' }
+    ],
+    duel70: [
+      { w: 'r', ko: '정말 끝까지 왔군! 자네 깃발이 사암의 왕관보다 높이 올라갔어.', en: 'You truly came all the way! Your banner flies higher than the Sandstone Crown now.' },
+      { w: 'h', ko: '향신료의 값을 정하는 건 바람이지만, 이 바다의 주인은 배로 정해지지요.', en: 'The wind sets the price of spice — but who owns this sea is settled by ships.' },
+      { w: 'r', ko: '호탕한 대답이군! 마음에 들어. 사암 위에 왕관을 얹을 자격이 있는지, 오늘 직접 보여 보게나!', en: 'A bold answer! I like it. Show me today whether you are fit to set a crown on this sandstone!' },
+      { w: 'r', ko: '「사암의 왕관」, 돛을 펴라! 몬순이 어느 쪽을 밀어 주는지 보자고!', en: 'Sandstone Crown, spread the sails! Let us see which way the monsoon pushes!' }
+    ],
+    win: [
+      { w: 'r', ko: '하하하! 통쾌하군! 내 기함이 모래빛 돛을 내렸으니, 오늘 몬순은 자네 편이었어.', en: 'Hahaha! Splendid! My flagship has lowered its sand-coloured sails — today the monsoon was yours.' },
+      { w: 'h', ko: '명예로운 해전이었습니다, 코피.', en: 'That was an honourable battle, Kofi.' },
+      { w: 'r', ko: '인도양을 가져가게. 허나 향신료 냄새는 어디까지나 따라다니는 법 — 자네도 곧 알게 될 걸세.', en: 'Take the Indian Ocean. But the scent of spice follows a man everywhere — you will learn that soon enough.' },
+      { w: 'n', ko: '코피 다우가 웃으며 사암의 왕관 깃을 내렸다. 붉은 사암 상단의 돌탑이 캘리컷의 물가에 고요히 잠겼다.', en: 'Kofi Dao lowers the Sandstone Crown’s banner with a laugh. The red sandstone towers of his company fall still along Calicut’s shore.' }
+    ],
+    peace100: [
+      { w: 'r', ko: '백 가지 향신료를 다 세어 봐도 답이 하나로군. 캘리컷의 저잣거리도, 코친의 후릿그물도 이제 자네를 부르네.', en: 'Count all a hundred spices and the answer is one. Calicut’s market street and Cochin’s fishing nets call your name now.' },
+      { w: 'h', ko: '싸움까지 갈 필요가 없어 다행입니다. 코피, 이 바다는 여전히 당신이 아는 바다일 겁니다.', en: 'I am glad it need not come to a battle. Kofi, this sea will still be the sea you know.' },
+      { w: 'r', ko: '고맙군! 상단의 깃은 접겠어. 허나 자네 배에는 언제든 내 향신료를 실어 주겠네 — 옛 경쟁자의 선의일세.', en: 'Thank you! I will fold the company’s colours. But my spices will still load onto your ship any day — an old rival’s goodwill.' },
+      { w: 'n', ko: '코피 다우가 호탕하게 웃으며 붉은 사암 상단의 깃발을 접었다. 캘리컷의 연꽃 연못이 잔잔했다.', en: 'Kofi Dao laughs heartily and folds the banner of the Red Sandstone Company. Calicut’s lotus pond lies calm.' }
+    ],
+    lose: [
+      { w: 'r', ko: '하하! 이번엔 내 몬순이 더 세게 불었지. 하지만 자네 솜씨, 마음에 들었어.', en: 'Haha! My monsoon blew harder this time. Still, I liked your style.' },
+      { w: 'h', ko: '다음 몬순에는 다시 오겠습니다.', en: 'I will come again with the next monsoon.' }
+    ]
+  },
+  east_asia: {
+    first: [
+      { w: 'r', ko: '부산포의 장터에 낯선 깃이 걸렸습니다. 창해 상단의 장부에 오르지 않은 이름이라, 직접 보러 왔지요.', en: 'An unfamiliar banner has appeared in Busanpo’s market. It is a name not yet entered in the Azure Sea Company’s ledger, so I came to see it myself.' },
+      { w: 'h', ko: '창해 상단의 임청 상단장. 동쪽 바다를 쥔 분으로 들었습니다.', en: 'Guild Mistress Lin Qing of the Azure Sea Company. They say the eastern waters are in your keeping.' },
+      { w: 'r', ko: '쥐었다기보다는, 잠시 맡아 두고 있을 뿐입니다. 바다는 강물이 다 모인 뒤에야 주인이 정해지는 법이지요.', en: 'Rather than kept, I am only holding them a while. A sea gets its master only after every river has joined it.' },
+      { w: 'r', ko: '선장의 강물이 어디까지 흐르는지, 제 청룡의 눈으로 지켜보겠습니다.', en: 'I shall watch with the Azure Dragon’s eye just how far your river flows.' }
+    ],
+    warn35: [
+      { w: 'r', ko: '선장의 몫이 동해의 물결을 넘어오기 시작했습니다. 마카오의 창고에서도 선장 이야기가 들리더군요.', en: 'Your share is beginning to cross the swells of the eastern sea. They speak of you in Macao’s warehouses too.' },
+      { w: 'r', ko: '용은 잠잘 때도 물길을 기억합니다. 저를 깨우지 않는 편이 선장께도 좋을 듯하군요.', en: 'A dragon remembers the course of the water even in sleep. It would be well for you not to wake me.' }
+    ],
+    duel70: [
+      { w: 'r', ko: '…역시 여기까지 오셨군요. 청룡의 수면이 흔들리고 있습니다.', en: '…So you have come this far after all. The Azure Dragon’s water is stirring.' },
+      { w: 'h', ko: '임청 상단장. 이제 이 바다의 몫은 말이 아니라 돛으로 정할 때가 됐습니다.', en: 'Guild Mistress Lin Qing. It is time this sea’s share was settled not by words but by sails.' },
+      { w: 'r', ko: '좋습니다. 저는 이 바다를 십 년 동안 접어 온 장부로 다스렸습니다. 선장은 무엇으로 다스리시겠습니까.', en: 'Very well. For ten years I have ruled this sea by a ledger folded shut. With what will you rule it, Captain?' },
+      { w: 'h', ko: '다음 계절의 장부로 다스리겠습니다 — 아직 아무도 적지 못한 장부로.', en: 'With next season’s ledger — one no one has yet been able to write.' },
+      { w: 'n', ko: '임청이 부채를 접었다. 「창해의 청룡」, 돛을 올렸습니다.', en: 'Lin Qing closes her fan. “Azure Dragon of the Deep” makes sail.' }
+    ],
+    win: [
+      { w: 'r', ko: '…청룡의 깃을 제가 접겠습니다. 선장의 장부가 제 장부보다 무거웠군요.', en: '…I will fold the Azure Dragon’s banner myself. Your ledger weighed heavier than mine.' },
+      { w: 'h', ko: '좋은 승부였습니다. 동쪽 바다는 당신이 아는 그대로 남아 있을 겁니다.', en: 'It was a good contest. The eastern sea will remain as you know it.' },
+      { w: 'r', ko: '동쪽 바다가 선장의 이름을 부르기 시작했습니다. 허나 바다는 기억을 오래 하는 법 — 잊지 말고 잘 다스리십시오.', en: 'The eastern sea is beginning to call your name. But the sea has a long memory — rule it well, and do not forget that.' },
+      { w: 'n', ko: '임청이 청룡 깃을 천천히 접었다. 창해 상단의 깃발이 부산포의 바람에 실려 내려갔다.', en: 'Lin Qing slowly lowers the azure dragon banner. The Azure Sea Company’s colours drift down on the Busanpo wind.' }
+    ],
+    peace100: [
+      { w: 'r', ko: '십 년의 장부를 다 펼쳐 보았습니다. 어느 쪽을 봐도 선장의 이름이 먼저 적혀 있더군요.', en: 'I have opened ten years of ledgers. On every page, it is your name written first.' },
+      { w: 'h', ko: '힘을 쓰지 않고 끝나 다행입니다. 동쪽 바다의 상단장님이 계셔야 할 자리입니다.', en: 'I am glad it ended without force. This eastern sea still needs its guild mistress.' },
+      { w: 'r', ko: '아니요. 상단은 깃을 접겠습니다. 다만 선장, 이 바다의 물길은 제가 알려 드린 대로 쓰십시오.', en: 'No. The company will fold its banner. Only, Captain — use these waterways as I taught you.' },
+      { w: 'n', ko: '임청이 고개를 숙이고 물러섰다. 창해 상단의 청룡 깃이 조용히 내려졌다.', en: 'Lin Qing bows her head and withdraws. The Azure Sea Company’s dragon banner is lowered in silence.' }
+    ],
+    lose: [
+      { w: 'r', ko: '선장의 장부는 아직 한 계절이 모자랐군요. 청룡은 오늘도 잠들지 않았습니다.', en: 'Your ledger is still one season short, Captain. The Azure Dragon did not sleep today either.' },
+      { w: 'h', ko: '…그 한 계절을 채워 다시 오겠습니다.', en: '…I will fill that season and return.' }
+    ]
+  },
+  americas: {
+    first: [
+      { w: 'r', ko: '아바나의 항구가 들썩이더군. 황금 독수리의 보물선단 코앞에서 새 상회가 이름을 걸었다고.', en: 'All Havana is buzzing. A new company has hung out its sign right under the Golden Eagle’s treasure fleet.' },
+      { w: 'h', ko: '황금 독수리 상회의 카르멘 베가. 신대륙의 바다를 쥔 분이군요.', en: 'Carmen Vega of the Golden Eagle Company. You hold the waters of the New World.' },
+      { w: 'r', ko: '쥐었지. 카리브의 보물선단, 북미의 은, 모두 독수리 날개 아래다. …근데 재밌는 얼굴이야, 너.', en: 'I do. The Caribbean treasure fleet, the silver of the north — all under the eagle’s wings. …But you have an interesting face.' },
+      { w: 'r', ko: '잘 지켜 보라고, 선장. 독수리가 바다를 내려다보는 동안에는 누구도 높이 날지 못해.', en: 'Watch closely, Captain. While the eagle looks down on the sea, no one flies higher.' }
+    ],
+    warn35: [
+      { w: 'r', ko: '소문이 아바나까지 왔어. 네 깃발이 카리브의 절반을 가리기 시작했다고.', en: 'The word reached Havana. Your banner now covers half the Caribbean.' },
+      { w: 'r', ko: '황금 독수리는 자기 그림자 안에서 다른 날개가 펄럭이는 걸 참지 못해. 경고는 한 번뿐이야.', en: 'The Golden Eagle does not suffer other wings beating inside her shadow. You get one warning.' }
+    ],
+    duel70: [
+      { w: 'r', ko: '…결국 해냈군. 신대륙의 바다를 반으로 가른 선장이 여기 서 있어.', en: '…You actually did it. The captain who split the New World’s sea in two stands right here.' },
+      { w: 'h', ko: '카르멘 베가. 이제 독수리의 날개가 어디까지 뻗는지 직접 보겠습니다.', en: 'Carmen Vega. Now I will see for myself how far the eagle’s wings reach.' },
+      { w: 'r', ko: '좋아! 재미있어지잖아. 나는 스페인 왕실의 은을 실어 나르던 배에서부터 이 바다를 이겼어.', en: 'Good! Now it gets interesting. I have been winning this sea since the days I ran Spanish silver for the Crown.' },
+      { w: 'r', ko: '보물선단 하나면 도시를 살 수 있지. 네 배 한 척이 황금 독수리 앞에서 뭘 할 수 있는지 보자고!', en: 'One treasure fleet can buy a city. Let us see what one ship can do before the Golden Eagle!' },
+      { w: 'h', ko: '충분히 해 볼 만한 일입니다.', en: 'It will be quite enough.' }
+    ],
+    win: [
+      { w: 'r', ko: '…하! 황금 독수리가 추락한 건 처음이야. 네 포문, 정말 독했어.', en: '…Ha! First time the Golden Eagle has ever been shot down. Those guns of yours are vicious.' },
+      { w: 'h', ko: '당신의 날개는 정말 강했습니다. 이 바다를 지키기엔 충분한 상대였습니다.', en: 'Your wings were strong indeed. A worthy foe for this sea.' },
+      { w: 'r', ko: '신대륙의 바다는 이제 네 것이야. 보물선단도, 은의 항로도. …근데 언젠가 다시 기억해 — 독수리는 떨어진 자리에서 다시 날아오른다.', en: 'The New World’s seas are yours now. The fleet, the silver roads — all of it. …But remember someday: an eagle rises again from where it fell.' },
+      { w: 'n', ko: '카르멘 베가가 황금 독수리 깃을 찢어 바다에 던졌다. 신대륙의 파도가 그 이름을 삼켰다.', en: 'Carmen Vega tears the golden eagle banner and casts it on the swell. The waves of the New World swallow its name.' }
+    ],
+    peace100: [
+      { w: 'r', ko: '백 번을 세었어. 카리브의 보물선단도, 베라크루즈의 은이도 전부 네 이름을 적고 있더군.', en: 'I counted a hundred times. The Caribbean treasure fleet, the silver of Veracruz — all of it writes your name now.' },
+      { w: 'h', ko: '독수리를 떨어뜨리지 않고 끝내고 싶었습니다.', en: 'I wanted to end this without bringing the eagle down.' },
+      { w: 'r', ko: '허. 상회의 깃발은 내리지. 대신 약속해 — 이 바다의 보물은 나눠 가지고, 독수리의 이름은 그대로 두겠다고.', en: 'Ha. The company’s banner comes down. But promise me — you will share this sea’s treasure and leave the eagle its name.' },
+      { w: 'n', ko: '카르멘 베가가 모자를 벗어 가슴에 얹었다. 황금 독수리 상회의 깃발이 아바나의 노을 속에서 내렸다.', en: 'Carmen Vega removes her hat and presses it to her breast. The banner of the Golden Eagle is lowered into the Havana sunset.' }
+    ],
+    lose: [
+      { w: 'r', ko: '하하! 아직 독수리 그림자 밖으로 못 나왔군. 이 바다는 한 겹 더 깊어.', en: 'Haha! Still not out from under the eagle’s shadow. This sea runs one layer deeper.' },
+      { w: 'h', ko: '…그 겹을 헤치고 다시 오겠습니다.', en: '…I will cut through that layer and return.' }
+    ]
+  }
+};
+
+/* 5개 해역 대표의 본거지 항구 (1곳씩) — 자유 항해 모드에서만 도트 NPC 출현 */
+const FREE_RIVAL_HUB = { hamburg: 'europe', venice: 'med', calicut: 'afro_ind', busanpo: 'east_asia', havana: 'americas' };
+const FREE_RIVAL_NPC = {
+  europe:    { pos: [0.44, 0.785], sheet: 'ws_gentleman',     reg: 'north' },
+  med:       { pos: [0.505, 0.790], sheet: 'ws_woman',        reg: 'med' },
+  afro_ind:  { pos: [0.325, 0.690], sheet: 'ws_india_merchant', reg: 'india_sea' },
+  east_asia: { pos: [0.56, 0.745], sheet: 'ws_korea_woman',   reg: 'korea' },
+  americas:  { pos: [0.545, 0.740], sheet: 'ws_cb_woman',     reg: 'caribbean' }
+};
+function freeRivalHubTid(pid) { return FREE_RIVAL_HUB[pid] || ''; }
+function freeRivalStageOf(tid) {
+  if (freeRivalOut(tid)) return 'gone';
+  if (freeCanChallenge(tid)) return 'duel70';
+  if (freeShare(tid) >= 35) return 'warn35';
+  return 'first';
+}
+
+/* ─── 라이벌 대화 모달 (금장 초상화 액자 + 어두운 배경 + 탭해서 계속 ▼) ─── */
+const RVT = { open: false, tid: '', stage: '', steps: [], i: 0, typing: null, full: '', ended: false, onDone: null, endOpts: null, note: '', endLabel: '' };
+function frvHeroInfo() {
+  const ev = (typeof M9 !== 'undefined' && M9 && M9.hero === 'evelyn');
+  return { id: ev ? 'evelyn_hawk' : 'edward_hawk', ko: ev ? '에블린 호크' : '에드워드 호크', en: ev ? 'Evelyn Hawk' : 'Edward Hawk',
+    roleKo: ev ? '호크 가문의 여선장' : '호크 가문의 선장', roleEn: 'Captain of House Hawk' };
+}
+function frvSpeaker(tid, w) {
+  const r = FREE_RIVALS[tid]; if (!r) return null;
+  const en = (typeof LANG !== 'undefined' && LANG === 'en');
+  if (w === 'h') { const h = frvHeroInfo(); return { name: en ? h.en : h.ko, role: en ? h.roleEn : h.roleKo, pt: h.id }; }
+  if (w === 'n') return null;
+  return { name: en ? r.name.en : r.name.ko, role: en ? r.house.en : r.house.ko, pt: r.pt };
+}
+function frvModalEl() {
+  let el = document.getElementById('frvd');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'frvd'; el.className = 'hidden';
+    el.innerHTML = '<div class="sh"></div>' +
+      '<div class="hd"><span class="rg" id="frvdReg"></span><span class="hs" id="frvdHouse"></span></div>' +
+      '<div class="mid"><div class="ptfr" id="frvdFrame"><canvas id="frvdCv" width="120" height="160"></canvas></div>' +
+      '<div class="cap" id="frvdCap"></div></div>' +
+      '<div class="bx" id="frvdBox"><div class="nm"><span id="frvdWho"></span><i id="frvdRole"></i></div>' +
+      '<div id="frvdTx"></div><div id="frvdNote"></div><div id="frvdNx"></div><div id="frvdOpts"></div></div>';
+    (document.getElementById('stage') || document.body).appendChild(el);
+    el.addEventListener('click', (ev) => {
+      try { if (ev.target && ev.target.closest && ev.target.closest('#frvdOpts button')) return; } catch (e) { }
+      frvTap();
+    });
+  }
+  return el;
+}
+function frvSizePortrait() {
+  try {
+    const fr = document.getElementById('frvdFrame'); if (!fr) return;
+    const st = document.getElementById('stage');
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    const sw = (st && st.clientWidth) ? st.clientWidth : (window.innerWidth || 390);
+    const target = Math.max(120, Math.min(190, sw * 0.40));
+    let k = Math.max(1, Math.round(target * dpr / 120));
+    const kmax = Math.max(1, Math.floor(sw * 0.52 * dpr / 120));
+    if (k > kmax) k = kmax;
+    fr.style.setProperty('--pk', String(k / dpr));
+  } catch (e) { }
+}
+function frvPaintFor(pt) {
+  try {
+    const cv = document.getElementById('frvdCv'); if (!cv || !pt) return;
+    ptImg(pt); ptPaint(cv, pt);
+    const im = PT.imgs[pt];
+    if (im && !im.complete) im.addEventListener('load', () => { try { if (RVT.open && RVT.lastPt === pt) ptPaint(cv, pt); } catch (e) { } }, { once: true });
+    RVT.lastPt = pt;
+  } catch (e) { }
+}
+function freeRivalTalk(tid, stage, o) {
+  o = o || {};
+  const r = FREE_RIVALS[tid]; if (!r) { if (o.onDone) o.onDone(); return; }
+  const steps = (o.steps && o.steps.length) ? o.steps : (FREE_RIVAL_TALK[tid] || {})[stage];
+  if (!steps || !steps.length) { if (o.onDone) o.onDone(); return; }
+  const el = frvModalEl();
+  RVT.open = true; RVT.tid = tid; RVT.stage = stage; RVT.steps = steps; RVT.i = 0;
+  RVT.onDone = o.onDone || null; RVT.endOpts = o.opts || null; RVT.note = o.note || ''; RVT.endLabel = o.endLabel || T('계속', 'Continue');
+  RVT.ended = false; RVT.lastPt = '';
+  const en = (typeof LANG !== 'undefined' && LANG === 'en');
+  const rg = document.getElementById('frvdReg'), hs = document.getElementById('frvdHouse');
+  if (rg) rg.textContent = en ? r.reg.en : r.reg.ko;
+  if (hs) hs.textContent = en ? r.house.en : (r.house.ko + ' ' + r.epi.ko);
+  el.classList.remove('hidden');
+  try { if (typeof closeDialog === 'function') closeDialog(); } catch (e) { }
+  try { if (typeof haptic === 'function') haptic(12); } catch (e) { }
+  frvShowStep();
+}
+function frvShowStep() {
+  const st = RVT.steps[RVT.i]; if (!st) { frvEnd(); return; }
+  const en = (typeof LANG !== 'undefined' && LANG === 'en');
+  const sp = frvSpeaker(RVT.tid, st.w);
+  const who = document.getElementById('frvdWho'), role = document.getElementById('frvdRole');
+  const tx = document.getElementById('frvdTx'), nx = document.getElementById('frvdNx'), opts = document.getElementById('frvdOpts');
+  const note = document.getElementById('frvdNote'), cap = document.getElementById('frvdCap'), bx = document.getElementById('frvdBox'), frame = document.getElementById('frvdFrame');
+  if (opts) opts.innerHTML = '';
+  if (note) { note.textContent = ''; }
+  if (nx) { nx.classList.add('off'); nx.textContent = T('탭해서 계속 ▼', 'Tap to continue ▼'); }
+  RVT.ended = false;
+  frvSizePortrait();
+  if (sp) {
+    if (who) who.textContent = sp.name;
+    if (role) role.textContent = sp.role || '';
+    if (bx) bx.classList.remove('narr');
+    if (frame) frame.classList.remove('hido');
+    if (cap) cap.textContent = sp.name;
+    frvPaintFor(sp.pt);
+  } else {
+    if (who) who.textContent = ''; if (role) role.textContent = '';
+    if (bx) bx.classList.add('narr');
+    if (frame) frame.classList.add('hido');
+    if (cap) cap.textContent = '';
+  }
+  const text = String(en ? st.en : st.ko);
+  RVT.full = text;
+  clearInterval(RVT.typing); RVT.typing = null;
+  const finish = () => {
+    RVT.typing = null;
+    if (tx) tx.innerHTML = (typeof brHtml === 'function') ? brHtml(text) : text;
+    if (RVT.i >= RVT.steps.length - 1) frvEnd();
+    else if (nx) nx.classList.remove('off');
+  };
+  if (!tx) { finish(); return; }
+  if (typeof brHtml !== 'function') { RVT.typing = null; tx.textContent = text; if (RVT.i >= RVT.steps.length - 1) frvEnd(); else if (nx) nx.classList.remove('off'); return; }
+  let i = 0; tx.innerHTML = '';
+  RVT.typing = setInterval(() => {
+    i += 2; tx.innerHTML = brHtml(text.slice(0, i));
+    if (i >= text.length) { clearInterval(RVT.typing); finish(); }
+  }, 16);
+}
+function frvTap() {
+  if (!RVT.open) return;
+  const tx = document.getElementById('frvdTx'), nx = document.getElementById('frvdNx');
+  if (RVT.typing) {
+    clearInterval(RVT.typing); RVT.typing = null;
+    if (tx) tx.innerHTML = (typeof brHtml === 'function') ? brHtml(RVT.full) : RVT.full;
+    if (RVT.i >= RVT.steps.length - 1) frvEnd(); else if (nx) nx.classList.remove('off');
+    return;
+  }
+  if (RVT.ended) return;
+  if (RVT.i < RVT.steps.length - 1) { RVT.i++; frvShowStep(); }
+  else frvEnd();
+  try { if (typeof sfx === 'function') sfx('click', .15); } catch (e) { }
+}
+function frvEnd() {
+  RVT.ended = true;
+  const nx = document.getElementById('frvdNx'); if (nx) nx.classList.add('off');
+  const note = document.getElementById('frvdNote'); if (note) note.textContent = RVT.note || '';
+  const box = document.getElementById('frvdOpts'); if (!box) return;
+  box.innerHTML = '';
+  const btns = [];
+  if (RVT.endOpts && RVT.endOpts.length) {
+    for (const b of RVT.endOpts) btns.push(b);
+  } else if (RVT.onDone) {
+    btns.push({ label: RVT.endLabel || T('계속', 'Continue'), cls: 'pri', fn: () => { const cb = RVT.onDone; RVT.onDone = null; frvClose(); try { if (cb) cb(); } catch (e) { } } });
+  } else {
+    btns.push({ label: T('닫기', 'Close'), fn: frvClose });
+  }
+  for (const b of btns) {
+    const el = document.createElement('button'); el.type = 'button'; el.className = 'opt' + (b.cls ? ' ' + b.cls : '');
+    el.innerHTML = '<span>▸</span><b>' + b.label + '</b>';
+    el.onclick = (ev) => { ev.stopPropagation(); try { if (b.fn) b.fn(); } catch (e) { } };
+    box.appendChild(el);
+  }
+}
+function frvClose() {
+  RVT.open = false; clearInterval(RVT.typing); RVT.typing = null; RVT.ended = false;
+  const el = document.getElementById('frvd'); if (el) el.classList.add('hidden');
+  const box = document.getElementById('frvdOpts'); if (box) box.innerHTML = '';
+  try { if (typeof sfx === 'function') sfx('click', .2); } catch (e) { }
+}
+
+/* 본거지 항구 NPC 대화 — 점유율/제압 상태에 따라 6단계 중 알맞은 장면 */
+function freeRivalNpcTalk(tid, fromMap) {
+  try {
+    const r = FREE_RIVALS[tid]; if (!r) return;
+    const en = (typeof LANG !== 'undefined' && LANG === 'en');
+    const F = freeSt();
+    if (freeRivalOut(tid)) {
+      if (fromMap) { toast(T('이미 제압한 해역입니다 — 상단은 본거지를 떠났습니다', 'This sea is already yours — the company has left its home port'), 2000); return; }
+      freeRivalTalk(tid, '', { steps: [{ w: 'r', ko: r.farewell.ko, en: r.farewell.en }],
+        note: T('📜 이미 제압한 해역 — 상단은 본거지를 떠났습니다', '📜 This sea is already yours — the company has left its home port'),
+        opts: [{ label: T('닫기', 'Close'), fn: frvClose }] });
+      return;
+    }
+    const sh = freeShare(tid);
+    const can = freeCanChallenge(tid);
+    const note = T('📍 해역 점유율 ' + sh + '%', '📍 Sea share ' + sh + '%');
+    if (can) {
+      freeRivalTalk(tid, 'duel70', { note: note + T(' — ⚔ 결전을 걸 수 있습니다', ' — you may call the duel now'),
+        opts: [
+          { label: '⚔ ' + T('결전 도전', 'Duel the flagship'), cls: 'pri', fn: () => { frvClose(); setTimeout(() => freeChallengeSheet(tid), 90); } },
+          { label: T('작별 인사', 'Part ways'), fn: frvClose }
+        ] });
+      return;
+    }
+    if (sh >= 35) {
+      freeRivalTalk(tid, 'warn35', { note: note + T(' — 70%를 넘기면 결전을 걸 수 있습니다', ' — pass 70% to call the duel'),
+        opts: [{ label: T('닫기', 'Close'), fn: frvClose }] });
+      return;
+    }
+    const key = 'first_' + tid;
+    if (!fromMap && F.rv[key]) {
+      freeRivalTalk(tid, '', { steps: [{ w: 'r', ko: r.greet.ko, en: r.greet.en }], note: note,
+        opts: [{ label: T('닫기', 'Close'), fn: frvClose }] });
+      return;
+    }
+    F.rv[key] = 1; try { freeSave(); } catch (e) { }
+    freeRivalTalk(tid, 'first', { note: note + T(' — 35% 돌파 시 상단이 견제에 나섭니다', ' — the company takes notice past 35%'),
+      opts: [{ label: T('닫기', 'Close'), fn: frvClose }] });
+  } catch (e) { }
+}
+
+/* ─── 본거지 항구 도트 NPC — 자유 항해 모드에서만 ─── */
+function freeRivalNpcFor(d) {
+  const pid = (d && d.id) || (typeof M8C !== 'undefined' ? M8C.id : '');
+  if (!freeOn() || !d || !pid) return null;
+  const tid = FREE_RIVAL_HUB[pid]; if (!tid) return null;
+  const r = FREE_RIVALS[tid], cfg = FREE_RIVAL_NPC[tid]; if (!r || !cfg) return null;
+  let x = cfg.pos[0] * d.w, y = cfg.pos[1] * d.h;
+  try { if (typeof m8cAvoidApron === 'function') { const av = m8cAvoidApron(x, y); x = av[0]; y = av[1]; } } catch (e) { }
+  try { if (typeof m8cNpcSafeSpot === 'function') { const s = m8cNpcSafeSpot(x, y, 220); if (s) { x = s[0]; y = s[1]; } } } catch (e) { }
+  return { uid: 'rv_' + tid, fixed: true, x: x, y: y, reg: cfg.reg, sheet: cfg.sheet, face: 'down',
+    moving: false, walkFr: 0, bob: 0, wait: 0, rivalTid: tid, rivalGone: freeRivalOut(tid) ? 1 : 0,
+    ko: r.name.ko, en: r.name.en, role: r.house.ko, roleEn: r.house.en, lines: null };
+}
+function freeDrawRivalGone(n, nx, ny) {
+  try {
+    const r = FREE_RIVALS[n.rivalTid]; if (!r) return;
+    const en = (typeof LANG !== 'undefined' && LANG === 'en');
+    ctx.save();
+    ctx.globalAlpha = .24; ctx.fillStyle = '#04080f';
+    ctx.beginPath(); ctx.ellipse(nx, ny - 2, 20, 7, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#5a3d1f'; ctx.fillRect(Math.round(nx) - 2, Math.round(ny) - 52, 4, 52);
+    const label = en ? (r.house.en + ' — gone') : (r.house.ko + ' — 떠난 자리');
+    ctx.font = '700 14px "Hahmlet",serif';
+    const lw = Math.min(CW - 16, ctx.measureText(label).width + 20);
+    const lx = Math.max(6, Math.min(CW - lw - 6, Math.round(nx) - lw / 2));
+    ctx.fillStyle = 'rgba(14,20,32,.9)'; ctx.strokeStyle = 'rgba(201,163,83,.6)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.roundRect(lx, Math.round(ny) - 76, lw, 24, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#cdbf9e'; ctx.textAlign = 'center';
+    ctx.fillText(label, lx + lw / 2, Math.round(ny) - 59);
+    ctx.restore();
+  } catch (e) { }
+}
+function freeDrawRivalMark(n, nx, ny) {
+  try {
+    const r = FREE_RIVALS[n.rivalTid]; if (!r) return;
+    const en = (typeof LANG !== 'undefined' && LANG === 'en');
+    const t = performance.now() / 1000;
+    const S = (typeof M8NPCSHEET !== 'undefined') ? (M8NPCSHEET[n.sheet] || M8NPCSHEET[n.reg] || M8NPCSHEET.med) : { fh: 72, sc: 1.3 };
+    const sc = S.sc || (typeof M8NPC_SCALE !== 'undefined' ? M8NPC_SCALE : 1.22);
+    const hh = Math.round(S.fh * sc);
+    const nm = en ? r.name.en : r.name.ko;
+    const bx = Math.round(nx), by = Math.round(ny - hh - 30 + Math.sin(t * 4) * 3);
+    ctx.save();
+    /* 발밑 금빛 링 */
+    ctx.strokeStyle = 'rgba(255,214,120,.6)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(nx, ny - 2, 24, 9, 0, 0, TAU); ctx.stroke();
+    /* `!` 배지 */
+    ctx.fillStyle = 'rgba(10,16,30,.94)'; ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.roundRect(bx - 16, by - 16, 32, 32, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffe6ab'; ctx.font = '900 22px "Hahmlet",serif'; ctx.textAlign = 'center';
+    ctx.fillText('!', bx, by + 8);
+    /* 이름표 */
+    ctx.font = '700 15px "Hahmlet",serif';
+    const lw = ctx.measureText(nm).width + 20;
+    const lx = Math.max(6, Math.min(CW - lw - 6, bx - lw / 2));
+    const ly = by - 22;
+    ctx.fillStyle = 'rgba(10,16,28,.88)';
+    ctx.fillRect(lx, ly - 20, lw, 24);
+    ctx.strokeStyle = 'rgba(201,163,83,.78)'; ctx.lineWidth = 1.2;
+    ctx.strokeRect(lx, ly - 20, lw, 24);
+    ctx.fillStyle = '#ffe6ab';
+    ctx.fillText(nm, lx + lw / 2, ly - 3);
+    ctx.restore();
+  } catch (e) { }
+}
+function freeHookM8City() {
+  try {
+    if (typeof m8cBuildWalkers === 'function' && !m8cBuildWalkers._freeWrapped) {
+      const _bw = m8cBuildWalkers;
+      m8cBuildWalkers = function (d) {
+        let list = _bw.apply(this, arguments) || [];
+        try {
+          if (freeOn()) {
+            list = list.filter(n => !n.rivalTid);
+            const extra = freeRivalNpcFor(d);
+            if (extra) list.push(extra);
+          }
+        } catch (e) { }
+        return list;
+      };
+      m8cBuildWalkers._freeWrapped = true;
+    }
+  } catch (e) { }
+  try {
+    if (typeof m8cDrawWalker === 'function' && !m8cDrawWalker._freeWrapped) {
+      const _dw = m8cDrawWalker;
+      m8cDrawWalker = function (n, nx, ny) {
+        try {
+          if (n && n.rivalTid) {
+            if (n.rivalGone) { freeDrawRivalGone(n, nx, ny); return; }
+            _dw.apply(this, arguments);
+            freeDrawRivalMark(n, nx, ny);
+            return;
+          }
+        } catch (e) { }
+        return _dw.apply(this, arguments);
+      };
+      m8cDrawWalker._freeWrapped = true;
+    }
+  } catch (e) { }
+  try {
+    if (typeof m8cInteract === 'function' && !m8cInteract._freeWrapped) {
+      const _it = m8cInteract;
+      m8cInteract = function () {
+        try {
+          if (freeOn()) {
+            const near = (typeof m8cNear === 'function') ? m8cNear() : ((typeof M8C !== 'undefined') ? M8C.near : null);
+            if (near && near.type === 'npc' && near.n && near.n.rivalTid) { freeRivalNpcTalk(near.n.rivalTid, false); return; }
+          }
+        } catch (e) { }
+        return _it.apply(this, arguments);
+      };
+      m8cInteract._freeWrapped = true;
+    }
+  } catch (e) { }
+}
+/* 결전 패배 — 재도전 여운 대사(lose 2줄) 뒤 기존 표류 시트 */
+function freeHookBattleDefeat() {
+  try {
+    if (typeof batDefeat !== 'function' || batDefeat._freeWrapped) return;
+    const _bd = batDefeat;
+    batDefeat = function () {
+      let tid = '';
+      try { if (freeOn() && typeof BAT !== 'undefined' && BAT && BAT.pirate && BAT.pirate.rivalId) tid = BAT.pirate.rivalId; } catch (e) { }
+      if (tid && FREE_RIVALS[tid] && FREE_RIVAL_TALK[tid] && FREE_RIVAL_TALK[tid].lose) {
+        if (RVT.open && RVT.tid === tid) return;
+        try { BAT.over = true; BAT.lock = 0; } catch (e) { }
+        const args = arguments, self = this;
+        freeRivalTalk(tid, 'lose', { endLabel: T('표류한 배를 붙들고…', 'Cling to the wreck…'), onDone: () => { try { BAT.over = false; } catch (e) { } try { _bd.apply(self, args); } catch (e) { } } });
+        return;
+      }
+      return _bd.apply(this, arguments);
+    };
+    batDefeat._freeWrapped = true;
+  } catch (e) { }
+}
+
+/* =========================================================================
    11. 검수용 공개 API
    ========================================================================= */
 window.freeQA = {
@@ -1347,5 +1997,18 @@ window.freeQA = {
   startSheet() { freeOpenFreeStartSheet(); },
   intro() { freeShowIntro(); },
   card() { return FREE.cardOpen; },
-  elHTML(sel) { const e = document.querySelector(sel); return e ? e.innerHTML : null; }
+  elHTML(sel) { const e = document.querySelector(sel); return e ? e.innerHTML : null; },
+  /* 1.1.3 — 라이벌 대화·본거지 NPC 검수용 */
+  talk(tid, stage, o) { freeRivalTalk(tid, stage || freeRivalStageOf(tid), o || { opts: [{ label: '닫기', fn: frvClose }] }); },
+  npcTalk(tid) { freeRivalNpcTalk(tid, false); },
+  mapTalk(tid) { freeRivalNpcTalk(tid, true); },
+  tapTalk() { frvTap(); },
+  closeTalk() { frvClose(); },
+  talkState() { const g = id => { const e = document.getElementById(id); return e ? e.textContent : ''; }; return { open: RVT.open, tid: RVT.tid, stage: RVT.stage, i: RVT.i, n: (RVT.steps || []).length, ended: RVT.ended, text: g('frvdTx'), who: g('frvdWho'), role: g('frvdRole'), note: g('frvdNote'), opts: Array.from(document.querySelectorAll('#frvdOpts button')).map(b => b.textContent), cap: g('frvdCap') }; },
+  hubOf(pid) { return freeRivalHubTid(pid); },
+  stageOf(tid) { return freeRivalStageOf(tid); },
+  npcIn() { try { return (M8C.npcs || []).filter(n => n.rivalTid).map(n => ({ tid: n.rivalTid, x: Math.round(n.x), y: Math.round(n.y), gone: !!n.rivalGone, sheet: n.sheet })); } catch (e) { return []; } },
+  challengeSheet(tid) { freeChallengeSheet(tid); },
+  goPort(pid) { freeEnterPort(pid); },
+  talks() { return FREE_RIVAL_TALK; }
 };
