@@ -187,10 +187,11 @@ function roomDraw(k, t) {
   }
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.f();
-  /* 말풍선 */
-  if (p.near && !cutHide) {
+  /* 말풍선 — 가까이 가면, 또는 이 방에서 기다리는 스토리 씬이 있으면(! 표식) */
+  if (!cutHide) {
     const hd = (p.nearTalk && p.nearTalk.head) || (R.talk && R.talk.head);
-    if (hd) bubble(rmX(R, hd[0]), rmY(R, hd[1]) - 10);
+    const _qHere = (typeof m9PendingHere === 'function') && m9PendingHere();
+    if (hd && (p.near || _qHere)) bubble(rmX(R, hd[0]), rmY(R, hd[1]) - 10);
   }
 }
 

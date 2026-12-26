@@ -672,6 +672,18 @@ function trTabsHTML(pid, tab) {
   }
   return h + '</div>';
 }
+function trSummaryCompactHTML(pid) {
+  trInit();
+  const used = trCargoUsed(), max = trCargoMax(), cnt = trCargoCount();
+  const bs = cnt ? trBestSell() : null;
+  const exp = bs ? bs.exp : 0;
+  const ecol = exp >= 0 ? '#8ee39a' : '#ff9d7a';
+  return '<div class="trsumline">' +
+    '<span>' + T('금화', 'Gold') + ' <b class="gold">' + num(S.gold) + ' G</b></span>' +
+    '<span>' + T('적재', 'Cargo') + ' <b>' + used + '/' + max + '</b></span>' +
+    '<span>' + T('예상', 'Est.') + ' <b style="color:' + ecol + '">' + (cnt ? ((exp >= 0 ? '+' : '') + num(exp) + ' G') : '—') + '</b></span>' +
+    '</div>';
+}
 function trSummaryHTML(pid) {
   trInit();
   const used = trCargoUsed(), max = trCargoMax(), cnt = trCargoCount();
@@ -801,7 +813,7 @@ function trCartPaint(pid, tab) {
     const gid = el.getAttribute('data-rowsum');
     const q = m[gid] || 0;
     if (tab === 'buy') {
-      el.textContent = q > 0 ? ('×' + q + ' = ' + num(trSimBuyCost(pid, gid, q)) + ' G') : '';
+      el.textContent = q > 0 ? (' · ×' + q + ' = ' + num(trSimBuyCost(pid, gid, q)) + ' G') : '';
     } else {
       const c = S.cargo[gid];
       if (q > 0 && c) {
@@ -894,72 +906,150 @@ function trCartCommit(pid, tab) {
   return { ok: done > 0, qty: done, gold: gold };
 }
 
+/* =========================================================================
+   2026-12-26(1.0.5) — 교역 1안 「컴팩트 리스트 + 탭 펼치기」
+   · 평소엔 품목당 1~2줄 요약(이름·배지 / 가격 / 재고·적재칸·합계 / 추천 항로 이득)으로 한 화면에 6~8품목
+   · 품목 줄을 누르면 그 품목만 아래로 펼쳐 가격 요인 칩 + [−10][−][수량][＋][＋10][최대]
+   · 상단 필터·정렬 칩: 매입 전체 / 특산·추천 / 이득순 ↓ · 매도 보유 / 흑자만 + 흑자만 담기 / 전체 전량 담기
+   ========================================================================= */
+TR_CART.open = null;
+TR_CART.flt = { buy: 'all', sell: 'all' };
+function trBuyGainOf(pid, gid) {
+  /* 이득(개당) — 발견 항구 최고 매도 이득, 없으면 초반 추천(있으면) */
+  let best = null;
+  try { best = trBestBuyDest(pid, gid); } catch (e) { }
+  if (best && best.profit > 0) return { pid: best.pid, gain: Math.round(best.profit) };
+  try {
+    if (typeof p4EarlyRec === 'function') {
+      const rec = p4EarlyRec(pid, gid);
+      if (rec && rec.profit > 0) return { pid: rec.dest, gain: Math.round(rec.profit) };
+    }
+  } catch (e) { }
+  return null;
+}
+function trBuyRows(pid) {
+  const p = TR_PORTS[pid];
+  const flt = TR_CART.flt.buy || 'all';
+  const rows = TR_GOODS.map(g => {
+    const un = trUnlocked(pid, g.id);
+    const isSpec = un && (p.spec.indexOf(g.id) >= 0 || p.hidden[2] === g.id || p.hidden[3] === g.id);
+    const gain = un ? trBuyGainOf(pid, g.id) : null;
+    let p4rec = null;
+    try { if (un && typeof p4EarlyRec === 'function') { const r0 = p4EarlyRec(pid, g.id); if (r0 && r0.profit > 0) p4rec = r0; } } catch (e) { }
+    const isDem = un && p.dem.indexOf(g.id) >= 0;
+    return { g: g, un: un, isSpec: isSpec, isDem: isDem, gain: gain, p4rec: p4rec };
+  });
+  const cnt = { all: 0, spec: 0, profit: 0 };
+  for (const r of rows) {
+    if (!r.un) continue;
+    cnt.all++;
+    if (r.isSpec || r.p4rec) cnt.spec++;
+    if (r.gain) cnt.profit++;
+  }
+  let list = rows;
+  if (flt === 'spec') list = rows.filter(r => r.un && (r.isSpec || r.p4rec || r.isDem));
+  else if (flt === 'profit') list = rows.slice().sort((a, b) => ((b.gain ? b.gain.gain : -1e9) - (a.gain ? a.gain.gain : -1e9)) || ((a.un ? 0 : 1) - (b.un ? 0 : 1)) || (a.g.base - b.g.base));
+  else list = rows.slice().sort((a, b) => {
+    const ua = a.un ? 0 : 1, ub = b.un ? 0 : 1; if (ua !== ub) return ua - ub;
+    const sa = a.isSpec ? 0 : 1, sb = b.isSpec ? 0 : 1; if (sa !== sb) return sa - sb;
+    return a.g.base - b.g.base;
+  });
+  return { list: list, cnt: cnt };
+}
+function trSellRows(pid) {
+  const flt = TR_CART.flt.sell || 'all';
+  const all = trCargoRows(pid).slice().sort((a, b) => b.unit - a.unit);
+  const cnt = { all: all.length, profit: all.filter(r => r.unit >= 0).length };
+  const list = (flt === 'profit') ? all.filter(r => r.unit >= 0) : all;
+  return { list: list, cnt: cnt, all: all };
+}
+function trFilterBarHTML(pid, tab, cnt) {
+  const f = (TR_CART.flt[tab] || 'all');
+  const chip = (k, lab, n) => '<button type="button" class="trflt' + (f === k ? ' on' : '') + '" data-tflt="' + k + '">' + lab + (n != null ? ' <b>' + n + '</b>' : '') + '</button>';
+  if (tab === 'buy') {
+    return '<div class="trflbar">' +
+      chip('all', T('전체', 'All'), cnt.all) +
+      chip('spec', T('특산·추천', 'Local · picks'), cnt.spec) +
+      chip('profit', T('이득순 ↓', 'By gain ↓'), null) +
+      '</div>';
+  }
+  return '<div class="trflbar">' +
+    chip('all', T('보유', 'Owned'), cnt.all) +
+    chip('profit', T('흑자만', 'In profit'), cnt.profit) +
+    '<span class="trflgap"></span>' +
+    '<button type="button" class="trflfill" data-tfill="profit">' + T('흑자만 담기', 'Profitable only') + '</button>' +
+    '<button type="button" class="trflfill alt" data-tfill="all">' + T('전체 전량 담기', 'Take all') + '</button>' +
+    '</div>';
+}
 function trBuyRowHTML(pid, g) {
   const un = trUnlocked(pid, g.id);
   const p = TR_PORTS[pid];
+  const open = (TR_CART.open === g.id);
   if (!un) {
-    return '<div class="trrow2 dis2" data-row="' + g.id + '">' +
-      '<div class="tn"><div class="trname">' + trGoodName(g) + trTagHTML('🔒 ' + T('발전도 Lv.' + trUnlockLv(pid, g.id) + ' 해금', 'Unlocks at Lv.' + trUnlockLv(pid, g.id)), '#c9a353') + '</div></div>' +
-      '<div class="tp"><b>—</b><span>' + T('매입', 'buy') + '</span></div>' +
-      '<div class="ts">' + trCatName(g.cat) + ' · ' + g.vol + T('칸', ' load') + ' · ' + T('아직 거래할 수 없습니다', 'Not traded yet') + '</div>' +
-      '<div class="tc"></div></div>';
+    return '<div class="trc dis2" data-row="' + g.id + '">' +
+      '<div class="trl1"><span class="trcn">' + trGoodName(g) + '</span>' + trTagHTML('🔒 Lv.' + trUnlockLv(pid, g.id), '#c9a353') + '<span class="trcp dim">—</span></div>' +
+      '<div class="trl2"><span class="trcs">' + trCatName(g.cat) + ' · ' + g.vol + T('칸', ' load') + ' · ' + T('발전도 Lv.' + trUnlockLv(pid, g.id) + ' 해금', 'Unlocks at Lv.' + trUnlockLv(pid, g.id)) + '</span><span class="trcb dim">' + T('공예 · 잠김', 'Locked') + '</span></div>' +
+      '</div>';
   }
   const bp = trBuyPrice(pid, g.id), left = trStockLeft(pid, g.id);
-  const cs = trCatState(pid, g.cat), si = trStateInfo(cs.st);
   let tags = '';
   if (p.spec.indexOf(g.id) >= 0) tags += trTagHTML(T('특산', 'Local'), '#8ee39a');
-  else if (p.hidden[2] === g.id || p.hidden[3] === g.id) tags += trTagHTML(T('숨은 특산', 'Rare local'), '#8ee39a');
+  else if (p.hidden[2] === g.id || p.hidden[3] === g.id) tags += trTagHTML(T('숨은 특산', 'Rare'), '#8ee39a');
   if (p.dem.indexOf(g.id) >= 0) tags += trTagHTML(T('수요', 'Wanted'), '#ffd980');
-  /* 2026-12-20 — 초반 10분 손맛: 이 항구에서 싸게 사서 이득 보는 특산품 「추천」 배지 */
   let p4rec = null;
   try { if (typeof p4EarlyRec === 'function') { p4rec = p4EarlyRec(pid, g.id); if (p4rec && p4rec.profit > 0) tags += trTagHTML(T('추천', 'Pick'), '#ffe08a'); else p4rec = null; } } catch (e) { p4rec = null; }
-  /* 2026-12-23 — 가격 요인 칩(▲ 수요 높음 +23% · ▼ 공급 과잉 -15%)과 추천 항로 배지 */
-  const fac = trFactorChipsHTML(trPriceFactors(pid, g.id, 'buy'));
-  const routeB = trRouteBadgeHTML(pid, g.id, 1, 'buy');
   const q = TR_CART.buy[g.id] || 0;
   const max = trCartBuyMaxQty(pid, g.id);
-  return '<div class="trrow2' + (q > 0 ? ' sel' : '') + '" data-row="' + g.id + '">' +
-    '<div class="tn"><div class="trname">' + trGoodName(g) + tags + '</div></div>' +
-    '<div class="tp"><b>' + num(bp) + ' G</b><span>' + T('매입', 'buy') + '</span></div>' +
-    fac +
-    '<div class="ts">' + trCatName(g.cat) + ' · ' + g.vol + T('칸', ' load') + ' · ' + T('재고', 'Stock') + ' <b>' + left + '</b>/' + trLimit(pid) +
-      (p4rec ? ' · <span style="color:#ffe08a">💡 ' + T(trPortName(p4rec.dest) + '에 팔면 이득 (+' + num(p4rec.profit) + ' G)', trPortName(p4rec.dest) + ' sells well (+' + num(p4rec.profit) + ' G)') + '</span>' : '') +
-      (routeB ? ' · ' + routeB : '') +
-      ' <span class="trsum" data-rowsum="' + g.id + '">' + (q > 0 ? ('×' + q + ' = ' + num(trSimBuyCost(pid, g.id, q)) + ' G') : '') + '</span></div>' +
-    '<div class="tc">' +
-      '<button class="trs' + (max < 10 ? ' dim' : '') + '" data-tb="' + g.id + '" data-d="-10">−10</button>' +
-      '<button class="trs" data-tb="' + g.id + '" data-d="-1">−</button>' +
-      '<span class="trq' + (q > 0 ? ' on' : '') + '" data-q="' + g.id + '">' + q + '</span>' +
-      '<button class="trs" data-tb="' + g.id + '" data-d="1">＋</button>' +
-      '<button class="trs" data-tb="' + g.id + '" data-d="10">＋10</button>' +
-      '<button class="trs mx" data-tb="' + g.id + '" data-d="max">' + T('최대', 'Max') + '</button>' +
-      '<button class="trs z" data-tb="' + g.id + '" data-d="zero" title="0">0</button>' +
-    '</div></div>';
+  const gain = trBuyGainOf(pid, g.id);
+  let right;
+  if (gain) right = '<span class="trcb up">' + trPortName(gain.pid) + ' +' + num(gain.gain) + ' G/' + T('개', 'ea') + '</span>';
+  else right = '<span class="trcb dim">' + T('요인 보기 ▾', 'Factors ▾') + '</span>';
+  const fac = trFactorChipsHTML(trPriceFactors(pid, g.id, 'buy'));
+  let h = '<div class="trc' + (q > 0 ? ' sel' : '') + (open ? ' open' : '') + '" data-row="' + g.id + '">' +
+    '<div class="trch" data-open="' + g.id + '">' +
+      '<div class="trl1"><span class="trcn">' + trGoodName(g) + '</span>' + tags + '<span class="trcp">' + num(bp) + ' G</span></div>' +
+      '<div class="trl2"><span class="trcs">' + T('재고', 'Stock') + ' ' + left + '/' + trLimit(pid) + ' · ' + g.vol + T('칸', ' load') + '<span class="trsum" data-rowsum="' + g.id + '">' + (q > 0 ? ' · ×' + q + ' = ' + num(trSimBuyCost(pid, g.id, q)) + ' G' : '') + '</span></span>' + right + '</div>' +
+    '</div>';
+  if (open) {
+    h += '<div class="trcd">' + (fac || '<div class="trfac"><span class="trfch" style="color:#8ee39a;border-color:#8ee39a">' + T('기준 가격', 'Base price') + '</span></div>') +
+      '<div class="tc">' +
+        '<button type="button" class="trs' + (max < 10 ? ' dim' : '') + '" data-tb="' + g.id + '" data-d="-10">−10</button>' +
+        '<button type="button" class="trs" data-tb="' + g.id + '" data-d="-1">−</button>' +
+        '<span class="trq' + (q > 0 ? ' on' : '') + '" data-q="' + g.id + '">' + q + '</span>' +
+        '<button type="button" class="trs" data-tb="' + g.id + '" data-d="1">＋</button>' +
+        '<button type="button" class="trs" data-tb="' + g.id + '" data-d="10">＋10</button>' +
+        '<button type="button" class="trs mx" data-tb="' + g.id + '" data-d="max">' + T('최대', 'Max') + '</button>' +
+      '</div></div>';
+  }
+  return h + '</div>';
 }
 function trSellRowHTML(pid, r) {
   const g = r.g;
   const col = r.unit >= 0 ? '#8ee39a' : '#ff9d7a';
   const q = TR_CART.sell[g.id] || 0;
-  /* 2026-12-23 — 실제 매도가 배수 분해 + 발견한 다른 항구와 비교한 추천 항로 */
+  const open = (TR_CART.open === g.id);
   const fac = trFactorChipsHTML(trPriceFactors(pid, g.id, 'sell'));
-  const routeB = trRouteBadgeHTML(pid, g.id, r.qty, 'sell');
-  return '<div class="trrow2' + (q > 0 ? ' sel' : '') + '" data-row="' + g.id + '">' +
-    '<div class="tn"><div class="trname">' + trGoodName(g) + trTagHTML('×' + r.qty, '#e6d6b0') + '</div></div>' +
-    '<div class="tp"><b style="color:' + col + '">' + num(r.sell) + ' G</b><span>' + T('매도', 'sell') + '</span></div>' +
-    fac +
-    '<div class="ts">' + T('평균 매입가', 'Average buy price') + ' <b>' + Math.round(r.avg) + ' G</b> · ' + T('개당', 'per unit') +
-      ' <b style="color:' + col + '">' + (r.unit >= 0 ? '+' : '') + Math.round(r.unit) + ' G</b>' +
-      (routeB ? ' · ' + routeB : '') +
-      ' <span class="trsum" data-rowsum="' + g.id + '" style="color:' + (r.unit >= 0 ? '#8ee39a' : '#ff9d7a') + '">' + (q > 0 ? '' : '') + '</span></div>' +
-    '<div class="tc">' +
-      '<button class="trs" data-ts="' + g.id + '" data-d="-10">−10</button>' +
-      '<button class="trs" data-ts="' + g.id + '" data-d="-1">−</button>' +
-      '<span class="trq' + (q > 0 ? ' on' : '') + '" data-q="' + g.id + '">' + q + '</span>' +
-      '<button class="trs" data-ts="' + g.id + '" data-d="1">＋</button>' +
-      '<button class="trs" data-ts="' + g.id + '" data-d="10">＋10</button>' +
-      '<button class="trs mx" data-ts="' + g.id + '" data-d="max">' + T('전량', 'All') + '</button>' +
-      '<button class="trs z" data-ts="' + g.id + '" data-d="zero" title="0">0</button>' +
-    '</div></div>';
+  const b = trBestSellDest(pid, g.id, r.qty || 1);
+  const right = b
+    ? '<span class="trcb up">' + trPortName(b.pid) + ' +' + num(Math.round(b.gain)) + ' G ' + T('더', 'more') + '</span>'
+    : '<span class="trcb dim">' + T('요인 보기 ▾', 'Factors ▾') + '</span>';
+  let h = '<div class="trc' + (q > 0 ? ' sel' : '') + (open ? ' open' : '') + '" data-row="' + g.id + '">' +
+    '<div class="trch" data-open="' + g.id + '">' +
+      '<div class="trl1"><span class="trcn">' + trGoodName(g) + '</span>' + trTagHTML('×' + r.qty, '#e6d6b0') + '<span class="trcp" style="color:' + col + '">' + num(r.sell) + ' G</span></div>' +
+      '<div class="trl2"><span class="trcs">' + T('평균', 'Avg') + ' ' + Math.round(r.avg) + ' G · ' + T('개당', 'per unit') + ' <b style="color:' + col + '">' + (r.unit >= 0 ? '+' : '') + Math.round(r.unit) + ' G</b><span class="trsum" data-rowsum="' + g.id + '" style="color:' + col + '"></span></span>' + right + '</div>' +
+    '</div>';
+  if (open) {
+    h += '<div class="trcd">' + (fac || '<div class="trfac"><span class="trfch" style="color:#8ee39a;border-color:#8ee39a">' + T('기준 가격', 'Base price') + '</span></div>') +
+      '<div class="tc">' +
+        '<button type="button" class="trs" data-ts="' + g.id + '" data-d="-10">−10</button>' +
+        '<button type="button" class="trs" data-ts="' + g.id + '" data-d="-1">−</button>' +
+        '<span class="trq' + (q > 0 ? ' on' : '') + '" data-q="' + g.id + '">' + q + '</span>' +
+        '<button type="button" class="trs" data-ts="' + g.id + '" data-d="1">＋</button>' +
+        '<button type="button" class="trs" data-ts="' + g.id + '" data-d="10">＋10</button>' +
+        '<button type="button" class="trs mx" data-ts="' + g.id + '" data-d="max">' + T('전량', 'All') + '</button>' +
+      '</div></div>';
+  }
+  return h + '</div>';
 }
 function trFootHTML(pid, tab) {
   return '<div class="trfootgap" style="height:calc(var(--u)*16)"></div><div class="trfoot" id="trFoot">' +
@@ -1055,7 +1145,8 @@ function openTradeSheet(pid, tab) {
     trPortName(pid) + ' trade house · ' + (tab === 'buy' ? 'Buy' : tab === 'sell' ? 'Sell' : tab === 'prices' ? 'Prices' : 'Invest'));
   if (TR_CART.pid !== pid || TR_CART.tab !== tab) { trCartClear('buy'); trCartClear('sell'); TR_CART.note = null; }
   TR_CART.pid = pid; TR_CART.tab = tab;
-  let html = trTabsHTML(pid, tab) + trSummaryHTML(pid);
+  /* 1.0.5 — 매입·매도 탭은 요약을 콤팩트하게(긴 설명줄 생략) */
+  let html = trTabsHTML(pid, tab) + ((tab === 'buy' || tab === 'sell') ? trSummaryCompactHTML(pid) : trSummaryHTML(pid));
   /* 2026-12-22 — 방금 매입·매도로 시세가 변했으면 이유를 한 줄로 보여 준다 */
   if (TR_CART.note && TR_CART.note.pid === pid && TR_CART.note.tab === tab && TR_CART.note.items) {
     const its = TR_CART.note.items.map(it => {
@@ -1070,32 +1161,31 @@ function openTradeSheet(pid, tab) {
             '📉 Your sale raised supply, so the price changed — ' + its + ' (−0.6% supply per unit sold)')) +
       '</div>';
   }
-  if (tab === 'buy' || tab === 'sell') {
-    html += '<div class="trhint trfacnote">' + T('▲/▼ 칩은 지금 가격을 만든 요인입니다(특산·수요·시세·계절·수급). 🧭 추천 항로는 지금 발견한 항구 중 실제 매도가로 계산한 가장 이득인 곳입니다.', 'The ▲/▼ chips are the factors behind today’s price (local, demand, market, season, supply). 🧭 Best route is the most profitable discovered harbour by actual sell price.') + '</div>';
-  }
+  /* 1.0.5 — 요인 칩 설명은 접은 행 안에서 보이므로 긴 안내줄은 뺀다 (컴팩트 리스트) */
   if (tab === 'buy') {
-    html += '<div class="trsec">' + T('매입 — 이 항구가 파는 물건 (' + TR_GOODS.filter(g => trUnlocked(pid, g.id)).length + '/' + TR_GOODS.length + ')',
-      'Buy — sold here (' + TR_GOODS.filter(g => trUnlocked(pid, g.id)).length + '/' + TR_GOODS.length + ')') + '</div>';
-    html += '<div class="trhint">' + T('− / ＋ 로 수량을 고르고 맨 아래 「매입 확정」을 누르면 한 번에 거래됩니다.', 'Set each quantity with − / ＋, then tap “Confirm buy” at the bottom.') + '</div>';
-    try { if (typeof p4EarlyTradeHint === 'function') { const eh = p4EarlyTradeHint(pid); if (eh) html += eh; } } catch (e) { }
-    const list = TR_GOODS.slice().sort((a, b) => {
-      const ua = trUnlocked(pid, a.id) ? 0 : 1, ub = trUnlocked(pid, b.id) ? 0 : 1;
-      if (ua !== ub) return ua - ub;
-      const sa = (TR_PORTS[pid].spec.indexOf(a.id) >= 0 || TR_PORTS[pid].hidden[2] === a.id || TR_PORTS[pid].hidden[3] === a.id) ? 0 : 1;
-      const sb = (TR_PORTS[pid].spec.indexOf(b.id) >= 0 || TR_PORTS[pid].hidden[2] === b.id || TR_PORTS[pid].hidden[3] === b.id) ? 0 : 1;
-      if (sa !== sb) return sa - sb;
-      return a.base - b.base;
-    });
-    for (const g of list) html += trBuyRowHTML(pid, g);
+    const br = trBuyRows(pid);
+    html += '<div class="trsec">' + T('매입 — 이 항구가 파는 물건 (' + br.cnt.all + '/' + TR_GOODS.length + ')', 'Buy — sold here (' + br.cnt.all + '/' + TR_GOODS.length + ')') + '</div>';
+    html += '<div class="trhint one">' + T('품목을 누르면 수량 버튼이 펼쳐집니다 · 아래 「매입 확정」으로 거래', 'Tap an item to open its quantity buttons · “Buy now” below to trade') + '</div>';
+    html += trFilterBarHTML(pid, 'buy', br.cnt);
+    html += '<div class="trlist2">';
+    for (const it of br.list) html += trBuyRowHTML(pid, it.g);
+    html += '</div>';
+    if (!br.list.length) html += '<p class="trnote">' + T('조건에 맞는 품목이 없습니다 — 다른 필터를 눌러 보세요.', 'No goods match this filter — try another.') + '</p>';
     html += trFootHTML(pid, 'buy');
   } else if (tab === 'sell') {
-    const rows = trCargoRows(pid);
-    html += '<div class="trsec">' + T('매도 — 배에 싣고 있는 화물 (' + rows.length + '종)', 'Sell — cargo aboard (' + rows.length + ')') + '</div>';
-    if (!rows.length) html += '<p class="trnote">' + T('싣고 있는 화물이 없습니다. 「매입」에서 물건을 사 두세요.', 'No cargo aboard. Buy goods in the Buy tab.') + '</p>';
-    else html += '<div class="trhint">' + T('− / ＋ 로 수량을 고르고 「매도 확정」을 누르면 한 번에 팔립니다.', 'Set each quantity with − / ＋, then tap “Confirm sell”.') + '</div>';
-    for (const r of rows) html += trSellRowHTML(pid, r);
-    if (rows.length) html += '<div class="trnote">' +
-      T('매도할 때마다 그 물건의 시세(S)가 내려가 다음 매도가가 조금씩 낮아집니다.', 'Each sale lowers that good\'s local price a little for the next unit.') + '</div>';
+    const sr = trSellRows(pid);
+    html += '<div class="trsec">' + T('매도 — 배에 싣고 있는 화물 (' + sr.cnt.all + '종)', 'Sell — cargo aboard (' + sr.cnt.all + ')') + '</div>';
+    if (!sr.cnt.all) html += '<p class="trnote">' + T('싣고 있는 화물이 없습니다. 「매입」에서 물건을 사 두세요.', 'No cargo aboard. Buy goods in the Buy tab.') + '</p>';
+    else {
+      html += '<div class="trhint one">' + T('품목을 누르면 수량 버튼 · 「흑자만 담기」·「전체 전량 담기」로 한 번에 담기', 'Tap an item for quantity buttons · or fill at once with “Profitable only” / “Take all”') + '</div>';
+      html += trFilterBarHTML(pid, 'sell', sr.cnt);
+      html += '<div class="trlist2">';
+      for (const r of sr.list) html += trSellRowHTML(pid, r);
+      html += '</div>';
+      if (!sr.list.length) html += '<p class="trnote">' + T('흑자가 나는 화물이 없습니다 — 다른 항구에 팔거나 「보유」를 눌러 보세요.', 'Nothing is in profit here — try another port, or switch to “Owned”.') + '</p>';
+      html += '<div class="trnote">' +
+        T('매도할 때마다 그 물건의 시세(S)가 내려가 다음 매도가가 조금씩 낮아집니다.', 'Each sale lowers that good\'s local price a little for the next unit.') + '</div>';
+    }
     html += trFootHTML(pid, 'sell');
   } else if (tab === 'prices') {
     html += trPricesHTML(pid);
@@ -1108,7 +1198,41 @@ function openTradeSheet(pid, tab) {
   openSheet(title, html, []);
   const bind = () => {
     document.querySelectorAll('#modalBody [data-ttab]').forEach(b => {
-      b.onclick = () => openTradeSheet(pid, b.getAttribute('data-ttab'));
+      b.onclick = () => { TR_CART.open = null; openTradeSheet(pid, b.getAttribute('data-ttab')); };
+    });
+    /* 1.0.5 — 품목 줄 탭: 그 품목만 펼치기/접기 (스크롤 위치 유지) */
+    document.querySelectorAll('#modalBody [data-open]').forEach(b => {
+      b.onclick = () => {
+        const gid = b.getAttribute('data-open');
+        const mb = document.getElementById('modalBody'); const sc = mb ? mb.scrollTop : 0;
+        TR_CART.open = (TR_CART.open === gid) ? null : gid;
+        openTradeSheet(pid, tab);
+        requestAnimationFrame(() => { const el = document.getElementById('modalBody'); if (el) el.scrollTop = sc; });
+      };
+    });
+    document.querySelectorAll('#modalBody [data-tflt]').forEach(b => {
+      b.onclick = () => {
+        TR_CART.flt[tab] = b.getAttribute('data-tflt');
+        const mb = document.getElementById('modalBody'); const sc = mb ? mb.scrollTop : 0;
+        openTradeSheet(pid, tab);
+        requestAnimationFrame(() => { const el = document.getElementById('modalBody'); if (el) el.scrollTop = sc; });
+      };
+    });
+    /* 1.0.5 — 매도 원탭: 흑자만 담기 / 전체 전량 담기 */
+    document.querySelectorAll('#modalBody [data-tfill]').forEach(b => {
+      b.onclick = () => {
+        const mode = b.getAttribute('data-tfill');
+        const rows = trCargoRows(pid);
+        for (const r of rows) {
+          if (mode === 'profit' && !(r.unit >= 0)) { delete TR_CART.sell[r.g.id]; continue; }
+          trCartSet('sell', pid, r.g.id, r.qty);
+        }
+        if (typeof sfx === 'function') { try { sfx('coin', .12); } catch (e) { } }
+        trCartPaint(pid, tab);
+        const mb = document.getElementById('modalBody'); const sc = mb ? mb.scrollTop : 0;
+        openTradeSheet(pid, tab);
+        requestAnimationFrame(() => { const el = document.getElementById('modalBody'); if (el) el.scrollTop = sc; });
+      };
     });
     document.querySelectorAll('#modalBody [data-tb]').forEach(b => {
       b.onclick = () => trCartStep('buy', pid, b.getAttribute('data-tb'), b.getAttribute('data-d'));

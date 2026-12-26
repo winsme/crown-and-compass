@@ -52,7 +52,7 @@ window.M9_SCENES = [
   {
     id: '1-3', ch: 1, at: 'ply_tavern',
     title: { ko: '소금과 그물', en: 'The Salt & Net' },
-    obj: { ko: '시장에서 청어절임 20개를 사 두자 (약 306 G)', en: 'Buy 20 pickled herring at the market (about 306 G)' },
+    obj: { ko: '교역소에서 청어절임 20통을 사 두자 (약 306 G)', en: 'Buy 20 barrels of pickled herring at the trade house (about 306 G)' },
     steps: [
       { t: 'ti', ko: '1-3 · 소금과 그물', en: '1-3 · The Salt & Net' },
       { t: 'n', ko: '여관 안은 진한 소금 냄새와 낮은 웃음소리로 가득하다. 주모 그레타가 잔을 닦으며 고개를 든다.',
@@ -204,7 +204,7 @@ window.M9_SCENES = [
   {
     id: '2-2', ch: 2, at: 'sea',
     title: { ko: '첫 현측 포격', en: 'The First Broadside' },
-    obj: { ko: '브리스틀 보험 계약소를 찾아가자', en: 'Find the Bristol insurance office' },
+    obj: { ko: '브리스틀로 항해하자 — 보험 서기는 여관 「타르와 대구」에 있다', en: 'Sail for Bristol — the insurance clerk keeps to The Tar & Cod' },
     steps: [
       { t: 'ti', ko: '2-2 · 첫 현측 포격', en: '2-2 · The First Broadside' },
       { t: 'n', ko: '해협을 벗어나자 서쪽에서 돛 두 장이 따라붙는다. 앞선 배가 포문을 연다.',
@@ -218,13 +218,14 @@ window.M9_SCENES = [
     ]
   },
   {
-    id: '2-3', ch: 2, at: 'port:bristol',
+    id: '2-3', ch: 2, at: 'room:bristol_inn',
     title: { ko: '인수 거절', en: 'Cover Refused' },
-    obj: { ko: '브리스틀 보험 계약소에서 서류를 확인하자', en: 'Check the papers at the Bristol insurance office' },
+    hint: { ko: '브리스틀 여관 「타르와 대구」로', en: 'The Tar & Cod inn, Bristol' },
+    obj: { ko: '브리스틀 여관 「타르와 대구」에서 보험 서기 오스윈을 만나자', en: 'Meet Oswin the insurance clerk at The Tar & Cod inn, Bristol' },
     steps: [
       { t: 'ti', ko: '2-3 · 인수 거절', en: '2-3 · Cover Refused' },
-      { t: 'n', ko: '브리스틀의 보험 계약소. 장부가 벽처럼 쌓여 있고, 창문에는 먼지가 앉아 있다.',
-        en: 'The Bristol insurance office. Ledgers stand in walls, and dust sits on the windows.' },
+      { t: 'n', ko: '브리스틀 여관 「타르와 대구」의 뒷방. 보험 서기 오스윈이 장부를 벽처럼 쌓아 두고, 먼지 앉은 창가에서 서류를 넘긴다.',
+        en: 'The back room of The Tar & Cod, a Bristol inn. Oswin the insurance clerk keeps ledgers stacked like walls and hands over the papers by the dusty window.' },
       { t: 's', w: '오스윈', we: 'Oswin', r: '보험 서기', re: 'Insurance clerk',
         ko: '호크? …어제 서류가 올라왔습니다. 다음 항차는 인수 거절입니다.',
         en: 'Hawk? …Your papers came up yesterday. The next voyage is refused cover.' },
@@ -262,7 +263,7 @@ window.M9_SCENES = [
     /* 2026-12-19 — 런던항 부두에 내리자마자 터지지 않고, 상업가의 보험 거래소·환전·상회·길드 안으로 들어가야 발동 */
     id: '2-5', ch: 2, at: ['insurance', 'exchange', 'guild'],
     title: { ko: '거래소의 서류', en: 'Papers at the Exchange' },
-    hint: { ko: '보험 거래소로', en: 'Insurance Exchange' },
+    hint: { ko: '런던 보험 거래소로', en: 'London Insurance Exchange' },
     obj: { ko: '왕실 사략 심사소에서 신청하자 (화이트홀)', en: 'Apply at the royal privateer office (Whitehall)' },
     steps: [
       { t: 'ti', ko: '2-5 · 거래소의 서류', en: '2-5 · Papers at the Exchange' },

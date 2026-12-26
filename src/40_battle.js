@@ -1451,18 +1451,35 @@ function batDrawEnemyShip(sh, t) {
 
 /* ---------------- 레이아웃 ---------------- */
 const stageEl = document.getElementById('stage');
+/* 2026-12-26(1.0.5) — 안드로이드 인앱 브라우저(주소창·툴바가 innerHeight 에 안 반영되거나 늦게 반영)에서
+   무대가 실제 보이는 화면보다 커져 우하단 「나가기」 칩이 오른쪽에서 잘리던 것:
+   ① 실제 보이는 visualViewport 와 innerWidth/innerHeight 중 '작은 쪽'으로 무대를 맞춘다
+   ② visualViewport resize·orientation·pageshow 에서도 다시 맞춘다
+   ③ 그래도 무대가 화면을 넘으면 CSS max-width/max-height 로 자르고(#stage) 칩을 안쪽으로 민다(setActs). */
 function layout() {
-  const vw = window.innerWidth, vh = window.innerHeight;
+  let vw = window.innerWidth || 390, vh = window.innerHeight || 844;
+  try {
+    const vv = window.visualViewport;
+    if (vv && vv.width && vv.height && Math.abs((vv.scale || 1) - 1) < 0.02) {
+      vw = Math.min(vw, Math.round(vv.width));
+      vh = Math.min(vh, Math.round(vv.height));
+    }
+  } catch (e) { }
   const s = Math.min(vw / CW, vh / CH);
   const w = Math.max(1, Math.floor(CW * s)), h = Math.max(1, Math.floor(CH * s));
   stageEl.style.width = w + 'px';
   stageEl.style.height = h + 'px';
   stageEl.style.setProperty('--u', (w / CW) + 'px');
   document.body.classList.toggle('desk', (vw - w) > 90);
+  try { const ex = document.getElementById('extras'); if (ex) ex.style.transform = ''; } catch (e) { }
+  try { if (typeof clampExtras === 'function') clampExtras(); } catch (e) { }
 }
 window.addEventListener('resize', layout);
 window.addEventListener('orientationchange', () => setTimeout(layout, 120));
+window.addEventListener('pageshow', () => setTimeout(layout, 60));
+try { if (window.visualViewport) { window.visualViewport.addEventListener('resize', layout); window.visualViewport.addEventListener('scroll', layout); } } catch (e) { }
 layout();
+setTimeout(layout, 250); setTimeout(layout, 1200);
 
 /* ---------------- 온디맨드 워머 (외부 웹 모드에서만 동작) ---------------- */
 (function () {

@@ -27,7 +27,7 @@ function typeText(text, done) {
   clearInterval(dlgState.typing);
   dlgState.typing = setInterval(() => {
     i += 2;
-    t.textContent = text.slice(0, i);
+    t.innerHTML = (typeof brHtml === 'function') ? brHtml(text.slice(0, i)) : text.slice(0, i);
     if (i >= text.length) { clearInterval(dlgState.typing); if (done) done(); }
   }, 16);
 }
@@ -178,9 +178,23 @@ function openMenu() {
   const journalBtn = (typeof m9Journal === 'function')
     ? '<button class="btn journalbig" id="m9openJournal">' + T('📜 항해 일지 열기', '📜 Open ship’s log') + '</button><div class="sep"></div>'
     : '';
-  /* 2026-12-23 — 밤에는 선실(메뉴)에서 「🌅 아침까지 자기」를 한눈에 */
+  /* 2026-12-26(1.0.5) — 취침은 여관에서만. 밤에는 안내 문구만, 여관 안이면 「아침까지 자기」 버튼 */
   const collectLine = (typeof p4CollectionSummaryLine === 'function') ? '<div class="m9collectline">' + p4CollectionSummaryLine() + '</div>' : '';
-  const menuNight = isNightNow() ? '<div class="innNight">🌙 ' + T('지금은 밤입니다 (' + clockStr() + ') — 아래 「🌅 선실에서 아침까지 자기 (07:00)」을 누르면 바로 아침이 됩니다.', 'It is night (' + clockStr() + ') — tap “🌅 Sleep in the cabin until morning (07:00)” below to wake at 07:00.') + '</div>' : '';
+  const hereInn = (typeof canSleepHere === 'function') && canSleepHere();
+  const menuNight = isNightNow() ? (hereInn
+    ? '<div class="innNight">🌙 ' + T('지금은 밤입니다 (' + clockStr() + ') — 아래 「🌅 아침까지 자기 (07:00)」을 누르면 여관에서 하룻밤 자고 아침에 깨어납니다.', 'It is night (' + clockStr() + ') — tap “🌅 Sleep until morning (07:00)” below to rest at the inn until dawn.') + '</div>'
+    : '<div class="innNight">🌙 ' + T('지금은 밤입니다 (' + clockStr() + ') — 잠은 여관에서만 잘 수 있습니다. 여관을 찾아가세요.', 'It is night (' + clockStr() + ') — you can only sleep at an inn. Find the inn to rest.') + '</div>') : '';
+  const menuBtns = [
+    [T('⛵ 선박 5클래스 · 구매·교체', '⛵ Ship classes · buy & board'), () => { openShipDock(); }, isNightNow() ? 'ghost' : 'primary'],
+    [T('⚓ 함대 편성 · 매도 — 최대 ' + fleetMax() + '척', '⚓ Fleet formation & sell — up to ' + fleetMax()), () => { openFleetSheet(); }, 'ghost'],
+    [T('📜 현상수배 수배서', '📜 Wanted posters'), () => { openBountyBoard(); }, 'ghost'],
+    [T('🛠 선박 개조 · 5슬롯', '🛠 Ship refit · 5 slots'), () => { openShipyardMod('mod'); }, 'ghost'],
+    [T('🎨 외형 커스텀', '🎨 Exterior look'), () => { openShipyardMod('look'); }, 'ghost'],
+    [T('화물 장부 보기', 'Cargo ledger'), () => { openCargoSheet(); }, 'ghost'],
+    [T('⏳ 한 시간 기다리기', '⏳ Wait one hour'), () => { waitHours(1); closeSheet(); }, 'ghost']];
+  if (hereInn) menuBtns.push([
+    T('🌅 아침까지 자기 (07:00)', '🌅 Sleep until morning (07:00)'), () => { try { innSleepNow(); } catch (e) { } }, isNightNow() ? 'primary' : 'ghost']);
+  menuBtns.push([T('닫기', 'Close'), closeSheet, 'ghost']);
   openSheet(T('선장의 기록', 'Captain’s record'), goalBlock + journalBtn + collectLine + menuNight + '<p>' + T('이름 ', 'Name: ') + '<b class="gold">' + heroNm + '</b>' + T(' · 24세', ' · 24') + '</p><p>' + T('선박 ', 'Vessel: ') + (LANG === 'en' ? '' : '') + '<b class="gold">' +
     cls + '</b>' + (LANG === 'en' ? '' : ' (호크 가문)') + ' · ' + T('화물칸 ', 'hold ') + trCargoMax() + '</p>' +
     '<div class="sep"></div>' + cargoLine +
@@ -192,19 +206,40 @@ function openMenu() {
     T('명성', 'Fame') + ' <b class="gold">' + num(S.fame || 0) + '</b></p>' +
     '<div class="sep"></div><p>' + T('풍향', 'Wind') + ' <b class="gold">' + windName() + '</b>' + (typeof seaWeatherName === 'function' ? T(' · 날씨', ' · Weather') + ' <b class="gold">' + seaWeatherName() + '</b>' : '') + '</p>' +
     '<div class="sep"></div><p style="font-size:calc(var(--u)*15);color:#8d7f5e">' + T('© 2026 흑풍동자(wins1983). All rights reserved.', '© 2026 wins1983') + '</p>',
-    [[T('⛵ 선박 5클래스 · 구매·교체', '⛵ Ship classes · buy & board'), () => { openShipDock(); }, isNightNow() ? 'ghost' : 'primary'],
-     [T('⚓ 함대 편성 · 매도 — 최대 ' + fleetMax() + '척', '⚓ Fleet formation & sell — up to ' + fleetMax()), () => { openFleetSheet(); }, 'ghost'],
-     [T('📜 현상수배 수배서', '📜 Wanted posters'), () => { openBountyBoard(); }, 'ghost'],
-     [T('🛠 선박 개조 · 5슬롯', '🛠 Ship refit · 5 slots'), () => { openShipyardMod('mod'); }, 'ghost'],
-     [T('🎨 외형 커스텀', '🎨 Exterior look'), () => { openShipyardMod('look'); }, 'ghost'],
-     [T('화물 장부 보기', 'Cargo ledger'), () => { openCargoSheet(); }, 'ghost'],
-     [T('⏳ 한 시간 기다리기', '⏳ Wait one hour'), () => { waitHours(1); closeSheet(); }, 'ghost'],
-     [T(isNightNow() ? '🌅 선실에서 아침까지 자기 (07:00)' : '🌅 다음 날 아침까지 잠자기 (07:00)', isNightNow() ? '🌅 Sleep in the cabin until morning (07:00)' : '🌅 Sleep until morning (07:00)'), () => { sleepUntilMorning(); closeSheet(); }, isNightNow() ? 'primary' : 'ghost'],
-     [T('닫기', 'Close'), closeSheet, 'ghost']]);
+    menuBtns);
   const jb = $('#m9openJournal');
   if (jb) jb.onclick = () => { closeSheet(); setTimeout(() => { try { m9Journal(); } catch (e) { } }, 160); };
   try { window.__reopenSheet = openMenu; } catch (e) { }
 }
+/* 2026-12-26(1.0.5 · 사용자 지시) — 모든 모달 시트(#modal)에 스크롤과 무관하게 항상 보이는 우상단 황동 × 닫기 버튼 */
+(function sheetCloseX() {
+  const m = document.getElementById('modal');
+  if (!m) return;
+  const put = () => {
+    try {
+      if (m.classList.contains('hidden')) { const old = m.querySelector(':scope > .shx'); if (old) old.remove(); return; }
+      let b = m.querySelector(':scope > .shx');
+      if (!b) {
+        b = document.createElement('button');
+        b.type = 'button'; b.className = 'shx'; b.setAttribute('aria-label', '닫기');
+        b.textContent = '×';
+        let last = 0;
+        const run = ev => {
+          if (ev) ev.stopPropagation();
+          const now = performance.now(); if (now - last < 350) return; last = now;
+          try { closeSheet(); } catch (e) { try { m.classList.add('hidden'); } catch (e2) { } }
+        };
+        b.addEventListener('click', run);
+        b.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') run(e); }, { passive: true });
+        m.appendChild(b);
+      }
+      b.setAttribute('aria-label', T('닫기', 'Close'));
+    } catch (e) { }
+  };
+  try { new MutationObserver(put).observe(m, { attributes: true, attributeFilter: ['class'] }); } catch (e) { }
+  try { const body = document.getElementById('modalBody'); if (body) new MutationObserver(() => { if (!m.classList.contains('hidden')) put(); }).observe(body, { childList: true }); } catch (e) { }
+  put();
+})();
 /* 2026-12-24(6차) — 시트가 열린 채 언어를 바꾸면 그 시트를 새 언어로 다시 연다 */
 function modalRefreshLang() {
   const m = $('#modal'); if (!m || m.classList.contains('hidden')) return;

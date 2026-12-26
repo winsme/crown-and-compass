@@ -70,7 +70,6 @@ LON_BLDS.push(
   { id: 'palace', name: '화이트홀 궁전', cx: 36.0, by: 61.2, spr: 'b.l_palace', sc: .72, room: 'throne', tag: 'WHITEHALL' },
   { id: 'office', name: '왕실 사략 심사소', cx: 64.5, by: 60.6, spr: 'b.l_admiralty', sheet: 'marque', tag: 'ADMIRALTY' },
   /* ── Z5 뒷골목 ── */
-  { id: 'blackmarket', name: '암시장', cx: 12.0, by: 70.2, spr: 'b.l_inn2', sc: .85, filter: 'saturate(.45) brightness(.62)', sheet: 'blackmarket', tag: 'NIGHT MARKET' },
 );
 
 /* 아래 건물(채움) — 상호작용 없음 */
@@ -164,10 +163,8 @@ const V2_CROWD = [
   ['official', 62.0, 62.8, 'saturate(.8)', '심사소 서기', ['사략 면장 서류는 여기서 접수합니다.', '보증금 없이는 서류가 돌아갑니다.']],
   ['carpenter', 28.2, 63.5, 'saturate(.85)', '궁정 목수', ['융단이 젖지 않도록 조심하시오.', '계단 난간을 고치는 중입니다.']],
   /* Z5 뒷골목 */
-  ['carpenter', 8.0, 67.2, 'saturate(.4) brightness(.7)', '골목 사내', ['밤이면 문이 열리지.', '낮에는 아무것도 없어.']],
   ['docker', 25.0, 68.0, 'saturate(.45) brightness(.7)', '부랑자', ['빵 한 조각 있나…', '탑 쪽은 순찰이 잦아.']],
   ['molly', 38.0, 67.2, 'saturate(.5) brightness(.68)', '노부인', ['이 골목에선 아무도 말을 안 해.', '성벽 아래로는 내려가지 마.']],
-  ['merchant', 50.2, 67.4, 'saturate(.5) brightness(.7) hue-rotate(-20deg)', '암시장 상인', ['물건은 물건일 뿐이야.', '세관에 말하지 않으면 거래지.']],
   ['official', 50.4, 68.8, 'saturate(.45) brightness(.8)', '탑 경비병', ['런던탑 아래에서는 서성대지 마라.', '밤에는 문을 닫는다.']],
 ];
 for (const [k, x, y, f, nm, lines] of V2_CROWD) {

@@ -452,6 +452,8 @@ function waitHours(h, quiet) {
   return S.min;
 }
 function sleepUntilMorning() {
+  /* 2026-12-26(1.0.5) — 여관에서만 잠들 수 있다(직접 호출은 여관 밖에서 차단) */
+  try { if (typeof canSleepHere === 'function' && !canSleepHere()) { toast(T('잠은 여관에서만 잘 수 있습니다 — 여관을 찾아가세요', 'You can only sleep at an inn — find the inn first'), 2000); return S.min; } } catch (e) { }
   const h = S.min / 60;
   /* 04:00~07:00 사이면 오늘 07:00, 그 밖이면 다음 날 07:00 */
   let mins = (7 * 60 - S.min + 1440) % 1440;
@@ -461,6 +463,14 @@ function sleepUntilMorning() {
   try { syncHUD(); } catch (e) { }
   try { toast(T('🌅 아침 07:00까지 잤습니다 — ' + dateStr() + ' ' + clockStr(), '🌅 Slept until 07:00 — ' + dateStr() + ' ' + clockStr()), 2400); } catch (e) { }
   return S.min;
+}
+/* 2026-12-26(1.0.5) — Hahmlet 의 홑낫표(「」)는 전각 글리프라 닫는 괄호 뒤에 빈칸이 크게 보인다.
+   「인부」 의 · 「소금의 딸」 . 처럼 띄어 쓴 것처럼 보이던 것을 닫는 괄호만 살짝 당겨 붙인다. */
+function brHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/「/g, '<i class="brq lo">「</i>').replace(/」/g, '<i class="brq ro">」</i>')
+    .replace(/\n/g, '<br>');
 }
 function clockStr() {
   const h = Math.floor(S.min / 60), m = Math.floor(S.min % 60);
@@ -530,26 +540,51 @@ function zoneStripLabel(z, cx, cy, boxW, on) {
 }
 /* 밤 = 20:00 ~ 05:59 (phaseNow() === '밤' 과 같은 구간) */
 function isNightNow() { const h = (S.min || 0) / 60; return h >= 20 || h < 6; }
-/* 상단 배너 — 밤 시간대(육상)에 「🌅 아침까지 자기 (07:00)」 한 번 누르기 버튼을 띄운다 */
-function nightBannerTick() {
-  const el = document.getElementById('nightbanner'); if (!el) return;
-  const land = (S.mode !== 'sea' && S.mode !== 'battle' && S.mode !== 'title');
-  const cutting = (typeof cutActive === 'function' && cutActive());
-  const md = document.getElementById('modal');
-  const modalOpen = !!(md && !md.classList.contains('hidden'));
-  const show = land && !cutting && !modalOpen && isNightNow();
-  if (!show) { if (el.classList.contains('show')) el.classList.remove('show'); return; }
-  if (!el._bound) {
-    el._bound = 1;
-    el.onclick = ev => {
-      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
-      try { if (typeof closeSheet === 'function') closeSheet(); } catch (e) { }
-      try { sleepUntilMorning(); } catch (e) { }
-    };
+/* 2026-12-26(1.0.5) — 사용자 지시: 「여관에서만 잠들게 해」.
+   지금 있는 곳이 여관 실내인지 판정한다 (런던 여관 · 플리머스 여관 「소금과 그물」 · 전 60항구의 inn 문 실내). */
+function isInnHere() {
+  const m = (typeof S !== 'undefined' && S && S.mode) || '';
+  if (m === 'inn' || m === 'ply_tavern') return true;
+  try {
+    if (m.indexOf('m8c_') === 0) {
+      const rest = m.slice(4), i = rest.lastIndexOf('_');
+      const cid = rest.slice(0, i), n = rest.slice(i + 1);
+      if (typeof m9RoomKind === 'function' && m9RoomKind(cid, n) === 'inn') return true;
+      return false;
+    }
+    if (m.indexOf('m8r_') === 0) return /_inn$/.test(m);
+  } catch (e) { }
+  return false;
+}
+function canSleepHere() { try { return isInnHere(); } catch (e) { return false; } }
+/* 여관에서의 취침 — 런던·항구 여관은 각자의 숙박 시트를, 플리머스 여관은 바로 밤→아침 페이드 컷신을 연다 */
+function innSleepNow() {
+  if (!canSleepHere()) {
+    toast(T('잠은 여관에서만 잘 수 있습니다 — 여관을 찾아가세요', 'You can only sleep at an inn — find the inn first'), 2200);
+    return;
   }
-  const html = '<span class="k">🌙 ' + T('밤이 깊었습니다', 'It is night') + '</span> <b>🌅 ' + T('아침까지 자기 (07:00)', 'Sleep until morning (07:00)') + '</b>';
-  if (el._html !== html) { el._html = html; el.innerHTML = html; }
-  if (!el.classList.contains('show')) el.classList.add('show');
+  const m = S.mode || '';
+  try {
+    if (m === 'inn' && typeof lonSheet === 'function') { closeSheet(); lonSheet('inn'); return; }
+    if ((m.indexOf('m8c_') === 0 || m.indexOf('m8r_') === 0) && typeof m8RestSheet === 'function') { closeSheet(); m8RestSheet(); return; }
+  } catch (e) { }
+  /* 플리머스 여관 「소금과 그물」 — 직접 밤→아침 페이드 */
+  const cost = 24;
+  if (S.gold < cost) { toast(T('금화가 모자랍니다 — ' + cost + ' G', 'Not enough gold — ' + cost + ' G'), 1800); return; }
+  S.gold -= cost; syncHUD();
+  const apply = () => {
+    if (typeof cutInnSleepApply === 'function') cutInnSleepApply();
+    else { S.food = foodMax(); S.water = waterMax(); if (typeof m5CrewRestore === 'function') m5CrewRestore(); advanceTime((1440 - S.min) + 7 * 60); S.min = 7 * 60; syncHUD(); }
+  };
+  const done = () => toast(T('푹 잤습니다 — 식량과 물이 가득 찼습니다', 'Well rested — stores and water are full'), 2200);
+  if (typeof cutInnRest === 'function') cutInnRest({ apply: apply, onDone: done });
+  else { apply(); done(); }
+}
+/* 상단 배너 — 밤 시간대(육상 · 여관 밖)에 「여관에서 쉴 수 있습니다」 안내만 띄운다 (즉시 취침 없음) */
+function nightBannerTick() {
+  /* 2026-12-26(1.0.5 · 사용자 지시) — 밤이 되었다고 글자 배너를 띄우지 않는다. 항구 풍경이 어두워지는 것으로 보여 준다. */
+  const el = document.getElementById('nightbanner');
+  if (el && el.classList.contains('show')) { el.classList.remove('show'); el.innerHTML = ''; el._html = ''; }
 }
 /* 여관 시트 공통 안내 — 밤이면 밝게 강조 */
 function innSleepBtnLabel(cost) {
@@ -724,7 +759,12 @@ function setActs(list) {
     if (!a) { el.style.display = 'none'; el.onclick = null; continue; }
     el.style.display = '';
     el.dataset.id = a.id;
-    el.onclick = e => { e.stopPropagation(); a.fn(); };
+    el.onclick = e => {
+      e.stopPropagation();
+      /* 2026-12-26(1.0.5) — 같은 자리에서 기다리는 다음 스토리 씬이 있으면 행동 버튼으로 연다 */
+      if (a.id === 'act' && typeof m9ActionGate === 'function') { try { if (m9ActionGate()) return; } catch (er) { } }
+      a.fn();
+    };
     const lb = el.querySelector('.mlabel > span');
     if (lb) { lb.textContent = tr(a.label || ''); lb.style.fontSize = ''; fitMedLabel(lb); }
     el.classList.toggle('on', !!a.on);
@@ -752,8 +792,26 @@ function setActs(list) {
     }
     ex.classList.toggle('hidden', rest.length === 0);
     try { fitChipLabels(ex); requestAnimationFrame(() => fitChipLabels(ex)); } catch (e) { }
+    /* 2026-12-26(1.0.5) — 우하단 칩(「나가기」 등)이 무대 오른쪽 밖으로 나가 잘리지 않게 무대 안으로 민다 */
+    try { clampExtras(ex); } catch (e) { }
   }
 }
+function clampExtras(ex) {
+  if (!ex) ex = document.getElementById('extras');
+  const st = document.getElementById('stage');
+  if (!ex || !st || ex.classList.contains('hidden')) return;
+  ex.style.transform = '';
+  requestAnimationFrame(() => {
+    try {
+      const sr = st.getBoundingClientRect(), er = ex.getBoundingClientRect();
+      if (!er.width || !sr.width) return;
+      let over = er.right - (sr.right - 2);
+      if (over > 0) ex.style.transform = 'translateX(' + (-Math.ceil(over)) + 'px)';
+      else if (er.left < sr.left + 2) ex.style.transform = 'translateX(' + Math.ceil(sr.left + 2 - er.left) + 'px)';
+    } catch (e) { }
+  });
+}
+window.addEventListener('resize', () => { try { clampExtras(); } catch (e) { } });
 /* 2026-12-24(5차) — 언어를 바꾸면 지금 장면의 하단 버튼(대화하기/지도/메뉴 등)도 즉시 새 언어로 */
 function refreshActsLang() {
   try {

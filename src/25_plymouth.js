@@ -1014,7 +1014,9 @@ function plyDraw() {
   plyDoorSigns();
   plyStairSign();
   for (const b of PLY_DOORS) {
-    if (PLY.near && PLY.near.type === 'door' && PLY.near.b === b) bubble(b._door.x - cam.x, b._door.y - cam.y - 14);
+    const _qg = (typeof m9PendingTarget === 'function') ? m9PendingTarget() : null;
+    const _isQGoal = !!(_qg && _qg.kind === 'room' && _qg.city === 'plymouth' && (b.room === _qg.roomKind || (b.id === 'ply_tavern' && _qg.roomKind === 'tavern') || (b.id === 'ply_trade1' && _qg.roomKind === 'trade')));
+    if ((PLY.near && PLY.near.type === 'door' && PLY.near.b === b) || _isQGoal) bubble(b._door.x - cam.x, b._door.y - cam.y - 14);
   }
   /* 구역 배너 */
   if (PLY.banner) {

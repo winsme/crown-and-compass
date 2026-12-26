@@ -909,7 +909,27 @@ function m8cMoveStep(dx, dy) {
   }
   return [x, y];
 }
+function m8cEscapeSpot(x, y) {
+  for (let r = 3; r <= 30; r += 3) {
+    let best = null, bd = 1e9;
+    for (let a = 0; a < 16; a++) {
+      const ang = a * TAU / 16;
+      const xx = x + Math.cos(ang) * r, yy = y + Math.sin(ang) * r;
+      if (!m8cFree(xx, yy)) continue;
+      const dd = Math.hypot(xx - x, yy - y);
+      if (dd < bd) { bd = dd; best = [xx, yy]; }
+    }
+    if (best) return best;
+  }
+  return null;
+}
 function m8cClampMove(nx, ny) {
+  /* 2026-12-26(1.0.5) — 중심점만 열린 틈(광장·분수대·가판대·잔교 가장자리)에 끼어 몸통 판정(m8cFree)이
+     막히면 사방으로 꼼짝도 못 하던 것: 지금 자리가 m8cFree 가 아니면 가장 가까운 m8cFree 자리로 빠져나온다. */
+  if (!m8cFree(M8C.px, M8C.py)) {
+    const esc = m8cEscapeSpot(M8C.px, M8C.py);
+    if (esc) { M8C.px = esc[0]; M8C.py = esc[1]; return [M8C.px, M8C.py]; }
+  }
   if (m8cFree(nx, ny)) return [nx, ny];
   /* 2026-12-18 — 순수 좌우/상하 이동(dy=0 또는 dx=0)일 때 아래 미끄러짐 분기가 제자리(m8cFree(px,py))를
      '성공'으로 반환해, 중심 칸이 열려 있어도 한 걸음도 못 가고 제자리에 떨던 버그를 막는다. */
@@ -1555,6 +1575,8 @@ function m8cDraw() {
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.f();
   /* 문 표시 — 지도를 열지 않아도 어디가 교역소·여관·조선소·길드·성전·궁전 문인지 보인다 */
+  const _qT = (typeof m9PendingTarget === 'function') ? m9PendingTarget() : null;
+  const _qKind = (_qT && _qT.kind === 'room' && _qT.city === M8C.id) ? _qT.roomKind : null;
   for (const dd of (d.doors || [])) {
     const wx2 = dd.x * d.w, wy2 = (dd.ay != null ? dd.ay : dd.y * d.h);
     const mx = wx2 - M8C.camx, my = wy2 - M8C.camy + band.top;
@@ -1582,6 +1604,15 @@ function m8cDraw() {
     ctx.textAlign = 'center';
     ctx.fillText(lab, lx + lw / 2, ty2);
     ctx.textAlign = 'left';
+    /* 2026-12-26(1.0.5) — 지금 가야 할 목표 문 위에 금빛 '!' 표식 */
+    if (_qKind && (dd.kind === _qKind || dd.room === _qKind || (_qKind === 'shipyard' && dd.kind === 'ship'))) {
+      const qy = ty2 - 40 + Math.sin(M8C.t * 4) * 3;
+      ctx.fillStyle = 'rgba(10,16,30,.92)'; ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.roundRect(mx - 17, qy - 17, 34, 34, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffe6ab'; ctx.font = '900 24px "Hahmlet",serif'; ctx.textAlign = 'center';
+      ctx.fillText('!', mx, qy + 9);
+      ctx.textAlign = 'left';
+    }
     /* 이름표 → 문 연결 표식 */
     ctx.fillStyle = 'rgba(255,226,150,' + (.6 + .3 * pulse).toFixed(3) + ')';
     ctx.beginPath();
@@ -1619,6 +1650,24 @@ function m8cDraw() {
       ctx.restore();
     }
   }
+  /* 2026-12-26(1.0.5) — 밤에는 항구 풍경 자체가 어두워진다(밤 배너 글자 대신 시각 표현) · 문·등불 주변은 따뜻하게 */
+  try {
+    const ph = phaseNow();
+    if (ph !== '낮') {
+      drawPhaseTint(ph, sx, sy);
+      if (ph === '밤') {
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        for (const dd of (d.doors || [])) {
+          const gx = dd.x * d.w - M8C.camx, gy = (dd.ap != null ? dd.ap : dd.y * d.h + 26) - M8C.camy + band.top - 40;
+          if (gx < -140 || gx > CW + 140 || gy < band.top - 140 || gy > band.top + band.h + 140) continue;
+          const rg = ctx.createRadialGradient(gx, gy, 4, gx, gy, 92);
+          rg.addColorStop(0, 'rgba(255,196,96,.34)'); rg.addColorStop(1, 'rgba(255,180,80,0)');
+          ctx.fillStyle = rg; ctx.fillRect(gx - 96, gy - 96, 192, 192);
+        }
+        ctx.restore();
+      }
+    }
+  } catch (e) { }
   /* 구역 배너 */
   if (M8C.banner) {
     const z = M8C.banner.z;

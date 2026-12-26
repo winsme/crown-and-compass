@@ -53,7 +53,6 @@ const LON_BLDS = [
   { id: 'palace', name: '화이트홀 궁전', cx: 36.0, by: 59.6, spr: 'b.l_palace', room: 'throne', tag: 'WHITEHALL' },
   { id: 'office', name: '왕실 사략 심사소', cx: 56.0, by: 57.6, spr: 'b.l_admiralty', room: 'letter', dayOnly: true, tag: 'ADMIRALTY' },
   /* ── Z5 뒷골목 · 성벽 ── */
-  { id: 'blackmarket', name: '암시장', cx: 11.0, by: 67.2, spr: 'b.l_inn2', sc: .85, filter: 'saturate(.45) brightness(.62)', room: 'blackmarket', nightOnly: true, tag: 'NIGHT MARKET' },
 ];
 
 /* 부두 잔교 (물 위로 나간 목재 데크 — 걸을 수 있는 구간) */
@@ -1720,15 +1719,6 @@ function lonSheet(id) {
         toast(T('보증금 예치 완료 — 알현실로 가십시오', 'Deposit lodged — go to the presence chamber'));
       }, 'primary'),
        B('닫기', closeSheet, 'ghost')]);
-  } else if (id === 'blackmarket') {
-    if (S.min / 60 < 21 && S.min / 60 > 3) {
-      say(T('골목의 사내', 'Alley man'), T('이 문은 밤에만 열리네. 해가 지고 다시 오게.', 'This door opens only at night. Come back after dark.'),
-        [{ label: '닫기', fn: closeDialog }]); return;
-    }
-    openSheet(T('암시장', 'Black market'),
-      '<p>' + T('등불 아래에서 밀수품이 거래됩니다.', 'Under the lanterns, contraband changes hands.') + '</p><div class="sep"></div>' +
-      '<p>' + T('· 세관 미신고 화물 매입', '· Buy cargo unentered at customs') + '</p><p>' + T('· 해적 선원 영입 (충성 60)', '· Recruit pirate crew (loyalty 60)') + '</p>',
-      [B('닫기', closeSheet, 'ghost')]);
   } else if (id === 'tower') {
     openSheet(T('런던탑', 'Tower of London'),
       '<p>' + T('흰 성벽이 템스 강을 굽어봅니다.', 'The white walls look down upon the Thames.') + '</p><div class="sep"></div>' +
@@ -1845,7 +1835,9 @@ function lonDraw() {
   /* 문 앞 표식 */
   for (const b of LON_BLDS) {
     if (b.noDoor) continue;
-    if (LON.near && LON.near.type === 'door' && LON.near.b === b) bubble(b._door.x - cam.x, b._door.y - cam.y - 10);
+    const _qg = (typeof m9PendingTarget === 'function') ? m9PendingTarget() : null;
+    const _isQGoal = !!(_qg && _qg.kind === 'room' && _qg.city === 'london' && _qg.roomKind === b.id);
+    if ((LON.near && LON.near.type === 'door' && LON.near.b === b) || _isQGoal) bubble(b._door.x - cam.x, b._door.y - cam.y - 10);
   }
   /* 구역 배너 */
   if (LON.banner) lonBanner(LON.banner);

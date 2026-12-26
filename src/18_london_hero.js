@@ -259,10 +259,7 @@ const HERO = {
       [24.45, 11.80, 2.25, 6.00],      /* 물웅덩이 (바깥) — 거룻배가 떠 있는 곳 */
       [20.55, 12.20, 5.70, 2.40]       /* 거룻배 */
     ],
-    doors: [
-      { id: 'blackmarket', name: '암시장', en: 'NIGHT MARKET', room: 'blackmarket', nightOnly: true, tag: 'NIGHT MARKET',
-        foot: [10.20, 5.40, 5.05, 3.45], at: [12.70, 9.42] }
-    ],
+    doors: [],
     lamps: [[16.60, 4.10], [19.60, 8.40], [9.00, 10.60], [12.90, 10.10]],
     spawn: [18.30, 6.20]
   }

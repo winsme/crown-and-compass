@@ -14,7 +14,8 @@ const M9 = {
   awaitBattle: null, battleDone: 0,
   dv: null, dvT: null,
   holdUntil: 0, modeT: 0, lastMode: '', ty: null, full: '', typing: false, tutQueue: null,
-  cardT: 0, afterTut: '', cur: null, autoSaveAt: 0, lockTap: false
+  cardT: 0, afterTut: '', cur: null, autoSaveAt: 0, lockTap: false,
+  needWalk: false, doneWhere: ''   /* 1.0.5 — 씬 종료 직후 같은 자리 자동 연쇄 방지 */
 };
 
 const M9_COPY = '© 2026 흑풍동자(wins1983). All rights reserved.';
@@ -441,6 +442,7 @@ function m9Close() {
   clearInterval(M9.ty);
   M9.typing = false;
   M9.tyDone = null;
+  M9._paging = false; M9.pages = null; M9.pi = 0;
   M9.on = false;
   const tp = $('#m9cTap'); if (tp) tp.classList.add('hidden');
   m9Stage(false);
@@ -449,24 +451,86 @@ function m9Close() {
 function m9TextSpd() {
   try { return clamp(parseInt(localStorage.getItem('cac.m9spd') || '1', 10) || 1, 1, 3); } catch (e) { return 1; }
 }
+/* 2026-12-26(1.0.5) — 긴 대사를 3~4줄 단위 페이지로 나눈다 (대사창이 화면 절반을 먹지 않게).
+   한글은 문장 끝(. ! ? … ” 」) 우선, 한 문장이 길면 쉼표/공백에서 자른다. 영문은 단어 경계. */
+function m9Paginate(text) {
+  const s = String(text == null ? '' : text);
+  const en = (typeof LANG !== 'undefined' && LANG === 'en');
+  const MAX = en ? 104 : 54, SOFTMIN = en ? 46 : 22;
+  if (s.length <= MAX + 10) return [s];
+  const out = [];
+  let rest = s.trim();
+  const cutAt = (str, lim) => {
+    /* lim 이하에서 가장 뒤쪽의 문장 끝 → 쉼표 → 공백 순으로 자른다 */
+    const head = str.slice(0, lim + 1);
+    let idx = -1;
+    const re = /[.!?…。！？][”’」』"')]*\s/g; let m;
+    while ((m = re.exec(head))) { const e = m.index + m[0].length; if (e <= lim) idx = e; }
+    if (idx < SOFTMIN) { const c = head.lastIndexOf(', '); if (c >= SOFTMIN) idx = c + 2; }
+    if (idx < SOFTMIN) { const sp = head.lastIndexOf(' '); if (sp >= SOFTMIN) idx = sp + 1; }
+    if (idx < SOFTMIN) idx = Math.min(str.length, lim);
+    return idx;
+  };
+  let guard = 0;
+  while (rest.length > MAX + 10 && guard++ < 40) {
+    let n = cutAt(rest, MAX);
+    if (n <= 0) break;
+    out.push(rest.slice(0, n).trim());
+    rest = rest.slice(n).trim();
+  }
+  if (rest.length) out.push(rest);
+  return out.length ? out : [s];
+}
 function m9Type(text, done) {
   const t = $('#m9cTx');
-  M9.full = text; M9.typing = true; M9.tyDone = done || null;
+  /* 페이지 분할 — 짧은 대사는 1페이지 그대로 */
+  if (!M9._paging) {
+    M9.pages = m9Paginate(text);
+    M9.pi = 0;
+    M9._paging = true;
+  }
+  const pg = M9.pages[M9.pi] || text;
+  const isLast = (M9.pi >= M9.pages.length - 1);
+  M9.fullAll = text;
+  M9.full = pg; M9.typing = true; M9.tyDone = done || null;
   let i = 0;
   t.textContent = '';
   clearInterval(M9.ty);
+  const finish = () => { clearInterval(M9.ty); M9.typing = false; if (isLast) { const d = M9.tyDone; M9.tyDone = null; if (d) d(); } else if (M9.types) { M9.types(); } };
   const spd = m9TextSpd();
-  if (spd >= 3) { t.textContent = text; M9.typing = false; const d0 = M9.tyDone; M9.tyDone = null; if (d0) d0(); return; }
+  if (spd >= 3) { t.innerHTML = brHtml(pg); finish(); return; }
   const stepN = spd === 2 ? 4 : 2, iv = spd === 2 ? 10 : 14;
   M9.ty = setInterval(() => {
     i += stepN;
-    t.textContent = text.slice(0, i);
-    if (i >= text.length) {
-      clearInterval(M9.ty); M9.typing = false;
-      const d = M9.tyDone; M9.tyDone = null;
-      if (d) d();
-    }
+    t.innerHTML = brHtml(pg.slice(0, i));
+    if (i >= pg.length) finish();
   }, iv);
+}
+function m9PageNext() {
+  if (!M9.pages || M9.pi >= M9.pages.length - 1) return false;
+  M9.pi++;
+  const done = M9.tyDone;
+  const full = M9.fullAll;
+  M9._paging = true;
+  m9Type(full, done);
+  return true;
+}
+/* 화자 이름·직함 한 줄 고정 — 넘치면 글자 크기를 살짝 줄이고, 직함은 말줄임 */
+function m9FitName() {
+  try {
+    const who = document.getElementById('m9cWho'), role = document.getElementById('m9cRole'), main = document.getElementById('m9cMain');
+    if (!who || !role || !main) return;
+    who.style.fontSize = ''; role.style.fontSize = '';
+    const avail = main.clientWidth; if (!avail) return;
+    const ww = who.scrollWidth, rw = role.scrollWidth;
+    const gap = 8;
+    if (ww + gap + rw > avail) {
+      const k = Math.max(0.62, (avail - gap) / Math.max(1, ww + rw));
+      const fw = parseFloat(getComputedStyle(who).fontSize) || 16, fr = parseFloat(getComputedStyle(role).fontSize) || 10;
+      who.style.fontSize = (fw * k).toFixed(1) + 'px';
+      role.style.fontSize = (fr * k).toFixed(1) + 'px';
+    }
+  } catch (e) { }
 }
 function m9Tap() {
   if (!M9.on) return;
@@ -476,7 +540,11 @@ function m9Tap() {
   if (card && !card.classList.contains('hidden')) { m9HideCard(); return m9Step(); }
   if (M9.typing) {                       /* 타이핑 중이면 먼저 다 보여준다 */
     clearInterval(M9.ty); M9.typing = false;
-    $('#m9cTx').textContent = M9.full;
+    $('#m9cTx').innerHTML = brHtml(M9.full);
+    if (M9.tyDone || M9.types) {          /* 마지막 페이지가 아니면 콜백은 아직 */
+      const isLastP = !M9.pages || M9.pi >= M9.pages.length - 1;
+      if (!isLastP) { if (M9.types) M9.types(); return; }
+    }
     /* 2026-12-18 — 타자 완료 콜백을 건너뛰어 선택지(c)가 아예 뜨지 않고 다음 탭에 선택이 통째로 넘어가던 버그.
        선택지·화자 표시를 박은 직후 콜백(선택지 생성)을 그대로 실행한다. */
     const d = M9.tyDone; M9.tyDone = null;
@@ -484,6 +552,7 @@ function m9Tap() {
     return;
   }
   if (M9.lockTap) return;                 /* 선택지·이름 고르기는 버튼으로만 */
+  if (M9.pages && M9.pi < M9.pages.length - 1) { if (m9PageNext()) return; }   /* 1.0.5 — 다음 페이지로 */
   M9.si++;
   m9Step();
 }
@@ -514,6 +583,7 @@ function m9Step() {
       break;
     case 'n':
       m9HideCard();
+      M9._paging = false;
       $('#m9cBox').classList.remove('ch');
       $('#m9cWho').textContent = '';
       $('#m9cRole').textContent = '';
@@ -525,12 +595,14 @@ function m9Step() {
       break;
     case 's':
       m9HideCard();
+      M9._paging = false;
       $('#m9cBox').classList.remove('narr', 'ch');
       $('#m9cWho').textContent = m9Tokens(m9L({ ko: st.w, en: st.we || st.w }));
       $('#m9cRole').textContent = st.r ? m9Tokens(m9L({ ko: st.r, en: st.re || st.r })) : '';
       $('#m9cOpts').innerHTML = '';
       M9.choices = null; M9.lockTap = false;
       if (typeof ptStoryStep === 'function') { try { ptStoryStep('s', st); } catch (e) { } }
+      m9FitName();
       m9Type(m9Tokens(m9L(st)), () => m9Mark());
       break;
     case 'fx':
@@ -538,6 +610,7 @@ function m9Step() {
       M9.si++; return m9Step();
     case 'c': {
       m9HideCard();
+      M9._paging = false;
       $('#m9cBox').classList.remove('narr');
       $('#m9cBox').classList.add('ch');
       $('#m9cWho').textContent = '';
@@ -643,6 +716,9 @@ function m9Finish() {
   M9.steps = null;
   M9.choices = null;
   M9.holdUntil = performance.now() + 900;
+  /* 2026-12-26(1.0.5) — 한 씬이 끝나면 같은 자리(방·도시)에서 다음 씬을 0.9초 만에 자동 재생하지 않는다.
+     플레이어가 다른 곳으로 걸어 가거나(입장) 행동 버튼을 눌러야 다음 씬이 열린다. (바다 위 연속 씬은 예외) */
+  try { M9.doneWhere = m9Where(); M9.needWalk = true; } catch (e) { }
   m9ObjSync();
   m9Save(true);
   const nx = m9Scene(M9.beat);
@@ -661,7 +737,7 @@ function m9HeroPick() {
   box.classList.add('ch');
   $('#m9cWho').textContent = T('항해 일지', 'Ship’s log');
   $('#m9cRole').textContent = T('1588년 4월 · 플리머스', 'April 1588 · Plymouth');
-  $('#m9cTx').textContent = T('어느 이름으로 바다를 건너시겠습니까?', 'Under which name will you cross the sea?');
+  $('#m9cTx').innerHTML = brHtml(T('어느 이름으로 바다를 건너시겠습니까?', 'Under which name will you cross the sea?'));
   const opts = $('#m9cOpts');
   opts.innerHTML = '';
   /* 2026-12-22 — 주인공 초상화·능력치·특기를 선택 화면에 표시 */
@@ -1165,7 +1241,7 @@ function m9Continue(slot) {
   if (!S.cargo) S.cargo = {};
   try { if (typeof fleetSave === 'function') fleetSave(); } catch (e) { }
   $('#title').classList.add('hidden');
-  M9.holdUntil = performance.now() + 1200;
+  M9.holdUntil = performance.now() + 1200; M9.needWalk = false; M9.doneWhere = '';
   m9ObjSync(true);
   syncHUD();
   const port = d.port || (m9Where().indexOf('port:') === 0 ? m9Where().slice(5) : '');
@@ -1498,6 +1574,7 @@ function m9ResetRun() {
   try { if (typeof TAVX !== 'undefined') TAVX.where = 'london'; } catch (e) { }
   M9.flags = {}; M9.seen = {}; M9.tut = {}; M9.obj = null; M9.beat = 0; M9.si = 0;
   M9.started = true; M9.awaitBattle = null; M9.battleDone = 0;
+  M9.needWalk = false; M9.doneWhere = '';
   try { if (typeof M7_RUIN !== 'undefined') M7_RUIN.seen = false; } catch (e) { }
   try { if (typeof SEA !== 'undefined' && SEA.ports) { SEA.discovered = 0; for (const p of SEA.ports) { p.seen = !!p.home; if (p.seen) SEA.discovered++; } } } catch (e) { }
   try { M9.hero = localStorage.getItem('cac.m9hero') === 'evelyn' ? 'evelyn' : 'edward'; } catch (e) { M9.hero = 'edward'; }
@@ -1518,7 +1595,7 @@ function m9NewGame() {
   M9.lockTap = true;
   m9Open();
   /* 2026-12-21 — 누른 즉시(인위적 260ms 지연 제거) 이름 선택 UI를 같은 프레임에 그린다 */
-  M9.holdUntil = 0;
+  M9.holdUntil = 0; M9.needWalk = false; M9.doneWhere = '';
   try { window.__M9_NEWGAME_COUNT = (window.__M9_NEWGAME_COUNT || 0) + 1; } catch (e) { }
   m9Step();
 }
@@ -1600,6 +1677,8 @@ function m9Tick() {
   if (sc.at === 'sea' && M9.modeT < 1.6) return;
   if (sc.at === 'ruin3' && !(S.ruin && S.ruin.solved)) return;
   if (!m9AtMatch(sc, w)) return;
+  /* 2026-12-26(1.0.5) — 방금 끝난 그 자리에서 연달아 같은 방·도시 씬을 자동 재생하지 않는다 (바다 연속 씬은 예외) */
+  if (m9ChainBlocked(sc, w)) return;
   M9.steps = sc.steps || [];
   M9.si = 0;
   /* 2026-12-25(10차) — 최종전 패배 뒤 정비하고 다시 출항하면 대본 처음이 아니라 마지막 전술 한 줄(마틴) 직전부터 */
@@ -1611,8 +1690,59 @@ function m9Tick() {
   } catch (e) { }
   M9.on = true;
   M9.lockTap = true;
+  M9.needWalk = false; M9.doneWhere = '';
   m9Open();
   m9StepSoon();
+}
+/* 2026-12-26(1.0.5) — 씬이 끝난 직후에는 같은 자리(방·도시)라도 다음 씬을 곧바로 자동 재생하지 않는다.
+   플레이어가 걸어 나가거나(다른 곳으로 이동) 행동 버튼을 눌러야 다음 씬이 열린다. 바다 위 연속 항해 씬은 예외. */
+function m9ChainBlocked(sc, w) {
+  try {
+    if (!M9 || !sc) return false;
+    if (!M9.needWalk) return false;
+    if (sc.at === 'sea' || w === 'sea') return false;       /* 바다 위 연속 씬은 그대로 자동 진행 */
+    return w === M9.doneWhere;
+  } catch (e) { return false; }
+}
+/* 행동 버튼(대화하기 등)을 눌렀을 때 — 같은 자리에서 기다리던 다음 씬이 있으면 그 씬을 연다 */
+function m9ActionGate() {
+  try {
+    if (M9.on || M9.dv || !M9.started) return false;
+    if (M9.tutCur || M9.tutQueue) return false;
+    if (document.querySelector('.modal:not(.hidden)') || document.querySelector('#dlg:not(.hidden)') || document.querySelector('#m9c:not(.hidden)')) return false;
+    const sc = m9Scene(M9.beat); if (!sc) return false;
+    if (sc.at === 'sea' || sc.at === 'newgame') return false;
+    if (!M9.needWalk) return false;
+    const w = m9Where();
+    if (w !== M9.doneWhere) return false;
+    if (!m9AtMatch(sc, w)) return false;
+    M9.steps = sc.steps || [];
+    M9.si = 0;
+    M9.on = true; M9.lockTap = true; M9.needWalk = false; M9.doneWhere = '';
+    m9Open();
+    m9StepSoon();
+    return true;
+  } catch (e) { return false; }
+}
+/* 2026-12-26(1.0.5) — 같은 자리에서 다음 씬을 기다리는 중인가 (행동 버튼·'!' 표식용) */
+function m9PendingHere() {
+  try {
+    if (!M9 || !M9.started || M9.on || M9.dv) return false;
+    if (!M9.needWalk) return false;
+    if (M9.tutCur || document.querySelector('.modal:not(.hidden)') || document.querySelector('#dlg:not(.hidden)')) return false;
+    const sc = m9Scene(M9.beat); if (!sc) return false;
+    if (sc.at === 'sea' || sc.at === 'newgame') return false;
+    const w = m9Where();
+    return w === M9.doneWhere && m9AtMatch(sc, w);
+  } catch (e) { return false; }
+}
+/* 다음 씬이 「지금 서 있는 도시의 건물·방」을 목표로 하고 아직 시작 전이면 그 목표를 돌려준다 ('!' 표식) */
+function m9PendingTarget() {
+  try {
+    if (!M9 || !M9.started || M9.on || M9.dv || !M9.needWalk) return null;
+    const q = m9QuestTarget();
+    return q || null;
+  } catch (e) { return null; }
 }
 function m9StepSoon() { setTimeout(() => { if (M9.on) m9Step(); }, 220); }
 

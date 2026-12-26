@@ -92,7 +92,7 @@ function ptImg(id) {
 function ptRepaint(id) {
   if (PT.dlgId === id) ptPaint(document.getElementById('dlgPortrait'), id);
   if (PT.storyId === id) ptPaint(document.getElementById('m9cPt'), id);
-  if (PT.bustId === id) { ptBustSize(); ptBustPlace(); }
+  if (PT.bustId === id) { ptBustSize(); ptBustPlace(); ptBustPaint(); }
 }
 /* 모든 초상화를 조용히 미리 받아 둔다(타이틀 뒤 유휴 — 대화 열 때 바로 뜨게). */
 function ptWarmAll() {
@@ -218,11 +218,19 @@ function ptCutBanner(sc) {
   if (a) a.textContent = (typeof LANG !== 'undefined' && LANG === 'en') ? PT_PART[part].en : PT_PART[part].ko;
   if (b) b.textContent = ch ? ((typeof LANG !== 'undefined' && LANG === 'en') ? ch.en : ch.ko) : '';
 }
+/* 2026-12-26(1.0.5) — 컷씬 반신: 액자 없는 거대 반신 → 대화창과 같은 금장 액자(도트 정수배)로 통일 */
 function ptBustSize() {
-  const im = document.getElementById('m9cBust'); if (!im) return;
-  const pk = ptBustScale();
-  im.style.width = (120 * pk) + 'px';
-  im.style.height = (160 * pk) + 'px';
+  const fr = document.getElementById('m9cBustFrame'); if (!fr) return;
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
+  const sw = ptStageW();
+  const target = sw * 0.50;                                  /* 390 CSS 폭 → 약 195 CSS */
+  let k = Math.max(1, Math.round(target * dpr / 120));
+  const kmax = Math.max(1, Math.floor(sw * 0.60 * dpr / 120));
+  if (k > kmax) k = kmax;
+  const pk = k / dpr;
+  fr.style.setProperty('--pk', String(pk));
+  fr.style.width = (134 * pk) + 'px';
+  fr.style.height = (174 * pk) + 'px';
 }
 /* 반신을 대화창 뒤에 세운다 — 대화 상자 윗변보다 살짝 아래까지 잠기게(box 뒤에 서 있는 느낌) */
 function ptBustPlace() {
@@ -232,28 +240,32 @@ function ptBustPlace() {
     const br = box.getBoundingClientRect(), sr = stage.getBoundingClientRect();
     if (!br.height) return;
     const boxTop = br.top - sr.top;
-    const overlap = Math.min(Math.round(sr.height * 0.10), Math.round(br.height * 0.42));
+    const overlap = Math.min(Math.round(sr.height * 0.07), Math.round(br.height * 0.30));
     const bottom = Math.max(0, Math.round(sr.height - boxTop - overlap));
     wrap.style.bottom = bottom + 'px';
   } catch (e) { }
 }
+function ptBustPaint() {
+  try {
+    const cv = document.getElementById('m9cBustCv');
+    if (cv && PT.bustId) ptPaint(cv, PT.bustId);
+  } catch (e) { }
+}
 function ptBustSet(id) {
-  const wrap = document.getElementById('m9cBustWrap'), im = document.getElementById('m9cBust');
-  if (!wrap || !im) return;
+  const wrap = document.getElementById('m9cBustWrap');
+  if (!wrap) return;
   PT.bustId = id;
   ptImg(id);
-  try { if (im.getAttribute('src') !== ptUrl(id)) im.src = ptUrl(id); } catch (e) { }
   wrap.classList.remove('hidden');
   ptBustSize();
+  ptBustPaint();
   ptBustPlace();
-  requestAnimationFrame(() => { try { ptBustPlace(); } catch (e) { } });
+  requestAnimationFrame(() => { try { ptBustPlace(); ptBustPaint(); } catch (e) { } });
 }
 function ptBustHide() {
   PT.bustId = null;
   const wrap = document.getElementById('m9cBustWrap');
   if (wrap) wrap.classList.add('hidden');
-  const im = document.getElementById('m9cBust');
-  if (im) { try { im.removeAttribute('src'); } catch (e) { } }
 }
 function ptCutOn(on) {
   PT.cut = !!on;

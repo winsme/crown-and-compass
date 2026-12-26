@@ -1422,6 +1422,7 @@ SCENES.sea = {
           sh.sail = Math.min(1, sh.sail + .8 * step);
         } else {
         const wp = navNextWaypoint(tg);
+        if (NAV.noPath) { NAV.noPath = false; seaAutoOff(T('⛵ 이 앞의 항로를 찾지 못했습니다 — 가까운 바다로 조타해 주세요', '⛵ No route from here — steer out to open water')); }
         let want = Math.atan2(wp.y - sh.y, wp.x - sh.x);
         /* 앞이 막혔으면(섬·육지) 열린 쪽으로 먼저 크게 꺾어 돌아간다 — 고정 ±0.7 대신 여러 각도를 재어 가장 트인 쪽 */
         const cFwd = seaClearance(sh.x, sh.y, want, 150);
@@ -1992,6 +1993,8 @@ SCENES.sea = {
     if (typeof fleetDrawSea === 'function') fleetDrawSea(cam, sh, t);
     const sx = sh.x - cam.x, sy = sh.y - cam.y;
     const cls = shipClassNow();
+    /* 2026-12-26(1.0.5) — 자동항해 중 바다 위 점선 항로 (배 → 다음 웨이포인트 → 목적지 정박지) */
+    drawSeaRouteLine(cam, t);
     const spdK = clamp((sh.v || 0) / 90, 0, 1);
     /* 1.0.3 — 순풍을 잘 탈 때는 항적·물보라를 살짝 키우고, 역풍 정면에서는 차분하게 */
     const wKind = seaWindKind();
@@ -2034,6 +2037,43 @@ SCENES.sea = {
     ctx.fillStyle = vg; ctx.fillRect(0, CH - 420, CW, 420);
   }
 };
+/* 2026-12-26(1.0.5) — 자동항해 항로 점선: 남은 웨이포인트를 은은한 황동/크림 점선으로 잇는다 */
+function drawSeaRouteLine(cam, t) {
+  try {
+    if (!SEA.auto || !SEA.target || !NAV.path || !NAV.path.length) return;
+    const sh = SEA.ship;
+    const pts = [{ x: sh.x, y: sh.y }];
+    for (let i = NAV.pi; i < NAV.path.length; i++) pts.push(NAV.path[i]);
+    const tg = SEA.target;
+    try { seaDockPoint(tg); if (isFinite(tg.dx) && isFinite(tg.dy)) pts.push({ x: tg.dx, y: tg.dy }); } catch (e) { }
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.setLineDash([3, 11]);
+    ctx.lineDashOffset = -((t * 30) % 14);
+    ctx.lineWidth = 3.4;
+    ctx.strokeStyle = 'rgba(255,226,156,.74)';
+    ctx.shadowColor = 'rgba(255,208,110,.5)'; ctx.shadowBlur = 7;
+    let px = pts[0].x, py = pts[0].y;
+    for (let i = 1; i < pts.length; i++) {
+      let qx = pts[i].x; const qy = pts[i].y;
+      const dx = qx - px;
+      if (dx > SEA.W / 2) qx -= SEA.W; else if (dx < -SEA.W / 2) qx += SEA.W;
+      ctx.beginPath();
+      ctx.moveTo(px - cam.x, py - cam.y);
+      ctx.lineTo(qx - cam.x, qy - cam.y);
+      ctx.stroke();
+      px = qx; py = qy;
+    }
+    ctx.setLineDash([]);
+    const ex = px - cam.x, ey = py - cam.y;
+    const pr = 9 + Math.sin(t * 4) * 2;
+    ctx.strokeStyle = 'rgba(255,236,180,.9)'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(ex, ey, pr, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ex - pr - 5, ey); ctx.lineTo(ex + pr + 5, ey);
+    ctx.moveTo(ex, ey - pr - 5); ctx.lineTo(ex, ey + pr + 5); ctx.stroke();
+    ctx.restore();
+  } catch (e) { }
+}
 /* =========================================================================
    자동항해 항로 — 격자 A* (육지 알파마스크 기반, 배 반경 여유 포함)
    ========================================================================= */
@@ -2318,22 +2358,55 @@ function navFind(sx, sy, tx, ty) {
       }
     }
   }
-  if (!found && from[goal] < 0 && goal !== s0) return null;
+  /* 2026-12-26(1.0.5) — 목적지 칸이 막혀 있어도(좁은 포구·항구 정박지 가장자리) 직선으로 육지에 박지 않고,
+     도달 가능한 칸 중 목적지에 가장 가까운 칸까지의 '근접 항로'를 돌려준다. */
+  if (!found) {
+    if (goal === s0) { found = true; }
+    else {
+      let best = -1, bh = 1e9;
+      for (let i = 0; i < N; i++) { if (done[i] && fS[i] < 1e8) { const h = hf(i); if (h < bh) { bh = h; best = i; } } }
+      if (best < 0) return null;
+      NAV.partial = true;
+      const pts0 = []; let c0 = best; let g3 = 0;
+      while (c0 >= 0 && c0 !== s0 && g3++ < 20000) { pts0.push({ x: (c0 % W) * cs + cs / 2, y: ((c0 / W) | 0) * cs + cs / 2 }); c0 = from[c0]; }
+      pts0.reverse();
+      return navSmooth(pts0);
+    }
+  }
   /* 경로 복원 + 셀 중심 좌표 */
   const pts = [];
   let c = goal;
   let guard2 = 0;
   while (c >= 0 && c !== s0 && guard2++ < 20000) { pts.push({ x: (c % W) * cs + cs / 2, y: ((c / W) | 0) * cs + cs / 2 }); c = from[c]; }
   pts.reverse();
-  /* 단순화 (같은 방향 연속 제거) */
-  const out = [];
-  for (let i = 0; i < pts.length; i++) {
-    if (i > 0 && i < pts.length - 1) {
-      const p0 = out[out.length - 1] || pts[0], p1 = pts[i], p2 = pts[i + 1];
-      const a1 = Math.atan2(p1.y - p0.y, p1.x - p0.x), a2 = Math.atan2(p2.y - p1.y, p2.x - p1.x);
-      if (Math.abs(((a2 - a1 + Math.PI * 3) % TAU) - Math.PI) < .12) continue;
-    }
-    out.push(pts[i]);
+  return navSmooth(pts);
+}
+/* 시야 직선 단축(string pulling): 웨이포인트 사이가 트여 있으면 중간 격자점을 건너뛴다 → 지그재그·잦은 선회 제거 */
+function navSegClear(ax, ay, bx, by, rad) {
+  const d = Math.hypot(bx - ax, by - ay);
+  if (d < 2) return true;
+  const n = Math.max(1, Math.ceil(d / 26));
+  const r = rad || 34;
+  for (let k = 1; k <= n; k++) {
+    const t = k / n;
+    let x = ax + (bx - ax) * t; const y = ay + (by - ay) * t;
+    x = seaWx(x);
+    if (y < 24 || y > SEA.H - 24) return false;
+    if (shipBlockedAt(x, y, r)) return false;
+  }
+  return true;
+}
+function navSmooth(pts) {
+  if (!pts || pts.length < 3) return pts || [];
+  /* 좌우 이음(지도 한 바퀴) 을 지나는 항로는 건너뛰지 않는다 — 조각그리드가 아닌 점만 단축 */
+  for (let i = 1; i < pts.length; i++) if (Math.abs(pts[i].x - pts[i - 1].x) > 400) return pts;
+  const out = [pts[0]];
+  let i = 0, guard = 0;
+  while (i < pts.length - 1 && guard++ < 2000) {
+    let j = Math.min(pts.length - 1, i + 26);
+    while (j > i + 1 && !navSegClear(pts[i].x, pts[i].y, pts[j].x, pts[j].y, 34)) j--;
+    out.push(pts[j]);
+    i = j;
   }
   return out;
 }
@@ -2372,7 +2445,7 @@ function navPlanTo(tg, sx, sy) {
   if (Math.hypot(gx - cx, gy - cy) > 70) {
     const cells = navFind(cx, cy, gx, gy);
     if (cells && cells.length) for (const c of cells) out.push(c);
-    else out.push({ x: gx, y: gy });
+    else { NAV.noPath = true; return out; }     /* 1.0.5 — 경로 없음: 직선으로 육지에 박지 않는다 */
   }
   if (approach) for (let i = 1; i < approach.length; i++) out.push({ x: approach[i][0], y: approach[i][1] });
   out.push({ x: tg.dx, y: tg.dy });
@@ -2385,7 +2458,10 @@ function navNextWaypoint(tg) {
   if (!isFinite(tg.dx) || !isFinite(tg.dy)) return { x: sh.x, y: sh.y };
   const now = performance.now();
   seaDockPoint(tg);
-  if (!NAV.path || NAV.tg !== tg || now - NAV.built > 6000) {
+  /* 2026-12-26(1.0.5) — 6초마다 강제 재탐색하던 것 제거(경로가 튀고 감속하던 원인).
+     경로가 없거나 목적지가 바뀌었을 때만 새로 계획한다. */
+  if (!NAV.path || NAV.tg !== tg || !NAV.path.length) {
+    NAV.partial = false;
     NAV.path = navPlanTo(tg, sh.x, sh.y);
     NAV.pi = 0; NAV.tg = tg; NAV.built = now;
   }
