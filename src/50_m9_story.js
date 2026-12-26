@@ -1136,6 +1136,8 @@ function m9Journal() {
   openSheet(T('항해 일지', 'Ship’s log'), h, [
     [T('배 조종법 다시보기', 'Sailing guide again'), () => { closeSheet(); setTimeout(() => m9Tut('sea'), 260); }, 'ghost'],
     [T('걷기·문 안내 다시보기', 'Walking & doors again'), () => { closeSheet(); setTimeout(() => m9Tut('city'), 260); }, 'ghost'],
+    /* 1.1.0 — 해역 패권 지도 (자유 항해의 5해역 라이벌 상단) 진입 버튼 */
+    [T('🏴 해역 패권 지도', '🏴 Sea dominance chart'), () => { closeSheet(); setTimeout(() => { try { if (typeof freeOpenRivalsSheet === 'function') freeOpenRivalsSheet(); } catch (e) { } }, 200); }, 'ghost'],
     [T('설정 · 저장', 'Settings & save'), () => { closeSheet(); setTimeout(m9Settings, 200); }, 'primary'],
     [T('닫기', 'Close'), closeSheet, 'ghost']
   ]);
@@ -1250,6 +1252,8 @@ function m9Snapshot() {
 }
 function m9Save(auto) {
   try {
+    /* 1.1.0 — 자유 항해 모드: 스토리 저장(cac.m9save)을 절대 건드리지 않고 자유 항해 전용 슬롯(cac.freeSave)에만 저장한다 */
+    if (typeof S !== 'undefined' && S && S.gameMode === 'free') { try { if (typeof freeSave === 'function') freeSave(); } catch (e) { } return true; }
     if (typeof window !== 'undefined') window.__m9LastSaveAt = Date.now();
     const d = m9Snapshot(); if (!d) return false;
     localStorage.setItem('cac.m9save', JSON.stringify(d));

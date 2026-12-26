@@ -173,15 +173,18 @@ function openMenu() {
   }
   const heroNm = (typeof m9HeroName === 'function') ? m9HeroName() : T('에드워드 호크', 'Edward Hawk');
   /* 2026-12-18 — 메뉴 맨 위에 현재 목표 한 줄 + 큰 「항해 일지」 열기 (일지가 메뉴 안에 있다는 걸 알 수 있게) */
-  const goalTxt = (typeof M9 !== 'undefined' && M9 && M9.started && typeof m9GoalLine === 'function') ? m9GoalLine() : '';
+  /* 1.1.0 — 자유 항해 모드: 지금까지의 목표 줄·큰 버튼은 해역 패권 지도로 연결한다 */
+  const _freeOn = (typeof S !== 'undefined' && S && S.gameMode === 'free');
+  const goalTxt = _freeOn ? ((typeof freeGoalLine === 'function') ? freeGoalLine() : '')
+    : ((typeof M9 !== 'undefined' && M9 && M9.started && typeof m9GoalLine === 'function') ? m9GoalLine() : '');
   const goalBlock = goalTxt
     ? '<div class="m9menugoal"><b>' + T('현재 할 일', 'Now') + '</b><span>' + goalTxt + '</span></div>'
     : '';
   const journalBtn = (typeof m9Journal === 'function')
-    ? '<button class="btn journalbig" id="m9openJournal">' + T('📜 항해 일지 열기', '📜 Open ship’s log') + '</button><div class="sep"></div>'
+    ? '<button class="btn journalbig" id="m9openJournal">' + (_freeOn ? T('🏴 해역 패권 지도 열기', '🏴 Open sea dominance chart') : T('📜 항해 일지 열기', '📜 Open ship’s log')) + '</button><div class="sep"></div>'
     : '';
   /* 2026-12-26(1.0.5) — 취침은 여관에서만. 밤에는 안내 문구만 (1.0.9 — 상태창의 「한 시간 기다리기 · 아침까지 자기」 버튼은 여관 전용으로 빼고 제거) */
-  const collectLine = (typeof p4CollectionSummaryLine === 'function') ? '<div class="m9collectline">' + p4CollectionSummaryLine() + '</div>' : '';
+  const collectLine = (_freeOn || typeof p4CollectionSummaryLine !== 'function') ? '' : '<div class="m9collectline">' + p4CollectionSummaryLine() + '</div>';
   const hereInn = (typeof canSleepHere === 'function') && canSleepHere();
   const menuNight = isNightNow() ? (hereInn
     ? '<div class="innNight">🌙 ' + T('지금은 밤입니다 (' + clockStr() + ') — 여관 안입니다. 여관의 잠자리에서 아침까지 잘 수 있습니다.', 'It is night (' + clockStr() + ') — you are at the inn; you can sleep until morning here.') + '</div>'
@@ -197,16 +200,20 @@ function openMenu() {
   openSheet(T('선장의 기록', 'Captain’s record'), goalBlock + journalBtn + collectLine + menuNight + '<p>' + T('이름 ', 'Name: ') + '<b class="gold">' + heroNm + '</b>' + T(' · 24세', ' · 24') + '</p><p>' + T('선박 ', 'Vessel: ') + (LANG === 'en' ? '' : '') + '<b class="gold">' +
     cls + '</b>' + (LANG === 'en' ? '' : ' (호크 가문)') + ' · ' + T('화물칸 ', 'hold ') + trCargoMax() + '</p>' +
     '<div class="sep"></div>' + cargoLine +
-    '<div class="sep"></div>' + ((typeof m9DebtPaid === 'function' && m9DebtPaid())
-      ? '<p>' + T('빚', 'Debt') + ' <b class="gold">' + T('청산 완료', 'settled') + '</b></p>'
-      : '<p>' + T('빚', 'Debt') + ' <b style="color:#ff9d7a">1,800 G</b> · ' + T('만기 30일', 'due in 30 days') + '</p>') + '<p>' + crewLine + '</p>' +
+    '<div class="sep"></div>' + (_freeOn && typeof freeMenuStatusLine === 'function' ? freeMenuStatusLine()
+      : ((typeof m9DebtPaid === 'function' && m9DebtPaid())
+        ? '<p>' + T('빚', 'Debt') + ' <b class="gold">' + T('청산 완료', 'settled') + '</b></p>'
+        : '<p>' + T('빚', 'Debt') + ' <b style="color:#ff9d7a">1,800 G</b> · ' + T('만기 30일', 'due in 30 days') + '</p>')) + '<p>' + crewLine + '</p>' +
     '<div class="sep"></div><p>' + T('악명', 'Notoriety') + ' <b class="gold">' + Math.round(S.notoriety || 0) + ' / 100</b> · ' +
     T('내 현상금', 'Your bounty') + ' <b class="gold">' + num(typeof m5OwnBounty === 'function' ? m5OwnBounty() : 0) + ' G</b> · ' +
     T('명성', 'Fame') + ' <b class="gold">' + num(S.fame || 0) + '</b></p>' +
     '<div class="sep"></div><p>' + T('풍향', 'Wind') + ' <b class="gold">' + windName() + '</b>' + (typeof seaWeatherName === 'function' ? T(' · 날씨', ' · Weather') + ' <b class="gold">' + seaWeatherName() + '</b>' : '') + '</p>',
     menuBtns);
   const jb = $('#m9openJournal');
-  if (jb) jb.onclick = () => { closeSheet(); setTimeout(() => { try { m9Journal(); } catch (e) { } }, 160); };
+  if (jb) jb.onclick = () => {
+    closeSheet();
+    setTimeout(() => { try { if (_freeOn && typeof freeOpenRivalsSheet === 'function') freeOpenRivalsSheet(); else m9Journal(); } catch (e) { } }, 160);
+  };
   try { window.__reopenSheet = openMenu; } catch (e) { }
 }
 /* 2026-12-26(1.0.5 · 사용자 지시) — 모든 모달 시트(#modal)에 스크롤과 무관하게 항상 보이는 우상단 황동 × 닫기 버튼 */
