@@ -81,7 +81,13 @@ const M8NPCSHEET = {
   /* 2026-12-20 — 남극 빙하 정박지 시트 */
   antarctica:           { key: 'np_antarctica', fw: 52, fh: 80 },
   np_antarctica:        { key: 'np_antarctica', fw: 52, fh: 80 },
-  ws_polar_woman:       { key: 'ws_polar_woman', fw: 48, fh: 72, sc: 1.30 }
+  ws_polar_woman:       { key: 'ws_polar_woman', fw: 48, fh: 72, sc: 1.30 },
+  /* 2026-12-27 (1.1.5) — 자유 항해 라이벌 5인 v4 전용 본거지 NPC 시트 (v4_sprites.js ASSETS_EXTRA.char · 4×3 48×72 · 옆모습 왼쪽) */
+  ws_rival_hans:        { key: 'ws_rival_hans', fw: 48, fh: 72, sc: 1.30 },
+  ws_rival_bianca:      { key: 'ws_rival_bianca', fw: 48, fh: 72, sc: 1.30 },
+  ws_rival_kofi:        { key: 'ws_rival_kofi', fw: 48, fh: 72, sc: 1.30 },
+  ws_rival_jinmyeong:   { key: 'ws_rival_jinmyeong', fw: 48, fh: 72, sc: 1.30 },
+  ws_rival_carmen:      { key: 'ws_rival_carmen', fw: 48, fh: 72, sc: 1.30 }
 };
 /* 주인공과 같은 1:1 키 — 74px 인물 × 1.22 = 90px (주인공 71×1.27=90px) */
 const M8NPC_SCALE = 1.22;

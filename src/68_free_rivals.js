@@ -2,6 +2,9 @@
    68 — 2026-12-26 (1.1.0) 자유 항해 모드 · 5해역 라이벌 상단 패권 · 해역 제압 CG 7장
    · 2026-12-27 (1.1.4) 모바일 가독성 긴급 패치 — 해역 패권 지도 카드 본문 14.5~16u → 19~21u, 제목 25~26u,
      장황한 설명 1줄 요약(FREE_LINE_SHORT)·제압 혜택 칩 3개(관세 0% · 특산 -10% · 안전 항로)·제압 CG 고아 줄바꿈 제거
+   · 2026-12-27 (1.1.5) 라이벌 v4 5인 전면 교체(동아시아 대표 진명 · 남성 · he/him · rival_jinmyeong · v4 본거지 도트 NPC 5종)
+     + 자유 모드 3가지 인생 루트(거상 merchant · 패왕 conqueror · 탐험가 explorer · S.freeRoute · 탐험가 엔딩 free_end_explorer)
+     + 자유 3루트 선택 화면 · 라이벌 대사창(#frvd) · 엔딩 CG(#m9end.freecg) 다크 우드/황동/크림 19~26u 통일 + 하단 고정 닫기
    · 타이틀 「새 항해 시작」 → [스토리 모드 | 자유 항해 모드] 2택 카드 · 저장 슬롯 완전 분리
      - 스토리 모드: 기존 cac.m9save* 그대로
      - 자유 항해 모드: cac.freeSave (전용 슬롯, S.gameMode = 'free') — 서로 덮어쓰지 않는다
@@ -115,7 +118,7 @@ const FREE_RIVALS = {
     id: 'east_asia', tier: { ko: '상급', en: 'Expert' }, stars: 4, need: 175,
     reg: { ko: '동아시아', en: 'East Asia' },
     house: { ko: '창해 상단', en: 'The Azure Sea Company' },
-    name: { ko: '임청', en: 'Lin Qing' }, sex: 'f', pt: 'rival_linqing',
+    name: { ko: '진명', en: 'Jin Myeong' }, sex: 'm', pt: 'rival_jinmyeong',
     hub: 'busanpo', hubName: { ko: '부산포', en: 'Busanpo' },
     epi: { ko: '「청룡의 눈」', en: '“Eye of the Azure Dragon”' },
     flag: { ko: '「창해의 청룡」', en: '“Azure Dragon of the Deep”' },
@@ -125,9 +128,9 @@ const FREE_RIVALS = {
     reward: { gold: 15000, fame: 60, title: { ko: '동아시아의 패자', en: 'Overlord of the East' } },
     cg: 'conq_east_asia',
     line: { ko: '부산포·마카오·나가사키의 바다를 내려다보는 상급 상대. 전열함의 포문이 두 겹이라 회피로 반격 기회를 만들고 조준 정타를 노려야 한다.',
-      en: 'An expert house watching over Busanpo, Macao and Nagasaki. Her ship of the line fires in heavy tiers — use evasion to open counter windows and aim for perfect volleys.' },
-    defeat: { ko: '임청이 청룡 깃을 천천히 접었다. 「동쪽 바다가 당신의 이름을 부르기 시작했군요.」',
-      en: 'Lin Qing lowers the azure dragon banner. “The eastern sea is beginning to call your name.”' },
+      en: 'An expert house watching over Busanpo, Macao and Nagasaki. His ship of the line fires in heavy tiers — use evasion to open counter windows and aim for perfect volleys.' },
+    defeat: { ko: '진명이 청룡 깃을 천천히 접었다. 「동쪽 바다가 당신의 이름을 부르기 시작했군요.」',
+      en: 'Jin Myeong lowers the azure dragon banner. “The eastern sea is beginning to call your name.”' },
     greet: { ko: '부산포의 물결이 오늘은 잔잔합니다. 선장의 깃은 아직 이 장부에 오르지 않았지요.',
       en: 'Busanpo’s swell is calm today. Your banner has not yet been entered in this ledger.' },
     farewell: { ko: '창해 상단의 깃은 이미 내려졌습니다. 동쪽 바다는 선장의 장부에 맡기겠습니다.',
@@ -177,13 +180,59 @@ const FREE_RIVAL_BAT = {
   afro_ind: { kind: 'galleon', ko: '갤리온 「사암의 왕관」', en: 'Galleon “Sandstone Crown”', short: { ko: '「사암의 왕관」 코피', en: '“Sandstone Crown” · Kofi' },
     hull: 420, crew: 80, gun: 1.24, speed: 0.88, evade: 0.08, acc: 0.59, shots: 6, reload: 2, sailHp: 195, prize: 3000, loot: [900, 1400], board: 1.10, capClass: 'galleon',
     look: { paint: 'red', sail: 'dragon', figure: 'sea_serpent', flag: 'royal' } },
-  east_asia: { kind: 'boss', ko: '전열함 「창해의 청룡」', en: 'Ship of the line “Azure Dragon of the Deep”', short: { ko: '「창해의 청룡」 임청', en: '“Azure Dragon” · Lin Qing' },
+  east_asia: { kind: 'boss', ko: '전열함 「창해의 청룡」', en: 'Ship of the line “Azure Dragon of the Deep”', short: { ko: '「창해의 청룡」 진명', en: '“Azure Dragon” · Jin Myeong' },
     hull: 470, crew: 94, gun: 1.30, speed: 0.92, evade: 0.10, acc: 0.61, shots: 6, reload: 2, sailHp: 220, prize: 3600, loot: [1200, 1800], board: 1.16, capClass: 'ship_of_line',
     look: { paint: 'blue', sail: 'wave', figure: 'sea_god', flag: 'royal' } },
   americas: { kind: 'boss', ko: '전열함 「황금 독수리」', en: 'Ship of the line “Golden Eagle”', short: { ko: '「황금 독수리」 카르멘', en: '“Golden Eagle” · Carmen' },
     hull: 560, crew: 112, gun: 1.38, speed: 0.94, evade: 0.11, acc: 0.63, shots: 6, reload: 2, sailHp: 250, prize: 4800, loot: [1800, 2600], board: 1.24, capClass: 'ship_of_line',
     look: { paint: 'red', sail: 'crown', figure: 'golden_fish', flag: 'royal' } }
 };
+
+/* 1.1.5 — 자유 항해 3가지 인생 루트 (시작 시트에서 선택 · S.freeRoute 로 자유 저장 cac.freeSave 에만 기록)
+   · 기존 루트 없는 저장은 freeRouteNorm() 이 'conqueror'(1.1.0~1.1.4 의 해역 제압 목표)로 폴백한다. */
+const FREE_ROUTES = {
+  merchant: {
+    id: 'merchant', icon: '💰', ko: '거상의 길', en: 'Road of the Merchant', tag: { ko: '거상', en: 'Merchant' },
+    goal: { ko: '거대 자금 · 교역 제국 — 총자산 120,000 G · 발전도 Lv.2 항구 15곳', en: 'A trading empire — 120,000 G in assets · 15 ports at development Lv.2+' },
+    perk: { ko: '시작 자금 +5,000 G (17,000 G) · 매도가 +5%', en: 'Start with +5,000 gold (17,000 G) · sales +5%' },
+    end: { ko: '바다의 거상', en: 'Merchant Prince of the Sea' }, endKey: 'tycoon', cg: 'free_end_tycoon'
+  },
+  conqueror: {
+    id: 'conqueror', icon: '⚔️', ko: '패왕의 길', en: 'Road of the Conqueror', tag: { ko: '패왕', en: 'Conqueror' },
+    goal: { ko: '5해역 라이벌 상단 전부 제압', en: 'Defeat all five rival companies' },
+    perk: { ko: '포격 화력 +12%', en: 'Cannon power +12%' },
+    end: { ko: '세계의 패자', en: 'Sovereign of the Seas' }, endKey: 'emperor', cg: 'free_end_emperor'
+  },
+  explorer: {
+    id: 'explorer', icon: '🏛️', ko: '탐험가의 길', en: 'Road of the Explorer', tag: { ko: '탐험가', en: 'Explorer' },
+    goal: { ko: '5대 세계 유적 전부 발견 · 세계 발견록 완주', en: 'Discover all five world wonders' },
+    perk: { ko: '보급 소모 -20% · 항해 속도 +8% · 만재 보급 출발', en: 'Provisions −20% · sailing +8% · full stores' },
+    end: { ko: '세계의 발견자', en: 'Discoverer of the World' }, endKey: 'explorer', cg: 'free_end_explorer'
+  }
+};
+const FREE_ROUTE_IDS = ['merchant', 'conqueror', 'explorer'];
+function freeRouteNorm(r) { return FREE_ROUTE_IDS.indexOf(r) >= 0 ? r : 'conqueror'; }
+function freeRoute() { try { return (typeof S !== 'undefined' && S && S.freeRoute) ? freeRouteNorm(S.freeRoute) : 'conqueror'; } catch (e) { return 'conqueror'; } }
+function freeRouteCfg() { return FREE_ROUTES[freeRoute()] || FREE_ROUTES.conqueror; }
+function freeRouteIs(id) { try { return freeOn() && freeRoute() === id; } catch (e) { return false; } }
+function freeEndingSeen(key) { try { const F = freeStRO(); return !!(F && F.endings && F.endings[key]); } catch (e) { return false; } }
+function freeRouteGoalMet() {
+  const id = freeRoute();
+  if (id === 'merchant') return freeTycoonStats().met;
+  if (id === 'explorer') return (typeof wonderFoundCount === 'function') ? wonderFoundCount() >= 5 : false;
+  return freeConqueredCount() >= 5;
+}
+/* 루트 목표를 달성하면 그 루트의 엔딩을 한 번 띄운다 (CG 카드가 떠 있지 않을 때만) */
+function freeRouteEndingCheck() {
+  try {
+    if (!freeOn() || FREE.cardOpen) return;
+    if (typeof S === 'undefined' || !S || S.mode === 'title' || S.mode === 'battle') return;
+    const cfg = freeRouteCfg();
+    if (!cfg || !cfg.endKey || freeEndingSeen(cfg.endKey)) return;
+    if (!freeRouteGoalMet()) return;
+    freeEnding(cfg.endKey);
+  } catch (e) { }
+}
 
 /* 모듈 임시 상태(저장 안 함) */
 const FREE = { battleFrom: null, cardOpen: null, afterCard: null, badgeLast: 0, _hooks: false, _justSavedAt: 0 };
@@ -211,12 +260,12 @@ const FREE = { battleFrom: null, cardOpen: null, afterCard: null, badgeLast: 0, 
     '.frm-mode .sv{display:block;font-size:calc(var(--u)*15);color:#a99a76;line-height:1.45;margin-top:calc(var(--u)*8);border-top:calc(var(--u)*1) dashed rgba(201,163,83,.3);padding-top:calc(var(--u)*6)}',
     '.frm-mode .sv b{color:#ffe6ab}',
     '.frm-mode .sv .on{color:#8ee39a;font-weight:700}',
-    '.frm-sec{margin:calc(var(--u)*10) 0 calc(var(--u)*4);font-size:calc(var(--u)*18);font-weight:800;color:#e9cd93;text-align:left}',
+    '.frm-sec{margin:calc(var(--u)*12) 0 calc(var(--u)*5);font-size:calc(var(--u)*21);font-weight:800;color:#e9cd93;text-align:left;line-height:1.35}',
     '.frm-row{display:flex;flex-wrap:wrap;gap:calc(var(--u)*8);margin:calc(var(--u)*3) 0 calc(var(--u)*8)}',
-    '.frm-chip{flex:1 1 calc(var(--u)*118);height:calc(var(--u)*50);border-radius:calc(var(--u)*8);font-family:inherit;font-weight:700;font-size:calc(var(--u)*18.5);cursor:pointer;white-space:nowrap}',
+    '.frm-chip{flex:1 1 calc(var(--u)*118);height:calc(var(--u)*52);border-radius:calc(var(--u)*8);font-family:inherit;font-weight:700;font-size:calc(var(--u)*20);cursor:pointer;white-space:nowrap}',
     '.frm-chip{border:calc(var(--u)*1.3) solid rgba(201,163,83,.5);background:rgba(255,240,200,.05);color:#d8c8a2}',
     '.frm-chip.on{background:linear-gradient(180deg,#e8c977,#b58c3c);color:#241606;border-color:#f0d79a}',
-    '.frm-note{font-size:calc(var(--u)*15.5);color:#b7a782;line-height:1.5;text-align:left;margin-top:calc(var(--u)*6)}',
+    '.frm-note{font-size:calc(var(--u)*19);color:#d6c8a4;line-height:1.5;text-align:left;margin-top:calc(var(--u)*8)}',
     '.frm-note.warn{color:#ffb07a}',
     /* 해역 패권 지도 시트 — 1.1.4 모바일 가독성 (393px 기준 본문 19~21u · 제목 25~26u · 뱃지 19u) */
     '.frv-sum{padding:calc(var(--u)*12) calc(var(--u)*14);border-radius:calc(var(--u)*10);border:calc(var(--u)*1.3) solid rgba(201,163,83,.45);background:rgba(14,20,34,.72);text-align:left;margin-bottom:calc(var(--u)*10)}',
@@ -282,37 +331,79 @@ const FREE = { battleFrom: null, cardOpen: null, afterCard: null, badgeLast: 0, 
     '.frv-talk{flex:0 0 auto;font-family:inherit;font-weight:800;font-size:calc(var(--u)*19.5);cursor:pointer;padding:0 calc(var(--u)*11);min-height:calc(var(--u)*54);border-radius:calc(var(--u)*9);border:calc(var(--u)*1.4) solid rgba(120,200,180,.72);background:linear-gradient(180deg,rgba(22,56,56,.9),rgba(14,34,40,.9));color:#b4f4e2;white-space:nowrap}',
     '.frv-talk:active{transform:scale(.97)}',
     /* 1.1.3 — 라이벌 전용 대화 모달 (금장 초상화 액자 + 어두운 배경 + 탭해서 계속 ▼) */
-    '#frvd{position:absolute;inset:0;z-index:85;display:flex;flex-direction:column;color:#f2e6c8;overflow:hidden}',
+    /* 1.1.5 — 라이벌 대사창(#frvd): 다크 우드(#17110a) · 황동 테두리(#c9a24b) · 밝은 크림(#eadfbf/#ffe6ab) · 19~26u · 하단 고정 닫기 버튼 */
+    '#frvd{position:absolute;inset:0;z-index:85;display:flex;flex-direction:column;color:#eadfbf;overflow:hidden;background:#17110a}',
     '#frvd.hidden{display:none}',
-    '#frvd .sh{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 36%,rgba(12,18,32,.72) 0%,rgba(5,8,15,.93) 60%,rgba(3,5,10,.97) 100%);-webkit-backdrop-filter:blur(1.2px) brightness(.5) saturate(.85);backdrop-filter:blur(1.2px) brightness(.5) saturate(.85)}',
-    '#frvd .hd{position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:calc(var(--u)*4) calc(var(--u)*10);padding:calc(var(--u)*16) calc(var(--u)*12) 0;text-align:center}',
-    '#frvd .hd .rg{font-size:calc(var(--u)*18);font-weight:700;color:#d8b06a;letter-spacing:calc(var(--u)*.6)}',
-    '#frvd .hd .hs{font-family:"Hahmlet",serif;font-size:calc(var(--u)*24);font-weight:800;color:#f1dcae;letter-spacing:calc(var(--u)*.3);text-shadow:0 calc(var(--u)*2) calc(var(--u)*8) rgba(0,0,0,.9);text-align:center}',
-    '#frvd .mid{position:relative;z-index:2;flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*9);padding:calc(var(--u)*4) calc(var(--u)*16);min-height:0}',
+    '#frvd .sh{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 34%,rgba(52,37,19,.86) 0%,rgba(23,17,10,.95) 58%,rgba(11,8,4,.985) 100%);-webkit-backdrop-filter:blur(1.2px) brightness(.55) saturate(.85);backdrop-filter:blur(1.2px) brightness(.55) saturate(.85)}',
+    '#frvd .hd{position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:calc(var(--u)*4) calc(var(--u)*10);padding:calc(var(--u)*14) calc(var(--u)*12) 0;text-align:center}',
+    '#frvd .hd .rg{font-size:calc(var(--u)*19);font-weight:700;color:#e2c07a;letter-spacing:calc(var(--u)*.6)}',
+    '#frvd .hd .hs{font-family:\"Hahmlet\",serif;font-size:calc(var(--u)*25);font-weight:800;color:#ffe6ab;letter-spacing:calc(var(--u)*.3);text-shadow:0 calc(var(--u)*2) calc(var(--u)*8) rgba(0,0,0,.9);text-align:center}',
+    '#frvd .mid{position:relative;z-index:2;flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*8);padding:calc(var(--u)*4) calc(var(--u)*16) 0;min-height:0}',
     '#frvd .mid .ptfr.hido{display:none}',
-    '#frvd .cap{font-family:"Hahmlet",serif;font-weight:700;font-size:calc(var(--u)*21);color:#ffe6ab;letter-spacing:calc(var(--u)*.4);text-shadow:0 calc(var(--u)*2) calc(var(--u)*6) rgba(0,0,0,.9);text-align:center}',
-    '#frvd .bx{position:relative;z-index:3;margin:0 calc(var(--u)*12) calc(var(--u)*16);padding:calc(var(--u)*13) calc(var(--u)*16) calc(var(--u)*10);border:calc(var(--u)*1.7) solid rgba(214,180,116,.92);border-radius:calc(var(--u)*8);background-image:linear-gradient(180deg,rgba(24,34,54,.97) 0%,rgba(9,14,26,.985) 60%,rgba(5,9,17,.99) 100%);box-shadow:0 calc(var(--u)*8) calc(var(--u)*26) rgba(0,0,0,.7),inset 0 0 calc(var(--u)*30) rgba(201,163,83,.07)}',
-    '#frvd .bx .nm{display:flex;align-items:baseline;gap:calc(var(--u)*8);margin-bottom:calc(var(--u)*6);padding-bottom:calc(var(--u)*6);border-bottom:calc(var(--u)*1) solid rgba(201,163,83,.28);min-width:0}',
-    '#frvd .bx .nm span{font-family:"Hahmlet",serif;font-weight:700;font-size:calc(var(--u)*28);color:#ffdf9d;letter-spacing:calc(var(--u)*.2);white-space:nowrap;flex:0 0 auto}',
-    '#frvd .bx .nm i{font-style:normal;font-size:calc(var(--u)*16.5);color:#c8b58b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;margin-left:auto;text-align:right}',
+    '#frvd .cap{font-family:\"Hahmlet\",serif;font-weight:700;font-size:calc(var(--u)*22);color:#ffe6ab;letter-spacing:calc(var(--u)*.4);text-shadow:0 calc(var(--u)*2) calc(var(--u)*6) rgba(0,0,0,.9);text-align:center}',
+    '#frvd .bx{position:relative;z-index:3;margin:calc(var(--u)*8) calc(var(--u)*12) calc(var(--u)*8);padding:calc(var(--u)*12) calc(var(--u)*15) calc(var(--u)*9);border:calc(var(--u)*1.7) solid #c9a24b;border-radius:calc(var(--u)*9);background-image:linear-gradient(180deg,rgba(46,33,18,.97) 0%,rgba(28,20,11,.985) 55%,rgba(18,13,7,.99) 100%);box-shadow:0 calc(var(--u)*8) calc(var(--u)*26) rgba(0,0,0,.7),inset 0 0 calc(var(--u)*30) rgba(201,162,75,.10)}',
+    '#frvd .bx .nm{display:flex;align-items:baseline;gap:calc(var(--u)*8);margin-bottom:calc(var(--u)*6);padding-bottom:calc(var(--u)*5);border-bottom:calc(var(--u)*1) solid rgba(201,162,75,.32);min-width:0}',
+    '#frvd .bx .nm span{font-family:\"Hahmlet\",serif;font-weight:700;font-size:calc(var(--u)*27);color:#ffdf9d;letter-spacing:calc(var(--u)*.2);white-space:nowrap;flex:0 0 auto}',
+    '#frvd .bx .nm i{font-style:normal;font-size:calc(var(--u)*19);color:#d8c8a2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;margin-left:auto;text-align:right}',
     '#frvd .bx.narr .nm{display:none}',
-    '#frvdTx{font-family:"Hahmlet",serif;font-weight:500;font-size:calc(var(--u)*27);line-height:1.62;color:#f8efd8;min-height:calc(var(--u)*90);letter-spacing:calc(var(--u)*.1);text-shadow:0 calc(var(--u)*1) calc(var(--u)*2) rgba(0,0,0,.45)}',
-    '#frvd .bx.narr #frvdTx{color:#e6dcc0;font-style:italic}',
+    '#frvdTx{font-family:\"Hahmlet\",serif;font-weight:500;font-size:calc(var(--u)*26);line-height:1.58;color:#f6ecd4;min-height:calc(var(--u)*84);letter-spacing:calc(var(--u)*.1);text-shadow:0 calc(var(--u)*1) calc(var(--u)*2) rgba(0,0,0,.45)}',
+    '#frvd .bx.narr #frvdTx{color:#eadfbf;font-style:italic}',
     '#frvdTx .brq{font-style:normal}',
     '#frvdTx .brq.ro{margin-right:-0.34em}',
     '#frvdTx .brq.lo{margin-left:-0.05em}',
-    '#frvdNote{margin-top:calc(var(--u)*7);padding:calc(var(--u)*6) calc(var(--u)*9);border-radius:calc(var(--u)*6);border:calc(var(--u)*1) dashed rgba(201,163,83,.4);font-size:calc(var(--u)*16);color:#e2cf9f;line-height:1.45;text-align:center}',
+    '#frvdNote{margin-top:calc(var(--u)*6);padding:calc(var(--u)*6) calc(var(--u)*9);border-radius:calc(var(--u)*6);border:calc(var(--u)*1) dashed rgba(201,162,75,.45);font-size:calc(var(--u)*19);color:#eadfbf;line-height:1.45;text-align:center}',
     '#frvdNote:empty{display:none}',
-    '#frvdNx{display:block;text-align:right;margin-top:calc(var(--u)*2);padding-right:calc(var(--u)*6);font-size:calc(var(--u)*16);line-height:1.5;color:#d8b877;animation:m9bob 1.1s ease-in-out infinite}',
+    '#frvdNx{display:block;text-align:right;margin-top:calc(var(--u)*2);padding-right:calc(var(--u)*6);font-size:calc(var(--u)*19);line-height:1.45;color:#e2c07a;animation:m9bob 1.1s ease-in-out infinite}',
     '#frvdNx.off{display:none}',
     '#frvdOpts{display:flex;flex-direction:column;gap:calc(var(--u)*6);margin-top:calc(var(--u)*8)}',
     '#frvdOpts:empty{display:none}',
-    '#frvdOpts .opt{display:flex;align-items:center;gap:calc(var(--u)*8);width:100%;text-align:left;cursor:pointer;padding:calc(var(--u)*9) calc(var(--u)*12);border-radius:calc(var(--u)*6);border:calc(var(--u)*1.2) solid rgba(201,163,83,.45);background:rgba(255,240,200,.045);color:#f6ebce;font-family:"Hahmlet",serif;font-size:calc(var(--u)*24);font-weight:500;min-height:calc(var(--u)*56)}',
-    '#frvdOpts .opt span{color:#d8b877}',
+    '#frvdOpts .opt{display:flex;align-items:center;gap:calc(var(--u)*8);width:100%;text-align:left;cursor:pointer;padding:calc(var(--u)*9) calc(var(--u)*12);border-radius:calc(var(--u)*7);border:calc(var(--u)*1.2) solid rgba(201,162,75,.55);background:rgba(255,240,200,.05);color:#f6ebce;font-family:\"Hahmlet\",serif;font-size:calc(var(--u)*23);font-weight:500;min-height:calc(var(--u)*56)}',
+    '#frvdOpts .opt span{color:#e2c07a}',
     '#frvdOpts .opt b{font-weight:500}',
     '#frvdOpts .opt.pri{border-color:#ffd98a;background:linear-gradient(180deg,#e8c977,#b58c3c);color:#241606}',
     '#frvdOpts .opt.pri span{color:#3a2608}',
-    '#frvdOpts .opt.pri b{font-weight:800}'
+    '#frvdOpts .opt.pri b{font-weight:800}',
+    /* 1.1.5 — 라이벌 대사창 하단 고정 닫기 바 */
+    '#frvdFoot{position:relative;z-index:4;flex:0 0 auto;display:flex;padding:calc(var(--u)*9) calc(var(--u)*12) calc(var(--u)*14);border-top:calc(var(--u)*1) solid rgba(201,162,75,.42);background:linear-gradient(180deg,rgba(23,17,10,.74),#17110a 44%)}',
+    '#frvdClose{flex:1 1 auto;min-height:calc(var(--u)*54);padding:0 calc(var(--u)*18);border-radius:calc(var(--u)*9);font-family:\"Hahmlet\",serif;font-weight:700;font-size:calc(var(--u)*22);cursor:pointer;border:calc(var(--u)*1.5) solid #c9a24b;background:linear-gradient(180deg,#3c2c17,#22180c);color:#ffe6ab}',
+    '#frvdClose:active{filter:brightness(1.22)}',
+    /* 1.1.5 — 자유 항해 3가지 인생 루트 선택 카드 (다크 우드 · 황동 테두리 · 크림 19~23u) */
+    '#modalBody.up-sheet.shmod{padding-bottom:0}',
+    '#modalBody.frstart #mbtns{gap:calc(var(--u)*8)}',
+    '.frm-sec small{font-size:calc(var(--u)*19);font-weight:600;color:#c9b78e;margin-left:calc(var(--u)*6)}',
+    '.frm-routes{display:flex;flex-direction:column;gap:calc(var(--u)*8);margin:calc(var(--u)*3) 0 calc(var(--u)*10)}',
+    '.frm-route{display:block;width:100%;text-align:left;font-family:inherit;cursor:pointer;line-height:1.38;color:#eadfbf;border:calc(var(--u)*1.4) solid rgba(201,162,75,.55);border-radius:calc(var(--u)*11);background:linear-gradient(180deg,rgba(38,27,14,.94),rgba(21,15,9,.96));padding:calc(var(--u)*10) calc(var(--u)*13)}',
+    '.frm-route.on{border-color:#ffd98a;background:linear-gradient(180deg,rgba(78,55,25,.96),rgba(34,23,11,.97));box-shadow:0 0 calc(var(--u)*10) rgba(255,205,110,.28),inset 0 0 0 calc(var(--u)*1) rgba(255,230,171,.35)}',
+    '.frm-route:active{transform:scale(.99)}',
+    '.frm-route .rt-hd{display:flex;align-items:center;gap:calc(var(--u)*8)}',
+    '.frm-route .rt-ic{flex:0 0 auto;font-size:calc(var(--u)*25);line-height:1}',
+    '.frm-route .rt-nm{font-size:calc(var(--u)*24);font-weight:800;color:#ffe6ab;white-space:nowrap}',
+    '.frm-route .rt-tag{margin-left:auto;flex:0 0 auto;font-size:calc(var(--u)*19);font-weight:800;color:#ffe6ab;border:calc(var(--u)*1.2) solid rgba(201,162,75,.7);border-radius:calc(var(--u)*999);padding:calc(var(--u)*2) calc(var(--u)*9);background:rgba(30,24,12,.6);white-space:nowrap;line-height:1.35}',
+    '.frm-route.on .rt-tag{background:linear-gradient(180deg,#e8c977,#b58c3c);color:#241606;border-color:#ffe6ab}',
+    '.frm-route .rt-goal{display:block;margin-top:calc(var(--u)*5);font-size:calc(var(--u)*19.5);color:#f0e2b6;line-height:1.45}',
+    '.frm-route .rt-perk{display:block;margin-top:calc(var(--u)*3);font-size:calc(var(--u)*19);color:#d8c8a2;line-height:1.45}',
+    '.frm-route .rt-end{display:block;margin-top:calc(var(--u)*4);font-size:calc(var(--u)*19);color:#9fe0b0;line-height:1.4}',
+    /* 1.1.5 — 자유 항해 엔딩 CG 화면(#m9end.freecg): 다크 우드 · 황동 테두리 · 크림 19~32u · 하단 고정 버튼 */
+    '#m9end.freecg{background:#17110a;align-items:stretch;justify-content:flex-start;padding:0;overflow:hidden}',
+    '#m9end.freecg .wrap{display:flex;flex-direction:column;height:100%;max-width:calc(var(--u)*620);margin:0 auto;padding:calc(var(--u)*14) calc(var(--u)*14) 0;overflow:hidden}',
+    '#m9end.freecg #m9endArt{flex:0 0 auto;border:calc(var(--u)*1.8) solid #c9a24b;border-radius:calc(var(--u)*10);margin:0 0 calc(var(--u)*12);box-shadow:0 calc(var(--u)*8) calc(var(--u)*24) rgba(0,0,0,.55)}',
+    '#m9end.freecg .body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:0 calc(var(--u)*2) calc(var(--u)*8);display:flex;flex-direction:column}',
+    '#m9end.freecg .body>*:first-child{margin-top:auto}',
+    '#m9end.freecg .body>*:last-child{margin-bottom:auto}',
+    '#m9end.freecg .ov{font-size:calc(var(--u)*19);letter-spacing:calc(var(--u)*1.4);color:#e2c07a;margin-bottom:calc(var(--u)*5)}',
+    '#m9end.freecg h2{font-family:\"Hahmlet\",serif;font-weight:700;font-size:calc(var(--u)*32);color:#ffe6ab;margin:0 0 calc(var(--u)*10);line-height:1.25}',
+    '#m9end.freecg p{font-family:\"Hahmlet\",serif;font-size:calc(var(--u)*21);line-height:1.62;color:#eadfbf;margin:0 0 calc(var(--u)*10)}',
+    '#m9end.freecg .next{margin:calc(var(--u)*10) 0;padding:calc(var(--u)*11) calc(var(--u)*13);text-align:left;border:calc(var(--u)*1.3) solid rgba(201,162,75,.6);border-radius:calc(var(--u)*9);background:rgba(42,30,15,.62)}',
+    '#m9end.freecg .nh{font-family:\"Hahmlet\",serif;font-weight:700;font-size:calc(var(--u)*23);color:#ffe6ab;margin-bottom:calc(var(--u)*6)}',
+    '#m9end.freecg ul{margin:0;padding-left:calc(var(--u)*18)}',
+    '#m9end.freecg li{font-size:calc(var(--u)*19.5);line-height:1.55;color:#e6d8b6;margin-bottom:calc(var(--u)*4)}',
+    '#m9end.freecg .cr{margin-top:calc(var(--u)*10);padding-top:calc(var(--u)*8);border-top:calc(var(--u)*1) solid rgba(201,162,75,.3)}',
+    '#m9end.freecg .cr p{font-size:calc(var(--u)*19);color:#d6c8a4;margin:0 0 calc(var(--u)*2)}',
+    '#m9end.freecg .cp{font-size:calc(var(--u)*19)!important;color:#c9b78e!important;letter-spacing:calc(var(--u)*.2)}',
+    '#m9end.freecg .bt{flex:0 0 auto;display:flex;gap:calc(var(--u)*8);justify-content:center;margin:0;padding:calc(var(--u)*10) calc(var(--u)*2) calc(var(--u)*16);background:linear-gradient(180deg,rgba(23,17,10,0),#17110a 42%)}',
+    '#m9end.freecg .bt button{flex:1 1 0;min-width:0;font-family:\"Hahmlet\",serif;font-weight:700;font-size:calc(var(--u)*21);height:calc(var(--u)*56);padding:0 calc(var(--u)*10);border-radius:calc(var(--u)*9);cursor:pointer;white-space:nowrap}',
+    '#m9end.freecg #m9endBtn{border:calc(var(--u)*1.4) solid #ffd98a;background:linear-gradient(180deg,#e8c977,#b58c3c);color:#241606}',
+    '#m9end.freecg #m9endTitle{border:calc(var(--u)*1.4) solid rgba(201,162,75,.65);background:rgba(44,31,16,.78);color:#eadfbf}'
   ].join('\n');
   document.head.appendChild(st);
 })();
@@ -672,6 +763,7 @@ function freeBindHooks() {
   try { freeHookSafeLane(); } catch (e) { }
   try { freeHookM8City(); } catch (e) { }
   try { freeHookBattleDefeat(); } catch (e) { }
+  try { freeHookRoutePerks(); } catch (e) { }
   /* 상단 목표 배지 — 자유 항해에서는 스토리 목표(1-1 …) 대신 자유 목표 배지를 그리게 갈아끼운다 */
   try {
     if (typeof m9GoalBadge === 'function' && !m9GoalBadge._freeWrapped) {
@@ -683,6 +775,46 @@ function freeBindHooks() {
       m9GoalBadge._freeWrapped = true;
     }
   } catch (e) { }
+}
+
+/* 1.1.5 — 루트별 혜택 훅: 거상=매도가 +5% · 패왕=포격 화력 +12% · 탐험가=보급 소모 -20% · 항해 속도 +8% */
+function freeHookRoutePerks() {
+  if (typeof trSellPrice === 'function' && !trSellPrice._freeRouteWrapped) {
+    const _s = trSellPrice;
+    trSellPrice = function () {
+      const p = _s.apply(this, arguments);
+      try { if (freeRouteIs('merchant')) return Math.max(1, Math.round(p * 1.05)); } catch (e) { }
+      return p;
+    };
+    trSellPrice._freeRouteWrapped = true;
+  }
+  if (typeof shipGunBonus === 'function' && !shipGunBonus._freeRouteWrapped) {
+    const _g = shipGunBonus;
+    shipGunBonus = function () {
+      let v = _g.apply(this, arguments);
+      try { if (freeRouteIs('conqueror')) v += 0.12; } catch (e) { }
+      return v;
+    };
+    shipGunBonus._freeRouteWrapped = true;
+  }
+  if (typeof shipSupplyFactor === 'function' && !shipSupplyFactor._freeRouteWrapped) {
+    const _f = shipSupplyFactor;
+    shipSupplyFactor = function () {
+      let v = _f.apply(this, arguments);
+      try { if (freeRouteIs('explorer')) v *= 0.8; } catch (e) { }
+      return v;
+    };
+    shipSupplyFactor._freeRouteWrapped = true;
+  }
+  if (typeof shipSpeedFactor === 'function' && !shipSpeedFactor._freeRouteWrapped) {
+    const _f = shipSpeedFactor;
+    shipSpeedFactor = function () {
+      let v = _f.apply(this, arguments);
+      try { if (freeRouteIs('explorer')) v *= 1.08; } catch (e) { }
+      return v;
+    };
+    shipSpeedFactor._freeRouteWrapped = true;
+  }
 }
 
 /* =========================================================================
@@ -731,6 +863,7 @@ function freeCgCardHTML(o) {
   if (!el) return;
   try { if (typeof closeSheet === 'function') closeSheet(); } catch (e) { }
   el.classList.remove('hidden');
+  el.classList.add('freecg');   /* 1.1.5 — 자유 항해 CG 카드: 다크 우드/황동/크림 통일 + 하단 고정 버튼 */
   try { if (typeof toastClear === 'function') toastClear(); } catch (e) { }
   /* 금화 변동 토스트(goldWhy → 420ms 뒤)가 카드 위에 겹치지 않게 카드가 떠 있는 동안 한 번 더 지운다 */
   try { [300, 650, 1000].forEach(ms => setTimeout(() => { try { if (FREE.cardOpen) { if (typeof toastClear === 'function') toastClear(); } } catch (e2) { } }, ms)); } catch (e) { }
@@ -746,6 +879,8 @@ function freeCgCardHTML(o) {
       if (ev) ev.stopPropagation();
       freeCloseCgCard();
       try { if (typeof o.onClose === 'function') o.onClose(); } catch (e2) { }
+      /* 1.1.5 — 카드를 닫으면 루트 목표 달성 여부를 보고, 달성했으면 그 루트의 엔딩을 이어서 띄운다 */
+      try { setTimeout(() => { try { freeRouteEndingCheck(); } catch (e3) { } }, 460); } catch (e2) { }
     };
   }
   if (et) {
@@ -759,7 +894,7 @@ function freeCgCardHTML(o) {
 }
 function freeCloseCgCard() {
   const el = document.getElementById('m9end');
-  if (el) el.classList.add('hidden');
+  if (el) { el.classList.add('hidden'); el.classList.remove('freecg'); }
   try { if (typeof m9Stage === 'function') m9Stage(false); } catch (e) { }
   try { if (typeof m9EndingArt === 'function') m9EndingArt(null); } catch (e) { }
   FREE.cardOpen = null;
@@ -847,10 +982,23 @@ function freeEnding(kind) {
     const st = freeTycoonStats();
     const n = freeConqueredCount();
     if (kind === 'emperor') { F.endings.emperor = 1; F.cgSeen.free_end_emperor = 1; }
+    else if (kind === 'explorer') { F.endings.explorer = 1; F.cgSeen.free_end_explorer = 1; }
     else { F.endings.tycoon = 1; F.cgSeen.free_end_tycoon = 1; }
     freeSave();
     const tits = (F.titles || []).map(id => freeTitleName(id)).filter(Boolean).map(t => '「' + T(t.ko, t.en) + '」');
-    const html = kind === 'emperor'
+    const html = kind === 'explorer'
+      ? '<p class="ov">' + T('자유 항해 엔딩 · 세계의 발견자', 'Free-sail ending · Discoverer of the World') + '</p>' +
+        '<h2>' + T('세계의 발견자', 'Discoverer of the World') + '</h2>' +
+        '<p>' + T('솔즈베리의 돌 원에서 사막의 대피라미드까지, 하얀 대리석 궁전과 절벽의 석굴, 정글의 계단 피라미드까지 — 다섯 세계 유적이 모두 당신의 나침반 아래 이름을 올렸다. 「세계 발견록」의 마지막 장을 덮자, 바다 저편의 지도가 다시 넓게 펼쳐진다.', 'From the stone circle of Salisbury to the desert pyramids, the white marble palace, the cliffside grotto and the jungle stepped pyramid — all five wonders now bear your compass’s mark. As the last page of the codex closes, the map beyond the sea opens wide again.') + '</p>' +
+        '<div class="next"><div class="nh">' + T('기록', 'Record') + '</div><ul>' +
+        '<li>' + T('세계 발견록 5 / 5 — 희귀 유물 5종을 모두 모았습니다', 'World wonders 5 / 5 — all five rare relics recovered') + '</li>' +
+        '<li>' + T('해역 제압 ' + n + ' / 5 · 총자산 ' + num(st.assets) + ' G', 'Seas held ' + n + ' / 5 · total assets ' + num(st.assets) + ' G') + '</li>' +
+        (tits.length ? '<li>' + T('칭호 ' + tits.join(' '), 'Titles ' + tits.join(' ')) + '</li>' : '') +
+        '<li>' + T('엔딩 뒤에도 계속 자유 항해를 즐길 수 있습니다', 'keep sailing freely after the ending') + '</li>' +
+        '</ul></div>' +
+        '<div class="cr"><p>' + T('바다를 건너는 시간 · 자유 항해', 'Time to Cross the Sea · Free sail') + '</p>' +
+        '<p class="cp">' + T(typeof M9_COPY !== 'undefined' ? M9_COPY : '© 2026 흑풍동자(wins1983). All rights reserved.', '© 2026 wins1983') + '</p></div>'
+      : kind === 'emperor'
       ? '<p class="ov">' + T('자유 항해 엔딩 · 세계의 패자', 'Free-sail ending · Sovereign of the Seas') + '</p>' +
         '<h2>' + T('세계의 패자', 'Sovereign of the Seas') + '</h2>' +
         '<p>' + T('다섯 해역의 라이벌 상단이 모두 무너졌다. 북해의 안개에서 카리브의 산호초까지, 이제 이 바다를 가르는 깃발은 하나뿐이다 — 당신의 깃발이.',
@@ -874,7 +1022,7 @@ function freeEnding(kind) {
         '<div class="cr"><p>' + T('바다를 건너는 시간 · 자유 항해', 'Time to Cross the Sea · Free sail') + '</p>' +
         '<p class="cp">' + T(typeof M9_COPY !== 'undefined' ? M9_COPY : '© 2026 흑풍동자(wins1983). All rights reserved.', '© 2026 wins1983') + '</p></div>';
     freeCgCardHTML({
-      id: 'ending_' + kind, cg: kind === 'emperor' ? 'free_end_emperor' : 'free_end_tycoon', html: html,
+      id: 'ending_' + kind, cg: kind === 'emperor' ? 'free_end_emperor' : (kind === 'explorer' ? 'free_end_explorer' : 'free_end_tycoon'), html: html,
       btn: T('계속 자유 항해하기', 'Keep sailing free'),
       titleBtn: T('타이틀로', 'To title'),
       onClose: () => { try { freeSave(); } catch (e) { } }
@@ -967,6 +1115,15 @@ function freeTycoonBlockHTML() {
   h += '<div class="row">' + T('발전도 Lv.2 이상 항구 <b>' + st.lv2 + '</b> / ' + st.lv2Goal + '곳', 'Ports at development Lv.2+ <b>' + st.lv2 + '</b> / ' + st.lv2Goal) + '</div>';
   h += freeBarHTML(pl);
   if (st.met || seen) h += '<button type="button" class="frv-go on" data-frvend="tycoon">🏆 ' + T(seen ? '바다의 거상 엔딩 다시 보기' : '바다의 거상 엔딩 보기', seen ? 'Replay the Merchant Prince ending' : 'View the Merchant Prince ending') + '</button>';
+  h += '</div>';
+  /* 1.1.5 — 탐험가의 길: 세계 발견록 5 / 5 → 「세계의 발견자」 엔딩 */
+  const wn = (typeof wonderFoundCount === 'function') ? wonderFoundCount() : 0;
+  const seenW = !!(F && F.endings && F.endings.explorer);
+  h += '<div class="frv-tyco">';
+  h += '<div class="tt">🧭 ' + T('세계의 발견자', 'Discoverer of the World') + (seenW ? ' <span class="frv-cg on">✓ ' + T('확인', 'seen') + '</span>' : '') + '</div>';
+  h += '<div class="row">' + T('세계 발견록 <b>' + wn + ' / 5</b>' + (wn >= 5 ? ' — 달성!' : ''), 'World wonders <b>' + wn + ' / 5</b>' + (wn >= 5 ? ' — complete!' : '')) + '</div>';
+  h += freeBarHTML(wn * 20);
+  if (wn >= 5 || seenW) h += '<button type="button" class="frv-go on" data-frvend="explorer">🧭 ' + T(seenW ? '세계의 발견자 엔딩 다시 보기' : '세계의 발견자 엔딩 보기', seenW ? 'Replay the Discoverer ending' : 'View the Discoverer ending') + '</button>';
   h += '</div>';
   return h;
 }
@@ -1072,21 +1229,34 @@ function freeStartRivalBattle(tid) {
    ========================================================================= */
 function freeGoalLine() {
   if (!freeOn()) return '';
+  const id = freeRoute();
+  if (id === 'merchant') {
+    const st = freeTycoonStats();
+    return T('거상의 길 · 총자산 ' + num(st.assets) + ' / ' + num(st.assetsGoal) + ' G', 'Merchant’s road · assets ' + num(st.assets) + ' / ' + num(st.assetsGoal) + ' G');
+  }
+  if (id === 'explorer') {
+    const wn = (typeof wonderFoundCount === 'function') ? wonderFoundCount() : 0;
+    return T('탐험가의 길 · 세계 유적 ' + wn + ' / 5', 'Explorer’s road · wonders ' + wn + ' / 5');
+  }
   const n = freeConqueredCount();
-  return T('자유 항해 · 해역 제압 ' + n + ' / 5', 'Free sail · Seas held ' + n + ' / 5');
+  return T('패왕의 길 · 해역 제압 ' + n + ' / 5', 'Conqueror’s road · Seas held ' + n + ' / 5');
 }
 function freeMenuStatusLine() {
   const F = freeStRO();
+  const cfg = freeRouteCfg();
   const n = freeConqueredCount();
   const tits = (F && F.titles) ? F.titles.map(id => freeTitleName(id)).filter(Boolean).map(t => '「' + T(t.ko, t.en) + '」') : [];
-  return '<p>' + T('해역 제압', 'Seas held') + ' <b class="gold">' + n + ' / 5</b>' +
+  return '<p>' + T('인생 루트', 'Life route') + ' <b class="gold">' + cfg.icon + ' ' + T(cfg.ko, cfg.en) + '</b> — ' + T(cfg.goal.ko, cfg.goal.en) + '</p>' +
+    '<p>' + T('해역 제압', 'Seas held') + ' <b class="gold">' + n + ' / 5</b>' +
     (tits.length ? ' · ' + T('칭호', 'Titles') + ' <b class="gold">' + tits.join(' ') + '</b>' : '') + '</p>';
 }
 function freeGoalBadge() {
   try {
+    if (freeOn()) { if (Date.now() - (FREE._routeChk || 0) > 1200) { FREE._routeChk = Date.now(); freeRouteEndingCheck(); } }
     const el = document.getElementById('m9goal'); if (!el || !freeOn()) return;
+    const cfg = freeRouteCfg();
     const tx = el.querySelector('.tx'); if (tx) tx.textContent = freeGoalLine();
-    const ic = el.querySelector('.ic'); if (ic) ic.textContent = '🏴';
+    const ic = el.querySelector('.ic'); if (ic) ic.textContent = cfg.icon;
     const ar = el.querySelector('.ar'); if (ar) { ar.textContent = '›'; ar.style.transform = ''; }
     document.querySelectorAll('#m9goal .dst').forEach(e => e.remove());
     el.classList.remove('arrived');
@@ -1096,7 +1266,14 @@ function freeGoalBadge() {
     try { const tt = document.getElementById('toast'); if (tt) tt.classList.toggle('m9down', !el.classList.contains('hidden') && m0 !== 'sea'); } catch (e) { }
     if (el._freeBound !== 1) {
       el._freeBound = 1;
-      el.onclick = (ev) => { ev.stopPropagation(); try { if (freeOn()) freeOpenRivalsSheet(); else m9Journal(); } catch (e) { } };
+      el.onclick = (ev) => {
+        ev.stopPropagation();
+        try {
+          if (!freeOn()) { m9Journal(); return; }
+          /* 탐험가의 길은 목표 배지 → 세계 발견록, 거상·패왕은 해역 패권 지도(하단에 거상·발견자 엔딩 블록) */
+          if (freeRoute() === 'explorer' && typeof wonderOpenCodex === 'function') wonderOpenCodex(); else freeOpenRivalsSheet();
+        } catch (e) { }
+      };
     }
   } catch (e) { }
 }
@@ -1133,6 +1310,7 @@ function freeSnapshot() {
     } : null;
     const d = {
       v: 1, t: Date.now(), hero: (typeof M9 !== 'undefined' && M9 && M9.hero === 'evelyn') ? 'evelyn' : 'edward',
+      route: freeRoute(),
       free: JSON.parse(JSON.stringify(S.free || {})),
       where: (typeof m9Where === 'function') ? m9Where() : '', mode: S.mode, port: (typeof m9PortId === 'function') ? m9PortId() : '',
       sea: seaS,
@@ -1192,6 +1370,8 @@ function freeRestore(d) {
     try { trInit(); } catch (e) { }
     S.gameMode = 'free';
     S.free = d.free || {};
+    /* 1.1.5 — 루트 없는 옛 자유 저장은 'conqueror' 로 폴백 */
+    S.freeRoute = freeRouteNorm(d.route || (d.free && d.free.route));
     freeSt();
     try { if (typeof M9 !== 'undefined' && M9) { M9.hero = d.hero === 'evelyn' ? 'evelyn' : 'edward'; M9.started = false; M9.on = false; M9.awaitBattle = null; } } catch (e) { }
     try { if (typeof fleetSave === 'function') fleetSave(); } catch (e) { }
@@ -1244,7 +1424,8 @@ function freeContinue() {
   toast(T('자유 항해를 이어갑니다', 'Continuing the free voyage'), 1800);
 }
 /* 자유 항해 새로 시작 — 스토리 저장(cac.m9save*)은 건드리지 않는다 */
-function freeStart(hero, port) {
+function freeStart(hero, port, route) {
+  const rt = freeRouteNorm(route);
   try {
     if (typeof m9ResetRun === 'function') m9ResetRun();   /* 모든 상태 초기화 (M9.started 는 아래에서 끈다) */
   } catch (e) { }
@@ -1254,12 +1435,15 @@ function freeStart(hero, port) {
     try { localStorage.setItem('cac.m9hero', M9.hero); } catch (e) { }
   } catch (e) { }
   S.gameMode = 'free';
-  S.free = { v: 1, pts: {}, out: {}, tradeAcc: {}, cgSeen: {}, endings: {}, titles: [], rv: {}, hero: ((typeof M9 !== 'undefined' && M9 && M9.hero) || 'edward'), startPort: port || 'london', born: Date.now() };
+  S.freeRoute = rt;   /* 1.1.5 — 인생 루트(merchant · conqueror · explorer) */
+  S.free = { v: 1, pts: {}, out: {}, tradeAcc: {}, cgSeen: {}, endings: {}, titles: [], rv: {}, route: rt, hero: ((typeof M9 !== 'undefined' && M9 && M9.hero) || 'edward'), startPort: port || 'london', born: Date.now() };
   /* 1.1.1 — 세계 유적 발견 기록(S.wonders)도 새 자유 항해에서 초기화 */
   try { delete S.wonders; } catch (e) { S.wonders = null; }
   freeSt();
-  /* 자유 항해 시작 자금 · 보급 · 모든 항구 개방 */
-  S.gold = 12000; S.food = 80; S.water = 90;
+  /* 자유 항해 시작 자금 · 보급 · 모든 항구 개방 (1.1.5 — 루트별 시작 보너스) */
+  S.gold = 12000 + (rt === 'merchant' ? 5000 : 0);
+  S.food = 80; S.water = 90;
+  if (rt === 'explorer') { try { S.food = (typeof foodMax === 'function') ? foodMax() : 100; S.water = (typeof waterMax === 'function') ? waterMax() : 100; } catch (e) { } }
   try { S.crew = (typeof m5CrewMax === 'function') ? m5CrewMax() : 40; } catch (e) { }
   try {
     for (const p of SEA.ports) { if (p.id !== 'cove' && p.id !== 'unknown') p.seen = true; }
@@ -1279,7 +1463,10 @@ function freeStart(hero, port) {
 function freeShowIntro() {
   try {
     if (!freeOn()) return;
-    const html = '<p style="font-size:calc(var(--u)*17);color:#e9dcbd;line-height:1.55;text-align:left">' +
+    const rc = freeRouteCfg();
+    const html = '<div class="frv-card out" style="margin-top:0"><div class="frv-who"><b>' + rc.icon + ' ' + T('인생 루트 — ' + rc.ko, 'Life route — ' + rc.en) + '</b><br>' +
+      T('목표 · ', 'Goal · ') + T(rc.goal.ko, rc.goal.en) + '<br>' + T('혜택 · ', 'Perk · ') + T(rc.perk.ko, rc.perk.en) + ' → ' + T('엔딩 「' + rc.end.ko + '」', 'ending “' + rc.end.en + '”') + '</div></div>' +
+      '<p style="font-size:calc(var(--u)*19);color:#e9dcbd;line-height:1.55;text-align:left">' +
       T('1588년 봄 — <b>자유 항해</b>. 빚도, 정해진 이야기도 없습니다. 그러나 다섯 해역의 바다는 <b>라이벌 상단</b>들이 나눠 가지고 있습니다.<br><br>' +
         '· 항구 <b>투자</b> · 해역 <b>교역</b> · 수배서 <b>해적</b> · 상회 <b>의뢰</b> · <b>해적 소탕</b>으로 그 해역 점유율을 올리세요.<br>' +
         '· 점유율 <b>70%</b>를 넘기면 라이벌 기함에 <b>결전</b>을 걸어 한 번에 몰아낼 수 있습니다. 또는 <b>100%</b>까지 채워 평화롭게 내보내도 됩니다.<br>' +
@@ -1316,7 +1503,7 @@ function freeModeCardsHTML() {
     '<span class="sv">' + T('저장 슬롯 ', 'Save slot ') + '<b>' + T('스토리 전용', 'story only') + '</b> (cac.m9save)<br>' + stTxt + '</span></button>' +
     '<button type="button" class="frm-mode free" data-frmmode="free">' +
     '<span class="hd"><span class="ic">🏴</span><span class="tt">' + T('자유 항해 모드', 'Free Sail mode') + '</span><span class="tag">' + T('5해역 패권', '5 rival seas') + '</span></span>' +
-    '<span class="sb">' + T('다섯 해역의 라이벌 상단과 패권 다툼 — 항구 투자·교역·수배서·결전 해전·해역 제압 CG·자유 엔딩 2종.', 'Contest the five rival companies — port investment, trade, bounties, flagship duels, conquest CGs and two free endings.') + '</span>' +
+    '<span class="sb">' + T('다섯 해역의 라이벌 상단과 패권 다툼 — 인생 루트 3종(거상·패왕·탐험가) · 항구 투자·교역·수배서·결전 해전·5대 세계 유적·자유 엔딩 3종.', 'Contest the five rival companies — three life routes (Merchant · Conqueror · Explorer), port investment, trade, bounties, flagship duels, five world wonders and three free endings.') + '</span>' +
     '<span class="sv">' + T('저장 슬롯 ', 'Save slot ') + '<b>' + T('자유 항해 전용', 'free sail only') + '</b> (cac.freeSave)<br>' + frTxt + '</span></button>' +
     '</div>' +
     '<div class="frm-note">' + T('두 모드의 저장은 완전히 분리되어 있습니다 — 서로 덮어쓰지 않습니다.', 'The two modes save separately and never overwrite each other.') + '</div>';
@@ -1333,9 +1520,20 @@ function freeOpenModePicker() {
   });
 }
 function freeOpenFreeStartSheet() {
-  const sel = { hero: ((typeof M9 !== 'undefined' && M9 && M9.hero) === 'evelyn') ? 'evelyn' : 'edward', port: 'london' };
+  const sel = { hero: ((typeof M9 !== 'undefined' && M9 && M9.hero) === 'evelyn') ? 'evelyn' : 'edward', port: 'london',
+    route: freeRouteNorm((typeof S !== 'undefined' && S && S.freeRoute) || 'conqueror') };
   const fi = freeSaveInfo();
+  const routeCards = () => FREE_ROUTE_IDS.map(id => {
+    const c = FREE_ROUTES[id];
+    return '<button type="button" class="frm-route' + (sel.route === id ? ' on' : '') + '" data-frroute="' + id + '">' +
+      '<span class="rt-hd"><span class="rt-ic">' + c.icon + '</span><span class="rt-nm">' + T(c.ko, c.en) + '</span><span class="rt-tag">' + T(c.tag.ko, c.tag.en) + '</span></span>' +
+      '<span class="rt-goal">' + T('목표 · ', 'Goal · ') + T(c.goal.ko, c.goal.en) + '</span>' +
+      '<span class="rt-perk">＋ ' + T(c.perk.ko, c.perk.en) + '</span>' +
+      '<span class="rt-end">🏆 ' + T('엔딩 「' + c.end.ko + '」', 'Ending “' + c.end.en + '”') + '</span></button>';
+  }).join('');
   const html = () =>
+    '<div class="frm-sec">' + T('인생 루트', 'Life route') + '<small>' + T('· 이 자유 항해의 목표', '· the goal of this free voyage') + '</small></div>' +
+    '<div class="frm-routes">' + routeCards() + '</div>' +
     '<div class="frm-sec">' + T('주인공', 'Protagonist') + '</div>' +
     '<div class="frm-row">' +
     '<button type="button" class="frm-chip' + (sel.hero === 'edward' ? ' on' : '') + '" data-frhero="edward">' + T('에드워드 호크', 'Edward Hawk') + '</button>' +
@@ -1347,10 +1545,14 @@ function freeOpenFreeStartSheet() {
     '<button type="button" class="frm-chip' + (sel.port === 'plymouth' ? ' on' : '') + '" data-frport="plymouth">' + T('플리머스', 'Plymouth') + '</button>' +
     '<button type="button" class="frm-chip' + (sel.port === 'lisbon' ? ' on' : '') + '" data-frport="lisbon">' + T('리스본', 'Lisbon') + '</button>' +
     '</div>' +
-    '<div class="frm-note">' + T('자유 항해는 전용 슬롯(<b>cac.freeSave</b>)에만 저장됩니다. 스토리 모드의 저장(cac.m9save)은 절대 덮어쓰지 않습니다.<br>모든 항구가 열려 있고, 시작 자금 12,000 G · 완전한 보급 · 캐러벨 한 척으로 출발합니다.',
-      'Free Sail saves only to its own slot (<b>cac.freeSave</b>) and never overwrites your story save (cac.m9save).<br>Every harbour is open — start with 12,000 G, full stores and one caravel.') + '</div>' +
+    '<div class="frm-note">' + T('자유 항해는 전용 슬롯(<b>cac.freeSave</b>)에만 저장됩니다. 스토리 모드의 저장(cac.m9save)은 절대 덮어쓰지 않습니다.<br>모든 항구가 열려 있고, 기본 시작 자금 12,000 G · 보급 · 캐러벨 한 척으로 출발합니다(루트 혜택은 위 카드 참고).',
+      'Free Sail saves only to its own slot (<b>cac.freeSave</b>) and never overwrites your story save (cac.m9save).<br>Every harbour is open — start with 12,000 G, stores and one caravel (route perks are on the cards above).') + '</div>' +
     (fi ? '<div class="frm-note warn">' + T('지금의 자유 항해 저장(' + freeWhereTxt(fi.d) + ' · ' + fi.when + ')은 새 자유 항해를 시작하면 덮어써집니다. 스토리 저장은 그대로입니다.', 'Your current free voyage save (' + freeWhereTxt(fi.d) + ' · ' + fi.when + ') will be overwritten by a new free voyage. Your story save is untouched.') + '</div>' : '');
   const bind = () => {
+    document.querySelectorAll('#modalBody [data-frroute]').forEach(el => el.onclick = (ev) => {
+      ev.stopPropagation(); sel.route = freeRouteNorm(el.getAttribute('data-frroute'));
+      document.querySelectorAll('#modalBody [data-frroute]').forEach(q => q.classList.toggle('on', q.getAttribute('data-frroute') === sel.route));
+    });
     document.querySelectorAll('#modalBody [data-frhero]').forEach(el => el.onclick = (ev) => {
       ev.stopPropagation(); sel.hero = el.getAttribute('data-frhero');
       document.querySelectorAll('#modalBody [data-frhero]').forEach(q => q.classList.toggle('on', q.getAttribute('data-frhero') === sel.hero));
@@ -1361,11 +1563,12 @@ function freeOpenFreeStartSheet() {
     });
   };
   openSheet(T('자유 항해 시작', 'Start free sail'), html(), [
-    [T('🏴 자유 항해 시작', '🏴 Set sail free'), () => { closeSheet(); setTimeout(() => { try { freeStart(sel.hero, sel.port); } catch (e) { } }, 80); }, 'primary'],
-    [T('취소', 'Cancel'), closeSheet, 'ghost']
+    [T('🏴 자유 항해 시작', '🏴 Set sail free'), () => { closeSheet(); setTimeout(() => { try { freeStart(sel.hero, sel.port, sel.route); } catch (e) { } }, 80); }, 'primary'],
+    [T('닫기', 'Close'), closeSheet, 'ghost']
   ]);
   bind();
-  const mb = document.querySelector('#modalBody'); if (mb) { mb.classList.add('up-sheet'); }
+  const mb = document.querySelector('#modalBody');
+  if (mb) { mb.classList.add('up-sheet'); mb.classList.add('shmod'); }   /* 1.1.5 — 하단 고정 바(시작·닫기) */
 }
 function freeOpenContinuePicker() {
   const si = m9SaveInfo(), fi = freeSaveInfo();
@@ -1562,7 +1765,7 @@ const FREE_RIVAL_TALK = {
   east_asia: {
     first: [
       { w: 'r', ko: '부산포의 장터에 낯선 깃이 걸렸습니다. 창해 상단의 장부에 오르지 않은 이름이라, 직접 보러 왔지요.', en: 'An unfamiliar banner has appeared in Busanpo’s market. It is a name not yet entered in the Azure Sea Company’s ledger, so I came to see it myself.' },
-      { w: 'h', ko: '창해 상단의 임청 상단장. 동쪽 바다를 쥔 분으로 들었습니다.', en: 'Guild Mistress Lin Qing of the Azure Sea Company. They say the eastern waters are in your keeping.' },
+      { w: 'h', ko: '창해 상단의 진명 상단장. 동쪽 바다를 쥔 분으로 들었습니다.', en: 'Guild Master Jin Myeong of the Azure Sea Company. They say the eastern waters are in your keeping.' },
       { w: 'r', ko: '쥐었다기보다는, 잠시 맡아 두고 있을 뿐입니다. 바다는 강물이 다 모인 뒤에야 주인이 정해지는 법이지요.', en: 'Rather than kept, I am only holding them a while. A sea gets its master only after every river has joined it.' },
       { w: 'r', ko: '선장의 강물이 어디까지 흐르는지, 제 청룡의 눈으로 지켜보겠습니다.', en: 'I shall watch with the Azure Dragon’s eye just how far your river flows.' }
     ],
@@ -1572,22 +1775,22 @@ const FREE_RIVAL_TALK = {
     ],
     duel70: [
       { w: 'r', ko: '…역시 여기까지 오셨군요. 청룡의 수면이 흔들리고 있습니다.', en: '…So you have come this far after all. The Azure Dragon’s water is stirring.' },
-      { w: 'h', ko: '임청 상단장. 이제 이 바다의 몫은 말이 아니라 돛으로 정할 때가 됐습니다.', en: 'Guild Mistress Lin Qing. It is time this sea’s share was settled not by words but by sails.' },
+      { w: 'h', ko: '진명 상단장. 이제 이 바다의 몫은 말이 아니라 돛으로 정할 때가 됐습니다.', en: 'Guild Master Jin Myeong. It is time this sea’s share was settled not by words but by sails.' },
       { w: 'r', ko: '좋습니다. 저는 이 바다를 십 년 동안 접어 온 장부로 다스렸습니다. 선장은 무엇으로 다스리시겠습니까.', en: 'Very well. For ten years I have ruled this sea by a ledger folded shut. With what will you rule it, Captain?' },
       { w: 'h', ko: '다음 계절의 장부로 다스리겠습니다 — 아직 아무도 적지 못한 장부로.', en: 'With next season’s ledger — one no one has yet been able to write.' },
-      { w: 'n', ko: '임청이 부채를 접었다. 「창해의 청룡」, 돛을 올렸습니다.', en: 'Lin Qing closes her fan. “Azure Dragon of the Deep” makes sail.' }
+      { w: 'n', ko: '진명이 부채를 접었다. 「창해의 청룡」, 돛을 올렸습니다.', en: 'Jin Myeong closes his fan. “Azure Dragon of the Deep” makes sail.' }
     ],
     win: [
       { w: 'r', ko: '…청룡의 깃을 제가 접겠습니다. 선장의 장부가 제 장부보다 무거웠군요.', en: '…I will fold the Azure Dragon’s banner myself. Your ledger weighed heavier than mine.' },
       { w: 'h', ko: '좋은 승부였습니다. 동쪽 바다는 당신이 아는 그대로 남아 있을 겁니다.', en: 'It was a good contest. The eastern sea will remain as you know it.' },
       { w: 'r', ko: '동쪽 바다가 선장의 이름을 부르기 시작했습니다. 허나 바다는 기억을 오래 하는 법 — 잊지 말고 잘 다스리십시오.', en: 'The eastern sea is beginning to call your name. But the sea has a long memory — rule it well, and do not forget that.' },
-      { w: 'n', ko: '임청이 청룡 깃을 천천히 접었다. 창해 상단의 깃발이 부산포의 바람에 실려 내려갔다.', en: 'Lin Qing slowly lowers the azure dragon banner. The Azure Sea Company’s colours drift down on the Busanpo wind.' }
+      { w: 'n', ko: '진명이 청룡 깃을 천천히 접었다. 창해 상단의 깃발이 부산포의 바람에 실려 내려갔다.', en: 'Jin Myeong slowly lowers the azure dragon banner. The Azure Sea Company’s colours drift down on the Busanpo wind.' }
     ],
     peace100: [
       { w: 'r', ko: '십 년의 장부를 다 펼쳐 보았습니다. 어느 쪽을 봐도 선장의 이름이 먼저 적혀 있더군요.', en: 'I have opened ten years of ledgers. On every page, it is your name written first.' },
-      { w: 'h', ko: '힘을 쓰지 않고 끝나 다행입니다. 동쪽 바다의 상단장님이 계셔야 할 자리입니다.', en: 'I am glad it ended without force. This eastern sea still needs its guild mistress.' },
+      { w: 'h', ko: '힘을 쓰지 않고 끝나 다행입니다. 동쪽 바다의 상단장 자리는 진명 님이 계셔야 합니다.', en: 'I am glad it ended without force. This eastern sea still needs its guild master.' },
       { w: 'r', ko: '아니요. 상단은 깃을 접겠습니다. 다만 선장, 이 바다의 물길은 제가 알려 드린 대로 쓰십시오.', en: 'No. The company will fold its banner. Only, Captain — use these waterways as I taught you.' },
-      { w: 'n', ko: '임청이 고개를 숙이고 물러섰다. 창해 상단의 청룡 깃이 조용히 내려졌다.', en: 'Lin Qing bows her head and withdraws. The Azure Sea Company’s dragon banner is lowered in silence.' }
+      { w: 'n', ko: '진명이 고개를 숙이고 물러섰다. 창해 상단의 청룡 깃이 조용히 내려졌다.', en: 'Jin Myeong bows his head and withdraws. The Azure Sea Company’s dragon banner is lowered in silence.' }
     ],
     lose: [
       { w: 'r', ko: '선장의 장부는 아직 한 계절이 모자랐군요. 청룡은 오늘도 잠들지 않았습니다.', en: 'Your ledger is still one season short, Captain. The Azure Dragon did not sleep today either.' },
@@ -1634,11 +1837,13 @@ const FREE_RIVAL_TALK = {
 /* 5개 해역 대표의 본거지 항구 (1곳씩) — 자유 항해 모드에서만 도트 NPC 출현 */
 const FREE_RIVAL_HUB = { hamburg: 'europe', venice: 'med', calicut: 'afro_ind', busanpo: 'east_asia', havana: 'americas' };
 const FREE_RIVAL_NPC = {
-  europe:    { pos: [0.44, 0.785], sheet: 'ws_gentleman',     reg: 'north' },
-  med:       { pos: [0.505, 0.790], sheet: 'ws_woman',        reg: 'med' },
-  afro_ind:  { pos: [0.325, 0.690], sheet: 'ws_india_merchant', reg: 'india_sea' },
-  east_asia: { pos: [0.56, 0.745], sheet: 'ws_korea_woman',   reg: 'korea' },
-  americas:  { pos: [0.545, 0.740], sheet: 'ws_cb_woman',     reg: 'caribbean' }
+  /* 1.1.5 — 라이벌 v4 복장 톤 전용 도트 NPC 시트 5종(v4_sprites.js ASSETS_EXTRA.char · 46_m8_walknpc.js M8NPCSHEET 등록)
+     한스=은발·네이비 코트 / 비앙카=진홍 캡·드레스 / 코피=크림 터번·붉은 망토 / 진명=청록·남색 장포·상투(남) / 카르멘=붉은 깃털·검붉은 코트 */
+  europe:    { pos: [0.5330, 0.7917], sheet: 'ws_rival_hans',   reg: 'north' },   /* 1.1.5 — 부두 고정 뱃사공(1080,1368)과 겹치던 자리에서 오른쪽 잔교 광장으로 (안전 좌표 실측 1228,1368) */
+  med:       { pos: [0.505, 0.790], sheet: 'ws_rival_bianca',   reg: 'med' },
+  afro_ind:  { pos: [0.325, 0.690], sheet: 'ws_rival_kofi',     reg: 'india_sea' },
+  east_asia: { pos: [0.56, 0.745], sheet: 'ws_rival_jinmyeong', reg: 'korea' },
+  americas:  { pos: [0.545, 0.740], sheet: 'ws_rival_carmen',   reg: 'caribbean' }
 };
 function freeRivalHubTid(pid) { return FREE_RIVAL_HUB[pid] || ''; }
 function freeRivalStageOf(tid) {
@@ -1671,12 +1876,18 @@ function frvModalEl() {
       '<div class="mid"><div class="ptfr" id="frvdFrame"><canvas id="frvdCv" width="120" height="160"></canvas></div>' +
       '<div class="cap" id="frvdCap"></div></div>' +
       '<div class="bx" id="frvdBox"><div class="nm"><span id="frvdWho"></span><i id="frvdRole"></i></div>' +
-      '<div id="frvdTx"></div><div id="frvdNote"></div><div id="frvdNx"></div><div id="frvdOpts"></div></div>';
+      '<div id="frvdTx"></div><div id="frvdNote"></div><div id="frvdNx"></div><div id="frvdOpts"></div></div>' +
+      '<div id="frvdFoot"><button type="button" id="frvdClose"></button></div>';
     (document.getElementById('stage') || document.body).appendChild(el);
     el.addEventListener('click', (ev) => {
-      try { if (ev.target && ev.target.closest && ev.target.closest('#frvdOpts button')) return; } catch (e) { }
+      try {
+        if (ev.target && ev.target.closest && ev.target.closest('#frvdOpts button')) return;
+        if (ev.target && ev.target.closest && ev.target.closest('#frvdFoot')) return;   /* 1.1.5 — 하단 고정 닫기 바 */
+      } catch (e) { }
       frvTap();
     });
+    const fc = el.querySelector('#frvdClose');
+    if (fc) fc.addEventListener('click', (ev) => { try { ev.stopPropagation(); } catch (e) { } frvFootClose(); });
   }
   return el;
 }
@@ -1716,6 +1927,7 @@ function freeRivalTalk(tid, stage, o) {
   if (rg) rg.textContent = en ? r.reg.en : r.reg.ko;
   if (hs) hs.textContent = en ? r.house.en : (r.house.ko + ' ' + r.epi.ko);
   el.classList.remove('hidden');
+  { const fc = document.getElementById('frvdClose'); if (fc) fc.textContent = T('닫기', 'Close'); }   /* 1.1.5 — 하단 고정 닫기 버튼 */
   try { if (typeof closeDialog === 'function') closeDialog(); } catch (e) { }
   try { if (typeof haptic === 'function') haptic(12); } catch (e) { }
   frvShowStep();
@@ -1784,11 +1996,11 @@ function frvEnd() {
   box.innerHTML = '';
   const btns = [];
   if (RVT.endOpts && RVT.endOpts.length) {
-    for (const b of RVT.endOpts) btns.push(b);
+    /* 1.1.5 — 선택지가 「닫기」 하나뿐이면 하단 고정 닫기 버튼이 대신하므로 상자 안에 겹쳐 그리지 않는다 */
+    const onlyClose = RVT.endOpts.length === 1 && RVT.endOpts[0].fn === frvClose;
+    if (!onlyClose) for (const b of RVT.endOpts) btns.push(b);
   } else if (RVT.onDone) {
     btns.push({ label: RVT.endLabel || T('계속', 'Continue'), cls: 'pri', fn: () => { const cb = RVT.onDone; RVT.onDone = null; frvClose(); try { if (cb) cb(); } catch (e) { } } });
-  } else {
-    btns.push({ label: T('닫기', 'Close'), fn: frvClose });
   }
   for (const b of btns) {
     const el = document.createElement('button'); el.type = 'button'; el.className = 'opt' + (b.cls ? ' ' + b.cls : '');
@@ -1796,6 +2008,18 @@ function frvEnd() {
     el.onclick = (ev) => { ev.stopPropagation(); try { if (b.fn) b.fn(); } catch (e) { } };
     box.appendChild(el);
   }
+}
+/* 1.1.5 — 대사창 하단 고정 닫기: 컷씬(onDone)은 '계속'과 같은 경로로 이어 가 뒤따르는 CG·시트가 빠지지 않게 한다 */
+function frvFootClose() {
+  if (!RVT.open) return;
+  try {
+    if (!RVT.ended && typeof RVT.onDone === 'function') {
+      const cb = RVT.onDone; RVT.onDone = null; frvClose();
+      try { cb(); } catch (e) { }
+      return;
+    }
+  } catch (e) { }
+  frvClose();
 }
 function frvClose() {
   RVT.open = false; clearInterval(RVT.typing); RVT.typing = null; RVT.ended = false;
@@ -1998,7 +2222,9 @@ window.freeQA = {
       out: FREE_ORDER.reduce((o, t) => { o[t] = freeRivalOut(t) ? 1 : 0; return o; }, {}),
       titles: (F && F.titles) ? F.titles.slice() : [], endings: (F && F.endings) ? Object.assign({}, F.endings) : {},
       conquered: freeConqueredCount(), hasSave: freeHasSave(), storySave: (typeof m9SaveInfo === 'function') ? !!m9SaveInfo() : false,
-      tycoon: freeTycoonStats(), card: FREE.cardOpen
+      tycoon: freeTycoonStats(), card: FREE.cardOpen,
+      route: freeRoute(), routeIs: freeRouteCfg().id, endingsAll: (F && F.endings) ? Object.assign({}, F.endings) : {},
+      goldStart: Math.round(S.gold || 0)
     };
   },
   keys() { return { free: localStorage.getItem(FREE_SAVE_KEY) ? JSON.parse(localStorage.getItem(FREE_SAVE_KEY)) : null, story: localStorage.getItem('cac.m9save') ? JSON.parse(localStorage.getItem('cac.m9save')) : null }; },
@@ -2011,7 +2237,10 @@ window.freeQA = {
   conquer(tid) { freeConquer(tid, 'battle'); },
   ending(kind) { freeEnding(kind); },
   save() { return freeSave(); },
-  start(hero, port) { freeStart(hero, port); },
+  start(hero, port, route) { freeStart(hero, port, route); },
+  setRoute(id) { try { S.freeRoute = freeRouteNorm(id); if (S.free) S.free.route = S.freeRoute; freeSave(); } catch (e) { } return freeRoute(); },
+  routeCheck() { freeRouteEndingCheck(); },
+  footClose() { frvFootClose(); },
   continueFree() { freeContinue(); },
   modePicker() { freeOpenModePicker(); },
   startSheet() { freeOpenFreeStartSheet(); },
