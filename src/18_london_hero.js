@@ -105,7 +105,7 @@ const HERO = {
         foot: [0.00, 7.45, 3.40, 1.60], at: [1.70, 9.58] },
       { id: 'guild', name: '모험가 길드', en: 'ADVENTURERS GUILD', room: 'guild', tag: 'GUILD',
         foot: [5.10, 2.00, 4.30, 6.90], at: [8.05, 9.40] },
-      { id: 'invest', name: '은행 · 투자', en: 'BANK & INVESTMENT', room: 'bank', tag: 'BANK',
+      { id: 'invest', name: '왕립 은행', en: 'ROYAL BANK', room: 'bank', tag: 'BANK',
         foot: [15.90, 1.60, 5.00, 5.85], at: [18.10, 7.95] },
       { id: 'insurance', name: '왕실 보험 거래소', en: 'ROYAL INSURANCE EXCHANGE', room: 'insurance', tag: 'EXCHANGE',
         foot: [21.30, 1.35, 3.15, 5.95], at: [22.25, 7.85] },

@@ -344,7 +344,10 @@ const FREE_ADVISOR_LINES = {
     conquered: c => ({ ko: c.reg.ko + ' 제압을 축하드립니다. 관세 면제에 특산 10% 할인 — 장부에 큰 몫입니다. ' + (c.next ? '다음은 ' + c.next.reg.ko + '의 ' + c.next.nm.ko + '입니다. 항구 투자도 차분히 이어 가시죠.' : '이제 다섯 해역이 모두 장부에 올랐습니다. 참 알아보기 힘든 큰 장부를 만드셨습니다, 선장님.'),
       en: c.reg.en + ' — ours at last. Customs waived and local goods ten percent cheaper — a fine line in the ledger. ' + (c.next ? 'Next: ' + c.next.nm.en + ' (' + c.next.reg.en + '); let us keep the port investments coming, calmly.' : 'All five seas are entered in the ledger now. What a remarkable book you have kept, Captain.') }),
     finish: c => ({ ko: '선장님, 장부를 다 맞춰 봤습니다. 총자산 12만 G, 발전한 항구 15곳 — 한 푼 한 푼이 여기까지 왔군요. 이제 「바다의 거상」이라 불릴 자격이 있습니다.',
-      en: 'Captain, the books are closed. One hundred twenty thousand gold in assets, fifteen harbours developed — every coin brought us here. You have earned the name Merchant Prince of the Sea.' })
+      en: 'Captain, the books are closed. One hundred twenty thousand gold in assets, fifteen harbours developed — every coin brought us here. You have earned the name Merchant Prince of the Sea.' }),
+    /* 1.1.8 — 7대 권역 은행: 대출 만기 연체 경고(1회) */
+    bankdue: c => ({ ko: '선장님, 대출 만기가 지났습니다. 장부에 붉은 줄이 그어졌어요. 당장 누가 독촉하지는 않지만, 연체 중에는 새 대출이 막힙니다 — 어느 항구 은행에서나 갚을 수 있으니 틈날 때 장부를 정리하시죠.',
+      en: 'Captain, the loan has passed its term — there is a red line in the ledger now. No one will hound you today, but new borrowing is barred while it is overdue. You can repay at any port bank, so settle the books when you can.' })
   },
   tom: {
     duel70: c => ({ ko: c.reg.ko + ', 점유율 70% 돌파다! 이제 ' + c.rnm.ko + ' 그 녀석 기함에 정면으로 결전을 걸 수 있어. 포문은 이미 달궈 뒀지 — 대포와 호위선만 챙기면 바로 한 판 붙어도 돼!',
@@ -356,7 +359,9 @@ const FREE_ADVISOR_LINES = {
     conquered: c => ({ ko: c.reg.ko + ' 제압! 깃발을 꺾어 놨어, 통쾌하지! ' + (c.next ? '다음은 ' + c.next.reg.ko + '의 ' + c.next.nm.ko + ' 차례야 — 대포부터 단단히 챙겨서 가자고!' : '하하하, 이제 다섯 해역 전부가 우리 깃발이야! 통쾌하다, 선장!'),
       en: c.reg.en + ' — taken! Their colours are down, and it feels grand! ' + (c.next ? 'Next: ' + c.next.nm.en + ' (' + c.next.reg.en + ') — load the guns good and proper and let us go!' : 'Hahaha — all five seas fly our colours now! What a fight, Captain!') }),
     finish: c => ({ ko: '다섯 해역, 전부 우리 깃발이야! 하하하! 북해 안개부터 카리브 물결까지 — 이제 이 바다의 주인은 선장님 하나뿐이야!',
-      en: 'Five seas, every one under our colours — hahaha! From the North Sea fog to the Caribbean swell, there is only one master of these waters now — you, Captain!' })
+      en: 'Five seas, every one under our colours — hahaha! From the North Sea fog to the Caribbean swell, there is only one master of these waters now — you, Captain!' }),
+    bankdue: c => ({ ko: '어이, 선장! 은행 빚 만기가 지났다더군. 당장 누가 쫓아오진 않아도, 연체 상태론 새 빚을 한 푼도 못 내! 빚은 쇠사슬처럼 단단하니, 항구에 들르면 어느 은행에서든 얼른 갚아 버리자고!',
+      en: 'Hey, Captain! Word is the bank loan is past due. Nobody is chasing you yet — but you cannot borrow another coin while it is overdue! A debt is like a chain: next port we touch, let us pay it off at any bank!' })
   },
   martin: {
     duel70: c => ({ ko: c.reg.ko + ' 점유율이 70%에 닿았습니다. 결전을 걸거나, 100%까지 채워 평화롭게 물러나게 할 수도 있죠. 서두르지 마시고 선체와 보급, 날씨를 먼저 살피세요.',
@@ -368,7 +373,9 @@ const FREE_ADVISOR_LINES = {
     conquered: c => ({ ko: c.reg.ko + '의 깃이 내려갔습니다. 이제 그 바다는 안전한 항로가 되었죠. ' + (c.next ? '다음 해역은 ' + c.next.reg.ko + '의 ' + c.next.nm.ko + '입니다 — 보급과 날씨를 살펴 서두르지 말고 출항하시죠.' : '다섯 해역이 모두 안전한 항로가 되었습니다. 참 기나긴 항해였지요, 선장님.'),
       en: c.reg.en + ' — the flag has come down. Those lanes are safe for your colours now. ' + (c.next ? 'Next: ' + c.next.nm.en + ' (' + c.next.reg.en + ') — check stores and weather, and sail when ready.' : 'All five seas are safe lanes now. What a long voyage it has been, Captain.') }),
     finish: c => ({ ko: '스톤헨지부터 정글의 피라미드까지, 다섯 유적이 모두 기록되었군요. 이 먼 항해를 함께 지켜 낸 보람이 있습니다. 이제 지도의 끝이 열렸습니다, 선장님.',
-      en: 'From Stonehenge to the pyramid in the jungle — all five wonders are recorded. It was worth every mile to keep this course with you. The edge of the map has opened at last, Captain.' })
+      en: 'From Stonehenge to the pyramid in the jungle — all five wonders are recorded. It was worth every mile to keep this course with you. The edge of the map has opened at last, Captain.' }),
+    bankdue: c => ({ ko: '선장님, 은행 대출 만기가 지났습니다. 연체 중에는 새 대출이 막힙니다. 서두르지 마시고, 가까운 항구 은행에 들러 장부부터 정리해 두시죠.',
+      en: 'Captain, the bank loan has passed its term. New borrowing is blocked while it is overdue. No need to rush — put into the nearest port bank and set the ledger right first.' })
   }
 };
 function freeAdvisorAboard() {
@@ -621,48 +628,49 @@ const FREE = { battleFrom: null, cardOpen: null, afterCard: null, badgeLast: 0, 
     '.frv-talk{flex:0 0 auto;font-family:inherit;font-weight:800;font-size:calc(var(--u)*19.5);cursor:pointer;padding:0 calc(var(--u)*11);min-height:calc(var(--u)*54);border-radius:calc(var(--u)*9);border:calc(var(--u)*1.4) solid rgba(120,200,180,.72);background:linear-gradient(180deg,rgba(22,56,56,.9),rgba(14,34,40,.9));color:#b4f4e2;white-space:nowrap}',
     '.frv-talk:active{transform:scale(.97)}',
     /* 1.1.3 — 라이벌 전용 대화 모달 (금장 초상화 액자 + 어두운 배경 + 탭해서 계속 ▼) */
-    /* 1.1.5 — 라이벌 대사창(#frvd): 다크 우드(#17110a) · 황동 테두리(#c9a24b) · 밝은 크림(#eadfbf/#ffe6ab) · 19~26u · 하단 고정 닫기 버튼 */
-    '#frvd{position:absolute;inset:0;z-index:85;display:flex;flex-direction:column;color:#eadfbf;overflow:hidden;background:#17110a}',
+    /* 1.1.8 — 라이벌 대사·부관 브리핑(#frvd): 화면을 덮지 않는 하단 카드(#frvadv 계열)로 통일.
+       항구맵은 그대로 또렷하게(어둠·블러 없음) · 왼쪽 초상화 + 오른쪽 이름·직함·대사 · 카드 바로 아래 고정 버튼 */
+    '#frvd{position:absolute;inset:0;z-index:85;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:calc(var(--u)*8);padding:0 calc(var(--u)*10) calc(var(--u)*428);color:#eadfbf;pointer-events:none}',
     '#frvd.hidden{display:none}',
-    '#frvd .sh{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 34%,rgba(52,37,19,.86) 0%,rgba(23,17,10,.95) 58%,rgba(11,8,4,.985) 100%);-webkit-backdrop-filter:blur(1.2px) brightness(.55) saturate(.85);backdrop-filter:blur(1.2px) brightness(.55) saturate(.85)}',
-    '#frvd .hd{position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:calc(var(--u)*4) calc(var(--u)*10);padding:calc(var(--u)*14) calc(var(--u)*12) 0;text-align:center}',
+    '#frvd .sh{display:none}',
+    '#frvd .hd{position:relative;z-index:2;align-self:center;max-width:100%;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:calc(var(--u)*4) calc(var(--u)*10);padding:calc(var(--u)*3) calc(var(--u)*11);border-radius:calc(var(--u)*8);border:calc(var(--u)*1) solid rgba(201,162,75,.55);background:rgba(16,11,6,.84);box-shadow:0 calc(var(--u)*2) calc(var(--u)*8) rgba(0,0,0,.5);text-align:center}',
     '#frvd .hd .rg{font-size:calc(var(--u)*19);font-weight:700;color:#e2c07a;letter-spacing:calc(var(--u)*.6)}',
-    '#frvd .hd .hs{font-family:\"Hahmlet\",serif;font-size:calc(var(--u)*25);font-weight:800;color:#ffe6ab;letter-spacing:calc(var(--u)*.3);text-shadow:0 calc(var(--u)*2) calc(var(--u)*8) rgba(0,0,0,.9);text-align:center}',
-    '#frvd .mid{position:relative;z-index:2;flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*8);padding:calc(var(--u)*4) calc(var(--u)*16) 0;min-height:0}',
-    '#frvd .mid .ptfr.hido{display:none}',
-    '#frvd .cap{font-family:\"Hahmlet\",serif;font-weight:700;font-size:calc(var(--u)*22);color:#ffe6ab;letter-spacing:calc(var(--u)*.4);text-shadow:0 calc(var(--u)*2) calc(var(--u)*6) rgba(0,0,0,.9);text-align:center}',
-    '#frvd .bx{position:relative;z-index:3;margin:calc(var(--u)*8) calc(var(--u)*12) calc(var(--u)*8);padding:calc(var(--u)*12) calc(var(--u)*15) calc(var(--u)*9);border:calc(var(--u)*1.7) solid #c9a24b;border-radius:calc(var(--u)*9);background-image:linear-gradient(180deg,rgba(46,33,18,.97) 0%,rgba(28,20,11,.985) 55%,rgba(18,13,7,.99) 100%);box-shadow:0 calc(var(--u)*8) calc(var(--u)*26) rgba(0,0,0,.7),inset 0 0 calc(var(--u)*30) rgba(201,162,75,.10)}',
-    '#frvd .bx .nm{display:flex;align-items:baseline;gap:calc(var(--u)*8);margin-bottom:calc(var(--u)*6);padding-bottom:calc(var(--u)*5);border-bottom:calc(var(--u)*1) solid rgba(201,162,75,.32);min-width:0}',
-    '#frvd .bx .nm span{font-family:\"Hahmlet\",serif;font-weight:700;font-size:calc(var(--u)*27);color:#ffdf9d;letter-spacing:calc(var(--u)*.2);white-space:nowrap;flex:0 0 auto}',
-    '#frvd .bx .nm i{font-style:normal;font-size:calc(var(--u)*19);color:#d8c8a2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;margin-left:auto;text-align:right}',
+    '#frvd .hd .hs{font-family:\"Hahmlet\",serif;font-size:calc(var(--u)*23);font-weight:800;color:#ffe6ab;letter-spacing:calc(var(--u)*.3);text-shadow:0 calc(var(--u)*1) calc(var(--u)*3) rgba(0,0,0,.9);text-align:center}',
+    '#frvd .bx{position:relative;z-index:3;margin:0;padding:calc(var(--u)*10) calc(var(--u)*12) calc(var(--u)*10);border:calc(var(--u)*1.7) solid #c9a24b;border-radius:calc(var(--u)*10);background-image:linear-gradient(180deg,rgba(46,33,18,.97) 0%,rgba(28,20,11,.985) 55%,rgba(18,13,7,.99) 100%);box-shadow:0 calc(var(--u)*8) calc(var(--u)*24) rgba(0,0,0,.62),inset 0 0 calc(var(--u)*28) rgba(201,162,75,.10);pointer-events:auto;cursor:pointer;overflow:hidden}',
+    '#frvd .row{display:flex;align-items:stretch;gap:calc(var(--u)*10);min-width:0}',
+    '#frvd .ptfr{flex:0 0 auto;align-self:center}',
+    '#frvd .ptfr.hido{display:none}',
+    '#frvd .bd{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center}',
+    '#frvd .cap{display:none}',
+    '#frvd .nm{display:flex;align-items:baseline;gap:calc(var(--u)*8);margin-bottom:calc(var(--u)*4);padding-bottom:calc(var(--u)*4);border-bottom:calc(var(--u)*1) solid rgba(201,162,75,.32);min-width:0}',
+    '#frvd .nm span{font-family:\"Hahmlet\",serif;font-weight:700;font-size:calc(var(--u)*24);color:#ffdf9d;letter-spacing:calc(var(--u)*.2);white-space:nowrap;flex:0 0 auto}',
+    '#frvd .nm i{font-style:normal;font-size:calc(var(--u)*19);color:#d8c8a2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;margin-left:auto;text-align:right}',
     '#frvd .bx.narr .nm{display:none}',
-    '#frvdTx{font-family:\"Hahmlet\",serif;font-weight:500;font-size:calc(var(--u)*26);line-height:1.58;color:#f6ecd4;min-height:calc(var(--u)*84);letter-spacing:calc(var(--u)*.1);text-shadow:0 calc(var(--u)*1) calc(var(--u)*2) rgba(0,0,0,.45)}',
+    '#frvdTx{font-family:\"Hahmlet\",serif;font-weight:500;font-size:calc(var(--u)*21);line-height:1.5;color:#f6ecd4;letter-spacing:calc(var(--u)*.1);text-shadow:0 calc(var(--u)*1) calc(var(--u)*2) rgba(0,0,0,.45)}',
     '#frvd .bx.narr #frvdTx{color:#eadfbf;font-style:italic}',
     '#frvdTx .brq{font-style:normal}',
     '#frvdTx .brq.ro{margin-right:-0.34em}',
     '#frvdTx .brq.lo{margin-left:-0.05em}',
-    '#frvdNote{margin-top:calc(var(--u)*6);padding:calc(var(--u)*6) calc(var(--u)*9);border-radius:calc(var(--u)*6);border:calc(var(--u)*1) dashed rgba(201,162,75,.45);font-size:calc(var(--u)*19);color:#eadfbf;line-height:1.45;text-align:center}',
+    '#frvdNote{margin-top:calc(var(--u)*5);padding:calc(var(--u)*4) calc(var(--u)*8);border-radius:calc(var(--u)*6);border:calc(var(--u)*1) dashed rgba(201,162,75,.45);font-size:calc(var(--u)*19);color:#eadfbf;line-height:1.4;text-align:center}',
     '#frvdNote:empty{display:none}',
-    '#frvdNx{display:block;text-align:right;margin-top:calc(var(--u)*2);padding-right:calc(var(--u)*6);font-size:calc(var(--u)*19);line-height:1.45;color:#e2c07a;animation:m9bob 1.1s ease-in-out infinite}',
+    '#frvdNx{display:block;text-align:right;margin-top:calc(var(--u)*2);padding-right:calc(var(--u)*4);font-size:calc(var(--u)*19);line-height:1.45;color:#e2c07a;animation:m9bob 1.1s ease-in-out infinite}',
     '#frvdNx.off{display:none}',
-    '#frvdOpts{display:flex;flex-direction:column;gap:calc(var(--u)*6);margin-top:calc(var(--u)*8)}',
+    '#frvdOpts{display:flex;flex-direction:column;gap:calc(var(--u)*6);margin-top:calc(var(--u)*7)}',
     '#frvdOpts:empty{display:none}',
-    '#frvdOpts .opt{display:flex;align-items:center;gap:calc(var(--u)*8);width:100%;text-align:left;cursor:pointer;padding:calc(var(--u)*9) calc(var(--u)*12);border-radius:calc(var(--u)*7);border:calc(var(--u)*1.2) solid rgba(201,162,75,.55);background:rgba(255,240,200,.05);color:#f6ebce;font-family:\"Hahmlet\",serif;font-size:calc(var(--u)*23);font-weight:500;min-height:calc(var(--u)*56)}',
+    '#frvdOpts .opt{display:flex;align-items:center;gap:calc(var(--u)*8);width:100%;text-align:left;cursor:pointer;padding:calc(var(--u)*7) calc(var(--u)*10);border-radius:calc(var(--u)*7);border:calc(var(--u)*1.2) solid rgba(201,162,75,.55);background:rgba(255,240,200,.05);color:#f6ebce;font-family:\"Hahmlet\",serif;font-size:calc(var(--u)*21);font-weight:500;min-height:calc(var(--u)*50)}',
     '#frvdOpts .opt span{color:#e2c07a}',
     '#frvdOpts .opt b{font-weight:500}',
     '#frvdOpts .opt.pri{border-color:#ffd98a;background:linear-gradient(180deg,#e8c977,#b58c3c);color:#241606}',
     '#frvdOpts .opt.pri span{color:#3a2608}',
     '#frvdOpts .opt.pri b{font-weight:800}',
-    /* 1.1.5 — 라이벌 대사창 하단 고정 닫기 바 */
-    '#frvdFoot{position:relative;z-index:4;flex:0 0 auto;display:flex;padding:calc(var(--u)*9) calc(var(--u)*12) calc(var(--u)*14);border-top:calc(var(--u)*1) solid rgba(201,162,75,.42);background:linear-gradient(180deg,rgba(23,17,10,.74),#17110a 44%)}',
-    '#frvdClose{flex:1 1 auto;min-height:calc(var(--u)*54);padding:0 calc(var(--u)*18);border-radius:calc(var(--u)*9);font-family:\"Hahmlet\",serif;font-weight:700;font-size:calc(var(--u)*22);cursor:pointer;border:calc(var(--u)*1.5) solid #c9a24b;background:linear-gradient(180deg,#3c2c17,#22180c);color:#ffe6ab}',
+    /* 카드 바로 아래(조타륜 위) 고정 버튼 — 다크우드/황동 · 브리핑은 2버튼(출항 준비 / 해역 패권 지도 보기) */
+    '#frvdFoot{position:relative;z-index:4;flex:0 0 auto;display:flex;gap:calc(var(--u)*8);pointer-events:auto}',
+    '#frvdClose{flex:1 1 auto;min-width:0;min-height:calc(var(--u)*54);padding:0 calc(var(--u)*16);border-radius:calc(var(--u)*9);font-family:\"Hahmlet\",serif;font-weight:700;font-size:calc(var(--u)*22);cursor:pointer;border:calc(var(--u)*1.5) solid #c9a24b;background:linear-gradient(180deg,#3c2c17,#22180c);color:#ffe6ab;box-shadow:0 calc(var(--u)*4) calc(var(--u)*12) rgba(0,0,0,.55)}',
     '#frvdClose:active{filter:brightness(1.22)}',
-    /* 1.1.7 — 출항 브리핑 하단 고정 2버튼(출항 준비 / 해역 패권 지도 보기) */
-    '#frvdFoot{gap:calc(var(--u)*8)}',
+    '#frvdClose.pri{border-color:#ffd98a;background:linear-gradient(180deg,#e8c977,#b58c3c);color:#241606}',
     '#frvdFoot.two #frvdClose{flex:1 1 0;min-width:0;padding:0 calc(var(--u)*8);font-size:calc(var(--u)*20.5);white-space:nowrap}',
-    '#frvdFoot.two #frvdClose.pri{border-color:#ffd98a;background:linear-gradient(180deg,#e8c977,#b58c3c);color:#241606}',
     '#frvdFoot #frvdSub{display:none}',
-    '#frvdFoot.two #frvdSub{display:block;flex:1 1 0;min-width:0;min-height:calc(var(--u)*54);padding:0 calc(var(--u)*8);border-radius:calc(var(--u)*9);font-family:"Hahmlet",serif;font-weight:700;font-size:calc(var(--u)*20.5);cursor:pointer;white-space:nowrap;border:calc(var(--u)*1.5) solid rgba(120,200,180,.72);background:linear-gradient(180deg,rgba(22,56,56,.9),rgba(14,34,40,.9));color:#b4f4e2}',
+    '#frvdFoot.two #frvdSub{display:block;flex:1 1 0;min-width:0;min-height:calc(var(--u)*54);padding:0 calc(var(--u)*8);border-radius:calc(var(--u)*9);font-family:"Hahmlet",serif;font-weight:700;font-size:calc(var(--u)*20.5);cursor:pointer;white-space:nowrap;border:calc(var(--u)*1.5) solid rgba(120,200,180,.72);background:linear-gradient(180deg,rgba(22,56,56,.9),rgba(14,34,40,.9));color:#b4f4e2;box-shadow:0 calc(var(--u)*4) calc(var(--u)*12) rgba(0,0,0,.55)}',
     '#frvdFoot.two #frvdSub:active{filter:brightness(1.22)}',
     /* 1.1.7 — 핵심 순간 부관 한마디 카드(#frvadv): 비차단 · 초상화 + 1~2문장 · 탭하면 닫힘 · 다크 우드/황동/크림 19~22u */
     '#frvadv{position:absolute;left:calc(var(--u)*12);right:calc(var(--u)*12);bottom:calc(var(--u)*430);z-index:48;display:flex;align-items:stretch;gap:calc(var(--u)*10);padding:calc(var(--u)*10) calc(var(--u)*12);border:calc(var(--u)*1.7) solid #c9a24b;border-radius:calc(var(--u)*10);background-image:linear-gradient(180deg,rgba(46,33,18,.97) 0%,rgba(28,20,11,.985) 55%,rgba(18,13,7,.99) 100%);box-shadow:0 calc(var(--u)*8) calc(var(--u)*24) rgba(0,0,0,.62),inset 0 0 calc(var(--u)*28) rgba(201,162,75,.10);color:#f6ecd4;cursor:pointer;opacity:0;transform:translateY(calc(var(--u)*8));transition:opacity .18s,transform .18s;pointer-events:none;text-align:left;overflow:hidden}',
@@ -1639,7 +1647,9 @@ function freeSnapshot() {
         wonders: S.wonders,
         wanted: S.wanted, upInv: { prog: S.invProg, total: S.invTotal, div: S.invDiv },
         upGear: { owned: S.gearOwned, equip: S.gearEquip, wantedAt: S.wantedAt },
-        upMkt: { hist: S.mktHist, move: S.mktMove, tax: S.portTax }
+        upMkt: { hist: S.mktHist, move: S.mktMove, tax: S.portTax },
+        /* 1.1.8 — 7대 권역 은행 통합 계좌(대출·예금) — 자유 저장(cac.freeSave)에만 독립 기록 */
+        bank: S.bank || null
       }
     };
     /* 1.1.1 — 세계 유적 보행 씬에서 저장하면 그 유적 위치까지 이어서 복원한다 */
@@ -1675,6 +1685,9 @@ function freeRestore(d) {
     S.mktHist = (s.upMkt && s.upMkt.hist) ? s.upMkt.hist : null;
     S.mktMove = (s.upMkt && s.upMkt.move) ? s.upMkt.move : null;
     S.portTax = (s.upMkt && s.upMkt.tax) ? s.upMkt.tax : null;
+    /* 1.1.8 — 7대 권역 은행 계좌 복원(없으면 초기화 — 스토리 저장 침범 0) */
+    S.bank = (s.bank && typeof s.bank === 'object') ? s.bank : null;
+    if (typeof bankEnsure === 'function') { try { bankEnsure(); } catch (e) { } }
     if (s.flags) S.flags = s.flags;
     if (!S.cargo) S.cargo = {};
     try { if (Array.isArray(s.seenPorts) && typeof SEA !== 'undefined' && SEA.ports) { const m = {}; for (const id of s.seenPorts) m[id] = 1; for (const p of SEA.ports) if (m[p.id]) p.seen = true; SEA.discovered = SEA.ports.filter(p => p.seen).length; } } catch (e) { }
@@ -1777,8 +1790,30 @@ function freeStart(hero, port, route) {
   });
 }
 function freeShowIntro() {
-  /* 1.1.7 — 빽빽한 설명 팝업 대신, 루트 부관이 #frvd 금장 액자 초상화로 직접 3마디 브리핑 */
-  freeAdvisorIntro(freeRoute());
+  /* 1.1.7 — 빽빽한 설명 팝업 대신, 루트 부관이 #frvd 대화 상자로 직접 3마디 브리핑
+     1.1.8 — #frvd 가 하단 카드가 되어 뒤 항구맵이 그대로 보이므로, 항구 그림이 실제로 그려진 뒤에 띄운다 */
+  const go = () => { try { freeAdvisorIntro(freeRoute()); } catch (e) { } };
+  let tries = 0;
+  const ready = () => {
+    try {
+      const m = (typeof S !== 'undefined' && S && S.mode) || '';
+      if (m === 'port' && typeof ARTZ !== 'undefined' && typeof IMG !== 'undefined') {
+        return ARTZ.some(a => { const im = IMG[a.key]; return !!(im && im.complete && im.naturalWidth > 0); });
+      }
+      if (m === 'm8city' && typeof M8C !== 'undefined' && M8C.id) {
+        const im = IMG['bg.city_' + M8C.id]; return !!(im && im.complete && im.naturalWidth > 0);
+      }
+      return true;
+    } catch (e) { return true; }
+  };
+  const tick = () => {
+    if (ready() || ++tries > 45) {
+      const r = () => { try { requestAnimationFrame(() => requestAnimationFrame(go)); } catch (e) { go(); } };
+      r(); return;
+    }
+    setTimeout(tick, 120);
+  };
+  tick();
 }
 
 /* =========================================================================
@@ -2169,12 +2204,14 @@ function frvModalEl() {
   let el = document.getElementById('frvd');
   if (!el) {
     el = document.createElement('div'); el.id = 'frvd'; el.className = 'hidden';
-    el.innerHTML = '<div class="sh"></div>' +
+    /* 1.1.8 — 하단 카드(#frvadv 계열): 왼쪽 초상화 + 오른쪽 이름·직함·대사 · 카드 아래 고정 버튼 */
+    el.innerHTML = '' +
       '<div class="hd"><span class="rg" id="frvdReg"></span><span class="hs" id="frvdHouse"></span></div>' +
-      '<div class="mid"><div class="ptfr" id="frvdFrame"><canvas id="frvdCv" width="120" height="160"></canvas></div>' +
-      '<div class="cap" id="frvdCap"></div></div>' +
-      '<div class="bx" id="frvdBox"><div class="nm"><span id="frvdWho"></span><i id="frvdRole"></i></div>' +
-      '<div id="frvdTx"></div><div id="frvdNote"></div><div id="frvdNx"></div><div id="frvdOpts"></div></div>' +
+      '<div class="bx" id="frvdBox"><div class="row">' +
+      '<div class="ptfr" id="frvdFrame"><canvas id="frvdCv" width="120" height="160"></canvas></div>' +
+      '<div class="bd" id="frvdBd"><div class="nm"><span id="frvdWho"></span><i id="frvdRole"></i></div>' +
+      '<div id="frvdTx"></div><div id="frvdNote"></div><div id="frvdNx"></div></div></div>' +
+      '<div id="frvdOpts"></div><div class="cap" id="frvdCap"></div></div>' +
       '<div id="frvdFoot"><button type="button" id="frvdClose"></button><button type="button" id="frvdSub"></button></div>';
     (document.getElementById('stage') || document.body).appendChild(el);
     el.addEventListener('click', (ev) => {
@@ -2226,9 +2263,11 @@ function frvSizePortrait() {
     const st = document.getElementById('stage');
     const dpr = Math.max(1, window.devicePixelRatio || 1);
     const sw = (st && st.clientWidth) ? st.clientWidth : (window.innerWidth || 390);
-    const target = Math.max(120, Math.min(190, sw * 0.40));
+    /* 1.1.8 — 하단 카드 초상화: 폰(393px·dpr2)에서 네이티브 정수배 k=1 → 60×80 CSS px(프레임 67×87px) */
+    const u = sw / 720;
+    const target = Math.max(58, Math.min(78, 126 * u));
     let k = Math.max(1, Math.round(target * dpr / 120));
-    const kmax = Math.max(1, Math.floor(sw * 0.52 * dpr / 120));
+    const kmax = Math.max(1, Math.floor(150 * u * dpr / 120));
     if (k > kmax) k = kmax;
     fr.style.setProperty('--pk', String(k / dpr));
   } catch (e) { }
@@ -2267,7 +2306,7 @@ function frvShowStep() {
   const sp = frvSpeaker(RVT.tid, st.w);
   const who = document.getElementById('frvdWho'), role = document.getElementById('frvdRole');
   const tx = document.getElementById('frvdTx'), nx = document.getElementById('frvdNx'), opts = document.getElementById('frvdOpts');
-  const note = document.getElementById('frvdNote'), cap = document.getElementById('frvdCap'), bx = document.getElementById('frvdBox'), frame = document.getElementById('frvdFrame');
+  const note = document.getElementById('frvdNote'), cap = document.getElementById('frvdCap'), bx = document.getElementById('frvdBd'), frame = document.getElementById('frvdFrame');
   if (opts) opts.innerHTML = '';
   if (note) { note.textContent = ''; }
   if (nx) { nx.classList.add('off'); nx.textContent = T('탭해서 계속 ▼', 'Tap to continue ▼'); }

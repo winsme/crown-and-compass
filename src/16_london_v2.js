@@ -58,7 +58,8 @@ LON_BLDS.push(
   /* ── Z2 상업·금융 ── */
   { id: 'market', name: '시장', cx: 7.8, by: 29.2, spr: 'b.l_market', room: 'trade', tag: 'MARKET' },
   { id: 'guild', name: '모험가 길드', cx: 17.0, by: 28.5, spr: 'b.l_guild', room: 'temple', tag: 'GUILD' },
-  { id: 'invest', name: '은행 · 투자', cx: 25.4, by: 29.5, spr: 'b.l_bank', sheet: 'invest', tag: 'BANK' },
+  /* 1.1.8 — 왕립 은행: 투자 시트 바로 열기 → 고화질 은행 실내(26_rooms_v3 bank)로 들어가 은행장(아서 페리)을 만난다 */
+  { id: 'invest', name: '왕립 은행', cx: 25.4, by: 29.5, spr: 'b.l_bank', room: 'bank', tag: 'BANK' },
   { id: 'insurance', name: '왕실 보험 거래소', cx: 47.6, by: 28.7, spr: 'b.l_exchange', sheet: 'insurance', tag: 'EXCHANGE' },
   { id: 'exchange', name: '환전 · 상회', cx: 57.8, by: 29.3, spr: 'b.l_goldsmith', sheet: 'exchange', counterOnly: true, tag: 'GOLDSMITH' },
   /* ── Z3 세인트 폴 ── */

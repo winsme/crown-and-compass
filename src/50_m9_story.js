@@ -1244,7 +1244,9 @@ function m9Snapshot() {
         /* 2026-12-21 — 현상수배 접수/해결 · 항구 투자 진행/배당 · 시세 파동 · 희귀 부품 */
         wanted: S.wanted, upInv: { prog: S.invProg, total: S.invTotal, div: S.invDiv },
         upGear: { owned: S.gearOwned, equip: S.gearEquip, wantedAt: S.wantedAt },
-        upMkt: { hist: S.mktHist, move: S.mktMove, tax: S.portTax }
+        upMkt: { hist: S.mktHist, move: S.mktMove, tax: S.portTax },
+        /* 1.1.8 — 7대 권역 은행 통합 계좌(대출·예금) — 스토리 저장(cac.m9save)에만 기록 */
+        bank: S.bank || null
       }
     };
     return d;
@@ -1312,6 +1314,9 @@ function m9Continue(slot) {
     S.mktHist = (s.upMkt && s.upMkt.hist) ? s.upMkt.hist : null;
     S.mktMove = (s.upMkt && s.upMkt.move) ? s.upMkt.move : null;
     S.portTax = (s.upMkt && s.upMkt.tax) ? s.upMkt.tax : null;
+    /* 1.1.8 — 7대 권역 은행 계좌 복원(구세이브에는 없으므로 없으면 초기화 — 자유 저장 침범 0) */
+    S.bank = (s.bank && typeof s.bank === 'object') ? s.bank : null;
+    if (typeof bankEnsure === 'function') { try { bankEnsure(); } catch (e2) { } }
     if (typeof upEnsure === 'function') { try { upEnsure(); } catch (e2) { } }
   } catch (e) { }
   if (s.flags) S.flags = s.flags;
@@ -1657,6 +1662,7 @@ function m9ResetRun() {
   /* 2026-12-21 — 4대 시스템 상태 초기화 */
   S.invProg = {}; S.invTotal = {}; S.invDiv = null; S.gearOwned = {}; S.gearEquip = {}; S.wantedAt = {};
   S.mktHist = null; S.mktMove = null; S.portTax = null; S.wanted = { accepted: {}, defeated: {} };
+  S.bank = null;   /* 1.1.8 — 새 항해는 7대 권역 은행 계좌(대출·예금)도 초기화 */
   try { localStorage.removeItem('cac.fleet'); } catch (e) { }
   try { if (typeof p2Reset === 'function') p2Reset(); } catch (e) { }
   try { if (typeof p3Reset === 'function') p3Reset(); } catch (e) { }

@@ -228,7 +228,9 @@ function pmapBuildPins() {
   LON_BLDS.forEach((b, i) => {
     if (!b._door) return;
     const g = (b.id === _goal);
-    const el = put((g ? 'goal ' : '') + '', pmapPct(b._door.x, b._door.y), String(i + 1) + (g ? '<i style="position:absolute;left:50%;top:-90%;transform:translateX(-50%);font-style:normal;font-size:calc(var(--u)*17);line-height:1">🎯</i>' : ''), b.id, () => pmapGo('door', b.id), pmapPinColor(b));
+    /* 1.1.8 — 7대 권역 은행: 왕립 은행은 숫자 대신 🏦 핀(금색) */
+    const isBank = (b.room === 'bank' || b.id === 'invest');
+    const el = put((g ? 'goal ' : '') + (isBank ? 'bankpin' : ''), pmapPct(b._door.x, b._door.y), (isBank ? '🏦' : String(i + 1)) + (g ? '<i style="position:absolute;left:50%;top:-90%;transform:translateX(-50%);font-style:normal;font-size:calc(var(--u)*17);line-height:1">🎯</i>' : ''), b.id, () => pmapGo('door', b.id), isBank ? null : pmapPinColor(b));
     if (g) { el.style.boxShadow = '0 0 0 calc(var(--u)*2.6) #ffe08a, 0 0 calc(var(--u)*12) #ffd980'; el.style.zIndex = 3; }
   });
 }
@@ -265,7 +267,8 @@ function pmapLegend() {
     const z = zoneOfY(b._door.y);
     /* 2026-12-23(4차) — 한국어 화면에서는 영문 태그(CUSTOMS 등)를 숨긴다. 영어 화면에서만 태그(이름과 중복이면 제거) */
     const tgTxt = (LANG === 'en') ? (typeof trTagClean === 'function' ? trTagClean(bName(b), b.tag || '') : (b.tag || '')) : '';
-    row(b.id, pmapPinColor(b), String(i + 1), (LANG === 'en' ? z.en : z.name), (b.id === _lg ? '🎯 ' : '') + bName(b), tgTxt, () => pmapGo('door', b.id));
+    const isBank = (b.room === 'bank' || b.id === 'invest');
+    row(b.id, pmapPinColor(b), isBank ? '🏦' : String(i + 1), (LANG === 'en' ? z.en : z.name), (b.id === _lg ? '🎯 ' : '') + bName(b), tgTxt, () => pmapGo('door', b.id));
   });
 }
 function pmapInfo(sel) {
