@@ -141,12 +141,15 @@ const SHOP_RUMORS = [
    'Long fog at the Thames mouth means a gale behind it. Shelter within three days.']
 ];
 function coffeeTalk() {
-  say(T(SHOPS.coffeehouse.npc, SHOPS.coffeehouse.npcEn), T('어서 오시게, 선장. 오늘 원두는 동방에서 막 들어왔네. 커피 한 잔에 런던의 소문이 한 아름 딸려 오지.',
+  const _cnm = T(SHOPS.coffeehouse.npc, SHOPS.coffeehouse.npcEn), _crl = T('커피하우스 주인 · 엘리엇', 'Coffee-house keeper · Elliott');
+  const _wopt = (typeof wonderKeeperOpts === 'function') ? wonderKeeperOpts('london', 'coffeehouse', _cnm, _crl) : [];
+  say(_cnm, T('어서 오시게, 선장. 오늘 원두는 동방에서 막 들어왔네. 커피 한 잔에 런던의 소문이 한 아름 딸려 오지.',
     'Come in, Captain. Today\'s beans are fresh from the East. A cup comes with an armful of London rumour.'),
     [
-      { label: T('커피 한 잔 (20 G)', 'A cup of coffee (20 G)'), icon: 'grape', fn: coffeeBuy },
+      { label: T('커피 한 잔 (20 G)', 'A cup of coffee (20 G)'), icon: 'grape', fn: coffeeBuy }
+    ].concat(_wopt).concat([
       { label: '닫기', fn: closeDialog }
-    ], T('커피하우스 주인 · 엘리엇', 'Coffee-house keeper · Elliott'));
+    ]), _crl);
 }
 function coffeeBuy() {
   if (S.gold < 20) { toast(T('금화가 부족합니다', 'Not enough gold')); return; }

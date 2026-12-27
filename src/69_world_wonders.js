@@ -1,5 +1,9 @@
 /* =========================================================================
    69 — 2026-12-26 (1.1.1) 자유 항해 · 5대 세계 유적 탐험 · 발견 CG 5장 · 세계 발견록 도감
+   · 2026-12-27 (1.1.13) 유적 발견 B안 — 항구의 「유적 탐험」 버튼 제거, 여관·길드 소문 대화(1~2줄+수락)
+     → 세계 해도·항해 미니맵의 흐릿한 수색 구역(🧭) → 직접 항해해 해안 가까이 «🧭 상륙 조사»
+     → 유적 맵 진입. 발견 전 발견록은 ???, 발견 뒤에는 해도·도시 지도·발견록에서 바로 재방문.
+     저장: S.wonders 에 cl/found(기존 호환) + rumorHeard/searchZone/discovered 추가
    · 2026-12-27 (1.1.12) 5대 세계 유적 소문·단서·퍼즐·발견 문장 한/영 통윤문
    · 2026-12-27 (1.1.4) 모바일 가독성 긴급 패치 — 세계 발견록 카드 14.5~16u → 19~21u, 제목 26u,
      설명 1~2줄 요약(WONDER_LINE_SHORT) · 단서/보상/버튼 확대 · 줄 간격 1.5
@@ -90,6 +94,13 @@ const WONDERS = {
     region: { ko: '북해·유럽', en: 'North Sea & Europe' }, terr: 'europe',
     nearPorts: ['bristol', 'plymouth', 'london'], port: 'bristol',
     chartPort: 'bristol', chartOff: [-150, -250],
+    /* 1.1.13 — 소문 한 줄(수색 구역 힌트) · 여관·길드 소문 대사 · 해상 상륙 지점(바다 월드 좌표)
+       sea.x/y = 상륙 지점, sea.zx/zy = 해도에 그리는 수색 구역 중심(입구에서 살짝 비껴 둠), sea.zr = 구역 반지름 */
+    chartReg: 'europe',
+    zone: { ko: '플리머스 동쪽 해안 절벽', en: 'the cliffs east of Plymouth' },
+    rumor: { ko: '플리머스 동쪽 해안 절벽 쪽에 이끼 낀 큰 돌들이 원을 그리며 서 있지요. 동지 첫 햇살이 가장 높은 돌문을 지나 제단석에 닿는다는 옛 이야기도 함께 전해져 와요.',
+      en: 'Out on the cliffs east of Plymouth, great mossy stones stand in a ring. Old tales say the first light of the shortest day passes the tallest arch and comes to rest on the altar stone.' },
+    sea: { x: 19700, y: 5750, zx: 19822, zy: 5817, zr: 480 },
     map: 'stonehenge', cg: 'ruin_stonehenge', w: 2304, h: 1728,
     spawn: [0.500, 0.962],
     walk: [
@@ -125,7 +136,7 @@ const WONDERS = {
     ],
     clue: { ko: '「동지의 첫 햇살이 가장 높은 돌문으로 들어와 제단석을 비추는 날, 거인의 원이 길을 연다더군. 해가 가장 짧은 날 새벽이라네.」',
       en: '“When the first light of the shortest day comes through the tallest trilithon and strikes the altar stone, the Giants’ Ring opens its way.”' },
-    clueSrc: { ko: '브리스틀·플리머스·런던의 여관·상회·교역소', en: 'Inns, guilds and trade houses of Bristol, Plymouth and London' },
+    clueSrc: { ko: '브리스틀·플리머스·런던의 여관·길드', en: 'Inns and guilds of Bristol, Plymouth and London' },
     puzzle: {
       title: { ko: '제단석의 별자리', en: 'The Altar Constellation' },
       q: { ko: '제단석의 별자리가 가리키는 돌문 — 해가 가장 짧은 날(동지) 첫 햇살이 지나가는 곳은?',
@@ -155,6 +166,11 @@ const WONDERS = {
     region: { ko: '지중해', en: 'Mediterranean' }, terr: 'med',
     nearPorts: ['alexandria'], port: 'alexandria',
     chartPort: 'alexandria', chartOff: [-260, -40],
+    chartReg: 'med',
+    zone: { ko: '알렉산드리아 서쪽 사막 해안', en: 'the desert shore west of Alexandria' },
+    rumor: { ko: '알렉산드리아 서쪽 사막 해안 쪽에 하늘을 삼키듯 돌산 하나가 솟아 있지요. 그 발치에는 인면사자상과 상형문자 오벨리스크가 서 있고, 별을 따는 자의 길이 그 안에 잠들어 있다더군요.',
+      en: 'On the desert shore west of Alexandria, a stone mountain rises as if to swallow the sky. At its foot stand a lion-bodied guardian and an obelisk of hieroglyphs — the way of the star-plucker sleeps within, they say.' },
+    sea: { x: 25400, y: 10500, zx: 25302, zy: 10402, zr: 480 },
     map: 'giza', cg: 'ruin_giza', w: 2304, h: 1728,
     spawn: [0.500, 0.965],
     walk: [
@@ -196,7 +212,7 @@ const WONDERS = {
     ],
     clue: { ko: '「관문을 지나 사막 길을 곧장 올라가게. 오벨리스크의 화살표는 사막이 아니라 북쪽 하늘의 별을 가리킨다더군.」',
       en: '“Go straight up the desert causeway beyond the gate. The arrow on the obelisk points at a star in the northern sky, not at the dunes.”' },
-    clueSrc: { ko: '알렉산드리아 상회·여관·교역소', en: 'The guild, inn and trade house of Alexandria' },
+    clueSrc: { ko: '알렉산드리아의 여관·길드', en: 'The inn and guild hall of Alexandria' },
     puzzle: {
       title: { ko: '상형문자의 수수께끼', en: 'The Hieroglyph Riddle' },
       q: { ko: '오벨리스크와 피라미드 입구에 새겨진 「별을 따는 자의 길」 — 상형문자가 가리키는 별은?',
@@ -226,6 +242,11 @@ const WONDERS = {
     region: { ko: '인도', en: 'India' }, terr: 'afro_ind',
     nearPorts: ['calicut', 'cochin', 'goa'], port: 'calicut',
     chartPort: 'calicut', chartOff: [70, -250],
+    chartReg: 'india',
+    zone: { ko: '캘리컷 북서쪽 해안 절벽', en: 'the cliffs north-west of Calicut' },
+    rumor: { ko: '캘리컷 북서쪽 해안 절벽을 따라가면, 큰 강가 정원 한가운데 하얀 대리석 돔이 연못에 비친 궁전이 있지요. 사계절 정원의 물길이 네 갈래로 뻗어 길을 안내한다고 해요.',
+      en: 'Follow the cliffs north-west of Calicut and you come to a white marble dome mirrored in a long pool, at the heart of a riverside garden. Four channels quarter the garden and point the way, they say.' },
+    sea: { x: 34820, y: 15440, zx: 34834, zy: 15302, zr: 480 },
     map: 'taj_mahal', cg: 'ruin_taj_mahal', w: 2304, h: 1728,
     spawn: [0.497, 0.745],
     walk: [
@@ -269,7 +290,7 @@ const WONDERS = {
     ],
     clue: { ko: '「붉은 사암 문을 지나 긴 연못을 따라가게. 하얀 돔은 보름달 아래 핀 연꽃을 닮았다고들 하지. 돔 꼭대기의 연꽃 조각을 보면 알 걸세.」',
       en: '“Past the red sandstone gate, follow the long pool. They say the white dome is like a lotus blooming under a full moon — look at the lotus finial on its crown and you will know.”' },
-    clueSrc: { ko: '캘리컷·코친·고아의 여관·상회·교역소', en: 'Inns, guilds and trade houses of Calicut, Cochin and Goa' },
+    clueSrc: { ko: '캘리컷·코친·고아의 여관·길드', en: 'Inns and guilds of Calicut, Cochin and Goa' },
     puzzle: {
       title: { ko: '돔의 비밀', en: 'The Dome’s Secret' },
       q: { ko: '정원의 네 물길이 가리키는 중심 — 백대리석 돔 꼭대기를 장식한 것은?',
@@ -299,6 +320,11 @@ const WONDERS = {
     region: { ko: '동아시아', en: 'East Asia' }, terr: 'east_asia',
     nearPorts: ['busanpo', 'nagasaki'], port: 'busanpo',
     chartPort: 'busanpo', chartOff: [130, -110],
+    chartReg: 'east_asia',
+    zone: { ko: '부산포 동쪽 절벽 해안', en: 'the cliff coast east of Busanpo' },
+    rumor: { ko: '부산포 동쪽 절벽 해안에 파도가 부서지는 석굴이 하나 있지요. 그 안에 큰 돌부처가 앉아 바다를 내려다본다더군요 — 부두에서 돌계단을 따라 오르면 향 연기가 계단을 감싼다고 해요.',
+      en: 'On the cliff coast east of Busanpo there is a grotto where the waves break. A great stone Buddha sits inside, looking down at the sea — climb the stone steps from the quay and incense smoke curls around the stairs, they say.' },
+    sea: { x: 46330, y: 9680, zx: 46435, zy: 9589, zr: 480 },
     map: 'grotto', cg: 'ruin_grotto', w: 2304, h: 1728,
     spawn: [0.438, 0.792],
     walk: [
@@ -340,7 +366,7 @@ const WONDERS = {
     ],
     clue: { ko: '「부두에서 돌계단을 따라 오르게. 석등에 적힌 글은 「파도가 열 번 부서질 때마다, 잠든 바다의 숨결을 새기라」였지. 큰 부처 앞 향로를 살펴보게.」',
       en: '“Climb the stone steps from the quay. The lantern reads: ‘Each time the wave breaks ten times, carve the breath of the sleeping sea.’ Look to the censer before the great Buddha.”' },
-    clueSrc: { ko: '부산포·나가사키의 여관·상회·교역소', en: 'Inns, guilds and trade houses of Busanpo and Nagasaki' },
+    clueSrc: { ko: '부산포·나가사키의 여관·길드', en: 'Inns and guilds of Busanpo and Nagasaki' },
     puzzle: {
       title: { ko: '석등의 글', en: 'The Lantern Verse' },
       q: { ko: '향로 옆 석등에 새겨진 글 — 「파도가 열 번 부서질 때마다 무엇을 새기라」 했는가?',
@@ -370,6 +396,11 @@ const WONDERS = {
     region: { ko: '아메리카', en: 'The Americas' }, terr: 'americas',
     nearPorts: ['veracruz', 'havana'], port: 'veracruz',
     chartPort: 'veracruz', chartOff: [130, -250],
+    chartReg: 'caribbean',
+    zone: { ko: '베라크루즈 북쪽 해안', en: 'the coast north of Veracruz' },
+    rumor: { ko: '베라크루즈 북쪽 해안을 따라 정글로 들어가면, 덩굴이 뒤덮은 계단 피라미드가 하늘을 향해 솟아 있지요. 나룻터에서 옛 돌길을 따라가면 제단 광장과 꼭대기 신전이 차례로 나온다더군요.',
+      en: 'Follow the coast north of Veracruz into the jungle and a stepped pyramid wrapped in vine rises toward the sky. From the landing, the old causeway leads to the altar courtyard and, higher still, the summit shrine.' },
+    sea: { x: 650, y: 13250, zx: 676, zy: 13113, zr: 480 },
     map: 'jungle_pyramid', cg: 'ruin_jungle_pyramid', w: 2304, h: 1728,
     spawn: [0.500, 0.952],
     walk: [
@@ -406,7 +437,7 @@ const WONDERS = {
     ],
     clue: { ko: '「나룻배를 대고 옛 돌길을 따라 걸어가게. 제단 광장의 부조에는 계단을 오르는 사자가 재규어 머리의 홀을 들고 있지. 꼭대기 신전 문양과 맞춰 보게.」',
       en: '“Tie up at the landing and follow the old causeway. The relief in the altar courtyard shows a herald climbing the stairs with a jaguar-headed sceptre. Match it with the summit shrine.”' },
-    clueSrc: { ko: '베라크루즈·아바나의 여관·상회·교역소', en: 'Inns, guilds and trade houses of Veracruz and Havana' },
+    clueSrc: { ko: '베라크루즈·아바나의 여관·길드', en: 'Inns and guilds of Veracruz and Havana' },
     puzzle: {
       title: { ko: '부조의 사자', en: 'The Herald in Relief' },
       q: { ko: '제단과 신전에 새겨진 계단을 오르는 사자 — 그 손에 든 것은?',
@@ -460,9 +491,28 @@ function wonderSt() {
   if (!W.found || typeof W.found !== 'object') W.found = {};
   if (!W.sp || typeof W.sp !== 'object') W.sp = {};
   if (!Array.isArray(W.relic)) W.relic = [];
+  /* 1.1.13 — 새 단계(rumorHeard · searchZone · discovered)를 저장에 추가.
+     기존 세이브 호환: 소문만 있던(cl) 유적은 rumorHeard·searchZone 으로, 발견(found)은 discovered 로 이어받는다. */
+  if (!W.rumorHeard || typeof W.rumorHeard !== 'object') W.rumorHeard = {};
+  if (!W.searchZone || typeof W.searchZone !== 'object') W.searchZone = {};
+  if (!W.discovered || typeof W.discovered !== 'object') W.discovered = {};
+  for (const id of WONDER_ORDER) {
+    if (W.cl[id] && !W.rumorHeard[id]) W.rumorHeard[id] = W.cl[id];
+    if ((W.cl[id] || W.rumorHeard[id]) && !W.searchZone[id]) W.searchZone[id] = W.cl[id] || W.rumorHeard[id];
+    if (W.found[id] && !W.discovered[id]) W.discovered[id] = W.found[id];
+  }
   return W;
 }
-function wonderHasClue(id) { const W = wonderStRO(); return !!(W && W.cl && W.cl[id]); }
+/* 1.1.13 — 유적 발견 단계: 'hidden'(소문 전) → 'zone'(소문 들음 = 해도에 수색 구역) → 'found'(발견 완료) */
+function wonderStage(id) {
+  if (wonderIsFound(id)) return 'found';
+  return wonderHasRumor(id) ? 'zone' : 'hidden';
+}
+function wonderHasClue(id) { return wonderHasRumor(id); }
+function wonderHasRumor(id) {
+  const W = wonderStRO(); if (!W) return false;
+  return !!((W.cl && W.cl[id]) || (W.rumorHeard && W.rumorHeard[id]) || (W.searchZone && W.searchZone[id]));
+}
 function wonderIsFound(id) { const W = wonderStRO(); return !!(W && W.found && W.found[id]); }
 function wonderFoundCount() {
   const W = wonderStRO(); let n = 0;
@@ -543,19 +593,21 @@ function wonderCgUrl(id) {
 }
 
 /* =========================================================================
-   5. 단서(소문) 획득 · 토스트
+   5. 소문 획득(여관·길드 대화 → 수락) · 해상 상륙 지점 · 토스트
    ========================================================================= */
+/* 1.1.13 — 소문을 들은 순간 해도에 흐릿한 수색 구역(🧭)이 열린다. 상륙 지점 좌표는 해도에 찍지 않는다. */
 function wonderClueGet(id, quiet) {
   const w = WONDERS[id]; if (!w) return false;
   if (typeof freeOn !== 'function' || !freeOn()) return false;
   const W = wonderSt();
-  if (W.cl[id]) return false;
-  W.cl[id] = Date.now();
+  if (W.cl[id] || W.rumorHeard[id]) return false;
+  const now = Date.now();
+  W.cl[id] = now; W.rumorHeard[id] = now; W.searchZone[id] = now;
   try { if (typeof sfx === 'function') sfx('coin', .35); } catch (e) { }
   if (!quiet) {
     try {
-      toast(T('📜 소문 획득 — ' + w.name.ko + ': ' + w.clue.ko + '  (🏛 세계 발견록에 단서가 기록되었습니다 — 인근 항구 메뉴의 「🏛 유적 탐험」)',
-        '📜 Rumour heard — ' + w.name.en + ': ' + w.clue.en + '  (Recorded in the World Wonders codex — use “🏛 Explore the wonder” in a nearby port’s menu)'), 6200);
+      toast(T('📜 소문을 들었습니다 — ' + w.zone.ko + '. 세계 해도에 🧭 흐릿한 수색 구역이 표시되었습니다. 직접 항해해 해안 가까이 가 보세요.',
+        '📜 Rumour heard — ' + w.zone.en + '. A faint 🧭 search zone now marks the world chart. Sail there and search the coast.'), 6200);
     } catch (e) { }
   }
   wonderSave();
@@ -581,12 +633,32 @@ function wonderStatusBadge(id) {
 }
 function wonderCardHTML(id, noBtns) {
   const w = WONDERS[id];
-  const found = wonderIsFound(id), clue = wonderHasClue(id);
+  const found = wonderIsFound(id), clue = wonderHasRumor(id);
   const spSeen = wonderSpotsSeen(id), spTot = w.spots.length;
   const isFree = (typeof freeOn === 'function') ? freeOn() : false;
   const ports = w.nearPorts.map(p => wonderPortName(p)).join(' · ');
   const bonus = w.reward.clueBonus || 0;
   const short = (typeof WONDER_LINE_SHORT !== 'undefined' && WONDER_LINE_SHORT[id]) ? T(WONDER_LINE_SHORT[id].ko, WONDER_LINE_SHORT[id].en) : T(w.line.ko, w.line.en);
+  /* 1.1.13 — 자유 모드에서 발견 전에는 ??? 미확인 카드 (소문을 들으면 권역·인근 항구·소문·수색 구역만 보인다).
+     스토리 모드(isFree=false)는 1.1.12 그대로 둔다 — 저장·규칙 미침범 */
+  if (isFree && !found) {
+    let h = '<div class="wd-card" data-wdcard="' + id + '">' +
+      '<div class="wd-hd"><span class="wd-no">' + w.ord + '</span>' +
+      '<span class="wd-name">???' + (clue ? '<span class="wd-reg">' + T(w.region.ko, w.region.en) + '</span>' : '') + '</span>' +
+      (clue ? '<span class="wd-badge clue">📜 ' + T('소문 획득', 'Rumour heard') + '</span>' : '<span class="wd-badge off">· ' + T('미발견', 'Undiscovered') + '</span>') + '</div>' +
+      '<div class="wd-sub">「???」 <span class="near">· <span class="dim">' + T('인근 항구', 'Near ports') + '</span> <b>' + (clue ? ports : '???') + '</b></span></div>' +
+      '<div class="wd-line">' + (clue ? T('🧭 수색 구역 — ' + w.zone.ko + ' · 세계 해도에 흐릿하게 표시됩니다.', '🧭 Search zone — ' + w.zone.en + ' · faintly marked on the world chart.')
+        : T('??? — 인근 항구의 여관·길드에서 소문을 들어야 한다.', '??? — hear the rumour at an inn or guild hall in a nearby port.')) + '</div>' +
+      '<div class="wd-clue' + (clue ? ' on' : '') + '">📜 ' + (clue ? T(w.clue.ko, w.clue.en)
+        : T('소문 미획득 — 인근 항구의 여관·길드에서 듣습니다 (퍼즐 힌트 · 금화 보너스).',
+          'No rumour yet — ask at a nearby port’s inn or guild hall (puzzle hint · bonus gold).')) + '</div>' +
+      (clue ? '<div class="wd-meta">' + T('수색 구역', 'Search zone') + ' <b>' + T(w.zone.ko, w.zone.en) + '</b></div>' : '');
+    if (noBtns) return h + '</div>';
+    h += '<div class="wd-btns">';
+    if (clue) h += '<button type="button" class="wd-btn ghost" data-wdact="travel" data-wdid="' + id + '">📍 ' + T('인근 항구로 이동', 'Nearby port') + '</button>';
+    h += '</div></div>';
+    return h;
+  }
   let h = '<div class="wd-card' + (found ? ' found' : '') + '" data-wdcard="' + id + '">' +
     '<div class="wd-hd"><span class="wd-no">' + w.ord + '</span>' +
     '<span class="wd-name">' + T(w.name.ko, w.name.en) + '<span class="wd-reg">' + T(w.region.ko, w.region.en) + '</span></span>' +
@@ -594,15 +666,16 @@ function wonderCardHTML(id, noBtns) {
     '<div class="wd-sub">' + T(w.sub.ko, w.sub.en) + ' <span class="near">· <span class="dim">' + T('인근 항구', 'Near ports') + '</span> <b>' + ports + '</b></span></div>' +
     '<div class="wd-line">' + short + '</div>' +
     '<div class="wd-clue' + (clue ? ' on' : '') + '">📜 ' + (clue ? T(w.clue.ko, w.clue.en)
-      : T('소문 미획득 — 인근 항구의 여관·상회·교역소에서 듣습니다 (퍼즐 힌트 · 금화 보너스).',
-        'No rumour yet — ask at a nearby port’s inn, guild or trade house (puzzle hint · bonus gold).')) + '</div>' +
+      : T('소문 미획득 — 인근 항구의 여관·길드에서 듣습니다 (퍼즐 힌트 · 금화 보너스).',
+        'No rumour yet — ask at a nearby port’s inn or guild hall (puzzle hint · bonus gold).')) + '</div>' +
     '<div class="wd-meta">' + T('조사 지점', 'Survey') + ' <b>' + spSeen + ' / ' + spTot + '</b> · ' +
     T('보상', 'Reward') + ' <b>' + T('금화 ' + num(w.reward.gold) + ' G · 명성 +' + w.reward.fame, num(w.reward.gold) + ' G · +' + w.reward.fame + ' fame') + '</b>' +
     (clue ? '<br>' + T('단서 보너스 <b>+' + num(bonus) + ' G</b>', 'Rumour bonus <b>+' + num(bonus) + ' gold</b>') : '') + '</div>' +
     (found ? '<div class="wd-relic">🏺 ' + T('희귀 유물 「' + w.relic.ko + '」 — ' + w.relic.d.ko, 'Rare relic “' + w.relic.en + '” — ' + w.relic.d.en) + '</div>' : '');
   if (noBtns) return h + '</div>';
   h += '<div class="wd-btns">';
-  if (isFree) h += '<button type="button" class="wd-btn primary" data-wdact="go" data-wdid="' + id + '">🏛 ' + T(found ? '다시 탐험' : '탐험 시작', found ? 'Explore again' : 'Explore') + '</button>';
+  /* 1.1.13 — 발견한 유적만 바로 재방문 (발견 전에는 어떤 링크도 노출하지 않는다) */
+  if (isFree && found) h += '<button type="button" class="wd-btn primary" data-wdact="go" data-wdid="' + id + '">🏛 ' + T('다시 탐험', 'Explore again') + '</button>';
   h += '<button type="button" class="wd-btn ghost" data-wdact="travel" data-wdid="' + id + '">📍 ' + T('인근 항구로 이동', 'Nearby port') + '</button>';
   if (found) h += '<button type="button" class="wd-btn ghost" data-wdact="cg" data-wdid="' + id + '">🖼 ' + T('발견 CG 다시 보기', 'Discovery CG') + '</button>';
   h += '</div></div>';
@@ -623,11 +696,6 @@ function wonderBindCardButtons() {
           try { toast(T('인근 항구로의 이동은 자유 항해 모드에서 쓸 수 있습니다', 'Fast travel to a nearby port works in Free Sail mode'), 2000); } catch (e) { }
         }
       } else if (act === 'cg') { closeSheet(); setTimeout(() => { try { wonderShowCg(id, true); } catch (e) { } }, 150); }
-      else if (act === 'rumor') {
-        if (typeof freeOn === 'function' && freeOn() && wonderAtCurrentPort() && wonderAtCurrentPort().id === id) {
-          wonderClueGet(id); closeSheet(); setTimeout(() => { try { wonderOpenSheet(id, { port: (typeof m9PortId === 'function') ? m9PortId() : '' }); } catch (e) { } }, 160);
-        }
-      }
     };
   });
 }
@@ -637,13 +705,13 @@ function wonderOpenCodex() {
     const isFree = (typeof freeOn === 'function') ? freeOn() : false;
     const n = wonderFoundCount();
     let h = '<div class="wd-sum"><b>🏛 ' + T('세계 발견록 ' + n + ' / 5', 'World wonders ' + n + ' / 5') + '</b>' +
-      '<span class="sub">' + T('다섯 해역에 잠든 5대 세계 유적. 인근 항구에서 소문을 듣고, 유적 맵을 직접 걸어 조사 지점(!)을 찾아 퍼즐을 풀면 발견 CG와 희귀 유물이 기록됩니다.',
-        'Five world wonders across the five seas. Hear the rumour in a nearby port, walk the site, examine the ! points and solve the riddle to record each discovery CG and rare relic.') + '</span>' +
+      '<span class="sub">' + T('다섯 해역에 잠든 5대 세계 유적. 인근 항구의 여관·길드에서 소문을 들으면 세계 해도에 흐릿한 수색 구역이 표시됩니다. 그 해역으로 직접 항해해 해안 가까이 닿아 「🧭 상륙 조사」로 들어가면 — 유적 맵을 걸어 조사 지점(!)을 찾고 퍼즐을 풀어 발견 CG와 희귀 유물을 기록합니다.',
+        'Five world wonders across the five seas. Hear the rumour at an inn or guild hall in a nearby port and a faint search zone appears on the world chart. Sail there, land with “Land here”, walk the site, examine the ! points and solve the riddle to record each discovery CG and rare relic.') + '</span>' +
       (!isFree ? '<span class="sub" style="color:#ffb07a">' + T('※ 세계 유적 탐험은 타이틀 → 자유 항해 모드에서 도전할 수 있습니다.', '※ World wonder exploration is played in Free Sail mode.') + '</span>' : '') +
       '</div>';
     for (const id of WONDER_ORDER) h += wonderCardHTML(id);
-    h += '<div class="wd-note">' + T('여는 방법 — ① 인근 항구의 「🏛 유적 탐험」 ② 메뉴 → 해역 패권 지도 → 「🏛 세계 발견록」 ③ 세계 해도의 🏛 핀. 소문을 들은 유적은 금빛, 발견한 유적은 초록으로 빛납니다. 기록은 자유 항해 저장(cac.freeSave)에만 남고 스토리 저장은 건드리지 않습니다.',
-      'How to open — ① “🏛 Explore wonder” in a nearby port ② Menu → Sea dominance chart → “🏛 World wonders” ③ the 🏛 pins on the world chart. Ruins with a rumour glow gold; discovered ones glow green. Records live only in the free-save slot (cac.freeSave) — the story save is never touched.') + '</div>';
+    h += '<div class="wd-note">' + T('여는 방법 — ① 인근 항구의 여관·길드 안내인에게 「📜 이 근처 유적의 소문을 묻는다」 ② 세계 해도에 표시된 🧭 흐릿한 수색 구역으로 직접 항해 ③ 해안 가까이 배를 대면 뜨는 「🧭 상륙 조사」. 한 번 발견한 유적은 해도·도시 지도·발견록의 🏛 핀과 「🏛 다시 탐험」으로 바로 재방문합니다. 기록은 자유 항해 저장(cac.freeSave)에만 남고 스토리 저장은 건드리지 않습니다.',
+      'How to open — ① ask an inn or guild keeper in a nearby port (“📜 Ask about the ruin rumour here”) ② sail to the faint 🧭 search zone marked on the world chart ③ tap “Land here” when you near the coast. A discovered wonder can be revisited at once from its 🏛 pin on the world chart, the city map or the codex. Records live only in the free-save slot (cac.freeSave) — the story save is never touched.') + '</div>';
     openSheet(T('세계 발견록', 'World wonders codex'), h, [[T('닫기', 'Close'), closeSheet, 'ghost']]);
     const mb = document.querySelector('#modalBody'); if (mb) mb.classList.add('up-sheet');
     wonderBindCardButtons();
@@ -656,22 +724,22 @@ function wonderOpenSheet(id, opts) {
     if (typeof openSheet !== 'function') return;
     const isFree = (typeof freeOn === 'function') ? freeOn() : false;
     const curPort = (opts.port != null) ? opts.port : ((typeof m9PortId === 'function') ? m9PortId() : '');
-    const here = !!(curPort && w.nearPorts.indexOf(curPort) >= 0);
-    const clue = wonderHasClue(id), found = wonderIsFound(id);
-    /* 가까운 항구에서 열었다면 아직 단서가 없어도 「소문 묻기」로 바로 얻을 수 있게 한다 */
+    const clue = wonderHasRumor(id), found = wonderIsFound(id);
+    const ports = w.nearPorts.map(p => wonderPortName(p)).join(' · ');
     let h = wonderCardHTML(id, true);
     if (!isFree) h += '<div class="wd-note" style="color:#ffb07a">' + T('※ 유적에 들어가 직접 탐험하려면 타이틀 → 자유 항해 모드로 시작하세요.', '※ To walk the site yourself, start from the title in Free Sail mode.') + '</div>';
-    else if (here && !clue) h += '<div class="wd-note">' + T('이 항구의 여관·상회·교역소 안내인에게 「' + w.name.ko + ' 소문」을 묻거나 아래 「📜 소문 묻기」를 누르세요 — 퍼즐 힌트 + 금화 보너스 ' + num(w.reward.clueBonus || 0) + ' G.',
-      'Ask a keeper here about ' + w.name.en + ', or tap “📜 Ask for the rumour” below — puzzle hint + ' + num(w.reward.clueBonus || 0) + ' gold bonus.') + '</div>';
-    else if (clue) h += '<div class="wd-note">' + T('📜 단서의 출처 — ' + w.clueSrc.ko + '. 퍼즐 힌트로 쓰이고, 정답 시 금화 +' + num(w.reward.clueBonus || 0) + ' G.',
-      '📜 Rumour source — ' + w.clueSrc.en + '. It hints at the puzzle and adds +' + num(w.reward.clueBonus || 0) + ' gold for a correct answer.') + '</div>';
+    else if (found) h += '<div class="wd-note">' + T('✓ 발견한 유적입니다 — 「🏛 다시 탐험」으로 바로 들어가거나, 세계 해도의 🏛 핀·도시 지도 핀으로 다시 찾을 수 있습니다.',
+      '✓ This wonder is discovered — tap “🏛 Explore again”, or use its 🏛 pin on the world chart or the city map.') + '</div>';
+    else if (clue) h += '<div class="wd-note">' + T('🧭 세계 해도에 흐릿한 수색 구역이 표시되어 있습니다 — 그 해역까지 직접 배를 몰고 가 해안 가까이 닿으면 「🧭 상륙 조사」가 뜹니다. (자동항해 목적지 목록에는 없습니다) · 퍼즐 힌트 + 금화 ' + num(w.reward.clueBonus || 0) + ' G.',
+      '🧭 A faint search zone marks the world chart — take your ship to those waters; “Land here” appears near the coast. (Not in the auto-sail list) · puzzle hint + ' + num(w.reward.clueBonus || 0) + ' gold.') + '</div>';
+    else h += '<div class="wd-note">' + T('📜 소문은 인근 항구(' + ports + ')의 여관·길드 안내인에게 「이 근처 유적의 소문을 묻는다」고 하면 듣습니다. 소문을 들으면 세계 해도에 🧭 흐릿한 수색 구역이 표시됩니다.',
+      '📜 Hear the rumour from an inn or guild keeper in a nearby port (' + ports + ') — ask about the ruin rumour. The world chart then marks a faint 🧭 search zone.') + '</div>';
     const btns = [];
-    if (isFree) btns.push([T('🏛 탐험 시작', '🏛 Explore'), () => { closeSheet(); setTimeout(() => { try { wonderEnter(id, { port: curPort }); } catch (e) { } }, 120); }, 'primary']);
-    if (isFree && here && !clue) btns.push([T('📜 소문 묻기', '📜 Ask for the rumour'), () => { wonderClueGet(id); closeSheet(); setTimeout(() => { try { wonderOpenSheet(id, { port: curPort }); } catch (e) { } }, 160); }, 'ghost']);
+    if (isFree && found) btns.push([T('🏛 다시 탐험', '🏛 Explore again'), () => { closeSheet(); setTimeout(() => { try { wonderEnter(id, { port: curPort }); } catch (e) { } }, 120); }, 'primary']);
     if (found) btns.push([T('🖼 발견 CG 다시 보기', '🖼 Discovery CG'), () => { closeSheet(); setTimeout(() => { try { wonderShowCg(id, true); } catch (e) { } }, 150); }, 'ghost']);
     btns.push([T('🏛 세계 발견록', '🏛 World wonders'), () => { closeSheet(); setTimeout(() => { try { wonderOpenCodex(); } catch (e) { } }, 150); }, 'ghost']);
     btns.push([T('닫기', 'Close'), closeSheet, 'ghost']);
-    openSheet(T('🏛 ' + w.name.ko, '🏛 ' + w.name.en), h, btns);
+    openSheet(T(found ? '🏛 ' + w.name.ko : '🧭 ???', found ? '🏛 ' + w.name.en : '🧭 ???'), h, btns);
     const mb = document.querySelector('#modalBody'); if (mb) mb.classList.add('up-sheet');
     wonderBindCardButtons();
   } catch (e) { }
@@ -720,9 +788,11 @@ function wonderDiscover(id) {
   const W = wonderSt();
   const already = !!W.found[id];
   if (!already) {
-    const clue = !!W.cl[id];
+    const clue = !!(W.cl[id] || W.rumorHeard[id]);
     const bonus = clue ? (w.reward.clueBonus || 0) : 0;
-    W.found[id] = Date.now();
+    const now = Date.now();
+    W.found[id] = now;
+    W.discovered[id] = now;
     W.cl[id] = W.cl[id] || 0;
     if (W.relic.indexOf(id) < 0) W.relic.push(id);
     S.gold = (S.gold || 0) + w.reward.gold + bonus;
@@ -864,6 +934,15 @@ function wonderEnter(id, opts) {
     return;
   }
   opts = opts || {};
+  /* 1.1.13 — 발견 전에는 입구를 모른다: 해상 상륙(wonderSeaLand → fromSea)으로만 들어간다.
+     발견한 뒤에는 해도·도시 지도·발견록·메뉴에서 바로 재방문 가능 */
+  if (!wonderIsFound(id) && !opts.fromSea) {
+    try {
+      toast(T('아직 이 유적의 입구를 모릅니다 — 여관·길드에서 소문을 듣고, 해도에 표시된 🧭 수색 구역으로 직접 항해해 해안 가까이 가 보세요.',
+        'You do not know the way in yet — hear the rumour and sail to the 🧭 search zone marked on the world chart.'), 3000);
+    } catch (e) { }
+    return;
+  }
   let back = opts.back;
   if (!back) {
     if (S.mode === 'wonder' && WONDER.back) back = WONDER.back;
@@ -889,12 +968,12 @@ function wonderExit() {
 function wonderSnap() {
   if (!WONDER.id || !WONDERS[WONDER.id]) return null;
   return { id: WONDER.id, back: (WONDER.back && WONDER.back.mode) || 'm8city', port: (WONDER.back && WONDER.back.port) || WONDERS[WONDER.id].port,
-    x: Math.round(WONDER.px), y: Math.round(WONDER.py) };
+    sea: !!(WONDER.back && WONDER.back.sea), x: Math.round(WONDER.px), y: Math.round(WONDER.py) };
 }
 function wonderResume(ws) {
   try {
     if (!ws || !WONDERS[ws.id]) return;
-    SCENES.wonder.enter({ id: ws.id, back: { mode: ws.back || 'm8city', port: ws.port || WONDERS[ws.id].port }, at: [ws.x || 0, ws.y || 0] });
+    SCENES.wonder.enter({ id: ws.id, back: { mode: ws.back || 'm8city', port: ws.port || WONDERS[ws.id].port, sea: !!(ws.sea || ws.back === 'sea') }, at: [ws.x || 0, ws.y || 0] });
   } catch (e) { }
 }
 
@@ -1070,68 +1149,83 @@ function wonderMaskCanvas(id) {
 }
 
 /* =========================================================================
-   9. 기존 시스템 연결 (주점·길상·상회 소문 / 도시 진입 / 도시 지도 / 세계 해도 핀)
+   9. 기존 시스템 연결 — 1.1.13 B안
+      · 여관·길드 안내인 대화에 「📜 소문 묻기」 선택지 + 1~2줄 소문 + 수락 (wonderKeeperOpts)
+      · 해도 수색 구역 · 항해 미니맵 표시 · 해안 가까이 「🧭 상륙 조사」 (wonderSeaTick / wonderSeaLand)
+      · 도시 지도 핀·메뉴는 발견 후 재방문만 — 발견 전에는 항구 화면에 유적 버튼이 하나도 없다
    ========================================================================= */
-/* 9-1. m8city (큰 도시) 안내인 대화에서 소문 1줄 */
-(function () {
-  if (typeof m8RoomTalk !== 'function') return;
-  const _prev = m8RoomTalk;
-  m8RoomTalk = function (key, kind) {
-    try {
-      if (typeof freeOn === 'function' && freeOn() && typeof M8C !== 'undefined' && M8C.id && (kind === 'inn' || kind === 'trade' || kind === 'guild')) {
-        const w = wonderNearPort(M8C.id);
-        if (w) wonderClueGet(w.id);
-      }
-    } catch (e) { }
-    return _prev.apply(this, arguments);
-  };
-})();
-/* 9-2. 플리머스 「여관 소금과 그물」 · 런던 커피하우스에서도 소문 */
-(function () {
-  if (typeof plyRoomTalk === 'function') {
-    const _ply = plyRoomTalk;
-    plyRoomTalk = function (k) {
-      try { if (typeof freeOn === 'function' && freeOn() && k === 'ply_tavern') { const w = wonderNearPort('plymouth'); if (w) wonderClueGet(w.id); } } catch (e) { }
-      return _ply.apply(this, arguments);
-    };
-  }
-  if (typeof shopTalk === 'function') {
-    const _shop = shopTalk;
-    shopTalk = function (k) {
-      try { if (typeof freeOn === 'function' && freeOn() && k === 'coffeehouse') { const w = wonderNearPort('london'); if (w) wonderClueGet(w.id); } } catch (e) { }
-      return _shop.apply(this, arguments);
-    };
-  }
-})();
-/* 9-3. 큰 도시에 들어오면 「🏛 유적 탐험」 칩 추가 + 첫 방문 안내 */
-function wonderOnPortEnter() {
+const WONDER_LAND_R = 230;      /* 상륙 조사 반경(월드 px) — 항구 정박지 반경 260 보다 조금 좁게 */
+const WONDER_ZONE_R = 480;      /* 수색 구역 반지름(월드 px) — 해도에 그리는 흐릿한 원 */
+
+/* 9-1. 여관·길드 안내인 대화에 붙는 소문 선택지 — 대화 1~2줄 + 수락 */
+function wonderKeeperOpts(portId, srcKind, keeperName, keeperRole) {
+  const out = [];
   try {
-    if (typeof S === 'undefined' || !S || S.mode !== 'm8city' || !freeOn()) return;
-    const pid = (typeof M8C !== 'undefined' && M8C) ? M8C.id : '';
-    const w = pid ? wonderNearPort(pid) : null; if (!w) return;
-    if (typeof setActs === 'function' && Array.isArray(LAST_ACTS) && !LAST_ACTS.some(a => a.id === 'wonder')) {
-      setActs(LAST_ACTS.concat([{ id: 'wonder', kind: 'chip', label: T('🏛 유적 탐험', '🏛 Explore wonder'), icon: 'compass',
-        fn: () => { try { wonderOpenSheet(w.id, { port: (M8C && M8C.id) || pid }); } catch (e) { } } }]));
-    }
-    WONDER._nearT = WONDER._nearT || {};
-    if (!WONDER._nearT[pid]) {
-      WONDER._nearT[pid] = 1;
-      setTimeout(() => {
-        try { toast(T('🏛 이 항구 근처에 세계 유적 「' + w.name.ko + '」이(가) 있습니다 — 아래 「🏛 유적 탐험」 버튼 (여관·상회 안내인에게 말을 걸면 소문을 들을 수 있습니다)',
-          '🏛 A world wonder, ' + w.name.en + ', lies near this port — tap “🏛 Explore wonder” below (ask the inn or guild keeper for a rumour)'), 4200); } catch (e) { }
-      }, 900);
+    if (typeof freeOn !== 'function' || !freeOn()) return out;
+    const w = wonderNearPort(portId); if (!w) return out;
+    const st = wonderStage(w.id);
+    if (st === 'hidden') {
+      out.push({ label: T('📜 이 근처 유적의 소문을 묻는다', '📜 Ask about the ruin rumour here'), icon: 'chart',
+        fn: () => { try { wonderRumorSay(w.id, keeperName, keeperRole); } catch (e) { } } });
+    } else if (st === 'zone') {
+      out.push({ label: T('🧭 그 수색 구역 이야기를 다시 듣는다', '🧭 Ask again about the search zone'), icon: 'chart',
+        fn: () => { try { wonderRumorSay(w.id, keeperName, keeperRole); } catch (e) { } } });
     }
   } catch (e) { }
+  return out;
 }
-if (typeof SCENES !== 'undefined' && SCENES.m8city && SCENES.m8city.enter) {
-  const _m8cEnter0 = SCENES.m8city.enter;
-  SCENES.m8city.enter = function (opts) {
-    const r = _m8cEnter0.apply(this, arguments);
-    try { wonderOnPortEnter(); } catch (e) { }
-    return r;
-  };
+function wonderRumorSay(id, keeperName, keeperRole) {
+  const w = WONDERS[id]; if (!w) return;
+  const nm = keeperName || T('안내인', 'Keeper');
+  const rl = keeperRole || '';
+  if (wonderStage(id) === 'hidden') {
+    say(nm, T(w.rumor.ko, w.rumor.en), [
+      { label: T('📜 소문을 받아 적는다', '📜 Note the rumour down'), icon: 'chart', fn: () => { try { wonderClueGet(id); } catch (e) { } try { closeDialog(); } catch (e) { } } },
+      { label: T('그냥 듣고 만다', 'Just listening'), fn: closeDialog }
+    ], rl);
+  } else {
+    say(nm, T('그 수색 구역 말이지요 — ' + w.zone.ko + '. 세계 해도에 흐릿한 수색 구역이 찍혀 있을 거예요. 그 해역까지 직접 배를 몰고 가서 해안을 살펴보세요.',
+      'The search zone? ' + w.zone.en + '. You will find a faint circle on the world chart — take your ship into those waters and look along the coast.'), [
+      { label: T('닫기', 'Close'), fn: closeDialog }
+    ], rl);
+  }
 }
-/* 9-4. 도시 지도 시트에 유적 핀 (누르면 유적 정보) */
+
+/* 9-2. 해상 상륙 판정 — SCENES.sea.tick 이 매 틱 부른다 (SEA.nearWonder 설정 + 수색 구역 안내) */
+const WONDER_SEA = { zoneToastAt: {} };
+function wonderSeaTick(sh) {
+  try {
+    if (typeof SEA === 'undefined' || !sh || typeof freeOn !== 'function' || !freeOn()) { if (typeof SEA !== 'undefined') SEA.nearWonder = null; return; }
+    let near = null, nearD = 1e9, inZone = null;
+    for (const id of WONDER_ORDER) {
+      const w = WONDERS[id]; if (!w.sea) continue;
+      const st = wonderStage(id); if (st === 'hidden') continue;
+      const d = seaDist(sh.x, sh.y, w.sea.x, w.sea.y);
+      if (d < WONDER_LAND_R && d < nearD) { nearD = d; near = id; }
+      const dz = seaDist(sh.x, sh.y, w.sea.zx, w.sea.zy);
+      if (dz < (w.sea.zr || WONDER_ZONE_R) && (!inZone || dz < inZone.d)) inZone = { id: id, d: dz };
+    }
+    SEA.nearWonder = near;
+    if (inZone) {
+      const now = Date.now();
+      if (!WONDER_SEA.zoneToastAt[inZone.id] || now - WONDER_SEA.zoneToastAt[inZone.id] > 45000) {
+        WONDER_SEA.zoneToastAt[inZone.id] = now;
+        const w2 = WONDERS[inZone.id];
+        try { toast(T('🧭 수색 구역 — ' + w2.zone.ko + ' 부근입니다. 해안 가까이 배를 대면 「🧭 상륙 조사」가 뜹니다.', '🧭 Search zone — ' + w2.zone.en + '. Close in on the coast and “Land here” appears.'), 3000); } catch (e) { }
+      }
+    }
+  } catch (e) { try { SEA.nearWonder = null; } catch (e2) { } }
+}
+/* 9-2b. 「🧭 상륙 조사」 → 유적 맵 진입 (뒤로 가기는 바다 그 자리로) */
+function wonderSeaLand(id) {
+  const w = WONDERS[id]; if (!w) return false;
+  if (wonderStage(id) === 'hidden') return false;
+  try { SEA.nearWonder = null; } catch (e) { }
+  const port = (typeof SEA !== 'undefined' && (SEA.departPort || SEA.lastPort)) || w.port;
+  wonderEnter(id, { fromSea: true, back: { mode: 'sea', port: port, sea: true } });
+  return true;
+}
+/* 9-3. 도시 지도 시트에 유적 핀 — 1.1.13 발견한 유적만 (재방문) */
 (function () {
   if (typeof openM8CityMap !== 'function') return;
   const _openMap = openM8CityMap;
@@ -1141,6 +1235,7 @@ if (typeof SCENES !== 'undefined' && SCENES.m8city && SCENES.m8city.enter) {
       if (!(typeof freeOn === 'function' && freeOn())) return r;
       const pid = (typeof M8C !== 'undefined' && M8C && M8C.id) ? M8C.id : '';
       const w = pid ? wonderNearPort(pid) : null; if (!w) return r;
+      if (!wonderIsFound(w.id)) return r;   /* 1.1.13 — 발견 전에는 지도에도 핀 없음 */
       const mapEl = document.querySelector('#modal .m8cmap'); if (!mapEl) return r;
       const pin = document.createElement('button');
       pin.type = 'button'; pin.id = 'm8cwonderpin'; pin.className = 'm8cpw';
@@ -1152,33 +1247,68 @@ if (typeof SCENES !== 'undefined' && SCENES.m8city && SCENES.m8city.enter) {
     return r;
   };
 })();
-/* 9-5. 세계 해도 핀 (30_sea.js drawChart · chartMapTap 에서 호출) */
+/* 9-4. 세계 해도 — 소문 들은 유적은 흐릿한 수색 구역(🧭), 발견한 유적은 🏛 핀 (재방문) */
 function wonderChartPins(V, W, H) {
   const out = [];
   try {
     if (typeof freeOn !== 'function' || !freeOn()) return out;
-    if (typeof SEA === 'undefined' || !SEA.ports || !V || typeof V.X !== 'function') return out;
-    const W2 = wonderStRO();
+    if (typeof SEA === 'undefined' || !V || typeof V.X !== 'function') return out;
+    const kx = (V.sc0 || 0.01) * (V.k || 1);
     for (const id of WONDER_ORDER) {
-      const w = WONDERS[id];
-      const p = SEA.ports.find(q => q.id === w.chartPort) || SEA.ports.find(q => w.nearPorts.indexOf(q.id) >= 0);
-      if (!p) continue;
-      const ox = w.chartOff ? w.chartOff[0] : 0, oy = w.chartOff ? w.chartOff[1] : 0;
-      out.push({ id: id, x: V.X(p.x + ox), y: V.Y(p.y + oy),
-        clue: !!(W2 && W2.cl && W2.cl[id]), found: !!(W2 && W2.found && W2.found[id]) });
+      const w = WONDERS[id]; if (!w.sea) continue;
+      const st = wonderStage(id); if (st === 'hidden') continue;
+      const zr = Math.max(V.all ? 15 : 18, (w.sea.zr || WONDER_ZONE_R) * kx);
+      if (st === 'found') {
+        out.push({ id: id, stage: 'found', x: V.X(w.sea.x), y: V.Y(w.sea.y), zx: V.X(w.sea.zx), zy: V.Y(w.sea.zy), zr: zr, clue: false, found: true });
+      } else {
+        out.push({ id: id, stage: 'zone', x: V.X(w.sea.zx), y: V.Y(w.sea.zy), zx: V.X(w.sea.zx), zy: V.Y(w.sea.zy), zr: zr, clue: true, found: false });
+      }
     }
   } catch (e) { }
   return out;
 }
-/* 9-6. 메뉴(선장의 기록)에 「유적 탐험」 · 「세계 발견록」 버튼 */
+/* 9-4b. 항해 미니맵에 그릴 수색 구역·발견 표시 */
+function wonderMiniMarks() {
+  const out = [];
+  try {
+    if (typeof freeOn !== 'function' || !freeOn()) return out;
+    for (const id of WONDER_ORDER) {
+      const w = WONDERS[id]; if (!w.sea) continue;
+      const st = wonderStage(id); if (st === 'hidden') continue;
+      out.push({ id: id, stage: st, x: st === 'found' ? w.sea.x : w.sea.zx, y: st === 'found' ? w.sea.y : w.sea.zy, r: w.sea.zr || WONDER_ZONE_R });
+    }
+  } catch (e) { }
+  return out;
+}
+/* 9-4c. 세계 해도 목록 위의 수색 구역 안내 줄 */
+function wonderChartZoneNote(rid) {
+  try {
+    if (typeof freeOn !== 'function' || !freeOn()) return '';
+    const list = [];
+    for (const id of WONDER_ORDER) {
+      const w = WONDERS[id]; if (!w.sea) continue;
+      if (wonderStage(id) !== 'zone') continue;
+      if (rid && rid !== 'all' && w.chartReg !== rid) continue;
+      list.push(w);
+    }
+    if (!list.length) return '';
+    const txt = (rid === 'all')
+      ? T('🧭 수색 구역 ' + list.length + '곳 — 해도에 흐릿하게 표시되어 있습니다. 권역을 눌러 확대해 보세요. (자동항해 목록에는 없습니다 — 직접 항해해 찾습니다)',
+        '🧭 Search zone' + (list.length > 1 ? 's' : '') + ' ×' + list.length + ' — faintly marked on the chart. Tap a region to zoom in. (Not in the auto-sail list — sail there yourself)') 
+      : T('🧭 수색 구역 — ' + list.map(w => w.zone.ko).join(' · ') + ' (해도에 흐릿하게 표시 · 직접 항해해 해안을 살펴보세요)',
+        '🧭 Search zone — ' + list.map(w => w.zone.en).join(' · ') + ' (faintly marked on the chart · sail there and search the coast)');
+    return '<div style="margin:0 0 calc(var(--u)*6);padding:calc(var(--u)*7) calc(var(--u)*10);border-radius:calc(var(--u)*8);border:calc(var(--u)*1.2) dashed rgba(201,163,83,.7);background:rgba(60,44,18,.42);color:#ffe6ab;font-family:Hahmlet,serif;font-weight:700;font-size:calc(var(--u)*15.5);line-height:1.45">' + txt + '</div>';
+  } catch (e) { return ''; }
+}
+/* 9-5. 메뉴(선장의 기록) — 발견한 유적만 「다시 탐험」, 발견 전에는 「세계 발견록」만 */
 function wonderMenuItems() {
   const items = [];
   try {
     if (typeof freeOn !== 'function' || !freeOn()) return items;
     const w = wonderAtCurrentPort();
     const n = wonderFoundCount();
-    if (w) items.push([T('🏛 이 항구의 유적 탐험 — ' + w.name.ko, '🏛 Explore the wonder here — ' + w.name.en),
-      () => { closeSheet(); setTimeout(() => { try { wonderOpenSheet(w.id, { port: ((typeof m9PortId === 'function') ? m9PortId() : '') }); } catch (e) { } }, 140); }, 'ghost']);
+    if (w && wonderIsFound(w.id)) items.push([T('🏛 ' + w.name.ko + ' 다시 탐험', '🏛 Revisit ' + w.name.en),
+      () => { closeSheet(); setTimeout(() => { try { wonderEnter(w.id, { port: ((typeof m9PortId === 'function') ? m9PortId() : '') }); } catch (e) { } }, 140); }, 'ghost']);
     items.push([T('🏛 세계 발견록 — ' + n + ' / 5', '🏛 World wonders — ' + n + ' / 5'),
       () => { closeSheet(); setTimeout(() => { try { wonderOpenCodex(); } catch (e) { } }, 140); }, 'ghost']);
   } catch (e) { }
@@ -1203,15 +1333,28 @@ window.wonderQA = {
   openPuzzle: (id) => { wonderPuzzleOpen(id); },
   answer: (id, i) => { const w = WONDERS[id]; if (!w) return false; if (i === w.puzzle.ans) { closeSheet(); wonderDiscover(id); return true; } return false; },
   clue: (id) => wonderClueGet(id),
+  /* 1.1.13 — B안 검수용 */
+  stage: (id) => wonderStage(id),
+  zones: () => WONDER_ORDER.map(id => { const w = WONDERS[id]; return { id: id, stage: wonderStage(id), zone: w.zone, sea: w.sea, chartReg: w.chartReg, nearPorts: w.nearPorts, port: w.port }; }),
+  setStage: (id, st) => { const W = wonderSt(); const now = Date.now();
+    if (st === 'hidden') { delete W.cl[id]; delete W.rumorHeard[id]; delete W.searchZone[id]; delete W.found[id]; delete W.discovered[id]; }
+    else if (st === 'zone') { W.cl[id] = now; W.rumorHeard[id] = now; W.searchZone[id] = now; delete W.found[id]; delete W.discovered[id]; }
+    else if (st === 'found') { W.cl[id] = W.cl[id] || now; W.rumorHeard[id] = W.rumorHeard[id] || now; W.searchZone[id] = W.searchZone[id] || now; W.found[id] = now; W.discovered[id] = now; }
+    wonderSave(); return wonderStage(id); },
+  seaLand: (id) => wonderSeaLand(id),
+  keeperOpts: (portId, kind, nm, rl) => wonderKeeperOpts(portId, kind, nm, rl).map(o => ({ label: o.label })),
+  sayRumor: (id, nm, rl) => { wonderRumorSay(id, nm || '안내인', rl || ''); return true; },
   state: () => ({
     mode: (typeof S !== 'undefined' && S) ? S.mode : '', gameMode: (S && S.gameMode) || '', id: WONDER.id,
     px: Math.round(WONDER.px), py: Math.round(WONDER.py), near: WONDER.near ? WONDER.near.s.id : null,
     found: wonderFoundCount(), clues: WONDER_ORDER.filter(id => wonderHasClue(id)),
     foundList: WONDER_ORDER.filter(id => wonderIsFound(id)),
+    stages: WONDER_ORDER.reduce((o, id) => { o[id] = wonderStage(id); return o; }, {}),
     spots: WONDER.id ? wonderSpotsSeen(WONDER.id) : 0,
     gold: (typeof S !== 'undefined' && S) ? Math.round(S.gold || 0) : 0,
     fame: (typeof S !== 'undefined' && S) ? Math.round(S.fame || 0) : 0,
     card: (typeof FREE !== 'undefined' && FREE) ? FREE.cardOpen : null,
+    nearWonder: (typeof SEA !== 'undefined') ? (SEA.nearWonder || null) : null,
     back: WONDER.back
   }),
   free: (x, y) => { const d = WONDER.d; return d ? wonderFree(d, x, y) : false; },

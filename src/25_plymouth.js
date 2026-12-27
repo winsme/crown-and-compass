@@ -1447,14 +1447,16 @@ function plyRoomTalk(k) {
     ], '호크 조선소 · 조선공');
   } else if (k === 'ply_tavern') {
     TAVX.where = 'plymouth';
+    const _wopt = (typeof wonderKeeperOpts === 'function') ? wonderKeeperOpts('plymouth', 'tavern', '주모', T('여관 「소금과 그물」 · 주모', 'The Salt & Net · keeper')) : [];
     say('주모', T('어서 오세요, 선장님. 「소금과 그물」에 오신 걸 환영합니다. 청어는 오늘 아주 싱싱하죠.',
       'Welcome, captain, to The Salt & Net. The herring is very fresh today.'), [
       { label: T('테이블에 앉는다 — 블랙잭 · 주사위', 'Sit at the table — blackjack · dice'), icon: 'dice', fn: () => { closeDialog(); tavOpen('bj', 'talk'); } },
       { label: T('소문을 듣는다', 'Ask for the news'), icon: 'chart', fn: () => { closeDialog(); tavOpen('rumor', 'talk'); } },
       { label: T('선원을 구한다', 'Look for hands'), icon: 'swords', fn: () => { closeDialog(); tavOpen('crew', 'talk'); } },
-      { label: T('현상수배 수배서 보기', 'Wanted posters'), icon: 'chart', fn: () => { closeDialog(); if (typeof openBountyBoard === 'function') openBountyBoard(); } },
+      { label: T('현상수배 수배서 보기', 'Wanted posters'), icon: 'chart', fn: () => { closeDialog(); if (typeof openBountyBoard === 'function') openBountyBoard(); } }
+    ].concat(_wopt).concat([
       { label: '닫기', fn: closeDialog }
-    ], T('여관 「소금과 그물」 · 주모', 'The Salt & Net · keeper'));
+    ]), T('여관 「소금과 그물」 · 주모', 'The Salt & Net · keeper'));
   } else if (k === 'ply_customs') {
     trInit();
     say(T('세관 관리', 'Customs officer'), T('플리머스 세관입니다. 이 항구를 드나드는 화물은 모두 이 장부에 적힙니다. 통행세를 내고 도장을 받아 가십시오.', 'Plymouth Customs. Every cargo entering or leaving this harbour is entered in this ledger. Pay the duty and have your stamp.'), [

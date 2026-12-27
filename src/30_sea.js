@@ -22,6 +22,7 @@ const SEA = {
   cam: { x: 0, y: 0 },
   near: null, encounter: 0,
   nearRuin: false,
+  nearWonder: null,          /* 1.1.13 — 세계 유적 수색 구역 상륙 조사 대상 id (해안 상륙 반경 안) */
   bump: 0,
   shallow: null, shallowScale: 1 / 3.2, layersBuilt: false, speedK: 1.55,
   wx: null, floats: null, floatT: 0, nearFloat: null, dolphins: [], dolT: 2, gulls: null
@@ -1329,7 +1330,7 @@ SCENES.sea = {
     uiMode('sea');
     SEA.auto = false;
     SEA.warnLock = null; SEA.slowT = 0; SEA.escT = 0;
-    SEA.near = null; SEA.nearFloat = null; SEA.nearRuin = false;
+    SEA.near = null; SEA.nearFloat = null; SEA.nearRuin = false; SEA.nearWonder = null;
     SEA.stuckT = 0; SEA.blockT = 0; SEA.escT = 0; SEA.lastX = SEA.ship.x; SEA.lastY = SEA.ship.y;
     TOUCH.on = false;
     seaLandBuild();
@@ -1759,10 +1760,21 @@ SCENES.sea = {
         if (dR < dP + 80) SEA.near = null;
       }
     }
-    const actKey = (SEA.near ? SEA.near.id : '-') + '|' + (SEA.nearFloat ? 'f' : '-') + '|' + (SEA.nearRuin ? 'r' : '-');
+    /* 1.1.13 — 세계 유적 B안: 소문 들은 해역의 상륙 반경 안(해안 가까이)이면 «🧭 상륙 조사» */
+    try { if (typeof wonderSeaTick === 'function') wonderSeaTick(sh); else SEA.nearWonder = null; } catch (e) { SEA.nearWonder = null; }
+    if (SEA.nearWonder && SEA.near) {
+      /* 항구 정박지가 더 가까우면 입항이 먼저 (상륙 지점은 정박지에서 500px 넘게 떨어져 있어 평소엔 겹치지 않는다) */
+      const w0 = (typeof WONDERS !== 'undefined') ? WONDERS[SEA.nearWonder] : null;
+      if (w0 && w0.sea) {
+        const dW = seaDist(sh.x, sh.y, w0.sea.x, w0.sea.y), dP = seaDist(sh.x, sh.y, SEA.near.dx, SEA.near.dy);
+        if (dW > dP + 40) SEA.nearWonder = null;
+      }
+    }
+    const actKey = (SEA.near ? SEA.near.id : '-') + '|' + (SEA.nearFloat ? 'f' : '-') + '|' + (SEA.nearRuin ? 'r' : '-') + '|' + (SEA.nearWonder || '-');
     if (SEA.actKey !== actKey) {
       SEA.actKey = actKey;
       if (SEA.near) { setActLabel('act', T('입항', 'Enter port')); setActDisabled('act', false); }
+      else if (SEA.nearWonder) { setActLabel('act', T('🧭 상륙 조사', 'Land here')); setActDisabled('act', false); }
       else if (SEA.nearRuin) { setActLabel('act', T('유적 상륙', 'Land at the ruin')); setActDisabled('act', false); }
       else if (SEA.nearFloat) { setActLabel('act', T('건져 올리기', 'Salvage')); setActDisabled('act', false); }
       else { setActDisabled('act', false); }
@@ -2603,6 +2615,26 @@ function drawSeaMini() {
     g.beginPath(); g.arc(tx, ty, r + 1, 0, TAU); g.fillStyle = 'rgba(20,12,4,.85)'; g.fill();
     g.beginPath(); g.arc(tx, ty, r, 0, TAU); g.fillStyle = p.home ? '#fff0b8' : '#ffd166'; g.fill();
   }
+  /* 1.1.13 — 세계 유적 수색 구역(흐릿한 원·?) · 발견(초록 점)을 항해 미니맵에도 표시 */
+  try {
+    if (typeof wonderMiniMarks === 'function') {
+      for (const mk of wonderMiniMarks()) {
+        const mx = ox + mk.x * sc, my = oy + mk.y * sc;
+        if (mk.stage === 'found') {
+          g.beginPath(); g.arc(mx, my, 3, 0, TAU); g.fillStyle = '#8ef0b4'; g.fill();
+          g.strokeStyle = 'rgba(20,60,30,.9)'; g.lineWidth = 1; g.stroke();
+        } else {
+          const rr = Math.max(5.5, Math.min(22, mk.r * sc));
+          g.save();
+          g.beginPath(); g.arc(mx, my, rr, 0, TAU); g.fillStyle = 'rgba(255,224,140,.22)'; g.fill();
+          g.setLineDash([3, 2]); g.lineWidth = 1.4; g.strokeStyle = 'rgba(255,230,160,.95)'; g.stroke(); g.setLineDash([]);
+          g.fillStyle = '#ffe6ab'; g.font = '800 8px "Hahmlet",serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillText('?', mx, my + .5);
+          g.restore();
+        }
+      }
+    }
+  } catch (e) { }
   /* 목표 표시 — 주황 고리 */
   if (SEA.target && SEA.target.seen) {
     const tx = ox + SEA.target.x * sc, ty = oy + SEA.target.y * sc;
@@ -2741,6 +2773,10 @@ function seaDoAct() {
     /* 2026-12-21 — 항구 입항(닻 내리기): 가볍고 기분 좋은 [12,18,12] */
     try { if (typeof haptic === 'function') haptic([12, 18, 12]); } catch (e) { }
     seaEnterPort(p);
+  } else if (SEA.nearWonder && typeof wonderSeaLand === 'function') {
+    /* 1.1.13 — 🧭 상륙 조사 → 유적 맵 진입 */
+    try { if (typeof haptic === 'function') haptic([12, 18, 12]); } catch (e) { }
+    wonderSeaLand(SEA.nearWonder);
   } else if (SEA.nearRuin && typeof m7FromSea === 'function') {
     m7FromSea();
   } else if (SEA.nearFloat) {
@@ -2763,7 +2799,7 @@ function seaDoAct() {
 }
 function seaSetActs() {
   setActs([
-    { id: 'act', kind: 'act', label: SEA.near ? T('입항', 'Enter port') : (SEA.nearRuin ? T('유적 상륙', 'Land') : T('건져 올리기', 'Salvage')), icon: 'chest', fn: seaDoAct },
+    { id: 'act', kind: 'act', label: SEA.near ? T('입항', 'Enter port') : (SEA.nearWonder ? T('🧭 상륙 조사', 'Land here') : (SEA.nearRuin ? T('유적 상륙', 'Land') : T('건져 올리기', 'Salvage'))), icon: 'chest', fn: seaDoAct },
     { id: 'auto', kind: 'act', label: SEA.auto ? T('자동항해 중', 'Auto-sailing') : T('자동항해', 'Auto-sail'), icon: 'compass', on: SEA.auto, brass: true, fn: () => {
         if (SEA.auto) {
           SEA.auto = false; SEA.target = null; NAV.path = null;
@@ -3329,6 +3365,8 @@ function chartPortsList() {
   let html = '<div style="font-size:calc(var(--u)*13.5);color:#a99a76;margin-bottom:calc(var(--u)*5)">' +
     T((R.id === 'all' ? '전체' : R.ko + ' 권역') + ' · 발견한 항구 ' + ports.length + '곳 — 지도 위의 항구나 아래 항구 버튼을 누르면 그 항구로 자동항해 출발 (파란 표식 = 지금 있는 자리)',
       (R.id === 'all' ? 'All' : R.en) + ' · ' + ports.length + ' discovered harbours — tap a port on the chart or a port button below to sail there (blue marker = where you are)') + '</div>';
+  /* 1.1.13 — 소문 들은 세계 유적의 🧭 수색 구역 안내 줄 (자동항해 목록에는 넣지 않는다) */
+  try { if (typeof wonderChartZoneNote === 'function') html += wonderChartZoneNote(rid); } catch (e) { }
   if (!ports.length && !ruinSeen) {
     box.innerHTML = html + '<div style="font-size:calc(var(--u)*15);color:#8d7f5e;padding:calc(var(--u)*8) 0">' + T('이 권역에는 아직 발견한 항구가 없습니다. 다른 권역을 골라 보세요.', 'No discovered harbours in this region yet. Pick another region.') + '</div>';
     CHART.lastButtons = [];
@@ -3384,11 +3422,13 @@ function chartPortsList() {
 }
 function chartMapTap(q) {
   const V = chartView(), x = q.x, y = q.y;
-  /* 1.1.1 — 세계 유적 핀(전체·권역 보기 모두) — 누르면 유적 정보 시트 */
+  /* 1.1.13 — 세계 유적 B안: 발견한 유적의 🏛 핀 또는 흐릿한 수색 구역(?)을 누르면 유적 정보 시트
+     (실제로 그려진 위치 CHART.lastWonders 기준 — 🏛 핀은 이름표를 피해 놓을 수 있다) */
   try {
     if (typeof wonderChartPins === 'function' && typeof freeOn === 'function' && freeOn()) {
-      for (const wp of wonderChartPins(V, CHART.cv ? CHART.cv.width : 700, CHART.cv ? CHART.cv.height : 500)) {
-        if (Math.hypot(wp.x - x, wp.y + 4 - y) < 24) {
+      for (const wp of (CHART.lastWonders || [])) {
+        const hit = (wp.stage === 'found') ? (Math.hypot(wp.x - x, wp.y - 4 - y) < 26) : (Math.hypot(wp.x - x, wp.y - y) <= wp.zr + 6);
+        if (hit) {
           CHART.sel = 'wonder:' + wp.id;
           try { drawChart(); } catch (e) { }
           closeSheet();
@@ -3531,7 +3571,24 @@ function drawChart() {
     g.quadraticCurveTo((sx + dx2) / 2, (sy + dy2) / 2 - 18 * k, dx2, dy2);
     g.stroke(); g.setLineDash([]); g.restore();
   }
-  CHART.lastLabels = []; CHART.lastRegionRects = []; CHART.lastDots = 0; CHART.lastWonders = [];
+  CHART.lastLabels = []; CHART.lastRegionRects = []; CHART.lastDots = 0; CHART.lastWonders = []; CHART.lastZoneLabel = null;
+  /* 1.1.13 — 수색 구역 원(점선·반투명)은 항구 이름표 아래에 깔고, ? 와 「🧭 수색 구역」 표는 이름표를 피해 위에 올린다 */
+  let _wzPins = [];
+  try {
+    if (typeof wonderChartPins === 'function') {
+      _wzPins = wonderChartPins(V, W, H);
+      for (const wp of _wzPins) {
+        if (wp.stage !== 'zone') continue;
+        const zx = wp.x, zy = wp.y, zr = wp.zr;
+        if (zx < -zr || zx > W + zr || zy < -zr || zy > H + zr) continue;
+        g.save();
+        g.beginPath(); g.arc(zx, zy, zr, 0, TAU); g.fillStyle = 'rgba(120,86,30,.13)'; g.fill();
+        g.setLineDash([6, 5]); g.lineWidth = 2.2; g.strokeStyle = 'rgba(106,74,26,.8)';
+        g.beginPath(); g.arc(zx, zy, zr, 0, TAU); g.stroke(); g.setLineDash([]);
+        g.restore();
+      }
+    }
+  } catch (e) { _wzPins = []; }
   if (V.all) {
     /* 전체 보기 — 62개 항구 깔끔한 점 + 8권역 이름표 (항구 이름표 없음) */
     for (const p of SEA.ports) {
@@ -3672,23 +3729,89 @@ function drawChart() {
       g.restore();
     }
   }
-  /* 1.1.1 — 자유 항해 5대 세계 유적 핀 (소문=금빛 · 발견=초록 · 미발견=흐림) */
+  /* 1.1.13 — 자유 항해 5대 세계 유적: 소문 들은 유적은 흐릿한 수색 구역(?, 🧭 수색 구역), 발견한 유적은 🏛 핀 */
   try {
-    if (typeof wonderChartPins === 'function') {
-      for (const wp of wonderChartPins(V, W, H)) {
+    const _obst = [].concat(CHART.lastLabels || [], CHART.lastRegionRects || []);
+    const _hit = (bx, by, bw, bh) => {
+      for (const o of _obst) { if (!(bx + bw <= o.x || o.x + o.w <= bx || by + bh <= o.y || o.y + o.h <= by)) return true; }
+      return false;
+    };
+    const _placedZ = [];
+    for (const wp of _wzPins) {
+      let _wx = wp.x, _wy = wp.y;
+      if (wp.stage === 'found') {
         if (wp.x < 20 || wp.x > W - 20 || wp.y < 20 || wp.y > H - 30) continue;
+        /* 🏛 핀은 항구 이름표와 겹치면 옆/위/아래로 비켜 그린다 (탭 판정도 그 자리 기준).
+           많이 비켰으면 상륙 지점과 점선으로 이어 준다 */
+        const candsF = [[0, 0], [0, -22], [0, 22], [-22, 0], [22, 0], [-20, -20], [20, -20], [-20, 20], [20, 20], [0, -34], [0, 34], [-34, 0], [34, 0], [-32, -24], [32, 24], [44, 0], [-44, 0], [0, 44], [0, -44], [58, 0], [-58, 0], [0, 58], [0, -58], [44, -30], [-44, -30], [44, 30], [-44, 30]];
+        for (const c of candsF) {
+          const tx = wp.x + c[0], ty = wp.y + c[1];
+          if (tx < 20 || tx > W - 20 || ty < 20 || ty > H - 30) continue;
+          if (_hit(tx - 14, ty - 14, 28, 28)) continue;
+          let clash = false;
+          for (const b of _placedZ) if (!(tx - 14 + 28 <= b[0] || b[0] + b[2] <= tx - 14 || ty - 14 + 28 <= b[1] || b[1] + b[3] <= ty - 14)) { clash = true; break; }
+          if (clash) continue;
+          _wx = tx; _wy = ty; break;
+        }
+        _placedZ.push([_wx - 14, _wy - 14, 28, 28]);
         g.save();
+        if (Math.hypot(_wx - wp.x, _wy - wp.y) > 24) {
+          g.setLineDash([3, 3]); g.lineWidth = 1.6; g.strokeStyle = 'rgba(44,122,72,.85)';
+          g.beginPath(); g.moveTo(wp.x, wp.y); g.lineTo(_wx, _wy); g.stroke(); g.setLineDash([]);
+          g.beginPath(); g.arc(wp.x, wp.y, 2.6, 0, TAU); g.fillStyle = '#2c7a48'; g.fill();
+        }
         g.font = '700 20px "Hahmlet","Noto Serif KR","Apple Color Emoji","Segoe UI Emoji",sans-serif';
         g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-        g.globalAlpha = wp.found ? 1 : (wp.clue ? 0.96 : 0.62);
-        g.lineWidth = 3.4; g.strokeStyle = wp.found ? 'rgba(140,245,180,.95)' : (wp.clue ? 'rgba(255,224,140,.95)' : 'rgba(240,232,210,.85)');
-        g.strokeText('🏛', wp.x, wp.y + 4);
-        g.fillStyle = wp.found ? '#1f6a3a' : (wp.clue ? '#8a5a14' : '#5a5344');
-        g.fillText('🏛', wp.x, wp.y + 4);
-        if (wp.clue && !wp.found) { g.globalAlpha = 1; g.lineWidth = 2.2; g.strokeStyle = '#ffe08a'; g.beginPath(); g.arc(wp.x, wp.y - 4, 13, 0, TAU); g.stroke(); }
+        g.globalAlpha = 1;
+        g.lineWidth = 3.4; g.strokeStyle = 'rgba(140,245,180,.95)';
+        g.strokeText('🏛', _wx, _wy + 4);
+        g.fillStyle = '#1f6a3a';
+        g.fillText('🏛', _wx, _wy + 4);
+        g.lineWidth = 2.2; g.strokeStyle = '#2c7a48'; g.beginPath(); g.arc(_wx, _wy - 4, 13, 0, TAU); g.stroke();
         g.restore();
-        CHART.lastWonders.push({ id: wp.id, x: Math.round(wp.x), y: Math.round(wp.y), clue: wp.clue, found: wp.found });
+      } else {
+        const zx = wp.x, zy = wp.y, zr = wp.zr;
+        if (zx < -zr || zx > W + zr || zy < -zr || zy > H + zr) continue;
+        const qs = Math.max(17, Math.min(26, zr * 0.72));
+        const qw = qs * 0.62, qh = qs * 0.86;
+        let qx = zx, qy = zy;
+        const cands = [[0, 0], [0, -zr * 0.6], [0, zr * 0.6], [zr * 0.6, 0], [-zr * 0.6, 0], [zr * 0.45, -zr * 0.45], [-zr * 0.45, -zr * 0.45], [zr * 0.45, zr * 0.45], [-zr * 0.45, zr * 0.45], [0, -zr * 0.8], [0, zr * 0.8], [zr * 0.8, 0], [-zr * 0.8, 0]];
+        for (const c of cands) {
+          const tx = zx + c[0], ty = zy + c[1];
+          if (tx - qw < 18 || tx + qw > W - 18 || ty - qh < 18 || ty + qh > H - 18) continue;
+          if (_hit(tx - qw / 2, ty - qh / 2, qw, qh)) continue;
+          qx = tx; qy = ty; break;
+        }
+        g.save();
+        g.font = '800 ' + qs + 'px "Hahmlet","Noto Serif KR",serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.lineWidth = 4; g.strokeStyle = 'rgba(250,240,214,.95)'; g.strokeText('?', qx, qy + 1);
+        g.fillStyle = '#7a5a22'; g.fillText('?', qx, qy + 1);
+        if (zr >= 20) {
+          const lb = '🧭 ' + T('수색 구역', 'Search zone');
+          g.font = '700 12.5px "Hahmlet","Noto Serif KR","Apple Color Emoji","Segoe UI Emoji",sans-serif';
+          const tw = Math.ceil(g.measureText(lb).width) + 14, th = 20;
+          const candsL = [[zx - tw / 2, zy + zr + 3], [zx - tw / 2, zy - zr - 3 - th], [zx + zr + 3, zy - th / 2], [zx - zr - 3 - tw, zy - th / 2], [zx - tw / 2, zy + zr + 25], [zx - tw / 2, zy - zr - 27 - th], [zx + zr * 0.5, zy + zr * 0.72], [zx - tw - zr * 0.5, zy + zr * 0.72], [zx + zr * 0.5, zy - zr * 0.72 - th], [zx - tw - zr * 0.5, zy - zr * 0.72 - th]];
+          let lx = null, ly = null;
+          for (const c of candsL) {
+            const tx = Math.round(Math.min(W - tw - 18, Math.max(18, c[0]))), ty = Math.round(Math.min(H - th - 18, Math.max(18, c[1])));
+            let hit = _hit(tx, ty, tw, th);
+            if (!hit) for (const b of _placedZ) if (!(tx + tw <= b[0] || b[0] + b[2] <= tx || ty + th <= b[1] || b[1] + b[3] <= ty)) { hit = true; break; }
+            if (hit) continue;
+            lx = tx; ly = ty; break;
+          }
+          if (lx == null) { lx = Math.round(Math.min(W - tw - 18, Math.max(18, zx - tw / 2))); ly = Math.round(Math.min(H - th - 18, Math.max(18, zy + zr + 3))); }
+          _placedZ.push([lx, ly, tw, th]);
+          g.fillStyle = 'rgba(246,235,208,.94)'; g.fillRect(lx, ly, tw, th);
+          g.strokeStyle = 'rgba(120,86,30,.85)'; g.lineWidth = 1; g.strokeRect(lx + .5, ly + .5, tw - 1, th - 1);
+          g.fillStyle = '#5a3f16'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.font = '700 12.5px "Hahmlet","Noto Serif KR","Apple Color Emoji","Segoe UI Emoji",sans-serif';
+          g.fillText(lb, lx + tw / 2, ly + th / 2 + .5);
+          CHART.lastZoneLabel = { id: wp.id, x: lx, y: ly, w: tw, h: th };
+        }
+        g.restore();
       }
+      CHART.lastWonders.push({ id: wp.id, stage: wp.stage, x: Math.round(_wx), y: Math.round(_wy), zr: Math.round(wp.zr), clue: wp.clue, found: wp.found });
     }
   } catch (e) { }
   /* 내 배 */

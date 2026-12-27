@@ -328,8 +328,8 @@ const FREE_ADVISOR_BRIEF = {
   explorer: [
     { ko: '선장님, 일등항해사 마틴 홀입니다. 항로는 제가 지키겠습니다. 이번 목표는 다섯 세계 유적 — 우선 유럽의 스톤헨지부터 가 볼까요.',
       en: 'Martin Hall, first mate, Captain. I will keep your course true. Our goal: five wonders. Start with Stonehenge, in Europe.' },
-    { ko: '유적 소문은 인근 항구의 주점과 길드, 상회에서 흘러나옵니다. 들리는 대로 모아 두면 지도에 길이 열리고, 발견록에 단서가 남지요.',
-      en: 'Rumours of a wonder slip out of nearby taverns, guilds and trading houses. Gather each one, and the codex notes the clue.' },
+    { ko: '유적 소문은 인근 항구의 여관과 길드에서 흘러나옵니다. 소문을 들으면 세계 해도에 흐릿한 수색 구역이 뜨지요 — 그 해역까지 직접 배를 몰고 가서 해안을 살펴보시면 됩니다.',
+      en: 'Rumours of a wonder slip out of the inns and guild halls of nearby ports. Hear one, and a faint search zone appears on the world chart — sail to those waters and search the coast yourself.' },
     { ko: '바다는 넓습니다. 식량과 물은 넉넉히 싣고, 폭풍만 조심해 출항하시죠. 속도는 걱정 마십시오 — 돛을 잘 부려 보겠습니다.',
       en: 'The sea is wide, Captain. Fill the holds with food and water to spare, and only mind the storms. As for speed — leave the sails to me.' }
   ]
@@ -341,8 +341,8 @@ const FREE_ADVISOR_LINES = {
   beatrice: {
     duel70: c => ({ ko: c.reg.ko + ' 점유율이 70%를 넘었습니다. 지금 결전을 걸어 단번에 정리하셔도 좋고, 100%까지 채워 조용히 물러나게 하셔도 됩니다. 다만 — 함대와 보급은 장부를 보듯 꼼꼼히 확인하고 나가시죠.',
       en: c.reg.en + ': our share has passed seventy percent. You may call the duel and settle it at once, or fill the bar to a hundred and see them off quietly. But check your fleet and stores as carefully as a ledger before you sail.' }),
-    wonder: c => ({ ko: c.wn.ko + ' 소문을 처음 들었습니다. 소문은 값싼 씨앗이지만, 찾아내면 푸짐한 금화로 돌아오지요. 세계 발견록에 단서가 적혔으니, 인근 항구에서 「유적 탐험」을 열어 보세요.',
-      en: 'Our first rumour — ' + c.wn.en + '. A rumour is a cheap seed, but it pays back well in gold once the wonder is found. The clue is in the World Wonders codex; open “Explore wonder” at a nearby port.' }),
+    wonder: c => ({ ko: '오늘 처음 세계 유적의 소문을 들었습니다. 해도에 흐릿한 수색 구역이 표시됐으니, 그 해역까지 직접 배를 몰고 가세요. 해안 가까이 닿으면 「🧭 상륙 조사」가 열립니다.',
+      en: 'Our first rumour of a world wonder has come in. A faint search zone now marks the world chart — sail to those waters yourself. Close in on the coast and “Land here” opens.' }),
     supply: c => ({ ko: '식량과 물이 눈에 띄게 줄었습니다. ' + (c.port ? c.port.ko + '처럼 ' : '') + '가까운 보급항에 들러 채우세요. 빈 창고로 나선 원정은 장부에 손실부터 적히는 법입니다.',
       en: 'Food and water are running low. ' + (c.port ? 'Put in at a supply port such as ' + c.port.en + ' and top up. ' : 'Put in at the nearest supply port before we drop below three days. ') + 'A voyage that sails on empty stores books its losses first.' }),
     conquered: c => ({ ko: c.reg.ko + ' 제압을 축하드립니다. 관세 면제에 특산 10% 할인 — 장부에 큰 몫입니다. ' + (c.next ? '다음은 ' + c.next.reg.ko + '의 ' + c.next.nm.ko + '입니다. 항구 투자도 차분히 이어 가시죠.' : '이제 다섯 해역이 모두 장부에 올랐습니다. 참 알아보기 힘든 큰 장부를 만드셨습니다, 선장님.'),
@@ -361,8 +361,8 @@ const FREE_ADVISOR_LINES = {
   tom: {
     duel70: c => ({ ko: c.reg.ko + ', 점유율 70% 돌파다! 이제 ' + c.rnm.ko + ' 그 녀석 기함에 정면으로 결전을 걸 수 있어. 포문은 이미 달궈 뒀지 — 대포랑 호위선만 챙기면 바로 한 판 붙어도 돼!',
       en: c.reg.en + ' — seventy percent! You can call out ' + c.rnm.en + '’s flagship head-on now. The guns are hot — load up and bring your escorts, and we can have it out this minute!' }),
-    wonder: c => ({ ko: c.wn.ko + ' 소문이라고? 유적이 금고라면 소문은 열쇠지! 세계 발견록에 단서가 박혔어 — 인근 항구에서 바로 「유적 탐험」을 걸어 보자고!',
-      en: c.wn.en + ', they say? If a wonder is a strongbox, a rumour is the key! The clue is in the World Wonders codex — let us try “Explore wonder” from the nearest port.' }),
+    wonder: c => ({ ko: '세계 유적 소문이 처음 귀에 들어왔다고? 해도에 흐릿하게 표시된 수색 구역이 바로 그곳이야 — 직접 배 몰고 가서 해안을 뒤져 보자고! 가까이 가면 「🧭 상륙 조사」가 뜬다!',
+      en: 'First word of a world wonder, eh? That faint search zone on the world chart is the spot — take the ship there and comb the coast! “Land here” pops up once you are close!' }),
     supply: c => ({ ko: '휴, 식량이랑 물이 얼마 안 남았어. ' + (c.port ? c.port.ko + '처럼 ' : '') + '가까운 항구에 잠깐 들러 가득 실어 놓고 가자고 — 빈 창고로 무슨 결전이야!',
       en: 'Hmph — food and water are nearly gone. ' + (c.port ? 'Duck into the nearest port, say ' + c.port.en + ', and fill her right up — ' : 'Duck into the nearest port and fill her right up — ') + 'no one wins a fight on an empty hold!' }),
     conquered: c => ({ ko: c.reg.ko + ' 제압! 깃발을 꺾어 놨어, 통쾌하지! ' + (c.next ? '다음은 ' + c.next.reg.ko + '의 ' + c.next.nm.ko + ' 차례야 — 대포부터 단단히 챙겨서 가자고!' : '하하하, 이제 다섯 해역 전부가 우리 깃발이야! 통쾌하다, 선장!'),
@@ -379,8 +379,8 @@ const FREE_ADVISOR_LINES = {
   martin: {
     duel70: c => ({ ko: c.reg.ko + ' 점유율이 70%에 닿았습니다. 결전을 걸거나, 100%까지 채워 평화롭게 물러나게 할 수도 있지요. 서두르지 마시고 선체와 보급, 날씨부터 살피세요.',
       en: c.reg.en + ' — our share has reached seventy. You can call the duel, or push to a hundred and let them retire in peace. No need to hurry — look to hull, stores and weather first.' }),
-    wonder: c => ({ ko: c.wn.ko + '의 소문이 처음 귀에 들어왔습니다. 세계 발견록에 단서가 기록되었으니, 인근 항구의 「유적 탐험」을 열어 보시죠. 유적은 서두르지 말고 차분히 조사하는 게 좋습니다.',
-      en: 'The first whisper of ' + c.wn.en + ' has reached us. The clue is recorded in the World Wonders codex — open “Explore wonder” at a nearby port. A wonder rewards a calm, careful search.' }),
+    wonder: c => ({ ko: '세계 유적의 첫 소문이 들어왔습니다. 해도에 표시된 수색 구역은 어림짐작일 뿐이지요 — 그 해역까지 직접 항해해 해안을 살피시면 「🧭 상륙 조사」가 열립니다.',
+      en: 'The first whisper of a world wonder has reached us. The search zone on the world chart is only a rough guess — sail there and search the coast; “Land here” will open.' }),
     supply: c => ({ ko: '식량과 물이 줄고 있습니다. ' + (c.port ? c.port.ko + '처럼 ' : '') + '가까운 보급항을 거치시죠. 잔여가 사흘을 밑돌기 전에 채워 두면 마음 놓고 항해할 수 있지요.',
       en: 'Food and water are thinning. ' + (c.port ? 'Put in at a nearby supply port, ' + c.port.en + ', before we drop below three days — then we can sail easy.' : 'Put in at the nearest supply port before we drop below three days. The sea is wide — even a fine ship goes nowhere on empty stores.') }),
     conquered: c => ({ ko: c.reg.ko + '의 깃이 내려갔습니다. 이제 그 바다는 안전한 항로가 되었죠. ' + (c.next ? '다음 해역은 ' + c.next.reg.ko + '의 ' + c.next.nm.ko + '입니다 — 보급과 날씨를 살펴 서두르지 말고 출항하시죠.' : '다섯 해역이 모두 안전한 항로가 되었습니다. 참 기나긴 항해였지요, 선장님.'),

@@ -47,13 +47,16 @@ if (typeof m8RoomTalk === 'function') {
     st._t = (st._t || 0) + 1;
     const ln = L[i];
     const nm = T(kp.ko, kp.en), rl = T(kp.role, kp.roleEn), body = T(ln[0], ln[1]);
+    /* 1.1.13 — 자유 모드 여관·길드 안내인: 이 근처 세계 유적 소문 선택지 (소문 1~2줄 + 수락 → 해도 수색 구역) */
+    const wOpts = (typeof wonderKeeperOpts === 'function') ? wonderKeeperOpts(M8C.id, kind, nm, rl) : [];
     /* 2026-12-19 — 교역소·여관 안내인도 말을 걸면 금장 초상화 대화창이 먼저 뜬다(상점·숙박 시트는 선택지에서). */
     /* 2026-12-20 — 상회(길드) 안내인: 대화 → 동료·의뢰 시트 (항구 길드별 동료 10명 분산) */
     if (kind === 'guild') {
       say(nm, body, [
-        { label: T('동료 · 의뢰 보기', 'Officers & contracts'), icon: 'compass', fn: () => { closeDialog(); m6GuildOpen('crew'); } },
+        { label: T('동료 · 의뢰 보기', 'Officers & contracts'), icon: 'compass', fn: () => { closeDialog(); m6GuildOpen('crew'); } }
+      ].concat(wOpts).concat([
         { label: T('닫기', 'Close'), fn: closeDialog }
-      ], rl);
+      ]), rl);
       return;
     }
     const polarOpt = (M8C.id === 'antarctica') ? [{ label: T('빙하 식수 가득 채우기 (무료)', 'Fill water from the glacier (free)'), fn: () => { closeDialog(); m8cGlacierWaterFill(); } }] : [];
@@ -67,7 +70,8 @@ if (typeof m8RoomTalk === 'function') {
     }
     if (kind === 'inn') {
       say(nm, body, polarOpt.concat([
-        { label: T('🌅 아침까지 자기 · 객실 (24 G)', '🌅 Sleep until morning · room (24 G)'), icon: 'chest', fn: () => { closeDialog(); m8RestSheet(); } },
+        { label: T('🌅 아침까지 자기 · 객실 (24 G)', '🌅 Sleep until morning · room (24 G)'), icon: 'chest', fn: () => { closeDialog(); m8RestSheet(); } }
+      ]).concat(wOpts).concat([
         { label: T('닫기', 'Close'), fn: closeDialog }
       ]), rl);
       return;
