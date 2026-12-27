@@ -208,7 +208,7 @@ function whCapTotal() { let t = 0; for (const pid of WH_ORDER) t += whCap(pid); 
 function whMarkSave() { try { if (typeof window.m9AutoSave === 'function') window.m9AutoSave(); } catch (e) { } }
 
 /* ---------------- 보관 · 출고 · 정산 · 증설 ---------------- */
-function whStore(pid, gid, qty) {
+function whStore(pid, gid, qty, silent) {
   whSync();
   const P = whPort(pid); const g = (typeof TR_GOOD_BY_ID !== 'undefined') ? TR_GOOD_BY_ID[gid] : null;
   const c = (S.cargo && S.cargo[gid]) ? S.cargo[gid] : null;
@@ -227,9 +227,11 @@ function whStore(pid, gid, qty) {
   c.qty -= n;
   if (c.qty <= 0) delete S.cargo[gid];
   P.tx++; S.wh.tx++;
-  try { if (typeof sfx === 'function') sfx('click', .2); } catch (e) { }
-  try { if (typeof syncHUD === 'function') syncHUD(); } catch (e) { }
-  toast(T('📦 ' + trGoodName(g) + ' ×' + n + ' 맡겼습니다 — ' + whSlots(pid) + ' / ' + P.cap + '칸', '📦 Stored ' + trGoodName(g) + ' ×' + n + ' — ' + whSlots(pid) + ' / ' + P.cap + ' slots'), 1900);
+  if (!silent) {
+    try { if (typeof sfx === 'function') sfx('click', .2); } catch (e) { }
+    try { if (typeof syncHUD === 'function') syncHUD(); } catch (e) { }
+    toast(T('📦 ' + trGoodName(g) + ' ×' + n + ' 맡겼습니다 — ' + whSlots(pid) + ' / ' + P.cap + '칸', '📦 Stored ' + trGoodName(g) + ' ×' + n + ' — ' + whSlots(pid) + ' / ' + P.cap + ' slots'), 1900);
+  }
   whMarkSave();
   return { ok: true, qty: n };
 }
@@ -261,7 +263,7 @@ function whArrearsNotice(pid, bill, pay, left) {
   } catch (e) { }
   return false;
 }
-function whTake(pid, gid, qty) {
+function whTake(pid, gid, qty, silent) {
   whSync();
   const P = whPort(pid); const g = (typeof TR_GOOD_BY_ID !== 'undefined') ? TR_GOOD_BY_ID[gid] : null;
   const w = P ? P.items[gid] : null;
@@ -280,6 +282,7 @@ function whTake(pid, gid, qty) {
   w.qty -= n;
   if (w.qty <= 0) delete P.items[gid];
   P.tx++; S.wh.tx++;
+  if (silent) { try { if (typeof syncHUD === 'function') syncHUD(); } catch (e) { } whMarkSave(); return { ok: true, qty: n, settled: null }; }
   const st = whSettle(pid);       /* 출고할 때 보관비 정산(부족분은 이월 + 부관 안내) */
   try { if (typeof syncHUD === 'function') syncHUD(); } catch (e) { }
   const feeTxt = (st && st.bill > 0) ? T(' · 보관비 ' + num(st.paid) + ' G 정산' + (st.left > 0 ? ' (' + num(st.left) + ' G 이월)' : ''), ' · storage fee ' + num(st.paid) + ' G settled' + (st.left > 0 ? ' (' + num(st.left) + ' G carried over)' : '')) : '';
@@ -433,220 +436,376 @@ function whCityNow() {
   return 'london';
 }
 
-/* ---------------- CSS (다크우드 #17110a · 황동 #c9a24b · 최소 19u · 고아 줄바꿈 0) ---------------- */
+/* ---------------- CSS (교역소 문법 통일 — 다크 네이비 행 카드 · 황동 · 최소 19u · 고아 줄바꿈 0) ---------------- */
 function whInjectCSS() {
   if (typeof document === 'undefined' || document.getElementById('whcss')) return;
   try { if (typeof bankInjectCSS === 'function') bankInjectCSS(); } catch (e) { }
   const st = document.createElement('style'); st.id = 'whcss';
   st.textContent =
-    '.whcard{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*6) calc(var(--u)*12);padding:calc(var(--u)*9) calc(var(--u)*11);border-radius:calc(var(--u)*6);' +
-    'border:calc(var(--u)*1.2) solid rgba(201,163,83,.34);background:rgba(23,17,10,.6);margin-bottom:calc(var(--u)*6)}' +
+    /* 1.1.10 — 시트 제목 바 우측 우대 칩 (에디스 콜) */
+    '.whchip{margin-left:auto;flex:0 0 auto;align-self:center;display:inline-block;padding:calc(var(--u)*2) calc(var(--u)*9);border-radius:calc(var(--u)*14);border:calc(var(--u)*1.2) solid #c9a24b;background:#2b1f0e;color:#f6d57a;font-size:calc(var(--u)*17);font-weight:700;line-height:1.3;white-space:nowrap;letter-spacing:0}' +
+    /* 품목 이름 옆 배지(🔥 폭등 / 📈 호황) · 선택 수량 · 지금 여기 */
+    '.whbdg{display:inline-block;margin-left:calc(var(--u)*5);padding:0 calc(var(--u)*5);border-radius:calc(var(--u)*4);font-size:calc(var(--u)*15.5);line-height:1.55;font-weight:800;white-space:nowrap;vertical-align:middle}' +
+    '.whbdg.spike{color:#ffad82;background:rgba(74,32,19,.85);border:calc(var(--u)*1) solid #d46b3e}' +
+    '.whbdg.boom{color:#8be7b0;background:rgba(23,54,38,.85);border:calc(var(--u)*1) solid #3fa36d}' +
+    '.whsel{color:#ffe6ab;font-weight:700}' +
+    '.whhere{font-style:normal;margin-left:calc(var(--u)*6);padding:0 calc(var(--u)*5);border-radius:calc(var(--u)*4);font-size:calc(var(--u)*15);font-weight:800;color:#3a1e04;background:linear-gradient(180deg,#f7d488,#d79a3c);white-space:nowrap;vertical-align:middle}' +
+    /* 현황 탭 — 항구별 품목 줄 + 폭등/호황 배지 */
+    '.whpgi{display:flex;flex-direction:column;gap:calc(var(--u)*3);margin-top:calc(var(--u)*5);padding-top:calc(var(--u)*5);border-top:calc(var(--u)*1) dashed rgba(201,163,83,.3)}' +
+    '.whpgr{display:flex;flex-wrap:wrap;align-items:center;gap:calc(var(--u)*3) calc(var(--u)*5);font-size:calc(var(--u)*19);line-height:1.3;color:#e2d5b8;min-width:0}' +
+    '.whpgr b{color:#ffe6ab;font-size:calc(var(--u)*20);white-space:nowrap}' +
+    '.whpgr i{font-style:normal;color:#a99a76;font-size:calc(var(--u)*17.5);white-space:nowrap}' +
+    '.whbadge2{display:inline-block;padding:calc(var(--u)*1) calc(var(--u)*6);border-radius:calc(var(--u)*4);font-size:calc(var(--u)*16);line-height:1.35;font-weight:800;white-space:nowrap}' +
+    '.whbadge2.spike{color:#ffad82;background:rgba(74,32,19,.85);border:calc(var(--u)*1) solid #d46b3e}' +
+    '.whbadge2.boom{color:#8be7b0;background:rgba(23,54,38,.85);border:calc(var(--u)*1) solid #3fa36d}' +
+    /* 안내 탭 · 보험 시트 공용 규칙 카드 */
+    '.whrules{border-radius:calc(var(--u)*8);border:calc(var(--u)*1.2) solid rgba(201,163,83,.36);background:linear-gradient(180deg,rgba(24,30,46,.86),rgba(10,14,24,.92));padding:calc(var(--u)*3) calc(var(--u)*10);margin-bottom:calc(var(--u)*8)}' +
+    '.whkv{display:flex;justify-content:space-between;align-items:baseline;gap:calc(var(--u)*8);padding:calc(var(--u)*5) 0;border-bottom:calc(var(--u)*1) solid rgba(201,163,83,.18);font-size:calc(var(--u)*19);line-height:1.35}' +
+    '.whkv:last-child{border-bottom:none}' +
+    '.whkv span{color:#a7b4c9;flex:0 0 auto;white-space:nowrap}' +
+    '.whkv span i{font-style:normal;font-size:calc(var(--u)*16.5);color:#8f8168}' +
+    '.whkv b{color:#ffe6ab;font-weight:700;text-align:right;min-width:0;white-space:nowrap}' +
+    '.whkv b.gold{color:#ffe39a}' +
+    '.whkv b.warn{color:#ff9f7a}' +
+    /* 이전 시트에서 쓰던 카드 클래스(환전 · 상회 · 플리머스 안내 시트 공용) */
+    '.whcard{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*6) calc(var(--u)*12);padding:calc(var(--u)*9) calc(var(--u)*11);border-radius:calc(var(--u)*6);border:calc(var(--u)*1.2) solid rgba(201,163,83,.34);background:rgba(23,17,10,.6);margin-bottom:calc(var(--u)*6)}' +
     '.whk{min-width:0}.whk span{display:block;font-size:calc(var(--u)*20);line-height:1.2;color:#c3b491;white-space:nowrap}' +
     '.whk b{display:block;margin-top:calc(var(--u)*1);color:#ffe6ab;font-size:calc(var(--u)*25);line-height:1.2;white-space:nowrap}' +
     '.whk b.warn{color:#ff9f7a}' +
-    '.whlist{display:flex;flex-direction:column;gap:calc(var(--u)*5);margin:calc(var(--u)*3) 0 calc(var(--u)*5)}' +
-    '.whrow{display:flex;align-items:center;gap:calc(var(--u)*6);padding:calc(var(--u)*6) calc(var(--u)*8);border-radius:calc(var(--u)*6);' +
-    'border:calc(var(--u)*1.2) solid rgba(201,163,83,.32);background:rgba(23,17,10,.56)}' +
-    '.whrow .nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:calc(var(--u)*1)}' +
-    '.whrow .nm b{font-size:calc(var(--u)*22);line-height:1.25;color:#ffe6ab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-    '.whrow .nm span{font-size:calc(var(--u)*19);line-height:1.25;color:#a99a76;white-space:nowrap}' +
-    '.whrow .nm span i{font-style:normal;white-space:nowrap}' +
-    '.whrow .bt{display:flex;gap:calc(var(--u)*4);flex:0 0 auto}' +
-    '.whb{height:calc(var(--u)*42);padding:0 calc(var(--u)*8);border-radius:calc(var(--u)*6);border:calc(var(--u)*1.3) solid rgba(226,192,126,.78);' +
-    'background:linear-gradient(180deg,rgba(120,84,44,.95),rgba(46,32,18,.96) 60%,rgba(20,14,10,.96));color:#ffe7bb;font-family:inherit;font-weight:700;' +
-    'font-size:calc(var(--u)*19);line-height:1;white-space:nowrap;cursor:pointer;min-width:calc(var(--u)*44)}' +
-    '.whb:active{background:linear-gradient(180deg,rgba(168,124,60,.96),rgba(70,50,26,.96))}' +
-    '.whb.go{border-color:#ffd98a;background:linear-gradient(180deg,#8d6a2c,#5d4418 60%,#2a1d08);color:#fff3cd}' +
-    '.whb.dis{opacity:.42;filter:grayscale(.5)}' +
-    '.whbadge2{display:inline-block;padding:calc(var(--u)*1) calc(var(--u)*6);border-radius:calc(var(--u)*4);font-size:calc(var(--u)*19);line-height:1.25;font-weight:700;white-space:nowrap;margin-right:calc(var(--u)*4)}' +
-    '.whbadge2.spike{color:#2a1a04;background:linear-gradient(180deg,#ffe08a,#f3a93c);border:calc(var(--u)*1) solid #fff3c8}' +
-    '.whbadge2.boom{color:#0e2214;background:linear-gradient(180deg,#b9eeaa,#66bb6a);border:calc(var(--u)*1) solid #e8ffd8}' +
-    '.whport{border-radius:calc(var(--u)*6);border:calc(var(--u)*1.2) solid rgba(201,163,83,.32);background:rgba(23,17,10,.56);padding:calc(var(--u)*7) calc(var(--u)*9);margin-bottom:calc(var(--u)*6)}' +
-    '.whport.on{border-color:#ffd978;background:linear-gradient(180deg,rgba(76,56,26,.72),rgba(30,22,12,.72))}' +
-    '.whph{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:calc(var(--u)*2) calc(var(--u)*8);margin-bottom:calc(var(--u)*3)}' +
-    '.whph b{font-size:calc(var(--u)*23);color:#ffe08a;line-height:1.25;white-space:nowrap}' +
-    '.whph em{font-style:normal;font-size:calc(var(--u)*19);color:#c3b491;white-space:nowrap}' +
-    '.whph em.here{color:#ffe9b8;font-weight:700}' +
-    '.whpg{display:flex;flex-direction:column;gap:calc(var(--u)*3);font-size:calc(var(--u)*20);color:#e2d5b8;line-height:1.35;margin-top:calc(var(--u)*2)}' +
-    '.whpg .g{display:flex;flex-wrap:wrap;align-items:center;gap:calc(var(--u)*2) calc(var(--u)*5);max-width:100%}' +
-    '.whpg .g b{color:#ffe6ab}' +
-    '.whpg .g i{font-style:normal;color:#a99a76;font-size:calc(var(--u)*19)}' +
-    '.whnone{font-size:calc(var(--u)*19);color:#8d7f5e;line-height:1.3}' +
-    '.whperk{padding:calc(var(--u)*7) calc(var(--u)*10);border-radius:calc(var(--u)*6);border:calc(var(--u)*1.2) solid rgba(201,163,83,.45);background:rgba(23,17,10,.6);color:#e2d5b8;font-size:calc(var(--u)*20);line-height:1.45}' +
-    '.whperk.on{border-color:#ffd978;color:#ffe9b8}' +
     '.whabout{font-size:calc(var(--u)*21);line-height:1.55;color:#e2d5b8}' +
-    '.whwline{font-size:calc(var(--u)*19);color:#a99a76;line-height:1.45;margin:calc(var(--u)*2) 0 calc(var(--u)*4)}' +
-    '.whwline b{color:#ffe6ab}' +
-    /* 항구 지도 핀 — 6개 권역 도시(.m8cp.wh) · 런던(.mppin.whpin) */
-    '.m8cp.wh{width:calc(var(--u)*34);height:calc(var(--u)*34);font-size:calc(var(--u)*19);background:linear-gradient(180deg,#f0c078,#a9692e);border-color:#fff0d0;' +
-    'box-shadow:0 0 calc(var(--u)*9) rgba(255,190,110,.65),0 calc(var(--u)*2) calc(var(--u)*6) rgba(0,0,0,.5);z-index:4}' +
-    '.mppin.whpin{width:calc(var(--u)*34);height:calc(var(--u)*34);font-size:calc(var(--u)*19);background:linear-gradient(180deg,#f0c078,#a9692e);border-color:#fff0d0;' +
-    'box-shadow:0 0 calc(var(--u)*9) rgba(255,190,110,.65),0 calc(var(--u)*2) calc(var(--u)*6) rgba(0,0,0,.5);z-index:4}' +
-    '.mplegnum.whno{font-size:calc(var(--u)*17)}';
+    /* 보험 하단 버튼 — 보험료가 네 자리여도 한 줄에 들어가게 살짝 작게 */
+    '.trfoot .tf3.insf .trb{font-size:calc(var(--u)*21)}';
   document.head.appendChild(st);
 }
 
-/* ---------------- 창고 시트 (보관 · 출고 / 전 창고 현황 / 안내 · 증설) ---------------- */
+/* =========================================================================
+   1.1.10 — 창고 시트: 교역소(29_trade.js)와 같은 문법
+   · 제목 1줄(📦 런던 창고 · 맡기기) · 탭 4개(맡기기 · 찾기 · 현황 · 안내) · 숫자 요약 1줄(금화 · 창고 · 배 · 보관비)
+   · 품목 줄(다크 네이비 카드) 탭 → [최저] [−] [직접 숫자 입력] [+] [MAX] 펼침 → 하단 고정 바 실시간(선택 N종 · M개 · 배 X→Y / 창고 A→B)
+   · [초기화] [맡기기 확정 / 찾기 확정] [닫기]
+   ========================================================================= */
+const WH_CART = { pid: null, tab: null, sel: {}, open: null };
+let _whLastTab = null;
+function whCartClear() { WH_CART.sel = {}; WH_CART.open = null; }
+function whCartKinds() { let n = 0; for (const k in WH_CART.sel) if (WH_CART.sel[k] > 0) n++; return n; }
+function whCartQty() { let n = 0; for (const k in WH_CART.sel) n += (WH_CART.sel[k] || 0); return n; }
+function whCartSlots() { let s = 0; for (const k in WH_CART.sel) { const q = WH_CART.sel[k] || 0; const g = TR_GOOD_BY_ID[k]; if (q > 0 && g) s += q * g.vol; } return s; }
+function whCartOtherSlots(exceptGid) { let s = 0; for (const k in WH_CART.sel) { if (k === exceptGid) continue; const q = WH_CART.sel[k] || 0; const g = TR_GOOD_BY_ID[k]; if (q > 0 && g) s += q * g.vol; } return s; }
+/* 실제 가능한 최대 수량 — 보유 수량 · 남은 창고/배 칸(다른 품목 선택분 빼고) */
+function whCartMax(pid, tab, gid) {
+  whSync();
+  const P = whPort(pid); const g = TR_GOOD_BY_ID[gid]; if (!P || !g) return 0;
+  if (tab === 'take') {
+    const it = P.items[gid]; if (!it || !(it.qty > 0)) return 0;
+    const free = Math.max(0, trCargoMax() - trCargoUsed() - whCartOtherSlots(gid));
+    return Math.max(0, Math.min(it.qty, Math.floor(free / g.vol)));
+  }
+  const c = (S.cargo && S.cargo[gid]) ? S.cargo[gid] : null; if (!c || !(c.qty > 0)) return 0;
+  const free = Math.max(0, (P.cap - whSlots(pid)) - whCartOtherSlots(gid));
+  return Math.max(0, Math.min(c.qty, Math.floor(free / g.vol)));
+}
+function whCartSet(pid, tab, gid, want) {
+  want = Math.floor(want || 0);
+  const max = whCartMax(pid, tab, gid);
+  if (max <= 0) { delete WH_CART.sel[gid]; return 0; }
+  want = Math.max(0, Math.min(want, max));
+  if (want > 0) WH_CART.sel[gid] = want; else delete WH_CART.sel[gid];
+  return want;
+}
+/* 최저(1) · − · + · MAX */
+function whCartStep(pid, tab, gid, mode) {
+  const cur = WH_CART.sel[gid] || 0, max = whCartMax(pid, tab, gid);
+  let want = cur;
+  if (mode === 'min') want = Math.min(1, max);
+  else if (mode === 'max') want = max;
+  else want = cur + (parseInt(mode, 10) || 0);
+  return whCartSet(pid, tab, gid, want);
+}
+/* 화면 갱신 — 선택 수량 · 행 표시 · 하단 바만 다시 쓴다(스크롤 유지) */
+function whCartPaint(portId, tab) {
+  const body = document.getElementById('modalBody'); if (!body) return null;
+  const P = whPort(portId); if (!P) return null;
+  const sel = WH_CART.sel;
+  /* 다른 품목 선택이 커져 잔여 칸이 줄면 넘는 선택은 자동으로 줄인다 */
+  for (const k of Object.keys(sel)) {
+    const mx = whCartMax(portId, tab, k);
+    if (sel[k] > mx) { if (mx > 0) sel[k] = mx; else delete sel[k]; }
+  }
+  body.querySelectorAll('[data-whrow]').forEach(el => {
+    const gid = el.getAttribute('data-whrow'); const q = sel[gid] || 0;
+    const max = whCartMax(portId, tab, gid);
+    el.classList.toggle('sel', q > 0);
+    const inp = el.querySelector('[data-whin]');
+    if (inp && document.activeElement !== inp) inp.value = q > 0 ? String(q) : '';
+    el.querySelectorAll('[data-whsel]').forEach(s => { s.textContent = q > 0 ? T(' · 선택 ' + q + '개', ' · picked ' + q) : ''; });
+    el.querySelectorAll('[data-whst]').forEach(b => {
+      const m = b.getAttribute('data-whst'); let dis = false;
+      if (m === 'min' || m === 'max') dis = max < 1;
+      else if (m === '-1') dis = q <= 0;
+      else if (m === '1') dis = q >= max;
+      b.classList.toggle('dis', dis);
+    });
+  });
+  const kinds = whCartKinds(), qty = whCartQty(), slots = whCartSlots();
+  const kEl = document.getElementById('whfKinds'), qEl = document.getElementById('whfQty');
+  if (kEl) kEl.textContent = kinds; if (qEl) qEl.textContent = qty;
+  const used = whSlots(portId), cap = P.cap, usedShip = trCargoUsed(), maxShip = trCargoMax();
+  const take = (tab === 'take');
+  const afterWh = take ? used - slots : used + slots;
+  const afterShip = take ? usedShip + slots : usedShip - slots;
+  const fEl = document.getElementById('whfFee');
+  if (fEl) fEl.innerHTML = take
+    ? T('정산 <b class="gold">' + num(Math.round(P.due || 0)) + ' G</b>', 'Fee <b class="gold">' + num(Math.round(P.due || 0)) + ' G</b>')
+    : T('보관비 <b class="gold">+' + num(Math.round(slots * whRate())) + ' G</b>', 'Fee <b class="gold">+' + num(Math.round(slots * whRate())) + ' G</b>');
+  const cEl = document.getElementById('whfCargo');
+  if (cEl) {
+    const whTxt = T('창고', 'Store') + ' <b class="' + ((take ? afterWh < used : afterWh > used) ? 'gold' : '') + '">' + used + ' → ' + afterWh + '</b> / ' + cap;
+    const shTxt = T('배', 'Ship') + ' <b class="' + ((take ? afterShip > usedShip : afterShip < usedShip) ? 'gold' : '') + '">' + usedShip + ' → ' + afterShip + '</b> / ' + maxShip;
+    cEl.innerHTML = take ? (whTxt + ' · ' + shTxt) : (shTxt + ' · ' + whTxt);
+  }
+  const cf = document.getElementById('whfConfirm');
+  if (cf) {
+    const dis = qty <= 0;
+    cf.classList.toggle('dis', dis); cf.disabled = !!dis;
+    cf.textContent = take ? T('찾기 확정', 'Load now') : T('맡기기 확정', 'Store now');
+  }
+  return { kinds: kinds, qty: qty, slots: slots, afterWh: afterWh, afterShip: afterShip };
+}
+/* 확정 — 담아 둔 수량을 한 번에 맡기기/찾기 */
+function whCartCommit(portId, tab) {
+  const st = whCartPaint(portId, tab);
+  if (!st || st.qty <= 0) { toast(T('수량을 먼저 고르세요', 'Pick a quantity first')); return { ok: false }; }
+  const take = (tab === 'take');
+  let done = 0, kinds = 0;
+  for (const gid of Object.keys(WH_CART.sel)) {
+    const q = WH_CART.sel[gid] || 0; if (q <= 0) continue;
+    const r = take ? whTake(portId, gid, q, true) : whStore(portId, gid, q, true);
+    if (r && r.ok && r.qty > 0) { done += r.qty; kinds++; }
+  }
+  let feeTxt = '';
+  if (take && done > 0) {
+    const s = whSettle(portId);   /* 출고할 때 보관비 정산(부족분은 이월 + 부관 안내) */
+    if (s && s.bill > 0) feeTxt = T(' · 보관비 ' + num(s.paid) + ' G 정산' + (s.left > 0 ? ' (' + num(s.left) + ' G 이월)' : ''), ' · storage fee ' + num(s.paid) + ' G settled' + (s.left > 0 ? ' (' + num(s.left) + ' G carried over)' : ''));
+  }
+  whCartClear();
+  try { if (typeof syncHUD === 'function') syncHUD(); } catch (e) { }
+  if (done > 0) {
+    if (take) toast(T('📦 ' + kinds + '종 ' + done + '개 배에 실었습니다 — 적재 ' + trCargoUsed() + ' / ' + trCargoMax() + '칸', '📦 Loaded ' + kinds + ' kinds, ' + done + ' units — hold ' + trCargoUsed() + ' / ' + trCargoMax()) + feeTxt, 2600);
+    else toast(T('📦 ' + kinds + '종 ' + done + '개 맡겼습니다 — ' + whSlots(portId) + ' / ' + whPort(portId).cap + '칸', '📦 Stored ' + kinds + ' kinds, ' + done + ' units — ' + whSlots(portId) + ' / ' + whPort(portId).cap + ' slots'), 2200);
+    try { if (typeof sfx === 'function') sfx('coin', .25); } catch (e) { }
+    try { if (take && typeof haptic === 'function') haptic([10, 16, 10]); } catch (e) { }
+  } else {
+    toast(take ? T('실을 화물이 없습니다', 'Nothing could be loaded') : T('맡길 화물이 없습니다', 'Nothing could be stored'));
+  }
+  whMarkSave();
+  return { ok: done > 0, qty: done, kinds: kinds };
+}
+function whSumlineHTML(portId, tab) {
+  const P = whPort(portId); if (!P) return '';
+  const gold = Math.floor(S.gold || 0);
+  if (tab === 'all') {
+    return '<div class="trsumline whsum"><span>' + T('금화', 'Gold') + ' <b class="gold">' + num(gold) + ' G</b></span>' +
+      '<span>' + T('전 창고', 'Total') + ' <b>' + whUsedTotal() + '/' + whCapTotal() + '</b></span>' +
+      '<span>' + T('보관비', 'Fee') + ' <b>' + num(whDueTotal()) + ' G</b></span></div>';
+  }
+  return '<div class="trsumline whsum"><span>' + T('금화', 'Gold') + ' <b class="gold">' + num(gold) + ' G</b></span>' +
+    '<span>' + T('창고', 'Store') + ' <b>' + whSlots(portId) + '/' + P.cap + '</b></span>' +
+    '<span>' + T('배', 'Ship') + ' <b>' + trCargoUsed() + '/' + trCargoMax() + '</b></span>' +
+    '<span>' + T('보관비', 'Fee') + ' <b>' + num(Math.round(P.due || 0)) + ' G</b></span></div>';
+}
+/* 수량 바 — [최저] [−] [직접 숫자 입력] [+] [MAX] (한 줄) */
+function whStepperHTML(gid, q, max) {
+  return '<div class="whstp">' +
+    '<button type="button" class="wstb' + (max < 1 ? ' dis' : '') + '" data-whst="min" data-whg="' + gid + '">' + T('최저', 'Min') + '</button>' +
+    '<button type="button" class="wstb pm' + (q <= 0 ? ' dis' : '') + '" data-whst="-1" data-whg="' + gid + '">−</button>' +
+    '<input type="number" inputmode="numeric" min="1" step="1" pattern="[0-9]*" class="wstin" data-whin="' + gid + '" value="' + (q > 0 ? q : '') + '" placeholder="' + T('수량', 'Qty') + '" aria-label="' + T('수량', 'Qty') + '">' +
+    '<button type="button" class="wstb pm' + (q >= max ? ' dis' : '') + '" data-whst="1" data-whg="' + gid + '">+</button>' +
+    '<button type="button" class="wstb max' + (max < 1 ? ' dis' : '') + '" data-whst="max" data-whg="' + gid + '">MAX</button>' +
+    '</div>';
+}
+/* 품목 줄 — 교역소 .trc 문법: 이름 + 배지 / 오른쪽 N칸 · 30일 X G / 아래 보유·평균가 */
+function whRowHTML(portId, tab, gid) {
+  const g = TR_GOOD_BY_ID[gid]; if (!g) return '';
+  const P = whPort(portId); if (!P) return '';
+  const open = (WH_CART.open === gid);
+  const q = WH_CART.sel[gid] || 0;
+  const max = whCartMax(portId, tab, gid);
+  const bm = whBoomFor(gid, portId);
+  const badge = bm ? '<span class="whbdg ' + bm.st + '">' + (bm.st === 'spike' ? '🔥 ' + T('폭등', 'Spike') : '📈 ' + T('호황', 'Boom')) + '</span>' : '';
+  const price = whSlTxt(g.vol) + ' · ' + T('30일 ', '30d ') + num(Math.round(g.vol * whRate())) + ' G';
+  const bmTxt = bm ? T(WH_PORTS[bm.pid].city.ko + ' ' + (bm.st === 'spike' ? '폭등' : '호황'), WH_PORTS[bm.pid].city.en + (bm.st === 'spike' ? ' spike' : ' boom')) : '';
+  let subL;
+  if (tab === 'take') {
+    const it = P.items[gid] || { qty: 0, avg: 0 };
+    subL = T('창고 ' + it.qty + '개 · 평균 ' + Math.round(it.avg || 0) + ' G', 'Stored ' + it.qty + ' · avg ' + Math.round(it.avg || 0) + ' G');
+  } else {
+    const c = (S.cargo && S.cargo[gid]) || { qty: 0, avg: 0 };
+    subL = T('배 보유 ' + c.qty + '개 · 평균 ' + Math.round(c.avg || 0) + ' G', 'Aboard ' + c.qty + ' · avg ' + Math.round(c.avg || 0) + ' G');
+  }
+  let h = '<div class="trc' + (q > 0 ? ' sel' : '') + (open ? ' open' : '') + '" data-whrow="' + gid + '">' +
+    '<div class="trch" data-whopen="' + gid + '">' +
+      '<div class="trl1"><span class="trcn">' + trGoodName(g) + '</span>' + badge + '<span class="trcp">' + price + '</span></div>' +
+      '<div class="trl2"><span class="trcs">' + subL + '<b class="whsel" data-whsel="' + gid + '">' + (q > 0 ? T(' · 선택 ' + q + '개', ' · picked ' + q) : '') + '</b></span>' + (bmTxt ? '<span class="trcb">' + bmTxt + '</span>' : '') + '</div>' +
+    '</div>';
+  if (open) {
+    h += '<div class="trcd">' + whStepperHTML(gid, q, max) +
+      (max < 1 ? '<div class="trnote" style="margin:calc(var(--u)*4) 0 0">' + (tab === 'take' ? T('배의 화물칸이 부족합니다', 'Not enough room in your hold') : T('창고가 가득 찼습니다', 'The warehouse is full')) + '</div>' : '') +
+      '</div>';
+  }
+  return h + '</div>';
+}
+function whFootHTML(portId, tab) {
+  const P = whPort(portId);
+  const used = whSlots(portId), cap = P.cap, usedShip = trCargoUsed(), maxShip = trCargoMax();
+  const take = (tab === 'take');
+  const feeHtml = take
+    ? T('정산 <b class="gold">' + num(Math.round(P.due || 0)) + ' G</b>', 'Fee <b class="gold">' + num(Math.round(P.due || 0)) + ' G</b>')
+    : T('보관비 <b class="gold">+0 G</b>', 'Fee <b class="gold">+0 G</b>');
+  const shipTxt = T('배', 'Ship') + ' ' + usedShip + ' → ' + usedShip + ' / ' + maxShip;
+  const whTxt = T('창고', 'Store') + ' ' + used + ' → ' + used + ' / ' + cap;
+  return '<div class="trfootgap" style="height:calc(var(--u)*16)"></div><div class="trfoot" id="whFoot">' +
+    '<div class="tf1"><span>' + T('선택', 'Picked') + ' <b id="whfKinds">0</b>' + T('종', '') + ' · <b id="whfQty">0</b>' + T('개', '') + '</span>' +
+      '<span id="whfFee">' + feeHtml + '</span></div>' +
+    '<div class="tf2" id="whfCargo">' + (take ? (whTxt + ' · ' + shipTxt) : (shipTxt + ' · ' + whTxt)) + '</div>' +
+    '<div class="tf3">' +
+      '<button class="trb" data-whreset="1">' + T('초기화', 'Clear') + '</button>' +
+      '<button class="trb go" id="whfConfirm" data-whconfirm="1">' + (take ? T('찾기 확정', 'Load now') : T('맡기기 확정', 'Store now')) + '</button>' +
+      '<button class="trb" data-whclose="1">' + T('닫기', 'Close') + '</button>' +
+    '</div></div>';
+}
 function whOpenSheet(portId, tab) {
   const B = WH_PORTS[portId] || WH_PORTS.london;
+  portId = B.id;
   whInjectCSS();
   whSync();
   const P = whPort(portId); if (!P) return;
-  tab = tab || 'store';
-  const today = whToday(), used = whSlots(portId), cap = P.cap, edith = whEdith(), rate = whRate(), gold = Math.floor(S.gold || 0);
-  const due = Math.round(P.due || 0);
-  const kv = (k, v, cls) => '<div class="whk"><span>' + k + '</span><b' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</b></div>';
+  tab = (tab === 'take' || tab === 'all' || tab === 'info') ? tab : 'store';
+  if (WH_CART.pid !== portId || WH_CART.tab !== tab) { WH_CART.sel = {}; WH_CART.open = null; }
+  WH_CART.pid = portId; WH_CART.tab = tab;
+  const edith = whEdith(), rate = whRate(), gold = Math.floor(S.gold || 0);
+  const used = whSlots(portId), cap = P.cap;
   const tabBtn = (id, lab) => '<button type="button" class="trtab' + (tab === id ? ' on' : '') + '" data-whtab="' + id + '">' + lab + '</button>';
+  let h = '<div style="display:flex;gap:calc(var(--u)*4);margin-bottom:calc(var(--u)*8)">' +
+    tabBtn('store', T('맡기기', 'Store')) + tabBtn('take', T('찾기', 'Load')) + tabBtn('all', T('현황', 'All')) + tabBtn('info', T('안내', 'Info')) + '</div>';
+  h += whSumlineHTML(portId, tab);
 
-  let h = '<div class="bkhead">' +
-    '<div class="bkpt"><canvas id="whptcv" width="120" height="160"></canvas></div>' +
-    '<div class="bkhd"><b class="bkbn">' + T(B.wh.ko, B.wh.en) + '</b>' +
-    '<span class="bknm">' + T(B.name.ko + ' · ' + B.role.ko, B.name.en + ' · ' + B.role.en) + '</span>' +
-    '<span class="bksub">' + T('7대 권역 창고 · 40칸 (증설 시 80칸)', 'Seven regional warehouses · 40 slots (80 when expanded)') + '</span></div></div>';
-  if (edith) h += '<div class="bkbadge">' + T('🪙 에디스 콜 우대 적용 중', '🪙 Edith Cole perk active') + '<br>' + T('보관비 10 → 8 G / 칸 · 30일 (−20%)', 'Storage fee 10 → 8 G / slot · 30 days (−20%)') + '</div>';
-  h += '<div class="bktabs">' + tabBtn('store', T('보관 · 출고', 'Store · Load')) + tabBtn('all', T('전 창고 현황', 'All warehouses')) + tabBtn('info', T('안내 · 증설', 'Info · Expand')) + '</div>';
-
-  if (tab === 'store') {
-    h += '<div class="whcard">' +
-      kv(T('창고 용량', 'Capacity'), used + ' / ' + cap + T('칸', ' slots')) +
-      kv(T('보관비', 'Storage fee'), T(rate + ' G / 칸 · 30일', rate + ' G / slot · 30d')) +
-      kv(T('누적 보관비', 'Accrued fee'), num(due) + ' G', due > 0 ? 'warn' : '') +
-      kv(T('보유 금화', 'Gold in hand'), num(gold) + ' G') + '</div>';
-    h += '<div class="trbar"><i style="width:' + Math.min(100, Math.round(used / Math.max(1, cap) * 100)) + '%"></i></div>';
-    h += '<div class="whwline">' + T('보관비는 출고할 때 정산합니다 — 금화가 부족해도 화물을 압수하지 않습니다.', 'Fees settle when you load cargo out — no cargo is ever seized for arrears.') + '</div>';
-
-    /* 배 화물 → 창고 */
-    const shipIds = Object.keys(S.cargo || {}).filter(gid => S.cargo[gid] && S.cargo[gid].qty > 0 && TR_GOOD_BY_ID[gid]);
-    h += '<div class="trsec">' + T('배 화물 → 창고 맡기기', 'Ship cargo → store') + '</div>';
-    if (!shipIds.length) h += '<div class="trnote" style="margin-top:0">' + T('배 화물이 없습니다.', 'No cargo aboard.') + '</div>';
-    else {
-      const free = Math.max(0, cap - used);
-      h += '<div class="whlist">';
-      for (const gid of shipIds) {
-        const c = S.cargo[gid], g = TR_GOOD_BY_ID[gid];
-        const slots = c.qty * g.vol, fee30 = Math.round(slots * rate);
-        const can1 = free >= g.vol, canAll = free >= g.vol;
-        const maxAll = Math.min(c.qty, Math.floor(free / g.vol));
-        h += '<div class="whrow"><div class="nm"><b>' + trGoodName(g) + ' ×' + num(c.qty) + '</b>' +
-          '<span><i>' + whSlTxt(slots) + ' · ' + T('30일 ', '30d ') + num(fee30) + ' G</i></span></div>' +
-          '<div class="bt"><button type="button" class="whb' + (can1 ? '' : ' dis') + '" data-wh-act="store" data-wh-gid="' + gid + '" data-wh-qty="1">' + T('1개', '1') + '</button>' +
-          '<button type="button" class="whb go' + (canAll ? '' : ' dis') + '" data-wh-act="store" data-wh-gid="' + gid + '" data-wh-qty="all">' + T('전부' + (maxAll > 0 && maxAll < c.qty ? ' (' + maxAll + ')' : ''), 'All' + (maxAll > 0 && maxAll < c.qty ? ' (' + maxAll + ')' : '')) + '</button></div></div>';
-      }
-      h += '</div>';
-      if (free <= 0) h += '<div class="whwline">' + T('창고가 가득 찼습니다 — 「안내 · 증설」에서 80칸으로 늘릴 수 있습니다.', 'The warehouse is full — expand to 80 slots in “Info · Expand”.') + '</div>';
-    }
-    /* 창고 화물 → 배 */
-    const whIds = Object.keys(P.items).filter(gid => P.items[gid] && P.items[gid].qty > 0 && TR_GOOD_BY_ID[gid]);
-    h += '<div class="trsec">' + T('창고 화물 → 배에 싣기', 'Stored cargo → load') + '</div>';
-    if (!whIds.length) h += '<div class="trnote" style="margin-top:0">' + T('이 창고는 비어 있습니다.', 'This warehouse is empty.') + '</div>';
-    else {
-      const room = Math.max(0, trCargoMax() - trCargoUsed());
-      h += '<div class="whlist">';
-      for (const gid of whIds) {
-        const it = P.items[gid], g = TR_GOOD_BY_ID[gid];
-        const slots = it.qty * g.vol;
-        const can1 = room >= g.vol;
-        const maxAll = Math.min(it.qty, Math.floor(room / g.vol));
-        h += '<div class="whrow"><div class="nm"><b>' + trGoodName(g) + ' ×' + num(it.qty) + '</b>' +
-          '<span><i>' + whSlTxt(slots) + ' · ' + T('1개 ', '1 = ') + whSlTxt(g.vol) + ' · ' + T('평균 ', 'avg ') + num(Math.round(it.avg || 0)) + ' G</i></span></div>' +
-          '<div class="bt"><button type="button" class="whb' + (can1 ? '' : ' dis') + '" data-wh-act="take" data-wh-gid="' + gid + '" data-wh-qty="1">' + T('1개', '1') + '</button>' +
-          '<button type="button" class="whb go' + (maxAll > 0 ? '' : ' dis') + '" data-wh-act="take" data-wh-gid="' + gid + '" data-wh-qty="all">' + T('전부' + (maxAll > 0 && maxAll < it.qty ? ' (' + maxAll + ')' : ''), 'All' + (maxAll > 0 && maxAll < it.qty ? ' (' + maxAll + ')' : '')) + '</button></div></div>';
-      }
-      h += '</div>';
-      h += '<div class="whwline">' + T('출고 시 누적 보관비 ' + num(due) + ' G를 정산합니다.', 'Accrued fee of ' + num(due) + ' G settles when you load cargo out.') + '</div>';
-    }
-    h += '<div class="trnote">' + T('보관비 1칸당 30일 ' + rate + ' G' + (edith ? '' : ' (에디스 콜 탑승 시 8 G)') + ' · 교역품 1개는 품목마다 1~4칸입니다.', 'Storage ' + rate + ' G per slot per 30 days' + (edith ? '' : ' (8 G with Edith Cole aboard)') + ' · each good takes 1–4 slots.') + '</div>';
+  if (tab === 'store' || tab === 'take') {
+    const isTake = (tab === 'take');
+    h += '<div class="trhint one">' + (isTake
+      ? T('보관비 출고 정산 · 품목을 누르면 수량 직접 입력', 'Fees settle on load-out · tap an item to type qty')
+      : T('보관비 ' + rate + ' G/칸·30일 (출고 정산) · 품목 탭 후 수량 입력', 'Storage ' + rate + ' G/slot·30d (on load-out) · tap to type qty')) + '</div>';
+    const ids = isTake
+      ? Object.keys(P.items).filter(gid => P.items[gid] && P.items[gid].qty > 0 && TR_GOOD_BY_ID[gid])
+      : Object.keys(S.cargo || {}).filter(gid => S.cargo[gid] && S.cargo[gid].qty > 0 && TR_GOOD_BY_ID[gid]);
+    if (!isTake && cap - used <= 0) h += '<div class="trnote" style="color:#ff9f7a;margin-top:0">' + T('창고가 가득 찼습니다 — 「안내」에서 80칸으로 늘릴 수 있습니다.', 'The warehouse is full — expand to 80 slots in “Info”.') + '</div>';
+    if (isTake && trCargoMax() - trCargoUsed() <= 0) h += '<div class="trnote" style="color:#ff9f7a;margin-top:0">' + T('배의 화물칸이 가득 찼습니다.', 'Your hold is full.') + '</div>';
+    if (!ids.length) h += '<p class="trnote">' + (isTake ? T('이 창고는 비어 있습니다.', 'This warehouse is empty.') : T('배에 실을 화물이 없습니다.', 'Nothing aboard to store.')) + '</p>';
+    else h += '<div class="trlist2">' + ids.map(gid => whRowHTML(portId, tab, gid)).join('') + '</div>';
+    h += whFootHTML(portId, tab);
   } else if (tab === 'all') {
-    h += '<div class="whwline" style="margin-top:0">' + T('7대 권역 창고에 묻어 둔 화물 — 다른 항구에서 폭등·호황이면 배지로 알려 드립니다.', 'Cargo resting across the seven warehouses — flagged when another harbour spikes or booms.') + '</div>';
-    let any = false;
+    h += '<div class="trhint one">' + T('다른 항구에서 폭등·호황이면 배지로 알려 드립니다', 'Flagged when another port spikes or booms') + '</div>';
+    h += '<div class="trlist2">';
     for (const pid of WH_ORDER) {
       const Q = whPort(pid), pp = WH_PORTS[pid];
       const ids = Object.keys(Q.items).filter(gid => Q.items[gid] && Q.items[gid].qty > 0 && TR_GOOD_BY_ID[gid]);
-      if (ids.length) any = true;
       const cu = whSlots(pid), cd = Math.round(Q.due || 0);
-      h += '<div class="whport' + (pid === portId ? ' on' : '') + '">' +
-        '<div class="whph"><b>' + T(pp.city.ko + ' · ' + pp.wh.ko, pp.city.en + ' · ' + pp.wh.en) + '</b>' +
-        '<em class="' + (pid === portId ? 'here' : '') + '">' + (pid === portId ? T('지금 여기', 'Here') + ' · ' : '') + cu + ' / ' + whSlTxt(Q.cap) + (cd > 0 ? ' · ' + num(cd) + ' G' : '') + '</em></div>';
-      if (!ids.length) h += '<div class="whnone">' + T('비어 있음', 'Empty') + '</div>';
-      else {
-        h += '<div class="whpg">';
+      const here = (pid === portId);
+      h += '<div class="trc' + (here ? ' sel' : '') + '">' +
+        '<div class="trl1"><span class="trcn">' + T(pp.city.ko, pp.city.en) + (here ? '<i class="whhere">' + T('지금 여기', 'Here') + '</i>' : '') + '</span><span class="trcp">' + cu + '/' + Q.cap + '</span></div>' +
+        '<div class="trl2"><span class="trcs">' + T(pp.wh.ko, pp.wh.en) + (cd > 0 ? ' · ' + num(cd) + ' G' : '') + '</span><span class="trcb' + (ids.length ? '' : ' dim') + '">' + (ids.length ? T(ids.length + '종', ids.length + ' kind' + (ids.length > 1 ? 's' : '')) : T('비어 있음', 'Empty')) + '</span></div>';
+      if (ids.length) {
+        h += '<div class="whpgi">';
         for (const gid of ids) {
           const it = Q.items[gid], g = TR_GOOD_BY_ID[gid];
           const bm = whBoomFor(gid, pid);
-          let bg = '';
-          if (bm) {
-            const bp = WH_PORTS[bm.pid];
-            bg = '<span class="whbadge2 ' + bm.st + '">' + (bm.st === 'spike' ? T('🔥 폭등', '🔥 Spike') : T('📈 호황', '📈 Boom')) + ' · ' + T(bp.city.ko, bp.city.en) + '</span>';
-          }
-          h += '<span class="g"><b>' + trGoodName(g) + ' ×' + num(it.qty) + '</b> <i>' + whSlTxt(it.qty * g.vol) + '</i> ' + bg + '</span>';
+          h += '<div class="whpgr"><b>' + trGoodName(g) + ' ×' + num(it.qty) + '</b><i>' + whSlTxt(it.qty * g.vol) + '</i>' +
+            (bm ? '<span class="whbadge2 ' + bm.st + '">' + (bm.st === 'spike' ? T('🔥 폭등', '🔥 Spike') : T('📈 호황', '📈 Boom')) + ' · ' + T(WH_PORTS[bm.pid].city.ko, WH_PORTS[bm.pid].city.en) + '</span>' : '') + '</div>';
         }
         h += '</div>';
       }
       h += '</div>';
     }
-    if (!any) h += '<div class="trnote">' + T('아직 어느 창고에도 보관 중인 화물이 없습니다.', 'No cargo is stored in any warehouse yet.') + '</div>';
-    h += '<div class="whcard">' +
-      kv(T('전 창고 적재', 'Total stored'), whUsedTotal() + ' / ' + whCapTotal() + T('칸', ' slots')) +
-      kv(T('전 창고 누적 보관비', 'Total accrued fee'), num(whDueTotal()) + ' G') + '</div>';
-    h += '<div class="trnote">' + T('폭등·호황은 지금 그 항구에서 같은 분류의 시세가 오른 상태입니다 — 「보관 · 출고」는 이 항구 창고에서만 오갑니다.', 'Spike and boom mean that category is up at that harbour right now — cargo moves only at the warehouse you are standing in.') + '</div>';
+    h += '</div>';
+    h += '<div class="trfootgap" style="height:calc(var(--u)*16)"></div><div class="trfoot"><div class="tf3"><button class="trb" data-whclose="1">' + T('닫기', 'Close') + '</button></div></div>';
   } else {
-    h += '<div class="whabout">' + T(B.about.ko, B.about.en) + '</div>';
-    h += '<div class="trsec">' + T('보관 규칙', 'Storage rules') + '</div>';
-    h += '<div class="trnote" style="margin-top:0">' + T('· 창고당 기본 40칸 — 1회 증설(+40칸 = 80칸, 3,000 G) · 보관비 1칸당 30일 ' + rate + ' G', '· 40 slots per warehouse — one expansion (+40 = 80 slots, 3,000 G) · storage ' + rate + ' G per slot per 30 days') + '</div>';
-    h += '<div class="trnote">' + T('· 보관비는 출고할 때 정산합니다 — 금화가 부족해도 화물을 압수하지 않고, 부족분은 남은 보관비로 이월합니다.', '· Fees settle when you load cargo out — no seizure for arrears; any shortfall carries over.') + '</div>';
-    h += '<div class="trsec">' + T('에디스 콜 우대', 'Edith Cole perk') + '</div>';
-    h += '<div class="whperk' + (edith ? ' on' : '') + '">' + (edith
-      ? '✓ ' + T('적용 중 — 보관비 10 → 8 G / 칸 · 30일 (−20%)', 'Active — storage 10 → 8 G / slot · 30 days (−20%)')
-      : T('회계사 에디스 콜을 탑승시키면 보관비가 −20% (10 → 8 G / 칸 · 30일).', 'Sail with accountant Edith Cole aboard: storage fee −20% (10 → 8 G / slot · 30 days).')) + '</div>';
-    h += '<div class="trsec">' + T('창고 증설', 'Warehouse expansion') + '</div>';
-    if (P.up || cap >= WH_FIN.capUp) {
-      h += '<div class="whperk on">✓ ' + T('증설 완료 — 80칸', 'Expanded — 80 slots') + '</div>';
-    } else {
+    const up = (P.up || cap >= WH_FIN.capUp);
+    h += '<div class="whrules">' +
+      '<div class="whkv"><span>' + T('보관비', 'Storage') + '</span><b class="gold">' + T(rate + ' G / 칸 · 30일', rate + ' G / slot · 30d') + '</b></div>' +
+      '<div class="whkv"><span>' + T('정산', 'Settlement') + '</span><b>' + T('출고할 때 정산 · 미납 이월', 'Paid on load-out · arrears carry over') + '</b></div>' +
+      '<div class="whkv"><span>' + T('에디스 콜 우대', 'Edith Cole perk') + '</span><b class="' + (edith ? 'gold' : '') + '">' + (edith ? T('적용 중 · 8 G/칸', 'Active · 8 G/slot') : T('탑승 시 8 G/칸 (−20%)', 'Aboard: 8 G/slot (−20%)')) + '</b></div>' +
+      '<div class="whkv"><span>' + T('창고 증설', 'Expansion') + '</span><b class="' + (up ? 'gold' : '') + '">' + (up ? T('증설 완료 · 80칸', 'Expanded · 80 slots') : T('40칸 → 80칸 · ' + num(WH_FIN.upCost) + ' G', '40 → 80 slots · ' + num(WH_FIN.upCost) + ' G')) + '</b></div></div>';
+    if (!up) {
       const can = gold >= WH_FIN.upCost;
-      h += '<button type="button" class="bkbtn wide go' + (can ? '' : ' dis') + '" data-wh-up="1">' + T('증설 +40칸 (현재 ' + cap + '칸 → 80칸 · ' + num(WH_FIN.upCost) + ' G)', 'Expand +40 slots (' + cap + ' → 80 · ' + num(WH_FIN.upCost) + ' G)') + '</button>';
-      if (!can) h += '<div class="whwline">' + T('금화가 ' + num(WH_FIN.upCost - gold) + ' G 부족합니다.', 'Short by ' + num(WH_FIN.upCost - gold) + ' G.') + '</div>';
+      h += '<button type="button" class="bkbtn wide go' + (can ? '' : ' dis') + '" data-wh-up="1">' + T('증설 +40칸 (' + num(WH_FIN.upCost) + ' G)', 'Expand +40 slots (' + num(WH_FIN.upCost) + ' G)') + '</button>';
+      if (!can) h += '<div class="trnote" style="color:#ff9f7a;margin-top:calc(var(--u)*4)">' + T('금화가 ' + num(WH_FIN.upCost - gold) + ' G 부족합니다.', 'Short by ' + num(WH_FIN.upCost - gold) + ' G.') + '</div>';
     }
     h += '<div class="trsec">' + T('7대 권역 창고', 'Seven regional warehouses') + '</div>';
     h += '<div class="bkcities">' + WH_ORDER.map(id => '<span class="bkchip' + (id === portId ? ' on' : '') + '">' + T(WH_PORTS[id].city.ko, WH_PORTS[id].city.en) + '</span>').join('') + '</div>';
-    h += '<div class="trnote">' + T('런던 · 리스본 · 베네치아 · 케이프타운 · 고아 · 부산포 · 아바나 — 어느 창고든 이 장부로 이어져 있습니다.', 'London · Lisbon · Venice · Cape Town · Goa · Busanpo · Havana — every warehouse shares this ledger.') + '</div>';
+    h += '<div class="trfootgap" style="height:calc(var(--u)*16)"></div><div class="trfoot"><div class="tf3"><button class="trb" data-whclose="1">' + T('닫기', 'Close') + '</button></div></div>';
   }
 
+  const tabTitle = { store: T('맡기기', 'Store'), take: T('찾기', 'Load'), all: T('현황', 'All'), info: T('안내', 'Info') }[tab];
+  /* 영문 제목은 한 줄에 들어가게 탭 이름 생략(탭은 탭 줄에서 강조) — 국문은 「런던 창고 · 맡기기」 그대로 */
+  const title = T('📦 ' + B.city.ko + ' 창고 · ' + tabTitle, '📦 Warehouse');   /* 영문은 우대 칩과 함께 한 줄에 들어가는 짧은 제목 */
   const mb0 = (typeof document !== 'undefined') ? document.getElementById('modalBody') : null;
-  const keep = (mb0 && !document.getElementById('modal').classList.contains('hidden')) ? mb0.scrollTop : 0;
-  openSheet(T('📦 ' + B.city.ko + ' 창고', '📦 ' + B.city.en + ' — Warehouse'), h, [[T('닫기', 'Close'), closeSheet, 'ghost']]);
+  const keep = (mb0 && !document.getElementById('modal').classList.contains('hidden') && _whLastTab === tab) ? mb0.scrollTop : 0;
+  _whLastTab = tab;
+  openSheet(title, h, []);
   const mb = document.getElementById('modalBody');
-  if (mb) { mb.classList.add('shmod'); mb.scrollTop = keep; }
-  try { if (mb) sheetScrollCue(mb); } catch (e) { }
-  /* 초상화 */
-  const cv = document.getElementById('whptcv');
-  if (cv) {
-    try {
-      ptImg(B.pt); ptPaint(cv, B.pt);
-      const im = PT.imgs[B.pt];
-      if (im && !im.complete) im.addEventListener('load', () => { try { ptPaint(cv, B.pt); } catch (e) { } }, { once: true });
-    } catch (e) { }
+  if (mb) { mb.classList.add('trsheet'); mb.scrollTop = keep; }
+  /* 에디스 콜 우대 — 작은 칩 1개 */
+  if (edith && mb) {
+    const h3 = mb.querySelector('h3');
+    if (h3) { const sp = document.createElement('span'); sp.className = 'whchip'; sp.textContent = T('에디스 −20%', 'Edith −20%'); h3.appendChild(sp); }
   }
-  /* 탭 · 버튼 */
+  /* 탭 */
   document.querySelectorAll('#modalBody [data-whtab]').forEach(el => {
-    el.onclick = () => whOpenSheet(portId, el.getAttribute('data-whtab'));
+    el.onclick = () => { whOpenSheet(portId, el.getAttribute('data-whtab')); };
   });
-  document.querySelectorAll('#modalBody [data-wh-act]').forEach(el => {
+  /* 품목 줄 펼침/접기 (스크롤 유지) */
+  document.querySelectorAll('#modalBody [data-whopen]').forEach(el => {
     el.onclick = () => {
-      if (el.classList.contains('dis')) return;
-      const act = el.getAttribute('data-wh-act'), gid = el.getAttribute('data-wh-gid'), a = el.getAttribute('data-wh-qty');
-      const n = (a === 'all') ? -1 : parseInt(a, 10);
-      if (act === 'store') whStore(portId, gid, n);
-      else if (act === 'take') whTake(portId, gid, n);
+      const gid = el.getAttribute('data-whopen');
+      const m2 = document.getElementById('modalBody'); const sc = m2 ? m2.scrollTop : 0;
+      WH_CART.open = (WH_CART.open === gid) ? null : gid;
       whOpenSheet(portId, tab);
+      requestAnimationFrame(() => { const m3 = document.getElementById('modalBody'); if (m3) m3.scrollTop = sc; });
     };
   });
+  /* 최저 · − · + · MAX */
+  document.querySelectorAll('#modalBody [data-whst]').forEach(el => {
+    el.onclick = (ev) => {
+      if (ev) ev.stopPropagation();
+      if (el.classList.contains('dis')) return;
+      whCartStep(portId, tab, el.getAttribute('data-whg'), el.getAttribute('data-whst'));
+      whCartPaint(portId, tab);
+      try { if (typeof sfx === 'function') sfx('click', .12); } catch (e) { }
+    };
+  });
+  /* 직접 숫자 입력 */
+  document.querySelectorAll('#modalBody [data-whin]').forEach(el => {
+    const gid = el.getAttribute('data-whin');
+    el.addEventListener('input', () => {
+      const max = whCartMax(portId, tab, gid);
+      let v = parseInt(el.value, 10); if (!isFinite(v) || v < 0) v = 0;
+      if (v > max) { v = max; el.value = String(max); }
+      whCartSet(portId, tab, gid, v);
+      whCartPaint(portId, tab);
+    });
+    el.addEventListener('blur', () => { const q = WH_CART.sel[gid] || 0; el.value = q > 0 ? String(q) : ''; whCartPaint(portId, tab); });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
+  });
+  /* 초기화 · 확정 · 닫기 */
+  const rs = document.querySelector('#modalBody [data-whreset]');
+  if (rs) rs.onclick = () => { WH_CART.sel = {}; whOpenSheet(portId, tab); toast(T('선택을 지웠습니다', 'Selection cleared'), 1200); };
+  const cf = document.querySelector('#modalBody [data-whconfirm]');
+  if (cf) cf.onclick = () => { if (cf.classList.contains('dis') || cf.disabled) return; whCartCommit(portId, tab); WH_CART.open = null; whOpenSheet(portId, tab); };
+  document.querySelectorAll('#modalBody [data-whclose]').forEach(el => { el.onclick = () => closeSheet(); });
   document.querySelectorAll('#modalBody [data-wh-up]').forEach(el => {
-    el.onclick = () => {
-      if (el.classList.contains('dis')) return;
-      whExpand(portId);
-      whOpenSheet(portId, tab);
-    };
+    el.onclick = () => { if (el.classList.contains('dis')) return; whExpand(portId); whOpenSheet(portId, tab); };
   });
+  if (tab === 'store' || tab === 'take') whCartPaint(portId, tab);
+  if (keep) requestAnimationFrame(() => { const m4 = document.getElementById('modalBody'); if (m4) m4.scrollTop = keep; });
   try { window.__reopenSheet = () => whOpenSheet(portId, tab); } catch (e) { }
 }
 
@@ -759,7 +918,7 @@ function whRoomsInit() {
   }
 })();
 
-/* ---------------- 런던 「왕실 보험 거래소」 항차 1회 보험 시트 ---------------- */
+/* ---------------- 런던 「왕실 보험」 항차 1회 보험 시트 (1.1.10 — 교역소 문법 통일) ---------------- */
 function insHasCh2() {
   try {
     if (typeof M9 === 'undefined' || !M9 || !M9.started) return false;
@@ -768,6 +927,16 @@ function insHasCh2() {
     return !!(sc && sc.ch === 2);
   } catch (e) { return false; }
 }
+/* 해지 — 보험료 환불 없음 · 다음 항구 입항 자동 종료는 그대로 */
+function insCancel() {
+  const I = insEnsure(); if (!I) return { ok: false };
+  if (!I.active) { toast(T('유효한 항차 보험이 없습니다', 'No active voyage insurance'), 1600); return { ok: false, why: 'none' }; }
+  I.active = 0; I.endedDay = whToday();
+  try { if (typeof sfx === 'function') sfx('click', .2); } catch (e) { }
+  toast(T('🛡 항차 보험을 해지했습니다 — 보험료는 환불되지 않습니다', '🛡 Voyage insurance cancelled — the premium is not refunded'), 2200);
+  whMarkSave();
+  return { ok: true };
+}
 function insOpenSheet() {
   whInjectCSS();
   try { if (typeof trInit === 'function') trInit(); } catch (e) { }
@@ -775,58 +944,55 @@ function insOpenSheet() {
   const edith = insEdith(), rate = insRate(), gold = Math.floor(S.gold || 0);
   const val = insCargoValue('london'), prem = insPremium('london');
   const active = !!I.active;
-  const kv = (k, v, cls) => '<div class="whk"><span>' + k + '</span><b' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</b></div>';
-  let h = '<div class="bkhead">' +
-    '<div class="bkpt"><canvas id="insptcv" width="120" height="160"></canvas></div>' +
-    '<div class="bkhd"><b class="bkbn">' + T('왕실 보험 거래소', 'Royal Insurance Exchange') + '</b>' +
-    '<span class="bknm">' + T('펜윅 · 거래소 서기', 'Fenwick · Exchange clerk') + '</span>' +
-    '<span class="bksub">' + T('항차 1회 화물 · 선박 보험', 'One-voyage cargo & hull insurance') + '</span></div></div>';
-  if (edith) h += '<div class="bkbadge">' + T('🪙 에디스 콜 우대 — 보험료 4% (기본 5% · 최소 100 G)', '🪙 Edith Cole perk — premium 4% (base 5% · min 100 G)') + '</div>';
-  if (active) {
-    h += '<div class="bkcard">' +
-      kv(T('보험 상태', 'Policy'), T('🛡 유효', '🛡 Active')) +
-      kv(T('가입 항구', 'Bought at'), T(WH_PORTS[I.port || 'london'] ? WH_PORTS[I.port || 'london'].city.ko : '런던', WH_PORTS[I.port || 'london'] ? WH_PORTS[I.port || 'london'].city.en : 'London')) +
-      kv(T('보험료', 'Premium'), num(I.prem || 0) + ' G') +
-      kv(T('보상률', 'Payout'), T('손실의 70%', '70% of loss')) + '</div>';
-    h += '<div class="whwline">' + T('항차 중 해전 패배 · 난파 · 폭풍 피해가 나면 화물·수리 손실의 70%를 자동으로 환급합니다.', 'If battle defeat, shipwreck or storm damage strikes on this voyage, 70% of the cargo and repair loss is refunded automatically.') + '</div>';
-    h += '<div class="whwline">' + T('다음 항구에 무사히 입항하면 자동으로 종료됩니다 — 서류·만기 없음.', 'Ends by itself on your next safe landfall — no papers, no expiry.') + '</div>';
-    if ((I.claims || 0) > 0) h += '<div class="whperk on">' + T('지금까지 환급 — ' + num(I.claims) + ' G', 'Refunded so far — ' + num(I.claims) + ' G') + '</div>';
-  } else {
-    h += '<div class="bkcard">' +
-      kv(T('배 화물 가치', 'Cargo value'), num(val) + ' G') +
-      kv(T('보험료 (' + Math.round(rate * 100) + '%)', 'Premium (' + Math.round(rate * 100) + '%)'), num(prem) + ' G') +
-      kv(T('손실 보상', 'Loss payout'), T('70% 환급', '70% refund')) +
-      kv(T('보유 금화', 'Gold in hand'), num(gold) + ' G') + '</div>';
-    const can = gold >= prem;
-    h += '<button type="button" class="bkbtn wide go' + (can ? '' : ' dis') + '" data-ins-buy="1">' + T('🛡 항차 보험 가입 (' + num(prem) + ' G)', '🛡 Take voyage insurance (' + num(prem) + ' G)') + '</button>';
-    if (!can) h += '<div class="whwline">' + T('금화가 ' + num(prem - gold) + ' G 부족합니다.', 'Short by ' + num(prem - gold) + ' G.') + '</div>';
-    h += '<div class="whwline">' + T('보험료 = 출항 전 현재 배 화물 가치의 ' + Math.round(rate * 100) + '%' + (edith ? ' (에디스 콜 탑승)' : ' (에디스 콜 탑승 시 4%)') + ' · 최소 100 G', 'Premium = ' + Math.round(rate * 100) + '% of your cargo value at sign-up' + (edith ? ' (Edith Cole aboard)' : ' (4% with Edith Cole aboard)') + ' · min 100 G') + '</div>';
-    h += '<div class="whwline">' + T('해전 패배 · 난파 · 폭풍 피해 시 화물·수리 손실의 70% 자동 환급.', 'Battle defeat, shipwreck or storm damage refunds 70% of cargo and repair loss.') + '</div>';
-    h += '<div class="whwline">' + T('다음 항구에 무사 입항하면 자동 종료 — 서류·만기 부담 없음.', 'Ends on your next safe landfall — no paperwork or expiry.') + '</div>';
-  }
+  const shownPrem = active ? (I.prem || prem) : prem;
+  let h = '<div class="trsumline"><span>' + T('금화', 'Gold') + ' <b class="gold">' + num(gold) + ' G</b></span>' +
+    '<span>' + T('화물 가치', 'Cargo') + ' <b>' + num(val) + ' G</b></span>' +
+    '<span>' + T('보험료', 'Premium') + ' <b>' + num(shownPrem) + ' G</b></span></div>';
+  h += '<div class="whrules">' +
+    '<div class="whkv"><span>' + T('보장 범위', 'Cover') + '</span><b>' + T('해전 패배 · 난파 · 폭풍', 'Battle · wreck · storm') + '</b></div>' +
+    '<div class="whkv"><span>' + T('손실 환급률', 'Refund') + '</span><b class="gold">' + T('70% 자동 환급', '70% auto refund') + '</b></div>' +
+    '<div class="whkv"><span>' + T('유효 기간', 'Valid until') + '</span><b>' + T('다음 항구 입항 시 종료', 'Next port of call') + '</b></div>' +
+    '<div class="whkv"><span>' + T('현재 상태', 'Status') + '</span><b class="' + (active ? 'gold' : '') + '">' +
+      (active ? '🛡 ' + T('유효 · ' + (WH_PORTS[I.port || 'london'] ? WH_PORTS[I.port || 'london'].city.ko : '런던'), 'Active · ' + (WH_PORTS[I.port || 'london'] ? WH_PORTS[I.port || 'london'].city.en : 'London')) + ' · ' + num(I.prem || 0) + ' G' : T('미가입', 'Not insured')) + '</b></div>' +
+    ((active && (I.claims || 0) > 0) ? '<div class="whkv"><span>' + T('지금까지 환급', 'Refunded') + '</span><b class="gold">' + num(I.claims) + ' G</b></div>' : '') +
+    '</div>';
+  h += '<div class="trhint one">' + (active
+    ? T('해전 패배 · 난파 · 폭풍 손실의 70%를 자동 환급합니다', '70% of battle, wreck or storm losses is refunded automatically')
+    : T('출항 전 배 화물 가치의 ' + Math.round(rate * 100) + '% (최소 100 G) · 입항 시 자동 해지', Math.round(rate * 100) + '% of cargo value (min 100 G) · ends at port')) + '</div>';
   if (insHasCh2()) {
     h += '<div class="trsec">' + T('2장 「청어와 사슬」 · 거래소의 서류', 'Chapter 2 · Papers at the Exchange') + '</div>';
-    h += '<div class="trnote" style="margin-top:0">' + T('2장 「청어와 사슬」 — 보험 거래소에서 서류를 확인하십시오.', 'Ch2 “Herring and Chain” — check the papers at the insurance exchange.') + '</div>';
     h += '<button type="button" class="bkbtn wide" data-ins-paper="1">' + T('📜 서류 확인', '📜 Check the papers') + '</button>';
   }
-  openSheet(T('🛡 왕실 보험 거래소', '🛡 Royal Insurance Exchange'), h, [[T('닫기', 'Close'), closeSheet, 'ghost']]);
+  /* 하단 고정 바 — [가입/해지] [닫기] */
+  let top = '', btn = '';
+  if (active) {
+    top = '<div class="tf1"><span>' + T('보험 유효', 'Policy active') + '</span><span>' + T('환급률 <b class="gold">70%</b>', 'Refund <b class="gold">70%</b>') + '</span></div>';
+    btn = '<button class="trb go" data-ins-cancel="1">' + T('보험 해지', 'Cancel policy') + '</button>';
+  } else {
+    const can = gold >= prem;
+    top = '<div class="tf1"><span>' + T('결제 예정', 'To pay') + '</span><span><b class="gold">' + num(prem) + ' G</b> <i>(' + T('가입 후 ', 'after ') + num(Math.max(0, gold - prem)) + ' G)</i></span></div>' +
+      (can ? '' : '<div class="tf2 bad" style="color:#ff9f7a">' + T('금화가 ' + num(prem - gold) + ' G 부족합니다', 'Short by ' + num(prem - gold) + ' G') + '</div>');
+    btn = '<button class="trb go' + (can ? '' : ' dis') + '" data-ins-buy="1">' + T('항차 보험 가입 (' + num(prem) + ' G)', 'Insure (' + num(prem) + ' G)') + '</button>';
+  }
+  h += '<div class="trfootgap" style="height:calc(var(--u)*16)"></div><div class="trfoot">' + top + '<div class="tf3 insf">' + btn +
+    '<button class="trb" data-ins-close="1">' + T('닫기', 'Close') + '</button></div></div>';
+  openSheet(T('🛡 왕실 보험', '🛡 Royal Insurance'), h, []);
   const mb = document.getElementById('modalBody');
-  if (mb) mb.classList.add('shmod');
-  try { if (mb) sheetScrollCue(mb); } catch (e) { }
-  const cv = document.getElementById('insptcv');
-  if (cv) {
-    try {
-      ptImg('fenwick'); ptPaint(cv, 'fenwick');
-      const im = PT.imgs['fenwick'];
-      if (im && !im.complete) im.addEventListener('load', () => { try { ptPaint(cv, 'fenwick'); } catch (e) { } }, { once: true });
-    } catch (e) { }
+  if (mb) mb.classList.add('trsheet');
+  if (edith && mb) {
+    const h3 = mb.querySelector('h3');
+    if (h3) { const sp = document.createElement('span'); sp.className = 'whchip'; sp.textContent = T('에디스 4%', 'Edith 4%'); h3.appendChild(sp); }
   }
   document.querySelectorAll('#modalBody [data-ins-buy]').forEach(el => {
     el.onclick = () => { if (el.classList.contains('dis')) return; insBuy('london'); insOpenSheet(); };
   });
+  document.querySelectorAll('#modalBody [data-ins-cancel]').forEach(el => {
+    el.onclick = () => { insCancel(); insOpenSheet(); };
+  });
   document.querySelectorAll('#modalBody [data-ins-paper]').forEach(el => {
     el.onclick = () => { closeSheet(); try { toast(T('단서를 얻었습니다 — 보험 장부의 각주', 'Clue gained — a footnote in the insurance ledger')); } catch (e) { } };
   });
+  document.querySelectorAll('#modalBody [data-ins-close]').forEach(el => { el.onclick = () => closeSheet(); });
   try { window.__reopenSheet = () => insOpenSheet(); } catch (e) { }
 }
 
@@ -1066,7 +1232,13 @@ window.whQA = {
   insBuy(portId) { return insBuy(portId || 'london'); },
   insClaim(loss, cause) { return insClaim(loss, cause || 'storm'); },
   insEnd() { return insEnd(); },
+  insCancel() { return insCancel(); },
   insOpen() { insOpenSheet(); },
+  cart(portId, tab) { return { pid: WH_CART.pid, tab: WH_CART.tab, sel: JSON.parse(JSON.stringify(WH_CART.sel)), open: WH_CART.open, kinds: whCartKinds(), qty: whCartQty(), slots: whCartSlots() }; },
+  cartSet(portId, tab, gid, n) { return whCartSet(portId, tab, gid, n); },
+  cartStep(portId, tab, gid, m) { return whCartStep(portId, tab, gid, m); },
+  cartMax(portId, tab, gid) { return whCartMax(portId, tab, gid); },
+  cartCommit(portId, tab) { return whCartCommit(portId, tab); },
   storm() { return whStormStrike(); },
   reset() { S.wh = null; S.ins = null; whEnsure(); insEnsure(); return window.whQA.state(); }
 };

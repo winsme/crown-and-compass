@@ -1226,15 +1226,12 @@ function openM8CityMap() {
   for (const dd of d.doors) {
     /* 2026-12-18 — 5번 성전·6번 알현실(landmark 포함)에도 1~4번과 다른 색 원형 배지 */
     const kk = dd.kind === 'landmark' ? (dd.room || 'temple') : dd.kind;
-    const isBank = (kk === 'bank');
-    const isWh = (kk === 'wh');
     const col = KC[kk] || KC.landmark;
     const goal = _isGoal(dd);
     if (goal) goalDoor = dd;
-    /* 1.1.8 — 7대 권역 은행은 숫자 대신 🏦 핀(금색). 누르면 길을 따라 은행 문 앞까지 자동 보행 → 입장 */
-    /* 1.1.9 — 7대 권역 창고는 📦 핀(구릿빛). 누르면 실제 길을 따라 창고 문 앞까지 자동 보행 → 입장 */
-    pins += '<div class="m8cp' + (isBank ? ' bank' : (isWh ? ' wh' : '')) + (goal ? ' goal' : '') + '" style="left:' + (dd.x * 100).toFixed(2) + '%;top:' + (dd.y * 100).toFixed(2) + '%;' + ((isBank || isWh) ? '' : 'background:' + col + ';') +
-      (goal ? 'box-shadow:0 0 0 calc(var(--u)*2.6) #ffe08a, 0 0 calc(var(--u)*12) #ffd980;z-index:3' : '') + '">' + (isBank ? '🏦' : (isWh ? '📦' : dd.n)) + (goal ? '<i style="position:absolute;left:50%;top:-90%;transform:translateX(-50%);font-style:normal;font-size:calc(var(--u)*17);line-height:1">🎯</i>' : '') + '</div>';
+    /* 1.1.10 — 은행·창고도 다른 건물과 똑같이 번호 핀(dd.n — 예: 부산포 8 은행 · 9 창고). 누르면 실제 길 자동 보행 → 입장 그대로 */
+    pins += '<div class="m8cp' + (goal ? ' goal' : '') + '" style="left:' + (dd.x * 100).toFixed(2) + '%;top:' + (dd.y * 100).toFixed(2) + '%;background:' + col + ';' +
+      (goal ? 'box-shadow:0 0 0 calc(var(--u)*2.6) #ffe08a, 0 0 calc(var(--u)*12) #ffd980;z-index:3' : '') + '">' + dd.n + (goal ? '<i style="position:absolute;left:50%;top:-90%;transform:translateX(-50%);font-style:normal;font-size:calc(var(--u)*17);line-height:1">🎯</i>' : '') + '</div>';
   }
   for (const sp of (d.spots || [])) {
     pins += '<div class="m8cp sp" style="left:' + (sp.x * 100).toFixed(2) + '%;top:' + (sp.y * 100).toFixed(2) + '%"></div>';
@@ -1257,8 +1254,9 @@ function openM8CityMap() {
     const kk = dd.kind === 'landmark' ? (dd.room || 'temple') : dd.kind;
     const nm = KNAME[kk] || KNAME.landmark;
     const goal = _isGoal(dd);
-    listHtml += '<button type="button" data-m8door="' + i + '" style="text-align:left;padding:calc(var(--u)*6) calc(var(--u)*8);border-radius:calc(var(--u)*7);border:calc(var(--u)*1.4) solid ' + (goal ? '#ffe08a' : (kk === 'bank' ? 'rgba(245,208,97,.85)' : (kk === 'wh' ? 'rgba(201,138,60,.85)' : 'rgba(201,163,83,.55)'))) + ';background:' + (goal ? 'rgba(90,61,20,.9)' : (kk === 'bank' ? 'rgba(74,54,18,.72)' : (kk === 'wh' ? 'rgba(66,44,20,.72)' : 'rgba(20,18,12,.6)'))) + ';color:#ffe8b6;font-family:Hahmlet,serif;font-weight:700;font-size:calc(var(--u)*17);cursor:pointer">' +
-      (goal ? '🎯 ' : '') + (kk === 'bank' ? '🏦 ' + T(nm.ko, nm.en) : (kk === 'wh' ? '📦 ' + T(nm.ko, nm.en) : (dd.n + '. ' + T(nm.ko, nm.en)))) + '</button>';
+    /* 1.1.10 — 목록 라벨도 번호 체계 그대로: N. 은행 · M. 창고 (이모지 폐지) */
+    listHtml += '<button type="button" data-m8door="' + i + '" style="text-align:left;padding:calc(var(--u)*6) calc(var(--u)*8);border-radius:calc(var(--u)*7);border:calc(var(--u)*1.4) solid ' + (goal ? '#ffe08a' : 'rgba(201,163,83,.55)') + ';background:' + (goal ? 'rgba(90,61,20,.9)' : 'rgba(20,18,12,.6)') + ';color:#ffe8b6;font-family:Hahmlet,serif;font-weight:700;font-size:calc(var(--u)*17);cursor:pointer">' +
+      (goal ? '🎯 ' : '') + dd.n + '. ' + T(nm.ko, nm.en) + '</button>';
   });
   listHtml += '</div>';
   if (d.dock) {

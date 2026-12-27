@@ -963,6 +963,29 @@ function toast(msg, ms) {
   }
   toastShowNow(msg, ms);
 }
+/* 1.1.10 — 시트가 열려 있을 때 토스트를 시트 하단 고정 바(.trfoot · #mbtns) 바로 위에 띄운다.
+   (안드로이드 상태바 SKT 3:15·알림 배지와 절대 겹치지 않게 — 화면 맨 위 고정 top:4u 를 버린다) */
+function toastPlaceOverModal(t) {
+  try {
+    if (!t || !t.classList.contains('overmodal')) return;
+    const m = document.querySelector('.modal:not(.hidden)');
+    const st = document.getElementById('stage');
+    if (!m || !st) return;
+    const sr = st.getBoundingClientRect();
+    if (!sr.width) return;
+    const sheet = m.querySelector('.sheet');
+    const foot = m.querySelector('#modalBody .trfoot') || m.querySelector('#modalBody #mbtns');
+    let lim = sr.bottom;
+    if (foot) { const fr = foot.getBoundingClientRect(); if (fr.height > 0 && fr.top < sr.bottom && fr.bottom > sr.top + 20) lim = fr.top; }
+    else if (sheet) { const rr = sheet.getBoundingClientRect(); lim = Math.min(sr.bottom, rr.bottom); }
+    const th = t.offsetHeight || Math.round(sr.width * 0.08);
+    const gap = Math.max(6, Math.round(sr.width * 0.02));
+    let top = lim - th - gap - sr.top;
+    const minTop = Math.max(12, Math.round(sr.width * 0.18));   /* 상태바 아래 안전선 */
+    if (top < minTop) top = minTop;
+    t.style.top = Math.round(top) + 'px';
+  } catch (e) { }
+}
 function toastShowNow(msg, ms) {
   const t = $('#toast'); if (!t) return;
   t._roomHint = 0;
@@ -981,6 +1004,8 @@ function toastShowNow(msg, ms) {
   clearTimeout(t._t);
   /* 2026-12-24(7차) — 바다에서는 배너(자동항해·보급 경고) 아래로 자동 정렬, 끝나면 클래스 규칙 위치로 복귀 */
   try { if (typeof seaBannerLayout === 'function') seaBannerLayout(); } catch (e) { }
+  /* 1.1.10 — 시트 열림 중이면 하단 고정 바 바로 위로(seaBannerLayout 뒤에 잡아야 덮이지 않는다) */
+  try { toastPlaceOverModal(t); } catch (e) { }
   t._t = setTimeout(() => {
     t.classList.remove('show'); t._msg = null;
     try { if (typeof seaBannerLayout === 'function') seaBannerLayout(); } catch (e) { }

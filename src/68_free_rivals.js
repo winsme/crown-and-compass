@@ -518,6 +518,17 @@ function freeAdvisorTick() {
     freeAdvisorMoment('supply', { portId: portId, which: empty ? 'empty' : ((fd <= 3 && wd <= 3) ? 'both' : (fd <= 3 ? 'food' : 'water')) });
   } catch (e) { }
 }
+/* 1.1.10 — 부관 초상화 프리로드: 루트 선택 화면이 열릴 때/브리핑 전에 미리 받아 decode → 카드가 열리는 순간 0ms 표시(빈 칸 깜빡임 0) */
+function frvPreloadPortrait(pt) {
+  try {
+    if (!pt) return;
+    const im = ptImg(pt); if (!im) return;
+    try { if (im.decode) { const pr = im.decode(); if (pr && pr.catch) pr.catch(() => { }); } } catch (e) { }
+  } catch (e) { }
+}
+function frvPreloadOfficers() {
+  try { for (const k in FREE_OFFICER_PORTRAIT) frvPreloadPortrait(FREE_OFFICER_PORTRAIT[k]); } catch (e) { }
+}
 function freeAdvisorIntro(route) {
   try {
     if (!freeOn()) return;
@@ -528,19 +539,18 @@ function freeAdvisorIntro(route) {
     if (!steps.length) return;
     const en = (typeof LANG !== 'undefined' && LANG === 'en');
     const pt = FREE_OFFICER_PORTRAIT[c.id] || '';
-    const mapLbl = (rt === 'explorer') ? T('🏛 세계 발견록 보기', '🏛 World Wonders') : T('🏴 해역 패권 지도 보기', '🏴 Dominance chart');
+    frvPreloadOfficers();
+    /* 1.1.10 — 사용자 지시: 상단 「출항 브리핑 ⚔ 패왕의 길」 알약 배지 · 하단 「출항 준비 / 해역 패권 지도 보기」 2버튼 전부 제거.
+       카드만 깔끔하게 — 대화 끝까지 탭하면 마지막 줄 「닫기 ▾」 → 한 번 더 탭하면 스르륵 닫히고 바로 항구 보행(지도·발견록은 항해 일지에 있음) */
     frvSceneOpen({
       stage: 'brief_' + rt,
-      reg: { ko: '출항 브리핑', en: 'Departure Briefing' },
-      house: { ko: cfg.icon + ' ' + cfg.ko, en: cfg.icon + ' ' + cfg.en },
       who: { a: { name: en ? c.en : c.name, role: en ? c.roleEn : c.role, pt: pt } },
       steps: steps,
       opts: [],
-      foot: {
-        main: T('출항 준비', 'Set sail'), mainCls: 'pri', mainFn: frvClose,
-        sub: { label: mapLbl, fn: () => { frvClose(); setTimeout(() => { try { if (rt === 'explorer' && typeof wonderOpenCodex === 'function') wonderOpenCodex(); else freeOpenRivalsSheet(); } catch (e) { } }, 160); } }
-      }
+      foot: { none: true }
     });
+    /* 열린 직후 한 프레임 더 그려 초상화 캔버스가 빈 칸 없이 바로 차게 */
+    try { requestAnimationFrame(() => { try { if (RVT.open && RVT.stage === 'brief_' + rt) frvPaintFor(pt); } catch (e) { } }); } catch (e) { }
   } catch (e) { }
 }
 
@@ -645,6 +655,11 @@ const FREE = { battleFrom: null, cardOpen: null, afterCard: null, badgeLast: 0, 
        항구맵은 그대로 또렷하게(어둠·블러 없음) · 왼쪽 초상화 + 오른쪽 이름·직함·대사 · 카드 바로 아래 고정 버튼 */
     '#frvd{position:absolute;inset:0;z-index:85;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:calc(var(--u)*8);padding:0 calc(var(--u)*10) calc(var(--u)*428);color:#eadfbf;pointer-events:none}',
     '#frvd.hidden{display:none}',
+    /* 1.1.10 — 부관 브리핑: 위 알약 배지·하단 버튼 없이 카드만 · 닫힐 때 스르륵(0.18초) */
+    '#frvd{transition:opacity .18s ease,transform .18s ease}',
+    '#frvd.closing{opacity:0;transform:translateY(calc(var(--u)*14))}',
+    '#frvd.closing .bx,#frvd.closing #frvdFoot{pointer-events:none}',
+    '#frvd.nohd .hd{display:none}',
     '#frvd .sh{display:none}',
     '#frvd .hd{position:relative;z-index:2;align-self:center;max-width:100%;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:calc(var(--u)*4) calc(var(--u)*10);padding:calc(var(--u)*3) calc(var(--u)*11);border-radius:calc(var(--u)*8);border:calc(var(--u)*1) solid rgba(201,162,75,.55);background:rgba(16,11,6,.84);box-shadow:0 calc(var(--u)*2) calc(var(--u)*8) rgba(0,0,0,.5);text-align:center}',
     '#frvd .hd .rg{font-size:calc(var(--u)*19);font-weight:700;color:#e2c07a;letter-spacing:calc(var(--u)*.6)}',
@@ -1563,16 +1578,18 @@ function freeStartRivalBattle(tid) {
 function freeGoalLine() {
   if (!freeOn()) return '';
   const id = freeRoute();
+  const fk = (v) => { v = Math.round(v || 0); return v >= 1000 ? ((Math.round(v / 100) / 10).toString().replace(/\.0$/, '') + 'k') : String(v); };
   if (id === 'merchant') {
     const st = freeTycoonStats();
-    return T('거상의 길 · 총자산 ' + num(st.assets) + ' / ' + num(st.assetsGoal) + ' G', 'Merchant’s road · assets ' + num(st.assets) + ' / ' + num(st.assetsGoal) + ' G');
+    /* 1.1.10 — 영문 목표 배지 축약(17k/120k G): 우상단 Sail 버튼과 겹치지 않게 한 줄에 들어가도록 */
+    return T('거상의 길 · ' + num(st.assets) + ' / ' + num(st.assetsGoal) + ' G', 'Merchant’s · ' + fk(st.assets) + '/' + fk(st.assetsGoal) + ' G');
   }
   if (id === 'explorer') {
     const wn = (typeof wonderFoundCount === 'function') ? wonderFoundCount() : 0;
-    return T('탐험가의 길 · 세계 유적 ' + wn + ' / 5', 'Explorer’s road · wonders ' + wn + ' / 5');
+    return T('탐험가의 길 · 세계 유적 ' + wn + ' / 5', 'Explorer’s · Wonders ' + wn + '/5');
   }
   const n = freeConqueredCount();
-  return T('패왕의 길 · 해역 제압 ' + n + ' / 5', 'Conqueror’s road · Seas held ' + n + ' / 5');
+  return T('패왕의 길 · 해역 제압 ' + n + ' / 5', 'Conqueror’s · Seas ' + n + '/5');
 }
 function freeMenuStatusLine() {
   const F = freeStRO();
@@ -1593,6 +1610,7 @@ function freeGoalBadge() {
     const ar = el.querySelector('.ar'); if (ar) { ar.textContent = '›'; ar.style.transform = ''; }
     document.querySelectorAll('#m9goal .dst').forEach(e => e.remove());
     el.classList.remove('arrived');
+    el.classList.add('free');   /* 1.1.10 — 자유 목표 배지는 폭을 제한해 우상단 Sail 표지와 겹치지 않게 */
     const m0 = S.mode || '';
     el.classList.toggle('sea', m0 === 'sea');
     el.classList.toggle('hidden', m0 === 'title' || m0 === 'battle' || /^ruin[123]$/.test(m0) || !!FREE.cardOpen);
@@ -1804,6 +1822,7 @@ function freeStart(hero, port, route) {
   try { if (typeof closeSheet === 'function') closeSheet(); } catch (e) { }
   FREE._rivalDone = null; FREE.cardOpen = null; FREE.battleFrom = null;
   const pid = (port === 'plymouth' || port === 'lisbon') ? port : 'london';
+  try { frvPreloadOfficers(); } catch (e) { }   /* 1.1.10 — 브리핑 카드 열기 전에 부관 초상화 프리로드 */
   fadeTo(() => {
     freeEnterPort(pid);
     setTimeout(() => { try { freeSave(); } catch (e) { } }, 300);
@@ -1862,6 +1881,7 @@ function freeModeCardsHTML() {
     '<div class="frm-note">' + T('두 모드의 저장은 완전히 분리되어 있습니다 — 서로 덮어쓰지 않습니다.', 'The two modes save separately and never overwrite each other.') + '</div>';
 }
 function freeOpenModePicker() {
+  try { frvPreloadOfficers(); } catch (e) { }   /* 1.1.10 — 부관 초상화 미리 받기 */
   openSheet(T('모드 선택', 'Choose a mode'), freeModeCardsHTML(), [[T('닫기', 'Close'), closeSheet, 'ghost']]);
   document.querySelectorAll('#modalBody [data-frmmode]').forEach(el => {
     el.onclick = (ev) => {
@@ -1873,6 +1893,7 @@ function freeOpenModePicker() {
   });
 }
 function freeOpenFreeStartSheet() {
+  try { frvPreloadOfficers(); } catch (e) { }   /* 1.1.10 — 루트 선택 화면이 열릴 때 beatrice·tom·martin 초상화 프리로드 */
   const sel = { hero: ((typeof M9 !== 'undefined' && M9 && M9.hero) === 'evelyn') ? 'evelyn' : 'edward', port: 'london',
     route: freeRouteNorm((typeof S !== 'undefined' && S && S.freeRoute) || 'conqueror') };
   const fi = freeSaveInfo();
@@ -2252,10 +2273,11 @@ function frvModalEl() {
 /* 1.1.7 — #frvd 하단 고정 바 설정: 기본(라이벌 대사)은 「닫기」 하나, 부관 브리핑은 2버튼(출항 준비 / 해역 패권 지도 보기) */
 function frvSetFoot(o) {
   const fc = document.getElementById('frvdClose'), fs = document.getElementById('frvdSub'), ft = document.getElementById('frvdFoot');
+  const none = !!(o && o.none);   /* 1.1.10 — 부관 브리핑은 하단 버튼 바 자체를 띄우지 않는다 */
   const sub = (o && o.sub) ? o.sub : null;
   RVT.footMain = (o && typeof o.mainFn === 'function') ? o.mainFn : null;
   RVT.footSub = sub ? sub.fn : null;
-  if (ft) ft.classList.toggle('two', !!sub);
+  if (ft) { ft.style.display = none ? 'none' : ''; ft.classList.toggle('two', !!sub); }
   if (fc) { fc.textContent = (o && o.main) ? o.main : T('닫기', 'Close'); fc.className = (o && o.mainCls) ? o.mainCls : ''; }
   if (fs) { fs.textContent = sub ? sub.label : ''; fs.className = ''; }
 }
@@ -2272,7 +2294,9 @@ function frvSceneOpen(o) {
   const rg = document.getElementById('frvdReg'), hs = document.getElementById('frvdHouse');
   if (rg) rg.textContent = o.reg ? (en ? o.reg.en : o.reg.ko) : '';
   if (hs) hs.textContent = o.house ? (en ? o.house.en : o.house.ko) : '';
-  el.classList.remove('hidden');
+  try { el.classList.toggle('nohd', !(o.reg || o.house)); } catch (e) { }   /* 1.1.10 — 위 알약 배지가 없으면 그 줄을 아예 숨긴다 */
+  try { clearTimeout(RVT._closeT); } catch (e) { }
+  el.classList.remove('hidden'); el.classList.remove('closing');
   frvSetFoot(o.foot || null);
   try { if (typeof closeDialog === 'function') closeDialog(); } catch (e) { }
   try { if (typeof haptic === 'function') haptic(12); } catch (e) { }
@@ -2315,7 +2339,9 @@ function freeRivalTalk(tid, stage, o) {
   const rg = document.getElementById('frvdReg'), hs = document.getElementById('frvdHouse');
   if (rg) rg.textContent = en ? r.reg.en : r.reg.ko;
   if (hs) hs.textContent = en ? r.house.en : (r.house.ko + ' ' + r.epi.ko);
-  el.classList.remove('hidden');
+  try { el.classList.remove('nohd'); clearTimeout(RVT._closeT); } catch (e) { }
+  el.classList.remove('hidden'); el.classList.remove('closing');
+  try { frvPreloadPortrait(r.pt); frvPreloadPortrait(frvHeroInfo().id); } catch (e) { }   /* 1.1.10 — 초상화 미리 받아 두기 */
   frvSetFoot(null);   /* 1.1.5 — 하단 고정 닫기 버튼(라이벌 대사 기본값) */
   try { if (typeof closeDialog === 'function') closeDialog(); } catch (e) { }
   try { if (typeof haptic === 'function') haptic(12); } catch (e) { }
@@ -2330,7 +2356,7 @@ function frvShowStep() {
   const note = document.getElementById('frvdNote'), cap = document.getElementById('frvdCap'), bx = document.getElementById('frvdBd'), frame = document.getElementById('frvdFrame');
   if (opts) opts.innerHTML = '';
   if (note) { note.textContent = ''; }
-  if (nx) { nx.classList.add('off'); nx.textContent = T('탭해서 계속 ▼', 'Tap to continue ▼'); }
+  if (nx) { nx.classList.add('off'); nx.textContent = T('탭해서 계속 ▼', 'Tap to continue ▼'); nx.style.display = ''; }
   RVT.ended = false;
   frvSizePortrait();
   if (sp) {
@@ -2372,14 +2398,19 @@ function frvTap() {
     if (RVT.i >= RVT.steps.length - 1) frvEnd(); else if (nx) nx.classList.remove('off');
     return;
   }
-  if (RVT.ended) return;
+  if (RVT.ended) {
+    /* 1.1.10 — 선택지 버튼이 없는 카드(부관 브리핑 등)는 마지막 줄에서 한 번 더 탭하면 스르륵 닫힌다 */
+    const box = document.getElementById('frvdOpts');
+    if (!box || !box.children.length) frvFootClose();
+    return;
+  }
   if (RVT.i < RVT.steps.length - 1) { RVT.i++; frvShowStep(); }
   else frvEnd();
   try { if (typeof sfx === 'function') sfx('click', .15); } catch (e) { }
 }
 function frvEnd() {
   RVT.ended = true;
-  const nx = document.getElementById('frvdNx'); if (nx) nx.classList.add('off');
+  const nx = document.getElementById('frvdNx');
   const note = document.getElementById('frvdNote'); if (note) note.textContent = RVT.note || '';
   const box = document.getElementById('frvdOpts'); if (!box) return;
   box.innerHTML = '';
@@ -2396,6 +2427,11 @@ function frvEnd() {
     el.innerHTML = '<span>▸</span><b>' + b.label + '</b>';
     el.onclick = (ev) => { ev.stopPropagation(); try { if (b.fn) b.fn(); } catch (e) { } };
     box.appendChild(el);
+  }
+  /* 1.1.10 — 버튼이 없으면 마지막 줄 「닫기 ▾」만 조용히 남긴다(탭하면 닫힘) · 버튼이 있으면 접기 안내 숨김 */
+  if (nx) {
+    if (!btns.length) { nx.textContent = T('닫기 ▾', 'Close ▾'); nx.classList.remove('off'); }
+    else nx.classList.add('off');
   }
 }
 /* 1.1.5 — 대사창 하단 고정 닫기: 컷씬(onDone)은 '계속'과 같은 경로로 이어 가 뒤따르는 CG·시트가 빠지지 않게 한다 */
@@ -2415,7 +2451,13 @@ function frvFootClose() {
 function frvClose() {
   RVT.open = false; clearInterval(RVT.typing); RVT.typing = null; RVT.ended = false;
   RVT.scene = null; RVT.footMain = null; RVT.footSub = null;
-  const el = document.getElementById('frvd'); if (el) el.classList.add('hidden');
+  const el = document.getElementById('frvd');
+  if (el) {
+    /* 1.1.10 — 카드가 스르륵 사라진다(0.18초) · 그 사이 새 대사가 열리면 취소 */
+    el.classList.add('closing');
+    try { clearTimeout(RVT._closeT); } catch (e) { }
+    RVT._closeT = setTimeout(() => { try { if (!RVT.open) { el.classList.add('hidden'); el.classList.remove('closing'); } } catch (e) { } }, 190);
+  }
   const box = document.getElementById('frvdOpts'); if (box) box.innerHTML = '';
   try { frvSetFoot(null); } catch (e) { }
   try { if (typeof sfx === 'function') sfx('click', .2); } catch (e) { }

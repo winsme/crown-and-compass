@@ -296,6 +296,7 @@ function m9GoalNav() {
 }
 function m9GoalBadge() {
   const el = $('#m9goal'); if (!el) return;
+  try { el.classList.remove('free'); } catch (e) { }   /* 1.1.10 — 자유 항해 전용 배지 폭 제한 해제 */
   const txt = m9GoalLine();
   const tx = el.querySelector('.tx'); if (tx) tx.textContent = txt;
   const ar = el.querySelector('.ar');

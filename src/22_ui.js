@@ -129,7 +129,7 @@ function openSheet(title, html, buttons) {
   try {
     const stg = $('#stage'); if (stg) stg.classList.add('sheetopen');
     if (typeof toastRoomHintDismiss === 'function') toastRoomHintDismiss();   /* 9차 — 방 입장 안내 토스트는 시트가 열리면 즉시 숨긴다 */
-    const tt = $('#toast'); if (tt && tt.classList.contains('show')) { tt.classList.add('overmodal'); tt.style.top = ''; }   /* 2026-12-24(8차) — 바다 배너 정렬이 남긴 인라인 top 을 지워 오버레이 규칙이 먹게 */
+    const tt = $('#toast'); if (tt && tt.classList.contains('show')) { tt.classList.add('overmodal'); tt.style.top = ''; try { if (typeof toastPlaceOverModal === 'function') toastPlaceOverModal(tt); } catch (e2) { } try { requestAnimationFrame(() => { try { if (typeof toastPlaceOverModal === 'function') toastPlaceOverModal(tt); } catch (e3) { } }); } catch (e2) { } }   /* 2026-12-24(8차) — 바다 배너 정렬이 남긴 인라인 top 을 지워 오버레이 규칙이 먹게 · 1.1.10 시트 하단 바 위로 */
   } catch (e) { }
   /* 2026-12-24(5차) — 시트 내용이 화면보다 길면 아래쪽이 '잘린' 것처럼 보이지 않게 흐림 처리로 더 있음을 알린다 */
   try { sheetScrollCue(b); } catch (e) { }
@@ -142,7 +142,7 @@ function sheetScrollCue(b) {
   }
   requestAnimationFrame(() => { try { b.classList.toggle('more', b.scrollHeight - b.scrollTop - b.clientHeight > 10); } catch (e) { } });
 }
-function closeSheet() { $('#modal').classList.add('hidden'); const b = $('#modalBody'); if (b) { b.classList.remove('m7parch'); b.classList.remove('shmod'); b.classList.remove('trsheet'); b.classList.remove('more'); b.classList.remove('up-sheet'); b.classList.remove('up-en'); } try { const stg = $('#stage'); if (stg) stg.classList.remove('sheetopen'); const tt = $('#toast'); if (tt) tt.classList.remove('overmodal'); } catch (e) { } }
+function closeSheet() { $('#modal').classList.add('hidden'); const b = $('#modalBody'); if (b) { b.classList.remove('m7parch'); b.classList.remove('shmod'); b.classList.remove('trsheet'); b.classList.remove('more'); b.classList.remove('up-sheet'); b.classList.remove('up-en'); } try { const stg = $('#stage'); if (stg) stg.classList.remove('sheetopen'); const tt = $('#toast'); if (tt) { tt.classList.remove('overmodal'); if (tt.classList.contains('show')) { tt.style.top = ''; try { if (typeof seaBannerLayout === 'function') seaBannerLayout(); } catch (e2) { } } } } catch (e) { } }
 
 function openMap() {
   const rows = [
@@ -235,9 +235,17 @@ function openMenu() {
 (function sheetCloseX() {
   const m = document.getElementById('modal');
   if (!m) return;
+  /* 1.1.10 — 시트 자체의 항상 보이는 하단 닫기(.trfoot · shmod #mbtns)가 있으면 우상단 X 는 띄우지 않는다
+     (교역소·창고·은행·보험 = 하단 닫기 하나로 통일 · 폰 상태바 배지와 겹치던 X 제거) */
+  const hasOwnClose = () => {
+    const body = document.getElementById('modalBody'); if (!body) return false;
+    try { if (body.querySelector('.trfoot')) return true; } catch (e) { }
+    try { if (body.classList.contains('shmod') && body.querySelector('#mbtns .btn')) return true; } catch (e) { }
+    return false;
+  };
   const put = () => {
     try {
-      if (m.classList.contains('hidden')) { const old = m.querySelector(':scope > .shx'); if (old) old.remove(); return; }
+      if (m.classList.contains('hidden') || hasOwnClose()) { const old = m.querySelector(':scope > .shx'); if (old) old.remove(); return; }
       let b = m.querySelector(':scope > .shx');
       if (!b) {
         b = document.createElement('button');

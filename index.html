@@ -357,7 +357,7 @@ html[lang="en"] #hud .hudline{gap:calc(var(--u)*6)}
    모달 · 시트 — 양피지 헤더 + 마호가니
    ===================================================================== */
 .modal{position:absolute;inset:0;z-index:60;background:rgba(3,6,12,.94);display:flex;align-items:center;justify-content:center;padding:calc(var(--u)*22)}
-#modal > .shx{position:absolute;top:calc(var(--u)*14);right:calc(var(--u)*14);z-index:40;width:calc(var(--u)*64);height:calc(var(--u)*64);margin:0;padding:0;border-radius:calc(var(--u)*10);border:calc(var(--u)*2.6) solid #ffd978;
+#modal > .shx{position:absolute;top:max(calc(env(safe-area-inset-top, 0px) + var(--u)*14), var(--u)*64);right:calc(env(safe-area-inset-right, 0px) + var(--u)*14);z-index:40;width:calc(var(--u)*64);height:calc(var(--u)*64);margin:0;padding:0;border-radius:calc(var(--u)*10);border:calc(var(--u)*2.6) solid #ffd978;
   background-image:linear-gradient(180deg,#a5712c 0%,#6b4519 46%,#33200e 100%);color:#fff6dc;font-family:'Hahmlet','Noto Serif KR',serif;font-weight:700;font-size:calc(var(--u)*40);line-height:1;
   display:flex;align-items:center;justify-content:center;box-shadow:0 calc(var(--u)*4) calc(var(--u)*10) rgba(0,0,0,.6);cursor:pointer}
 #modal > .shx:active{filter:brightness(1.18)}
@@ -560,7 +560,8 @@ html[lang="en"] #hud .hudline{gap:calc(var(--u)*6)}
   background-image:linear-gradient(180deg,#f6ebcd,#e2cea2);border:calc(var(--u)*1.4) solid rgba(122,92,40,.95);
   font-size:calc(var(--u)*19);font-weight:600;letter-spacing:calc(var(--u)*.2);color:var(--ink);box-shadow:0 calc(var(--u)*6) calc(var(--u)*18) rgba(0,0,0,.6)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
-#toast.show.overdlg{top:calc(var(--u)*4);padding:calc(var(--u)*5) calc(var(--u)*14);font-size:calc(var(--u)*17);z-index:90}
+/* 1.1.10 — 상태바(안드로이드 SKT 3:15·알림 배지)와 겹치지 않게 safe-area + 최소 64u 아래로 */
+#toast.show.overdlg{top:max(calc(env(safe-area-inset-top, 0px) + var(--u)*14), var(--u)*64);padding:calc(var(--u)*5) calc(var(--u)*14);font-size:calc(var(--u)*17);z-index:90}
 /* 2026-12-23(4차) — Hahmlet 폰트의 공백 폭이 좁아(0.25em) 라벨과 값이 붙어 보이던 것 보정 */
 #modalBody,#dlgText,#m9cTx,#m9cOpts,#toast,#seaWarnTxt,#nightbanner,#autobanner,.m9jci{word-spacing:.16em}
 #toast.sea{top:calc(var(--u)*330)}
@@ -570,7 +571,7 @@ html[lang="en"] #hud .hudline{gap:calc(var(--u)*6)}
 #seaWarn.seatight #seaWarnTxt{font-size:calc(var(--u)*15)!important}
 #seaWarn.seatight #seaWarnBtn{padding:calc(var(--u)*4) calc(var(--u)*10)!important;font-size:calc(var(--u)*15)!important}
 /* 2026-12-22 — 모달 시트가 열려 있으면 토스트를 타이틀 바 위(화면 맨 위)로 — 수치·버튼을 가리지 않게 */
-#toast.show.overmodal{top:calc(var(--u)*4);padding:calc(var(--u)*5) calc(var(--u)*14);font-size:calc(var(--u)*17);z-index:90}
+/* 1.1.10 — 시트가 열려 있으면 토스트는 시트 하단 고정 바 바로 위(00_core.js toastPlaceOverModal 이 인라인 top 을 잡는다).   CSS 값은 안전한 기본값 — 상태바와 겹치지 않게 safe-area + 64u 아래 */#toast.show.overmodal{top:max(calc(env(safe-area-inset-top, 0px) + var(--u)*14), var(--u)*64);max-width:calc(100% - var(--u)*150);padding:calc(var(--u)*5) calc(var(--u)*14);font-size:calc(var(--u)*17);z-index:90}
 /* 2026-12-22 — 해전 중 튜토리얼·퀘스트 배너는 전투 로그를 가리지 않도록 숨긴다 / 대사창이 열려 있으면 튜토리얼 배너를 숨긴다 */
 #stage.battle #m9tut,#stage.battle #m9goal,#stage.battle #m9toast,#stage.battle #autobanner,#stage.battle #seaWarn,#stage.battle #m9obj{display:none!important}
 #stage.dlg-open #m9tut{display:none!important}
@@ -1290,6 +1291,8 @@ body.desk #desk{display:block}
 #m9goal .ar{color:#e8c878;font-size:calc(var(--u)*18);font-style:normal;line-height:1}
 #m9goal:active{background-image:linear-gradient(180deg,rgba(56,42,18,.92),rgba(20,18,12,.94))}
 #m9goal.sea{top:calc(var(--u)*467);max-width:calc(var(--u)*392)}   /* 10차 — 해도 HUD(206~461u)와 3u 겹치던 것 보정 */
+/* 1.1.10 — 자유 항해 목표 배지(영문 포함): 우상단 「Sail / Board ship」 표지(≈439u~)와 겹침 0px² — 배지 폭 400u 한도 + 살짝 작은 글씨 */
+#m9goal.free:not(.sea){max-width:calc(var(--u)*400);font-size:calc(var(--u)*18.5)}
 /* 목표가 새로 바뀔 때만 HUD 아래 중앙에 2.7초 한 줄 알림 */
 #m9toast{position:absolute;left:calc(var(--u)*30);right:calc(var(--u)*30);top:calc(var(--u)*244);z-index:27;
   display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:calc(var(--u)*4) calc(var(--u)*10);
