@@ -1246,7 +1246,10 @@ function m9Snapshot() {
         upGear: { owned: S.gearOwned, equip: S.gearEquip, wantedAt: S.wantedAt },
         upMkt: { hist: S.mktHist, move: S.mktMove, tax: S.portTax },
         /* 1.1.8 — 7대 권역 은행 통합 계좌(대출·예금) — 스토리 저장(cac.m9save)에만 기록 */
-        bank: S.bank || null
+        bank: S.bank || null,
+        /* 1.1.9 — 7대 권역 창고(S.wh) · 런던 왕실 항차 보험(S.ins) — 스토리 저장(cac.m9save)에만 기록 */
+        wh: S.wh || null,
+        ins: S.ins || null
       }
     };
     return d;
@@ -1317,6 +1320,11 @@ function m9Continue(slot) {
     /* 1.1.8 — 7대 권역 은행 계좌 복원(구세이브에는 없으므로 없으면 초기화 — 자유 저장 침범 0) */
     S.bank = (s.bank && typeof s.bank === 'object') ? s.bank : null;
     if (typeof bankEnsure === 'function') { try { bankEnsure(); } catch (e2) { } }
+    /* 1.1.9 — 7대 권역 창고·항차 보험 복원(없으면 초기화 — 자유 저장 침범 0) */
+    S.wh = (s.wh && typeof s.wh === 'object') ? s.wh : null;
+    if (typeof whEnsure === 'function') { try { whEnsure(); } catch (e2) { } }
+    S.ins = (s.ins && typeof s.ins === 'object') ? s.ins : null;
+    if (typeof insEnsure === 'function') { try { insEnsure(); } catch (e2) { } }
     if (typeof upEnsure === 'function') { try { upEnsure(); } catch (e2) { } }
   } catch (e) { }
   if (s.flags) S.flags = s.flags;
@@ -1663,6 +1671,7 @@ function m9ResetRun() {
   S.invProg = {}; S.invTotal = {}; S.invDiv = null; S.gearOwned = {}; S.gearEquip = {}; S.wantedAt = {};
   S.mktHist = null; S.mktMove = null; S.portTax = null; S.wanted = { accepted: {}, defeated: {} };
   S.bank = null;   /* 1.1.8 — 새 항해는 7대 권역 은행 계좌(대출·예금)도 초기화 */
+  S.wh = null; S.ins = null;   /* 1.1.9 — 새 항해는 7대 권역 창고·항차 보험도 초기화 */
   try { localStorage.removeItem('cac.fleet'); } catch (e) { }
   try { if (typeof p2Reset === 'function') p2Reset(); } catch (e) { }
   try { if (typeof p3Reset === 'function') p3Reset(); } catch (e) { }

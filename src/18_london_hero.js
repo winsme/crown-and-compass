@@ -62,7 +62,7 @@ const HERO = {
       [14.15, 7.85, 0.01, 0.01]        /* (손수레·캡스턴 충돌 제거 — 길 통행 우선) */
     ],
     doors: [
-      { id: 'warehouse', name: '창고', en: 'WAREHOUSE', room: 'trade', tag: 'CARGO',
+      { id: 'warehouse', name: '창고', en: 'WAREHOUSE', room: 'wh_london', tag: 'CARGO',
         foot: [0.00, 4.15, 3.60, 4.65], at: [1.45, 9.32] },
       { id: 'crew', name: '선원 모집소', en: 'CREW RECRUIT', sheet: 'crew', tag: 'CREW',
         foot: [4.40, 4.30, 4.60, 4.35], at: [6.05, 9.20] },
@@ -479,9 +479,9 @@ function heroSpot(zid, tx, ty, name, lines) {
   LON_SPOTS.push(s);
   return s;
 }
-heroSpot('z1', 25.45, 9.40, '템스 창고',
+heroSpot('z1', 25.45, 9.40, '구항구 하역장',
   ['크레인이 밤새 짐을 올렸습니다. 장부는 세관 서기에게 넘겼고요.',
-   '이 창고 지붕엔 비둘기 둥지가 스무 개는 됩니다.']);
+   '이 하역장 지붕엔 비둘기 둥지가 스무 개는 됩니다.']);
 heroSpot('z2', 25.20, 11.20, '동쪽 민가',
   ['골목 끝엔 늘 빨래가 걸려 있군요. 안개만 걷히면 금세 마릅니다.',
    '이 동네 아이들은 상인의 셈을 배우며 자랍니다.']);

@@ -51,10 +51,10 @@ LON_ZONES.push(
 LON_BLDS.length = 0;
 LON_BLDS.push(
   /* ── Z1 템스 부두 — 하역 창고 거리 ── */
-  { id: 'warehouse', name: '창고', cx: 7.6, by: 19.2, spr: 'b.warehouse', room: 'trade', tag: 'CARGO' },
+  { id: 'warehouse', name: '창고', cx: 7.6, by: 19.2, spr: 'b.warehouse', room: 'wh_london', tag: 'CARGO' },
   { id: 'shipyard', name: '조선소', cx: 18.4, by: 18.5, spr: 'b.shipyard', room: 'shipyard', tag: 'YARD' },
   { id: 'customs', name: '세관', cx: 26.4, by: 19.5, spr: 'b.l_customs', sheet: 'customs', tag: 'CUSTOMS' },
-  { id: 'cranewh', name: '템스 창고', cx: 46.5, by: 18.9, spr: 'b.warehouse', filter: 'saturate(.74) brightness(.9) sepia(.16)', noDoor: true },
+  { id: 'cranewh', name: '구항구 하역장', cx: 46.5, by: 18.9, spr: 'b.warehouse', filter: 'saturate(.74) brightness(.9) sepia(.16)', noDoor: true },
   /* ── Z2 상업·금융 ── */
   { id: 'market', name: '시장', cx: 7.8, by: 29.2, spr: 'b.l_market', room: 'trade', tag: 'MARKET' },
   { id: 'guild', name: '모험가 길드', cx: 17.0, by: 28.5, spr: 'b.l_guild', room: 'temple', tag: 'GUILD' },

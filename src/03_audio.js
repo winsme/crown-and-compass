@@ -73,7 +73,7 @@ function m8RoomBGMName(key) {
   const dd = (M8CITY_DATA[m[1]].doors || []).find(x => String(x.n) === m[2]);
   if (!dd) return null;
   return { trade: 'bgm_trade', inn: 'bgm_tavern', ship: 'bgm_shipyard', guild: 'bgm_guild',
-           temple: 'bgm_temple', throne: 'bgm_palace', bank: 'bgm_trade' }[dd.kind === 'landmark' ? dd.room : dd.kind] || null;
+           temple: 'bgm_temple', throne: 'bgm_palace', bank: 'bgm_trade', wh: 'bgm_trade' }[dd.kind === 'landmark' ? dd.room : dd.kind] || null;
 }
 function bgmFor(mode) {
   /* 타이틀도 '대양을 향한 여정' — 시작 화면부터 bgm_ocean 이 흐른다 (2026-12-18) */
@@ -83,6 +83,7 @@ function bgmFor(mode) {
   if (/^ruin/.test(mode || '')) return bgmPlay('bgm_ruin');
   if (mode && mode.indexOf('m8c_') === 0) { const n = m8RoomBGMName(mode); if (n) return bgmPlay(n); }
   if (mode === 'bank') return bgmPlay('bgm_trade');   /* 1.1.8 — 런던 왕립 은행 실내 */
+  if (mode === 'wh_london') return bgmPlay('bgm_trade');   /* 1.1.9 — 런던 템스 항만 창고 실내 */
   if (mode === 'm8city' && typeof M8C !== 'undefined' && M8C.id) return bgmPlay(m8CityBGM(M8C.id));
   if (mode === 'm8port' && typeof M8 !== 'undefined' && M8.id) return bgmPlay(m8PortBGM(M8.id));
   if (mode === 'room' && typeof S !== 'undefined' && S.lastPort) return bgmPlay(m8PortBGM(S.lastPort));

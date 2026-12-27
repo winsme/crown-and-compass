@@ -34,10 +34,10 @@ const LON_ZONES = [
    tile = [문 x타일, 문 y타일] · 스프라이트는 문 x 중앙, 문 y줄 위에 밑변을 맞춘다.  */
 const LON_BLDS = [
   /* ── Z1 템스 부두 — 강변 창고 거리 (부두 중앙 잔교를 축으로 계단식) ── */
-  { id: 'warehouse', name: '창고', cx: 7.4, by: 22.0, spr: 'b.warehouse', room: 'trade', tag: 'CARGO' },
+  { id: 'warehouse', name: '창고', cx: 7.4, by: 22.0, spr: 'b.warehouse', room: 'wh_london', tag: 'CARGO' },
   { id: 'shipyard', name: '조선소', cx: 20.0, by: 21.6, spr: 'b.shipyard', room: 'shipyard', tag: 'YARD' },
   { id: 'customs', name: '세관', cx: 27.4, by: 22.4, spr: 'b.l_customs', room: 'customs', tag: 'CUSTOMS' },
-  { id: 'cranewh', name: '템스 창고', cx: 36.6, by: 22.0, spr: 'b.warehouse', filter: 'saturate(.72) brightness(.9) sepia(.16)', noDoor: true },
+  { id: 'cranewh', name: '구항구 하역장', cx: 36.6, by: 22.0, spr: 'b.warehouse', filter: 'saturate(.72) brightness(.9) sepia(.16)', noDoor: true },
   /* ── Z2 상업·금융 — 작은 광장을 감싸는 코너 배치 ── */
   { id: 'market', name: '시장', cx: 8.0, by: 33.6, spr: 'b.l_market', room: 'trade', tag: 'MARKET' },
   { id: 'guild', name: '모험가 길드', cx: 18.6, by: 32.2, spr: 'b.l_guild', room: 'guild', tag: 'GUILD' },

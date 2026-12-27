@@ -347,7 +347,12 @@ const FREE_ADVISOR_LINES = {
       en: 'Captain, the books are closed. One hundred twenty thousand gold in assets, fifteen harbours developed — every coin brought us here. You have earned the name Merchant Prince of the Sea.' }),
     /* 1.1.8 — 7대 권역 은행: 대출 만기 연체 경고(1회) */
     bankdue: c => ({ ko: '선장님, 대출 만기가 지났습니다. 장부에 붉은 줄이 그어졌어요. 당장 누가 독촉하지는 않지만, 연체 중에는 새 대출이 막힙니다 — 어느 항구 은행에서나 갚을 수 있으니 틈날 때 장부를 정리하시죠.',
-      en: 'Captain, the loan has passed its term — there is a red line in the ledger now. No one will hound you today, but new borrowing is barred while it is overdue. You can repay at any port bank, so settle the books when you can.' })
+      en: 'Captain, the loan has passed its term — there is a red line in the ledger now. No one will hound you today, but new borrowing is barred while it is overdue. You can repay at any port bank, so settle the books when you can.' }),
+    /* 1.1.9 — 7대 권역 창고: 보관비 미납(출고 시 잔액 부족 → 이월) · 왕실 항차 보험금 환급 한마디 */
+    whfee: c => ({ ko: '선장님, 창고 보관비가 ' + c.left + ' G 밀렸습니다. 금화가 모자라 지금 낸 만큼만 장부에 적어 두었어요 — 화물은 그대로 두었으니 서두르지 마시고, 다음 출고 때 정산하시죠. 장부는 거짓말을 하지 않습니다.',
+      en: 'Captain, ' + c.left + ' G of storage fee is still unpaid. Gold was short, so I entered what you paid — your cargo stays untouched. No need to hurry; we will settle the rest at your next collection. A ledger never lies.' }),
+    insclaim: c => ({ ko: '선장님, 왕실 보험금 ' + num(c.amt) + ' G가 들어왔습니다. 손실의 70% — 장부에 정확히 적어 두었어요. 다음 항구에 닿으면 보험은 저절로 끝난답니다.',
+      en: 'Captain, the royal insurance paid ' + num(c.amt) + ' G — seventy percent of the loss, entered exactly in the ledger. It ends by itself at our next landfall.' })
   },
   tom: {
     duel70: c => ({ ko: c.reg.ko + ', 점유율 70% 돌파다! 이제 ' + c.rnm.ko + ' 그 녀석 기함에 정면으로 결전을 걸 수 있어. 포문은 이미 달궈 뒀지 — 대포와 호위선만 챙기면 바로 한 판 붙어도 돼!',
@@ -361,7 +366,11 @@ const FREE_ADVISOR_LINES = {
     finish: c => ({ ko: '다섯 해역, 전부 우리 깃발이야! 하하하! 북해 안개부터 카리브 물결까지 — 이제 이 바다의 주인은 선장님 하나뿐이야!',
       en: 'Five seas, every one under our colours — hahaha! From the North Sea fog to the Caribbean swell, there is only one master of these waters now — you, Captain!' }),
     bankdue: c => ({ ko: '어이, 선장! 은행 빚 만기가 지났다더군. 당장 누가 쫓아오진 않아도, 연체 상태론 새 빚을 한 푼도 못 내! 빚은 쇠사슬처럼 단단하니, 항구에 들르면 어느 은행에서든 얼른 갚아 버리자고!',
-      en: 'Hey, Captain! Word is the bank loan is past due. Nobody is chasing you yet — but you cannot borrow another coin while it is overdue! A debt is like a chain: next port we touch, let us pay it off at any bank!' })
+      en: 'Hey, Captain! Word is the bank loan is past due. Nobody is chasing you yet — but you cannot borrow another coin while it is overdue! A debt is like a chain: next port we touch, let us pay it off at any bank!' }),
+    whfee: c => ({ ko: '어이, 선장! 창고 보관비가 ' + c.left + ' G 남았어. 금화가 딸려서 지금 낸 만큼만 털어 넣었지 — 화물은 그대로 있으니 걱정 말라고! 다음에 출고할 때 나머지도 같이 정리하자고!',
+      en: 'Hey, Captain! You still owe ' + c.left + ' G in storage fees. Gold was short, so we paid what we could — and your cargo is right where it was! Settle the rest next time you collect!' }),
+    insclaim: c => ({ ko: '하! 보험금 ' + num(c.amt) + ' G가 들어왔어! 손실의 70%를 캐내다니, 이번 항차에 보험 들어 두길 잘했지! 다음 항구에 닿으면 슬그머니 끝난다고!',
+      en: 'Ha! ' + num(c.amt) + ' G of insurance came in — seventy percent of the loss clawed back! Good thing we took that policy! It quietly ends at the next port.' })
   },
   martin: {
     duel70: c => ({ ko: c.reg.ko + ' 점유율이 70%에 닿았습니다. 결전을 걸거나, 100%까지 채워 평화롭게 물러나게 할 수도 있죠. 서두르지 마시고 선체와 보급, 날씨를 먼저 살피세요.',
@@ -375,7 +384,11 @@ const FREE_ADVISOR_LINES = {
     finish: c => ({ ko: '스톤헨지부터 정글의 피라미드까지, 다섯 유적이 모두 기록되었군요. 이 먼 항해를 함께 지켜 낸 보람이 있습니다. 이제 지도의 끝이 열렸습니다, 선장님.',
       en: 'From Stonehenge to the pyramid in the jungle — all five wonders are recorded. It was worth every mile to keep this course with you. The edge of the map has opened at last, Captain.' }),
     bankdue: c => ({ ko: '선장님, 은행 대출 만기가 지났습니다. 연체 중에는 새 대출이 막힙니다. 서두르지 마시고, 가까운 항구 은행에 들러 장부부터 정리해 두시죠.',
-      en: 'Captain, the bank loan has passed its term. New borrowing is blocked while it is overdue. No need to rush — put into the nearest port bank and set the ledger right first.' })
+      en: 'Captain, the bank loan has passed its term. New borrowing is blocked while it is overdue. No need to rush — put into the nearest port bank and set the ledger right first.' }),
+    whfee: c => ({ ko: '선장님, 창고 보관비 ' + c.left + ' G가 남았습니다. 화물은 그대로 보관되어 있으니 마음 놓으시고, 금화가 모일 때 다음 출고에 정산하시죠.',
+      en: 'Captain, ' + c.left + ' G of storage fee remains. Your cargo is safe in the warehouse — settle the balance when your gold allows at the next collection.' }),
+    insclaim: c => ({ ko: '선장님, 왕실 보험금 ' + num(c.amt) + ' G가 환급되었습니다. 손실의 70%입니다 — 다음 항구에 무사히 닿으면 보험은 자동으로 종료됩니다.',
+      en: 'Captain, the royal insurance refunded ' + num(c.amt) + ' G — seventy percent of the loss. The policy closes by itself on our next safe landfall.' })
   }
 };
 function freeAdvisorAboard() {
@@ -416,7 +429,7 @@ function freeAdvisorLine(officerId, kind, ctx) {
   const L = FREE_ADVISOR_LINES[officerId] || FREE_ADVISOR_LINES.beatrice;
   const fn = L ? L[kind] : null;
   if (typeof fn !== 'function') return null;
-  return fn({ reg: reg, rnm: rnm, wn: wn, port: port, next: next, route: ctx.route || freeRoute() });
+  return fn(Object.assign({}, ctx, { reg: reg, rnm: rnm, wn: wn, port: port, next: next, route: ctx.route || freeRoute() }));   /* 1.1.9 — ctx 의 amt·left·bill 등도 문장 함수로 전달 */
 }
 function frvAdvEl() {
   let el = document.getElementById('frvadv');
@@ -1649,7 +1662,10 @@ function freeSnapshot() {
         upGear: { owned: S.gearOwned, equip: S.gearEquip, wantedAt: S.wantedAt },
         upMkt: { hist: S.mktHist, move: S.mktMove, tax: S.portTax },
         /* 1.1.8 — 7대 권역 은행 통합 계좌(대출·예금) — 자유 저장(cac.freeSave)에만 독립 기록 */
-        bank: S.bank || null
+        bank: S.bank || null,
+        /* 1.1.9 — 7대 권역 창고(S.wh) · 런던 왕실 항차 보험(S.ins) — 자유 저장(cac.freeSave)에만 독립 기록 */
+        wh: S.wh || null,
+        ins: S.ins || null
       }
     };
     /* 1.1.1 — 세계 유적 보행 씬에서 저장하면 그 유적 위치까지 이어서 복원한다 */
@@ -1688,6 +1704,11 @@ function freeRestore(d) {
     /* 1.1.8 — 7대 권역 은행 계좌 복원(없으면 초기화 — 스토리 저장 침범 0) */
     S.bank = (s.bank && typeof s.bank === 'object') ? s.bank : null;
     if (typeof bankEnsure === 'function') { try { bankEnsure(); } catch (e) { } }
+    /* 1.1.9 — 7대 권역 창고·항차 보험 복원(없으면 초기화 — 스토리 저장 침범 0) */
+    S.wh = (s.wh && typeof s.wh === 'object') ? s.wh : null;
+    if (typeof whEnsure === 'function') { try { whEnsure(); } catch (e) { } }
+    S.ins = (s.ins && typeof s.ins === 'object') ? s.ins : null;
+    if (typeof insEnsure === 'function') { try { insEnsure(); } catch (e) { } }
     if (s.flags) S.flags = s.flags;
     if (!S.cargo) S.cargo = {};
     try { if (Array.isArray(s.seenPorts) && typeof SEA !== 'undefined' && SEA.ports) { const m = {}; for (const id of s.seenPorts) m[id] = 1; for (const p of SEA.ports) if (m[p.id]) p.seen = true; SEA.discovered = SEA.ports.filter(p => p.seen).length; } } catch (e) { }

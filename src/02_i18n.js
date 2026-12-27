@@ -52,7 +52,7 @@ const DICT = {
   '산책하는 아낙': 'Strolling wife', '성당 순찰병': 'Cathedral patrol', '짐꾼': 'Porter',
   '궁정 하인': 'Palace servant', '부두 짐꾼': 'Quay porter', '아낙네': 'Townswoman',
   '왕실 근위병': 'Royal guardsman', '이정표': 'Signpost',
-  '템스 창고': 'Thames warehouse', '동쪽 민가': 'East tenements', '성당 서쪽 담장': 'Cathedral west wall',
+  '템스 창고': 'Thames warehouse', '구항구 하역장': 'Old Quay loading yard', '동쪽 민가': 'East tenements', '성당 서쪽 담장': 'Cathedral west wall',
   '왕실 정원': 'Royal garden', '런던탑 초소': 'Tower of London post',
   /* --- NPC 대사 --- */
   '선장님, 오늘 물결이 사납습니다. 템스 어귀는 안개가 짙어요.': 'Captain, the swell is rough today. Thick fog at the Thames mouth.',
@@ -114,6 +114,7 @@ const DICT = {
   '이 테라스에서 뛰지 마라.': 'No running on this terrace.',
   '크레인이 밤새 짐을 올렸습니다. 장부는 세관 서기에게 넘겼고요.': 'The crane loaded all night. The ledger went to the customs clerk.',
   '이 창고 지붕엔 비둘기 둥지가 스무 개는 됩니다.': 'There are twenty pigeon nests on this warehouse roof.',
+  '이 하역장 지붕엔 비둘기 둥지가 스무 개는 됩니다.': 'There are twenty pigeon nests on this loading-yard roof.',
   '골목 끝엔 늘 빨래가 걸려 있군요. 안개만 걷히면 금세 마릅니다.': 'Laundry always hangs at the lane\'s end. It dries fast once the fog lifts.',
   '이 동네 아이들은 상인의 셈을 배우며 자랍니다.': 'Children here grow up learning a merchant\'s arithmetic.',
   '돌담에 손바닥만 한 이끼가 앉았습니다. 세월이 두껍게 쌓였군요.': 'Palm-sized moss clings to the wall. The years lie thick here.',
