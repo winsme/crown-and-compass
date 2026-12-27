@@ -3257,7 +3257,7 @@ function openAutoSailSheet() {
     });
   }
 }
-let CHART = { sel: null, cv: null, region: 'all', lastLabels: [], lastDots: 0, lastOverlaps: 0, lastRegionRects: [], lastButtons: [], lastWonders: [] };
+let CHART = { sel: null, cv: null, region: 'all', lastLabels: [], lastDots: 0, lastOverlaps: 0, lastRegionRects: [], lastButtons: [], lastWonders: [], lastFlags: [] };
 /* 2026-12-20 최종 시안 — 세계 해도: 위쪽 깨끗한 지도(전체=점+8권역 이름 / 권역 확대=내 배+권역 항구 점·이름)
    + 권역 칩 1탭 전환 + 아래쪽 2열 큰 항구 버튼 1탭 자동항해 출발 */
 const CHART_REGIONS = [
@@ -3499,6 +3499,46 @@ function chartDrawDot(g, x, y, p, isSel, rscale) {
   g.fillStyle = isSel ? '#8d1f14' : (big ? '#c9932a' : (sup ? '#4a7db0' : '#1d3358')); g.fill();
   if (big) { g.strokeStyle = 'rgba(70,44,12,.75)'; g.lineWidth = 0.8; g.stroke(); }
   if (isSel) { g.strokeStyle = 'rgba(190,60,40,.9)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 8.5 * rscale, 0, TAU); g.stroke(); }
+}
+/* 1.1.18 — 자유 항해: 내 깃발(●) 항구 금빛 깃발 핀 · 흔들리는 항구 붉은 경고 핀 (세계 해도) */
+function chartFlagPin(g, x, y, kind, k) {
+  const sc = (k && k > 1.4) ? 1.3 : 1.0;
+  const warn = kind === 'warn';
+  const px = Math.round(x) + 3, base = Math.round(y) - 2;
+  const h = 20 * sc, w = 14 * sc;
+  g.save();
+  g.lineCap = 'round';
+  /* 밝은 테두리 후광 — 양피지 위에서도 깃발이 또렷하게 */
+  g.strokeStyle = warn ? 'rgba(255,240,224,.92)' : 'rgba(255,250,232,.92)';
+  g.lineWidth = 5.2 * sc;
+  g.beginPath(); g.moveTo(px, base); g.lineTo(px, base - h); g.stroke();
+  g.strokeStyle = warn ? '#5a120a' : '#4a3208'; g.lineWidth = 2.4 * sc;
+  g.beginPath(); g.moveTo(px, base); g.lineTo(px, base - h); g.stroke();
+  g.beginPath();
+  g.moveTo(px + 1, base - h); g.lineTo(px + 1 + w, base - h + w * 0.44); g.lineTo(px + 1, base - h + w * 0.88); g.closePath();
+  g.fillStyle = warn ? '#e5492f' : '#e9b83e'; g.fill();
+  g.strokeStyle = warn ? '#5a120a' : '#4a3208'; g.lineWidth = 1.8 * sc; g.stroke();
+  if (warn) {
+    g.fillStyle = '#fff3df';
+    g.font = '900 ' + Math.max(9, Math.round(11 * sc)) + 'px "Hahmlet","Noto Serif KR",serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('!', px + 5.6 * sc, base - h + w * 0.45);
+  }
+  g.restore();
+}
+function chartDrawFlags(g, V) {
+  try {
+    CHART.lastFlags = [];
+    if (typeof freeOn !== 'function' || !freeOn() || typeof freePortStatus !== 'function') return;
+    for (const p of SEA.ports) {
+      const st = freePortStatus(p.id);
+      if (st !== 'own' && st !== 'warn') continue;
+      const x = V.X(p.x), y = V.Y(p.y);
+      if (x < -14 || x > V.W + 14 || y < -14 || y > V.H + 14) continue;
+      chartFlagPin(g, x, y, st, V.k);
+      CHART.lastFlags.push({ id: p.id, kind: st, x: Math.round(x), y: Math.round(y) });
+    }
+  } catch (e) { }
 }
 function chartQuestGoalPos() {
   try {
@@ -3834,6 +3874,8 @@ function drawChart() {
       CHART.lastWonders.push({ id: wp.id, stage: wp.stage, x: Math.round(_wx), y: Math.round(_wy), zr: Math.round(wp.zr), clue: wp.clue, found: wp.found });
     }
   } catch (e) { }
+  /* 1.1.18 — 자유 항해 내 깃발(금빛) · 흔들리는 항구(붉은 경고) 핀 */
+  chartDrawFlags(g, V);
   /* 내 배 */
   {
     const yp = (typeof chartYouPos === 'function') ? chartYouPos() : sailFrom;
@@ -3882,13 +3924,22 @@ function drawChart() {
     }
     // 범례
     {
-      const bw = 188, bh = 52, bx = W - bw - 16, by = H - 68;
+      const _freeLegend = (typeof freeOn === 'function' && freeOn());
+      const bw = 236, bh = _freeLegend ? 80 : 52, bx = W - bw - 16, by = H - 16 - bh;
       g.save();
       g.fillStyle = 'rgba(242,232,206,.94)'; g.strokeStyle = '#8a6a2c'; g.lineWidth = 1.6;
       g.beginPath(); g.roundRect(bx, by, bw, bh, 5); g.fill(); g.stroke();
       g.textAlign = 'left'; g.font = '600 11.5px "Hahmlet","Noto Serif KR",serif'; g.fillStyle = '#5a4423';
       g.fillText('◆ ' + T('대도시', 'Major') + '   • ' + T('중소항', 'Mid') + '   ⚓ ' + T('보급항', 'Supply'), bx + 10, by + 20);
       g.fillText('● ' + T('안개 너머', 'Fog') + '   ' + T('권역 이름을 누르면 확대', 'Tap a region name to zoom'), bx + 10, by + 37);
+      if (_freeLegend) {
+        g.fillStyle = '#5a4423'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+        g.font = '600 11.5px "Hahmlet","Noto Serif KR",serif';
+        chartFlagPin(g, bx + 12, by + 71, 'own', 1);
+        g.fillText(T('내 깃발', 'Your flag'), bx + 34, by + 69);
+        chartFlagPin(g, bx + 120, by + 71, 'warn', 1);
+        g.fillText(T('방어 필요', 'Defend'), bx + 142, by + 69);
+      }
       g.restore();
     }
   }
@@ -3908,7 +3959,7 @@ function drawChart() {
 }
 window.chartQA = {
   state: () => { const V = chartView(); return { region: CHART.region, sel: CHART.sel, labels: CHART.lastLabels.slice(), overlaps: CHART.lastOverlaps,
-      dots: CHART.lastDots, regions: CHART.lastRegionRects.slice(), buttons: CHART.lastButtons.slice(), wonders: (CHART.lastWonders || []).slice(), k: V.k, all: V.all,
+      dots: CHART.lastDots, regions: CHART.lastRegionRects.slice(), buttons: CHART.lastButtons.slice(), wonders: (CHART.lastWonders || []).slice(), flags: (CHART.lastFlags || []).slice(), k: V.k, all: V.all,
       shipRegion: chartShipRegion(), total: SEA.ports.length, ship: { x: SEA.ship.x, y: SEA.ship.y }, you: (typeof chartYouPos === 'function') ? { x: chartYouPos().x, y: chartYouPos().y } : null }; },
   setRegion: (id) => chartSetRegion(id), regionOf: (id) => chartRegionOfPort(id), regionPorts: (id) => chartRegionPorts(id).map(p => p.id)
 };

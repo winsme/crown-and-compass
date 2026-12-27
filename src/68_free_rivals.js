@@ -43,8 +43,25 @@ const FREE_PKIND = {
 const FREE_INV_PTS = { 2: 8, 3: 15, 4: 22, 5: 30 };
 /* 「바다의 거상」 목표 */
 const FREE_TYCOON = { assets: 120000, lv2: 15 };
-/* 점유율 70% → 결전 도전 */
+/* 점유율 70% → 결전 도전 (1.1.17 이하 옛 규칙 — 1.1.18 부터는 항구 깃발 과반이 결전 조건) */
 const FREE_CHALLENGE_PCT = 70;
+
+/* =========================================================================
+   1.1.18 — 전 항구 거점 깃발 · 방어 예고 (자유 항해 전용 · 스토리 모드 무침범)
+   · 항구 장악(내 깃발 ●)
+     - 중소항: 발전도 Lv.2 투자(2,000 G) 또는 누적 교역 3,000 G 또는 길드 의뢰 1건
+     - 대도시(big): 발전도 Lv.3 투자(누적 10,000 G) 또는 (Lv.2 투자 + 교역·의뢰 1회)
+   · 해역 제압: 과반 깃발 장악 → ⚔ 본거지 라이벌 결전 (승리 시 남은 항구 일괄 내 깃발 · 영구 퇴출)
+               전 항구 100% 깃발 → 🕊 전투 없이 평화 퇴출
+   · 방어: 라이벌이 살아 있는 해역에서만 30일 방치 또는 결전 패배 → 내 깃발 1곳 흔들림
+           → 15일 유예(방문·교역·투자로 방어) → 넘기면 미점령(○)으로 복귀 · 제압한 해역은 영구 안전
+   ========================================================================= */
+const FREE_FLAG_COND = {
+  MID: { ko: '발전도 Lv.2 투자(2,000 G) · 누적 교역 3,000 G · 길드 의뢰 1건', en: 'Lv.2 investment (2,000 G) · G 3,000 cumulative trade · one guild contract' },
+  BIG: { ko: '발전도 Lv.3 투자(누적 10,000 G) · Lv.2 투자 + 교역·의뢰 1회', en: 'Lv.3 investment (G 10,000 total) · Lv.2 plus one trade or contract' }
+};
+const FREE_DEFENSE = { NEGLECT: 30, GRACE: 15 };   /* 30일 방치 → 15일 유예 */
+const FREE_TRADE_GOAL = 3000;                     /* 중소항 교역 누적 목표(G) */
 
 /* 5해역 라이벌 상단 — 100% 오리지널 (계단식 난이도 · 1.1.3 대표 5인 전면 리뉴얼)
    1.1.3 — 한글 발음 쉬운 개명(여3:남2) · 16비트 개인 초상화(rival_*) · 6단계 30장면 대사 · 5개 본거지 항구 도트 NPC 직접 대면 */
@@ -161,13 +178,14 @@ const FREE_RIVALS = {
   }
 };
 
-/* 1.1.4 — 해역 패권 지도 카드용 핵심 1줄 요약 (장황한 3줄 설명 r.line 은 데이터로 남겨 둔다) */
+/* 1.1.4 — 해역 패권 지도 카드용 핵심 1줄 요약 (장황한 3줄 설명 r.line 은 데이터로 남겨 둔다)
+   1.1.18 — 깃발 규칙 기준으로 다시 씀 (중소항 5곳·대도시 6곳 → 과반 6 / 대도시 6·중소 4 → 과반 6 등) */
 const FREE_LINE_SHORT = {
-  europe: { ko: '입문 상대 — 항구 투자와 교역으로 밀어낼 수 있다.', en: 'Entry rival — outpace via investment and trade.' },
-  med: { ko: '중급 상대 — 두꺼운 갤리온, 포격을 몰아쳐야 한다.', en: 'Intermediate — thick galleon; pound its hull.' },
-  afro_ind: { ko: '중상급 상대 — 넓은 해역, 투자와 수배를 함께 묶어야.', en: 'Advanced — wide sea; invest and hunt bounties.' },
-  east_asia: { ko: '상급 상대 — 전열함, 회피로 반격하고 조준 정타를.', en: 'Expert — ship of the line; evade, then aim true.' },
-  americas: { ko: '최종 결전 — 풀 함대와 호위선을 총동원하라.', en: 'Final duel — bring the full fleet and escorts.' }
+  europe: { ko: '입문 상대 — 중소항은 Lv.2 투자만으로 깃발이 올라간다. 과반 6곳이면 결전.', en: 'Entry rival — a Lv.2 investment plants a flag at small ports. Six of eleven calls the duel.' },
+  med: { ko: '중급 상대 — 대도시 6곳이 관문. 중소항부터 묶어 과반 6곳을.', en: 'Intermediate — six major ports hold the line. Tie up the small ones first for a majority of six.' },
+  afro_ind: { ko: '중상급 상대 — 12항구로 넓다. 중소항을 먼저 묶어 과반 7곳을.', en: 'Advanced — a wide sea of twelve ports. Bind the small ports first for a majority of seven.' },
+  east_asia: { ko: '상급 상대 — 대도시 3곳, 중소항 4곳. 과반 4곳이면 결전.', en: 'Expert — three major, four small ports. A majority of four calls the duel.' },
+  americas: { ko: '최종 결전 — 9항구. 과반 5곳이면 결전, 풀 함대와 호위선을 총동원하라.', en: 'Final duel — nine ports. A majority of five calls her out; bring the full fleet.' }
 };
 
 /* 라이벌 기함 — BAT_ENEMY_TYPES 에 등록 (1.0.9 해전 시스템 그대로 사용) */
@@ -320,8 +338,8 @@ const FREE_ADVISOR_BRIEF = {
   conqueror: [
     { ko: '하하! 선장, 오늘부터 포문은 내가 맡는다. 북해의 한스 베버 — 저 녀석 깃부터 꺾어 보자고!',
       en: 'Ha! Captain — the guns are mine from today. Hans Weber in the North Sea? Let us be the ones who break his colours first!' },
-    { ko: '해역 점유율 70%만 채우면 그 녀석 기함에 정면 결전을 걸 수 있어. 아니면 100%까지 밀어붙여 조용히 내쫓아도 되고. 마음대로 골라.',
-      en: 'Seventy percent share and you can call their flagship out. Or push to a hundred and squeeze them off quiet. Your pick.' },
+    { ko: '해역 항구의 과반수에 깃발을 꽂으면 그 녀석 기함에 정면 결전을 걸 수 있어. 아니면 100%까지 밀어붙여 조용히 내쫓아도 되고. 마음대로 골라.',
+      en: 'Plant your flag in a majority of the sea’s ports and you can call their flagship out. Or push to a hundred and squeeze them off quiet. Your pick.' },
     { ko: '포격 화력은 12% 더 얹어 뒀다. 대포랑 호위선부터 단단히 챙기고, 다섯 해역의 대가리를 차례로 깨부수러 가자고!',
       en: 'Twelve percent more behind your broadside. Load up on guns and escorts — then stove in all five seas, one by one!' }
   ],
@@ -339,8 +357,10 @@ const FREE_ADVISOR_BRIEF = {
 const FREE_ADVISOR_LINES = {
   /* 1.1.12 — 핵심 순간 한마디 통윤문: 에디스=장부·씨앗 은유의 담백한 존대 / 샘=포문·쇠사슬 은유의 호탕한 반말 / 마틴=항로·날씨를 살피는 차분한 존대 */
   beatrice: {
-    duel70: c => ({ ko: c.reg.ko + ' 점유율이 70%를 넘었습니다. 지금 결전을 걸어 단번에 정리하셔도 좋고, 100%까지 채워 조용히 물러나게 하셔도 됩니다. 다만 — 함대와 보급은 장부를 보듯 꼼꼼히 확인하고 나가시죠.',
-      en: c.reg.en + ': our share has passed seventy percent. You may call the duel and settle it at once, or fill the bar to a hundred and see them off quietly. But check your fleet and stores as carefully as a ledger before you sail.' }),
+    duel70: c => ({ ko: c.reg.ko + ' 과반 항구에 깃발을 꽂았습니다. 지금 결전을 걸어 단번에 정리하셔도 좋고, 100%까지 채워 조용히 물러나게 하셔도 됩니다. 다만 — 함대와 보급은 장부를 보듯 꼼꼼히 확인하고 나가시죠.',
+      en: c.reg.en + ': your flag flies over a majority of the ports. You may call the duel and settle it at once, or fill every bar to a hundred and see them off quietly. But check your fleet and stores as carefully as a ledger before you sail.' }),
+    defense: c => ({ ko: '선장님, ' + c.house.ko + '가 ' + c.port.ko + '에 손을 뻗고 있습니다. ' + FREE_DEFENSE.GRACE + '일 안에 그 항구를 방문하거나 교역·투자로 발자국을 남기시면 깃발은 그대로 지킬 수 있습니다. 지키는 데는 하루면 되지만, 되찾는 건 두 배로 번거롭지요.',
+      en: 'Captain, ' + c.house.en + ' is reaching for ' + c.port.en + '. Visit the port within ' + FREE_DEFENSE.GRACE + ' days, or trade or invest there, and the flag stays yours. Holding it takes a day; winning it back takes twice the work.' }),
     wonder: c => ({ ko: '오늘 처음 세계 유적의 소문을 들었습니다. 해도에 흐릿한 수색 구역이 표시됐으니, 그 해역까지 직접 배를 몰고 가세요. 해안 가까이 닿으면 「🧭 상륙 조사」가 열립니다.',
       en: 'Our first rumour of a world wonder has come in. A faint search zone now marks the world chart — sail to those waters yourself. Close in on the coast and “Land here” opens.' }),
     supply: c => ({ ko: '식량과 물이 눈에 띄게 줄었습니다. ' + (c.port ? c.port.ko + '처럼 ' : '') + '가까운 보급항에 들러 채우세요. 빈 창고로 나선 원정은 장부에 손실부터 적히는 법입니다.',
@@ -359,8 +379,10 @@ const FREE_ADVISOR_LINES = {
       en: 'Captain, the royal insurance has paid ' + num(c.amt) + ' G — seventy percent of the loss, entered exactly in the ledger. It closes by itself at our next landfall.' })
   },
   tom: {
-    duel70: c => ({ ko: c.reg.ko + ', 점유율 70% 돌파다! 이제 ' + c.rnm.ko + ' 그 녀석 기함에 정면으로 결전을 걸 수 있어. 포문은 이미 달궈 뒀지 — 대포랑 호위선만 챙기면 바로 한 판 붙어도 돼!',
-      en: c.reg.en + ' — seventy percent! You can call out ' + c.rnm.en + '’s flagship head-on now. The guns are hot — load up and bring your escorts, and we can have it out this minute!' }),
+    duel70: c => ({ ko: c.reg.ko + ', 과반 장악이다! 이제 ' + c.rnm.ko + ' 그 녀석 기함에 정면으로 결전을 걸 수 있어. 포문은 이미 달궈 뒀지 — 대포랑 호위선만 챙기면 바로 한 판 붙어도 돼!',
+      en: c.reg.en + ' — a majority of the ports are ours! You can call out ' + c.rnm.en + '’s flagship head-on now. The guns are hot — load up and bring your escorts, and we can have it out this minute!' }),
+    defense: c => ({ ko: '야, 선장! ' + c.house.ko + ' 녀석들이 ' + c.port.ko + '에 손을 대려고 한다! ' + FREE_DEFENSE.GRACE + '일 안에 한 번 들르거나 교역·투자 한 번만 해 두면 그냥 넘어가지 않아. 빈손으로 두면 깃발을 뽑아 간다고!',
+      en: 'Hey, Captain! ' + c.house.en + ' is reaching for ' + c.port.en + '! Drop in, trade or invest there within ' + FREE_DEFENSE.GRACE + ' days and they will leave it alone. Leave it empty and they will pull our flag down!' }),
     wonder: c => ({ ko: '세계 유적 소문이 처음 귀에 들어왔다고? 해도에 흐릿하게 표시된 수색 구역이 바로 그곳이야 — 직접 배 몰고 가서 해안을 뒤져 보자고! 가까이 가면 「🧭 상륙 조사」가 뜬다!',
       en: 'First word of a world wonder, eh? That faint search zone on the world chart is the spot — take the ship there and comb the coast! “Land here” pops up once you are close!' }),
     supply: c => ({ ko: '휴, 식량이랑 물이 얼마 안 남았어. ' + (c.port ? c.port.ko + '처럼 ' : '') + '가까운 항구에 잠깐 들러 가득 실어 놓고 가자고 — 빈 창고로 무슨 결전이야!',
@@ -377,8 +399,10 @@ const FREE_ADVISOR_LINES = {
       en: 'Ha! ' + num(c.amt) + ' G of insurance came in — seventy percent of the loss clawed back! Good thing we took that policy this voyage! It quietly ends at the next port.' })
   },
   martin: {
-    duel70: c => ({ ko: c.reg.ko + ' 점유율이 70%에 닿았습니다. 결전을 걸거나, 100%까지 채워 평화롭게 물러나게 할 수도 있지요. 서두르지 마시고 선체와 보급, 날씨부터 살피세요.',
-      en: c.reg.en + ' — our share has reached seventy. You can call the duel, or push to a hundred and let them retire in peace. No need to hurry — look to hull, stores and weather first.' }),
+    duel70: c => ({ ko: c.reg.ko + ' 과반의 항구에 깃발이 올랐습니다. 결전을 걸거나, 100%까지 채워 평화롭게 물러나게 할 수도 있지요. 서두르지 마시고 선체와 보급, 날씨부터 살피세요.',
+      en: c.reg.en + ' — your flags cover a majority of the ports. You can call the duel, or push to a hundred and let them retire in peace. No need to hurry — look to hull, stores and weather first.' }),
+    defense: c => ({ ko: '선장님, ' + c.house.ko + '의 움직임이 보입니다 — ' + c.port.ko + '입니다. ' + FREE_DEFENSE.GRACE + '일의 여유가 있으니 서두르지 마시고, 그 항구에 들러 방문·교역·투자 중 하나만 남기시면 됩니다. 지켜야 할 깃발이지요.',
+      en: 'Captain, ' + c.house.en + ' is moving on ' + c.port.en + '. You have ' + FREE_DEFENSE.GRACE + ' days — no need to rush; call at the port and visit, trade or invest once. It is a flag worth keeping.' }),
     wonder: c => ({ ko: '세계 유적의 첫 소문이 들어왔습니다. 해도에 표시된 수색 구역은 어림짐작일 뿐이지요 — 그 해역까지 직접 항해해 해안을 살피시면 「🧭 상륙 조사」가 열립니다.',
       en: 'The first whisper of a world wonder has reached us. The search zone on the world chart is only a rough guess — sail there and search the coast; “Land here” will open.' }),
     supply: c => ({ ko: '식량과 물이 줄고 있습니다. ' + (c.port ? c.port.ko + '처럼 ' : '') + '가까운 보급항을 거치시죠. 잔여가 사흘을 밑돌기 전에 채워 두면 마음 놓고 항해할 수 있지요.',
@@ -420,7 +444,10 @@ function freeAdvisorLine(officerId, kind, ctx) {
   const w = (ctx.wid && typeof WONDERS !== 'undefined' && WONDERS[ctx.wid]) ? WONDERS[ctx.wid] : null;
   const wn = w ? w.name : { ko: '', en: '' };
   let port = null;
-  try { if (ctx.portId && typeof TR_PORTS !== 'undefined' && TR_PORTS[ctx.portId]) port = { ko: TR_PORTS[ctx.portId].ko, en: TR_PORTS[ctx.portId].en }; } catch (e) { }
+  try {
+    if (ctx.portName) port = ctx.portName;
+    else if (ctx.portId && typeof TR_PORTS !== 'undefined' && TR_PORTS[ctx.portId]) port = { ko: TR_PORTS[ctx.portId].ko, en: TR_PORTS[ctx.portId].en };
+  } catch (e) { }
   let next = null;
   try {
     if (kind === 'conquered') {
@@ -433,7 +460,7 @@ function freeAdvisorLine(officerId, kind, ctx) {
   const L = FREE_ADVISOR_LINES[officerId] || FREE_ADVISOR_LINES.beatrice;
   const fn = L ? L[kind] : null;
   if (typeof fn !== 'function') return null;
-  return fn(Object.assign({}, ctx, { reg: reg, rnm: rnm, wn: wn, port: port, next: next, route: ctx.route || freeRoute() }));   /* 1.1.9 — ctx 의 amt·left·bill 등도 문장 함수로 전달 */
+  return fn(Object.assign({}, ctx, { reg: reg, rnm: rnm, house: rv ? rv.house : { ko: '', en: '' }, wn: wn, port: port, next: next, route: ctx.route || freeRoute() }));   /* 1.1.9 — ctx 의 amt·left·bill 등도 문장 함수로 전달 · 1.1.18 house/portName */
 }
 function frvAdvEl() {
   let el = document.getElementById('frvadv');
@@ -508,6 +535,11 @@ function freeAdvisorTick() {
       if (!freeAdvisorBlocked()) { const p = FREE.advPending; FREE.advPending = null; freeAdvisorShow(p.kind, p.ctx, p.then); }
       return;
     }
+    /* 1.1.18 — 반복 알림 큐(방어 예고 등): 막힌 화면(시트·대화·전투)이 닫히면 차례로 띄운다 */
+    if (Array.isArray(FREE.advQ) && FREE.advQ.length) {
+      if (!freeAdvisorBlocked()) { const q = FREE.advQ.shift(); freeAdvisorShow(q.kind, q.ctx, q.then); }
+      return;
+    }
     if (freeAdvisorBlocked()) return;
     if (S.mode !== 'sea') return;
     if (!freeAdvisorAboard()) return;
@@ -521,6 +553,18 @@ function freeAdvisorTick() {
     try { const np = (typeof nearestSupplyPort === 'function') ? nearestSupplyPort() : null; if (np && np.p) portId = np.p.id; } catch (e) { }
     freeAdvisorMoment('supply', { portId: portId, which: empty ? 'empty' : ((fd <= 3 && wd <= 3) ? 'both' : (fd <= 3 ? 'food' : 'water')) });
   } catch (e) { }
+}
+/* 1.1.18 — 반복되는 부관 알림(방어 예고)은 1회 플래그(advisorSeen) 없이 큐에 넣어 매번 띄운다 */
+function freeAdvisorNotice(kind, ctx) {
+  try {
+    if (!freeOn() || !freeAdvisorAboard()) return false;
+    const c2 = Object.assign({}, ctx || {});
+    const then = (typeof c2.then === 'function') ? c2.then : null; delete c2.then;
+    if (!Array.isArray(FREE.advQ)) FREE.advQ = [];
+    FREE.advQ.push({ kind: kind, ctx: c2, then: then });
+    try { freeAdvisorTick(); } catch (e) { }
+    return true;
+  } catch (e) { return false; }
 }
 /* 1.1.10 — 부관 초상화 프리로드: 루트 선택 화면이 열릴 때/브리핑 전에 미리 받아 decode → 카드가 열리는 순간 0ms 표시(빈 칸 깜빡임 0) */
 function frvPreloadPortrait(pt) {
@@ -559,7 +603,7 @@ function freeAdvisorIntro(route) {
 }
 
 /* 모듈 임시 상태(저장 안 함) */
-const FREE = { battleFrom: null, cardOpen: null, afterCard: null, badgeLast: 0, _hooks: false, _justSavedAt: 0, adv: null, advPending: null };
+const FREE = { battleFrom: null, cardOpen: null, afterCard: null, badgeLast: 0, _hooks: false, _justSavedAt: 0, adv: null, advPending: null, advQ: [], _portSeen: '' };
 
 /* =========================================================================
    1. 스타일
@@ -646,6 +690,20 @@ const FREE = { battleFrom: null, cardOpen: null, afterCard: null, badgeLast: 0, 
     '.frv-cgmarks{display:flex;flex-wrap:wrap;gap:calc(var(--u)*5);margin-top:calc(var(--u)*6)}',
     '.frv-cg{display:inline-block;font-size:calc(var(--u)*18);font-weight:800;padding:calc(var(--u)*2) calc(var(--u)*8);border-radius:calc(var(--u)*999);border:calc(var(--u)*1.1) solid rgba(201,163,83,.5);color:#f0e2b6;white-space:nowrap}',
     '.frv-cg.on{color:#a8f0b8;border-color:rgba(120,220,150,.6);background:rgba(40,110,70,.22)}',
+    /* 1.1.18 — 항구 깃발 칩 [● 부산포] [○ 나가사키] [⚠ D-12 리스본] — 누르면 자동항해 */
+    '.frv-chips{display:flex;flex-wrap:wrap;gap:calc(var(--u)*5);margin-top:calc(var(--u)*7)}',
+    '.frpchip{display:inline-flex;align-items:center;gap:calc(var(--u)*4);font-family:inherit;font-weight:800;font-size:calc(var(--u)*19);line-height:1.25;padding:calc(var(--u)*4.5) calc(var(--u)*9);border-radius:calc(var(--u)*999);border:calc(var(--u)*1.3) solid rgba(110,124,152,.55);background:rgba(16,22,38,.72);color:#cfc6ae;white-space:nowrap;cursor:pointer}',
+    '.frpchip:active{filter:brightness(1.2)}',
+    '.frpchip.own{color:#ffe6ab;border-color:rgba(201,163,83,.8);background:linear-gradient(180deg,rgba(78,56,22,.94),rgba(34,24,10,.95))}',
+    '.frpchip.warn{color:#ffd9c6;border-color:#ff6b52;background:linear-gradient(180deg,rgba(126,28,18,.95),rgba(60,12,8,.96))}',
+    '.frpchip .ic{font-style:normal;font-size:calc(var(--u)*16.5);line-height:1}',
+    /* 1.1.18 — 항구 입항 배지(#frpbadge): 목표 배지(#m9goal) 바로 아래에 붙는다(겹침 0) */
+    '#frpbadge{position:absolute;left:calc(var(--u)*14);top:calc(var(--u)*252);z-index:27;display:inline-flex;align-items:center;gap:calc(var(--u)*6);padding:calc(var(--u)*4) calc(var(--u)*11);border-radius:calc(var(--u)*999);font-family:"Hahmlet",serif;font-weight:800;font-size:calc(var(--u)*18);line-height:1.3;white-space:nowrap;border:calc(var(--u)*1.3) solid rgba(201,163,83,.75);background:rgba(24,18,8,.9);color:#ffe6ab;box-shadow:0 calc(var(--u)*2) calc(var(--u)*8) rgba(0,0,0,.45);pointer-events:none}',
+    '#frpbadge.hidden{display:none}',
+    '#frpbadge.rival{color:#d6ccb4;border-color:rgba(112,126,156,.6);background:rgba(14,20,34,.86)}',
+    '#frpbadge.warn{color:#ffd9c6;border-color:#ff6b52;background:linear-gradient(180deg,rgba(126,28,18,.96),rgba(58,10,8,.97));animation:frpbPulse 1s ease-in-out infinite alternate}',
+    '#frpbadge .bi{font-style:normal;line-height:1}',
+    '@keyframes frpbPulse{from{box-shadow:0 0 calc(var(--u)*2) rgba(255,107,82,.35)}to{box-shadow:0 0 calc(var(--u)*10) rgba(255,107,82,.85)}}',
     /* 제압 축하 카드 안의 혜택 칩 */
     '.frc-ben{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*6);margin:calc(var(--u)*8) 0 calc(var(--u)*4)}',
     '.frc-ben span{font-size:calc(var(--u)*18);font-weight:700;color:#ffe6ab;border:calc(var(--u)*1.2) solid rgba(201,163,83,.6);border-radius:calc(var(--u)*999);padding:calc(var(--u)*3) calc(var(--u)*10);background:rgba(20,30,44,.6)}',
@@ -780,6 +838,13 @@ function freeSt() {
   if (!Array.isArray(F.titles)) F.titles = [];
   if (!F.rv || typeof F.rv !== 'object') F.rv = {};
   if (!F.advisorSeen || typeof F.advisorSeen !== 'object') F.advisorSeen = {};   /* 1.1.7 — 부관 한마디 1회 플래그 */
+  /* 1.1.18 — 항구 깃발 기록(F.ports[pid] = {own, tr, tc, q, warn, lost}) · 해역 마지막 활동일(F.terrLast[tid]) */
+  if (!F.ports || typeof F.ports !== 'object') F.ports = {};
+  if (!F.terrLast || typeof F.terrLast !== 'object') F.terrLast = {};
+  if (typeof trDayOrd === 'function') {
+    const _td = trDayOrd();
+    for (const tid of FREE_ORDER) if (typeof F.terrLast[tid] !== 'number') F.terrLast[tid] = _td;
+  }
   return F;
 }
 function freeStRO() {
@@ -843,42 +908,261 @@ function freePtsOf(tid, kind) {
   let s = 0; for (const k in FREE_PKIND) s += (F.pts[tid][k] | 0);
   return s;
 }
-function freeNeed(tid) { const r = FREE_RIVALS[tid]; return r ? r.need : 100; }
+function freeNeed(tid) { const r = FREE_RIVALS[tid]; return r ? r.need : 100; }   /* 옛 점수 기준(1.1.17 이하) — 1.1.18 규칙에선 쓰지 않는다 */
+/* =========================================================================
+   2b. 1.1.18 — 전 항구 거점 깃발 · 해역 과반/100% · 15일 방어 예고
+   항구 깃발은 자유 항해 모드에서만 계산·저장한다(S.free.ports — 스토리 저장 무침범).
+   S.free.ports[pid] = { own: 0|1, tr: 누적 교역 G, tc: 교역 횟수, q: 완료한 길드 의뢰 수,
+                         warn: null | { day, until, cause }, lost: 0|1 }
+   ========================================================================= */
+function freeDay() { try { return (typeof trDayOrd === 'function') ? trDayOrd() : 0; } catch (e) { return 0; } }
+function freePortOf(pid) {
+  try { if (typeof SEA !== 'undefined' && SEA.ports) return SEA.ports.find(p => p.id === pid) || null; } catch (e) { }
+  return null;
+}
+function freePortIsBig(pid) { const p = freePortOf(pid); return !!(p && p.tier === 'big'); }
+function freePortName(pid) {
+  const p = freePortOf(pid);
+  return p ? T(p.name, p.en || p.name) : pid;
+}
+function freePortRecRO(pid) { try { const F = freeStRO(); return (F && F.ports && F.ports[pid]) ? F.ports[pid] : null; } catch (e) { return null; } }
+function freePortRec(pid) {
+  try {
+    const F = freeSt(); if (!F) return null;
+    if (!F.ports || typeof F.ports !== 'object') F.ports = {};
+    let r = F.ports[pid];
+    if (!r || typeof r !== 'object') r = F.ports[pid] = { own: 0, tr: 0, tc: 0, q: 0, warn: null, lost: 0 };
+    if (typeof r.own !== 'number') r.own = 0;
+    if (typeof r.tr !== 'number') r.tr = 0;
+    if (typeof r.tc !== 'number') r.tc = 0;
+    if (typeof r.q !== 'number') r.q = 0;
+    if (r.lost == null) r.lost = 0;
+    if (r.warn === undefined) r.warn = null;
+    return r;
+  } catch (e) { return null; }
+}
+function freePortTotal(tid) { try { return freePortList(tid).length; } catch (e) { return 0; } }
+function freeMajority(tid) { const n = freePortTotal(tid); return n ? Math.floor(n / 2) + 1 : 0; }   /* 과반 = 절반 초과 (11→6 · 10→6 · 12→7 · 7→4 · 9→5) */
+function freeOwnedCount(tid) {
+  if (freeRivalOut(tid)) return freePortTotal(tid);
+  let n = 0;
+  try { for (const p of freePortList(tid)) { const r = freePortRecRO(p.id); if (r && r.own) n++; } } catch (e) { }
+  return n;
+}
+function freePortOwned(pid) {
+  if (!pid) return false;
+  try {
+    const tid = freeTerrOfPort(pid); if (!tid) return false;
+    if (freeRivalOut(tid)) return true;
+    const r = freePortRecRO(pid); return !!(r && r.own);
+  } catch (e) { return false; }
+}
+function freePortCondMet(pid) {
+  try {
+    const tid = freeTerrOfPort(pid); if (!tid) return false;
+    if (freeRivalOut(tid)) return true;
+    const r = freePortRecRO(pid) || {};
+    const lv = (typeof trLevel === 'function') ? trLevel(pid) : (((typeof S !== 'undefined' && S && S.invest && S.invest[pid]) ? Math.max(1, S.invest[pid] | 0) : 1));
+    if (freePortIsBig(pid)) return lv >= 3 || (lv >= 2 && ((r.tc || 0) >= 1 || (r.q || 0) >= 1));
+    return lv >= 2 || (r.tr || 0) >= FREE_TRADE_GOAL || (r.q || 0) >= 1;
+  } catch (e) { return false; }
+}
+function freePortStatus(pid) {   /* 'own' | 'warn' | 'rival' | '' */
+  try {
+    if (!freeOn() || !pid) return '';
+    const tid = freeTerrOfPort(pid); if (!tid) return '';
+    if (freeRivalOut(tid)) return 'own';
+    const r = freePortRecRO(pid);
+    if (r && r.warn) return 'warn';
+    if (r && r.own) return 'own';
+    return 'rival';
+  } catch (e) { return ''; }
+}
+function freeWarnDaysLeft(w) { try { return Math.max(0, Math.ceil(w.until - freeDay())); } catch (e) { return 0; } }
 function freeShare(tid) {
   if (freeRivalOut(tid)) return 100;
-  const p = freePtsOf(tid), need = freeNeed(tid);
-  return Math.max(0, Math.min(99, Math.floor(p / need * 100)));
+  const tot = freePortTotal(tid); if (!tot) return 0;
+  return Math.max(0, Math.min(100, Math.floor(freeOwnedCount(tid) / tot * 100)));
 }
 function freeCanChallenge(tid) {
   if (freeRivalOut(tid)) return false;
   const F = freeStRO(); if (!F) return false;
-  return freePtsOf(tid) * 100 >= freeNeed(tid) * FREE_CHALLENGE_PCT;
+  return freeOwnedCount(tid) >= freeMajority(tid);
 }
 function freeConqueredCount() {
   let n = 0; for (const tid of FREE_ORDER) if (freeRivalOut(tid)) n++;
   return n;
 }
 function freeTitleName(tid) { const r = FREE_RIVALS[tid]; return r && r.reward && r.reward.title ? r.reward.title : null; }
-
-/* 점유율 포인트 적립 (자유 항해 모드에서만) */
+function freeWarnPortOf(tid) {
+  try { for (const p of freePortList(tid)) { const r = freePortRecRO(p.id); if (r && r.warn) return p.id; } } catch (e) { }
+  return '';
+}
+/* 내 깃발 중 가장 약한 곳(발전도·교역이 낮은 곳) — 라이벌이 노리는 곳 */
+function freePickWeakPort(tid) {
+  try {
+    const list = [];
+    for (const p of freePortList(tid)) { const r = freePortRecRO(p.id); if (r && r.own && !r.warn) list.push(p.id); }
+    if (!list.length) return '';
+    const lvOf = (pid) => { try { return trLevel(pid); } catch (e) { return 1; } };
+    list.sort((a, b) => (lvOf(a) - lvOf(b)) || ((((freePortRecRO(a) || {}).tr) | 0) - (((freePortRecRO(b) || {}).tr) | 0)));
+    return list[0];
+  } catch (e) { return ''; }
+}
+function freePortAfterOwnChange(tid, beforeOwn) {
+  try {
+    if (!freeOn() || freeRivalOut(tid)) return;
+    const tot = freePortTotal(tid), own = freeOwnedCount(tid), maj = freeMajority(tid);
+    if (own >= tot) { freeConquer(tid, 'peace'); return; }   /* 전 항구 100% → 전투 없이 평화 퇴출 */
+    if (own >= maj && beforeOwn < maj) {
+      const rv = FREE_RIVALS[tid];
+      try { toast(T('⚔ ' + freeTerrName(tid, false) + ' 과반 장악 (' + own + ' / ' + tot + '곳) — ' + rv.hubName.ko + '의 ' + rv.name.ko + '에게 결전을 걸 수 있습니다 (해역 패권 지도)', '⚔ ' + freeTerrName(tid, true) + ' majority (' + own + ' / ' + tot + ') — you can call out ' + rv.name.en + ' at ' + rv.hubName.en + ' (Sea dominance chart)'), 3600); sfx('coin', .4); } catch (e) { }
+      try { freeAdvisorMoment('duel70', { tid: tid }); } catch (e) { }
+    } else {
+      try { sfx('coin', .3); } catch (e) { }
+    }
+    try { freeSave(); } catch (e) { }
+  } catch (e) { }
+}
+function freePortTryCapture(pid, why) {
+  try {
+    if (!freeOn() || !pid) return false;
+    const tid = freeTerrOfPort(pid); if (!tid) return false;
+    const r = freePortRec(pid); if (!r) return false;
+    if (freeRivalOut(tid)) { if (!r.own) { r.own = 1; r.warn = null; r.lost = 0; } return false; }
+    if (r.own) return false;
+    if (!freePortCondMet(pid)) return false;
+    const before = freeOwnedCount(tid);
+    r.own = 1; r.warn = null; r.lost = 0;
+    try {
+      const nm = freePortName(pid), tot = freePortTotal(tid), own = freeOwnedCount(tid);
+      toast(T('🚩 ' + nm + '에 내 깃발을 꽂았습니다 (' + own + ' / ' + tot + '곳) — 관세 0% · 매도 +3% · 보급 할인', '🚩 Your flag flies at ' + nm + ' (' + own + ' / ' + tot + ') — tariff 0% · sales +3% · supply discount'), 2800);
+      sfx('coin', .45);
+    } catch (e) { }
+    freePortAfterOwnChange(tid, before);
+    try { freeSave(); } catch (e) { }
+    try { freePortBadgeTick(); } catch (e) { }
+    return true;
+  } catch (e) { return false; }
+}
+function freePortDefend(pid, how) {
+  try {
+    if (!freeOn() || !pid) return false;
+    const tid = freeTerrOfPort(pid); if (!tid || freeRivalOut(tid)) return false;
+    const r = freePortRec(pid); if (!r || !r.warn) return false;
+    r.warn = null;
+    try { toast(T('🛡 ' + freePortName(pid) + ' 방어 완료 — 깃발을 지켰습니다', '🛡 ' + freePortName(pid) + ' defended — your flag stays'), 2600); sfx('coin', .4); } catch (e) { }
+    try { freeSave(); } catch (e) { }
+    try { freePortBadgeTick(); } catch (e) { }
+    return true;
+  } catch (e) { return false; }
+}
+/* 항구 방문(입항) — 흔들리는 항구면 방어 완료 · 방문으로 되찾을 수 있으면 되찾는다 · 활동일 갱신 */
+function freePortVisit(pid) {
+  try {
+    if (!freeOn() || !pid) return;
+    const tid = freeTerrOfPort(pid); if (!tid || freeRivalOut(tid)) return;
+    const F = freeSt(); if (!F) return;
+    F.terrLast[tid] = freeDay();
+    const r = freePortRec(pid);
+    if (r && r.warn) { freePortDefend(pid, 'visit'); return; }
+    if (r && !r.own) freePortTryCapture(pid, 'visit');
+  } catch (e) { }
+}
+function freeDefenseWarn(tid, pid, cause) {
+  try {
+    if (!freeOn() || !tid || !pid || freeRivalOut(tid)) return false;
+    if (freeWarnPortOf(tid)) return false;   /* 한 해역에 흔들리는 항구는 한 번에 1곳만 */
+    const r = freePortRec(pid); if (!r || !r.own || r.warn) return false;
+    const today = freeDay();
+    r.warn = { day: today, until: today + FREE_DEFENSE.GRACE, cause: cause || 'neglect' };
+    const rv = FREE_RIVALS[tid], nm = freePortName(pid);
+    try {
+      toast(T('⚠ ' + rv.house.ko + '가 ' + nm + '에 손을 뻗습니다 — ' + FREE_DEFENSE.GRACE + '일 안에 방문·교역·투자로 방어하세요!', '⚠ ' + rv.house.en + ' reaches for ' + nm + ' — visit, trade or invest within ' + FREE_DEFENSE.GRACE + ' days to defend it!'), 4200);
+    } catch (e) { }
+    try { freeAdvisorNotice('defense', { tid: tid, pid: pid, portId: pid, portName: freePortOf(pid) ? { ko: freePortOf(pid).name, en: freePortOf(pid).en } : null, days: FREE_DEFENSE.GRACE, cause: cause || 'neglect' }); } catch (e) { }
+    try { freeSave(); } catch (e) { }
+    try { freePortBadgeTick(); } catch (e) { }
+    return true;
+  } catch (e) { return false; }
+}
+function freeDefenseStolen(tid, pid) {
+  try {
+    const rv = FREE_RIVALS[tid], nm = freePortName(pid);
+    toast(T('⚑ ' + rv.house.ko + '가 ' + nm + ' 깃발을 뺐었습니다 — 다시 방문해 되찾으세요', '⚑ ' + rv.house.en + ' has torn down your flag at ' + nm + ' — visit again to win it back'), 3800);
+    try { sfx('door', .3); } catch (e) { }
+  } catch (e) { }
+}
+/* 결전 패배 → 내 깃발 1곳이 15일 동안 흔들린다 (라이벌이 살아 있는 해역에서만) */
+function freeDefenseOnDefeat(tid) {
+  try {
+    if (!freeOn() || !tid || freeRivalOut(tid)) return false;
+    if (freeWarnPortOf(tid)) return false;
+    const pid = freePickWeakPort(tid);
+    if (!pid) return false;
+    return freeDefenseWarn(tid, pid, 'defeat');
+  } catch (e) { return false; }
+}
+/* 하루가 지날 때 — 유예 만료(빼앗김) · 30일 방치(흔들림) 판정. 랜덤 기습 없음 */
+function freeDefenseDayTick() {
+  try {
+    if (!freeOn()) return;
+    const F = freeSt(); if (!F) return;
+    const today = freeDay();
+    let changed = false;
+    for (const tid of FREE_ORDER) {
+      if (freeRivalOut(tid)) continue;
+      let active = '';
+      for (const p of freePortList(tid)) {
+        const r = freePortRec(p.id);
+        if (!r || !r.warn) continue;
+        if (today >= r.warn.until) {
+          r.own = 0; r.warn = null; r.lost = 1; r.tr = 0; r.tc = 0; r.q = 0;
+          F.terrLast[tid] = today;
+          changed = true;
+          freeDefenseStolen(tid, p.id);
+        } else active = p.id;
+      }
+      if (active) continue;
+      if (freeOwnedCount(tid) <= 0) continue;
+      const last = (typeof F.terrLast[tid] === 'number') ? F.terrLast[tid] : today;
+      if (today - last >= FREE_DEFENSE.NEGLECT) {
+        const pid = freePickWeakPort(tid);
+        if (pid && freeDefenseWarn(tid, pid, 'neglect')) changed = true;
+      }
+    }
+    if (changed) { try { freeSave(); } catch (e) { } try { freePortBadgeTick(); } catch (e) { } }
+  } catch (e) { }
+}
+/* 기존 세이브 호환 — 이미 조건을 충족한 항구(투자 Lv.2/Lv.3)와 제압한 해역은 로드 시 내 깃발로 반영 */
+function freePortsMigrate() {
+  try {
+    if (!freeOn()) return;
+    const F = freeSt(); if (!F) return;
+    let changed = false;
+    const today = freeDay();
+    for (const tid of FREE_ORDER) {
+      if (typeof F.terrLast[tid] !== 'number') { F.terrLast[tid] = today; changed = true; }
+      const out = freeRivalOut(tid);
+      for (const p of freePortList(tid)) {
+        const r = freePortRec(p.id);
+        if (out) { if (!r.own) { r.own = 1; r.warn = null; r.lost = 0; changed = true; } continue; }
+        if (r.own || r.lost) continue;
+        if (freePortCondMet(p.id)) { r.own = 1; changed = true; }
+      }
+    }
+    if (changed) { try { freeSave(); } catch (e) { } }
+  } catch (e) { }
+}
+/* 옛 점수 적립 — 1.1.18 부터는 기록만 남기고 깃발·제압에는 관여하지 않는다 */
 function freeAddPts(tid, kind, n, silent) {
   try {
     if (!freeOn() || !FREE_RIVALS[tid]) return;
     const F = freeSt(); if (!F) return;
     if (F.out[tid]) return;
     n = Math.round(n || 0); if (n <= 0) return;
-    const before = freeShare(tid);
     F.pts[tid][kind] = (F.pts[tid][kind] | 0) + n;
-    const tot = freePtsOf(tid), need = freeNeed(tid);
-    if (before < FREE_CHALLENGE_PCT && freeCanChallenge(tid)) {
-      try { toast(T('⚔ ' + freeTerrName(tid, false) + ' 점유율 70% 돌파 — 라이벌 기함에 결전을 걸 수 있습니다 (메뉴 → 해역 패권 지도)', '⚔ ' + freeTerrName(tid, true) + ' share passes 70% — you may now challenge the rival flagship (Menu → Sea dominance chart)'), 3200); sfx('coin', .4); } catch (e) { }
-      /* 1.1.7 — 70% 돌파 순간, 탑승 중인 부관이 한마디 (상황마다 1회) */
-      try { freeAdvisorMoment('duel70', { tid: tid }); } catch (e) { }
-    } else if (!silent && before < 100 && tot < need) {
-      /* 조용히: 잦은 토스트 방지 */
-    }
-    if (tot >= need) freeConquer(tid, 'peace');
-    else freeSave();
+    if (!silent) freeSave();
   } catch (e) { }
 }
 
@@ -892,9 +1176,20 @@ function freeHookUpInvest() {
       let before = 1; try { before = trLevel(pid); } catch (e) { }
       const ok = _upInvest.apply(this, arguments);
       try {
-        if (ok && freeOn()) {
+        if (ok && freeOn() && pid) {
           const lv = trLevel(pid);
-          if (lv > before) { const tid = freeTerrOfPort(pid); if (tid) freeAddPts(tid, 'inv', FREE_INV_PTS[lv] || 0); }
+          if (lv > before) {
+            const tid = freeTerrOfPort(pid);
+            if (tid) {
+              /* 1.1.18 — 투자: 발전도 Lv.2/Lv.3 조건 → 깃발 · 흔들리던 항구면 방어 완료 · 활동일 갱신 */
+              try { const F = freeSt(); F.terrLast[tid] = freeDay(); } catch (e) { }
+              freePortDefend(pid, 'invest');
+              freePortTryCapture(pid, 'invest');
+              try { freeSave(); } catch (e) { }
+              freePortBadgeTick();
+            }
+            freeAddPts(tid, 'inv', FREE_INV_PTS[lv] || 0);
+          }
         }
       } catch (e) { }
       return ok;
@@ -913,13 +1208,22 @@ function freeHookTrade() {
   const _upOnTrade = upOnTrade;
   upOnTrade = function (pid, gid, side, qty, val) {
     try {
-      if (freeOn()) {
+      if (freeOn() && pid) {
         const tid = freeTerrOfPort(pid);
         if (tid && !freeRivalOut(tid)) {
           const F = freeSt();
-          F.tradeAcc[tid] = (F.tradeAcc[tid] || 0) + Math.max(0, Math.round(val || 0)) / 1000;
+          const r = freePortRec(pid);
+          const v = Math.max(0, Math.round(val || 0));
+          /* 1.1.18 — 항구별 누적 교역 G · 교역 횟수 · 활동일 갱신 → 중소항 3,000 G / 대도시 Lv.2+교역 1회 조건 */
+          if (r) { r.tr = (r.tr || 0) + v; if (v > 0) r.tc = (r.tc || 0) + 1; }
+          F.terrLast[tid] = freeDay();
+          /* 옛 해역 누적 기록(tradeAcc)도 그대로 남긴다 */
+          F.tradeAcc[tid] = (F.tradeAcc[tid] || 0) + v / 1000;
           const add = Math.floor(F.tradeAcc[tid]);
           if (add >= 1) { F.tradeAcc[tid] -= add; freeAddPts(tid, 'trade', add, true); }
+          freePortDefend(pid, 'trade');
+          freePortTryCapture(pid, 'trade');
+          freePortBadgeTick();
         }
       }
     } catch (e) { }
@@ -956,6 +1260,19 @@ function freeHookBounty() {
   };
   m5GrantBountyReward._freeWrapped = true;
 }
+/* 1.1.18 — 길드 의뢰 1건 완료: 그 항구의 의뢰 수 +1 → 중소항은 의뢰 1건만으로 깃발, 대도시는 Lv.2 + 의뢰 1회 */
+function freeGuildQuestDone(pid) {
+  try {
+    if (!freeOn() || !pid) return;
+    const tid = freeTerrOfPort(pid); if (!tid) return;
+    const r = freePortRec(pid); if (!r) return;
+    r.q = (r.q | 0) + 1;
+    try { const F = freeSt(); F.terrLast[tid] = freeDay(); } catch (e) { }
+    freePortDefend(pid, 'quest');
+    freePortTryCapture(pid, 'quest');
+    freePortBadgeTick();
+  } catch (e) { }
+}
 function freeHookGuild() {
   if (typeof m6QuestReport === 'function' && !m6QuestReport._freeWrapped) {
     const _f = m6QuestReport;
@@ -965,8 +1282,7 @@ function freeHookGuild() {
       try {
         if (freeOn() && active && (!S.guild || !S.guild.active)) {
           let port = active.port; if (!port && typeof m6GuildPort === 'function') port = m6GuildPort();
-          const tid = freeTerrOfPort(port);
-          if (tid) freeAddPts(tid, 'guild', 8);
+          freeGuildQuestDone(port);
         }
       } catch (e) { }
       return r;
@@ -979,8 +1295,7 @@ function freeHookGuild() {
       const r = _f.apply(this, arguments);
       try {
         if (freeOn() && o) {
-          const tid = freeTerrOfPort(o.port || (typeof M6_SPECIAL !== 'undefined' && M6_SPECIAL[o.sp] ? M6_SPECIAL[o.sp].port : ''));
-          if (tid) freeAddPts(tid, 'guild', 15);
+          freeGuildQuestDone(o.port || (typeof M6_SPECIAL !== 'undefined' && M6_SPECIAL[o.sp] ? M6_SPECIAL[o.sp].port : ''));
         }
       } catch (e) { }
       return r;
@@ -991,9 +1306,10 @@ function freeHookGuild() {
 function freeHookTradeFee() {
   if (typeof trFeeBuy === 'function' && !trFeeBuy._freeWrapped) {
     const _b = trFeeBuy, _s = trFeeSell;
-    trFeeBuy = function (pid) { try { if (freeOn() && freeRivalOut(freeTerrOfPort(pid))) return 0; } catch (e) { } return _b.apply(this, arguments); };
+    /* 1.1.18 — 내 깃발(●) 항구도 관세 0% (제압한 해역과 동일) */
+    trFeeBuy = function (pid) { try { if (freeOn() && freePortOwned(pid)) return 0; } catch (e) { } return _b.apply(this, arguments); };
     trFeeBuy._freeWrapped = true;
-    trFeeSell = function (pid) { try { if (freeOn() && freeRivalOut(freeTerrOfPort(pid))) return 0; } catch (e) { } return _s.apply(this, arguments); };
+    trFeeSell = function (pid) { try { if (freeOn() && freePortOwned(pid)) return 0; } catch (e) { } return _s.apply(this, arguments); };
     trFeeSell._freeWrapped = true;
   }
   if (typeof trBuyPrice === 'function' && !trBuyPrice._freeWrapped) {
@@ -1115,6 +1431,8 @@ function freeBindHooks() {
   try { freeHookM8City(); } catch (e) { }
   try { freeHookBattleDefeat(); } catch (e) { }
   try { freeHookRoutePerks(); } catch (e) { }
+  try { freeHookPortBenefits(); } catch (e) { }   /* 1.1.18 — 내 깃발 항구 보급 할인(중소 10% · 대도시 15%) */
+  try { freeHookDayChange(); } catch (e) { }      /* 1.1.18 — 하루가 지날 때 방어 유예/30일 방치 판정 */
   /* 상단 목표 배지 — 자유 항해에서는 스토리 목표(1-1 …) 대신 자유 목표 배지를 그리게 갈아끼운다 */
   try {
     if (typeof m9GoalBadge === 'function' && !m9GoalBadge._freeWrapped) {
@@ -1128,13 +1446,62 @@ function freeBindHooks() {
   } catch (e) { }
 }
 
-/* 1.1.5 — 루트별 혜택 훅: 거상=매도가 +5% · 패왕=포격 화력 +12% · 탐험가=보급 소모 -20% · 항해 속도 +8% */
+/* 1.1.18 — 내 깃발 항구 보급 할인: 지금 있는 항구가 내 깃발이면 중소 10% · 대도시 15% */
+function freeSupplyDisc() {
+  try {
+    if (!freeOn()) return 1;
+    const m = S.mode || '';
+    if (!(m === 'port' || m === 'plymouth' || m === 'm8port' || m === 'm8city')) return 1;
+    const pid = (typeof m9PortId === 'function') ? m9PortId() : '';
+    if (pid && freePortOwned(pid)) return freePortIsBig(pid) ? 0.85 : 0.90;
+  } catch (e) { }
+  return 1;
+}
+function freeHookPortBenefits() {
+  if (typeof supplyPrice === 'function' && !supplyPrice._freeFlagWrapped) {
+    const _p = supplyPrice;
+    supplyPrice = function (f, w) {
+      const v = _p.apply(this, arguments);
+      try { const d = freeSupplyDisc(); if (d < 1 && v > 0) return Math.max(1, Math.round(v * d)); } catch (e) { }
+      return v;
+    };
+    supplyPrice._freeFlagWrapped = true;
+  }
+  if (typeof seaRestockPrice === 'function' && !seaRestockPrice._freeFlagWrapped) {
+    const _p = seaRestockPrice;
+    seaRestockPrice = function (f, w) {
+      const v = _p.apply(this, arguments);
+      try { const d = freeSupplyDisc(); if (d < 1 && v > 0) return Math.max(1, Math.round(v * d)); } catch (e) { }
+      return v;
+    };
+    seaRestockPrice._freeFlagWrapped = true;
+  }
+}
+/* 1.1.18 — 날이 바뀔 때(advanceTime → mktOnDayChange) 방어 판정을 건다 */
+function freeHookDayChange() {
+  if (typeof mktOnDayChange === 'function' && !mktOnDayChange._freeWrapped) {
+    const _f = mktOnDayChange;
+    mktOnDayChange = function () {
+      const r = _f.apply(this, arguments);
+      try { if (freeOn() && S.mode !== 'title' && S.mode !== 'battle') freeDefenseDayTick(); } catch (e) { }
+      return r;
+    };
+    mktOnDayChange._freeWrapped = true;
+  }
+}
+
+/* 1.1.5 — 루트별 혜택 훅: 거상=매도가 +5% · 패왕=포격 화력 +12% · 탐험가=보급 소모 -20% · 항해 속도 +8%
+   1.1.18 — 내 깃발(●) 항구 매도가 +3% 추가 */
 function freeHookRoutePerks() {
   if (typeof trSellPrice === 'function' && !trSellPrice._freeRouteWrapped) {
     const _s = trSellPrice;
     trSellPrice = function () {
-      const p = _s.apply(this, arguments);
-      try { if (freeRouteIs('merchant')) return Math.max(1, Math.round(p * 1.05)); } catch (e) { }
+      let p = _s.apply(this, arguments);
+      try {
+        const pid = arguments[0];
+        if (freeRouteIs('merchant')) p = Math.max(1, Math.round(p * 1.05));
+        if (freeOn() && pid && freePortOwned(pid)) p = Math.max(1, Math.round(p * 1.03));
+      } catch (e) { }
       return p;
     };
     trSellPrice._freeRouteWrapped = true;
@@ -1191,6 +1558,11 @@ function freeConquer(tid, how) {
     if (!freeOn()) return;
     const F = freeSt(); const r = FREE_RIVALS[tid]; if (!r || F.out[tid]) return;
     F.out[tid] = how || 'battle';
+    /* 1.1.18 — 결전 승리(일괄) 또는 100% 평화 퇴출: 해역의 모든 항구가 내 깃발로 전환 · 방어 흔들림 해소 */
+    try {
+      for (const p of freePortList(tid)) { const pr = freePortRec(p.id); if (pr) { pr.own = 1; pr.warn = null; pr.lost = 0; } }
+      F.terrLast[tid] = freeDay();
+    } catch (e) { }
     /* 보상: 금화 · 명성 · 칭호 */
     try {
       S.gold = Math.round((S.gold || 0) + r.reward.gold);
@@ -1260,8 +1632,8 @@ function freeConquestPopup(tid, how) {
   const html =
     '<p class="ov">' + (peace ? T('해역 제압 · 평화 퇴출', 'Sea held · bought out') : T('해역 제압 · 결전 승리', 'Sea held · decisive victory')) + '</p>' +
     '<h2>' + T(r.reg.ko + ' 제압', r.reg.en + ' held') + '</h2>' +
-    '<p>' + T(r.house.ko + ' ' + r.name.ko + ' ' + r.epi.ko + (peace ? ' — 점유율 100%. 상단이 깃발을 접고 바다를 떠났다.' : ' — ' + r.defeat.ko),
-      r.house.en + ' — ' + r.name.en + ' ' + r.epi.en + (peace ? ': 100% share. The company folds its banner and sails away.' : '. ' + r.defeat.en)) + '</p>' +
+    '<p>' + T(r.house.ko + ' ' + r.name.ko + ' ' + r.epi.ko + (peace ? ' — 해역의 모든 항구에 깃발이 올랐다. 상단이 깃발을 접고 바다를 떠났다.' : ' — ' + r.defeat.ko),
+      r.house.en + ' — ' + r.name.en + ' ' + r.epi.en + (peace ? ': every port in the sea flies your flag. The company folds its banner and sails away.' : '. ' + r.defeat.en)) + '</p>' +
     '<div class="frc-ben"><span>🛃 ' + T('관세 면제', 'Customs waived') + '</span><span>📦 ' + T('특산 -10%', 'Local goods −10%') + '</span><span>🛡 ' + T('안전 항로', 'Safe lanes') + '</span></div>' +
     '<div class="next"><div class="nh">' + T('획득', 'Rewards') + '</div><ul>' +
     '<li>' + T('금화 +' + num(r.reward.gold) + ' G · 명성 +' + r.reward.fame, '+' + num(r.reward.gold) + ' gold · +' + r.reward.fame + ' fame') + '</li>' +
@@ -1386,9 +1758,9 @@ function freeEnding(kind) {
 /* =========================================================================
    6. 해역 패권 지도 시트
    ========================================================================= */
-function freeBarHTML(pct) {
+function freeBarHTML(pct, markPct) {
   const p = Math.max(0, Math.min(100, pct));
-  return '<div class="frv-bar"><div class="frv-fill" style="width:' + p + '%"></div><div class="frv-mark"></div></div>';
+  return '<div class="frv-bar"><div class="frv-fill" style="width:' + p + '%"></div><div class="frv-mark"' + (markPct != null ? ' style="left:' + Math.max(0, Math.min(100, markPct)) + '%"' : '') + '></div></div>';
 }
 function freePtsBreakdown(tid) {
   const F = freeStRO();
@@ -1405,20 +1777,33 @@ function freeRivalCardHTML(tid) {
   const out = freeRivalOut(tid);
   const can = freeCanChallenge(tid);
   const sh = freeShare(tid);
-  const pts = freePtsOf(tid), need = freeNeed(tid);
+  const tot = freePortTotal(tid), own = freeOwnedCount(tid), maj = freeMajority(tid);
   const statusCls = out ? 'win' : (can ? 'open' : 'off');
   const statusTxt = out ? T('제압 완료', 'Held') : (can ? T('결전 가능', 'Duel ready') : T('미제압', 'Not held'));
   const cgSeen = !!(F && F.cgSeen && F.cgSeen[r.cg]);
-  const nPorts = freePortList(tid).length;
   let act;
   if (out) act = '<div class="frv-go out">✓ ' + T('제압 완료 — 혜택 적용 중', 'Held — benefits active') + '</div>';
   else if (can) act = '<button type="button" class="frv-go on" data-frvgo="' + tid + '">⚔ ' + T('결전 도전 — ' + r.name.ko + ' 기함', 'Duel — ' + r.name.en + '’s flagship') + '</button>';
-  else act = '<div class="frv-go dis">' + T('🔒 70%에서 결전 (지금 ' + sh + '%)', '🔒 Duel at 70% (now ' + sh + '%)') + '</div>';
+  else act = '<div class="frv-go dis">' + T('🔒 과반 ' + maj + '곳에서 결전 (지금 ' + own + '곳)', '🔒 Duel at ' + maj + ' of ' + tot + ' (now ' + own + ')') + '</div>';
   const rw = r.reward;
   const talkBtn = '<button type="button" class="frv-talk" data-frvtalk="' + tid + '">💬 ' + T('대화', 'Talk') + '</button>';
   const short = (typeof FREE_LINE_SHORT !== 'undefined' && FREE_LINE_SHORT[tid]) ? T(FREE_LINE_SHORT[tid].ko, FREE_LINE_SHORT[tid].en) : T(r.line.ko, r.line.en);
   const cgChip = (out || cgSeen) ? '<span class="cg">🖼 ' + T('제압 CG ✓ 확인', 'Conquest CG ✓ seen') + '</span>' : '';
-  const breakdown = freePtsBreakdown(tid);
+  /* 1.1.18 — 항구 깃발 칩 [● 부산포] [○ 나가사키] [⚠ D-12 리스본] — 누르면 자동항해 */
+  let chips = '';
+  for (const p of freePortList(tid)) {
+    const rec = freePortRecRO(p.id) || null;
+    let cls = 'rival', ic = '○', nmTxt = T(p.name, p.en || p.name);
+    if (out || (rec && rec.own)) { cls = 'own'; ic = '●'; }
+    if (!out && rec && rec.warn) { cls = 'warn'; ic = '⚠'; nmTxt = 'D-' + Math.max(1, freeWarnDaysLeft(rec.warn)) + ' ' + nmTxt; }
+    chips += '<button type="button" class="frpchip ' + cls + '" data-frvport="' + p.id + '" data-frpstatus="' + cls + '"><i class="ic">' + ic + '</i>' + nmTxt + '</button>';
+  }
+  const majPct = tot ? Math.round(maj / tot * 100) : 50;
+  const partsTxt = out ? T('해역의 모든 항구 ' + tot + '곳에 내 깃발', 'All ' + tot + ' ports fly your flag')
+    : (can ? T('깃발 ' + own + ' / ' + tot + ' — 과반 달성, 결전을 걸 수 있습니다', 'Flags ' + own + ' / ' + tot + ' — majority reached, call the duel')
+           : T('깃발 ' + own + ' / ' + tot + '곳 · 과반 ' + maj + '까지 ' + Math.max(0, maj - own) + '곳', 'Flags ' + own + ' / ' + tot + ' · ' + Math.max(0, maj - own) + ' to the majority of ' + maj));
+  const pctR = out ? T('제압 완료', 'Held') : T('과반 ' + maj + ' 결전 · 전 항구 ' + tot + ' 평화 퇴출', 'Duel at ' + maj + ' · Peace at ' + tot);
+  const leadTxt = freeWarnPortOf(tid) ? T('⚠ 흔들리는 항구가 있습니다 — 15일 안에 방문·교역·투자로 방어하세요', '⚠ A port is wavering — visit, trade or invest within 15 days to defend it') : '';
   return '<div class="frv-card' + (out ? ' out' : '') + '">' +
     '<div class="frv-hd"><span class="frv-no">' + (FREE_TERR_BY_ID[tid] ? FREE_TERR_BY_ID[tid].n : '') + '</span>' +
       '<span class="frv-reg">' + T(r.reg.ko, r.reg.en) + '</span>' +
@@ -1429,16 +1814,17 @@ function freeRivalCardHTML(tid) {
         '<div class="frv-who"><span class="frv-tier">' + T(r.tier.ko, r.tier.en) + ' · ' + '★'.repeat(r.stars) + '</span> ' +
         '<b class="frv-nm">' + T(r.name.ko, r.name.en) + '</b> <span class="frv-epi">' + T(r.epi.ko, r.epi.en) + '</span><br>' +
         '<span class="dim">' + T(r.house.ko, r.house.en) + '</span></div>' +
-        '<div class="frv-hub">📍 ' + T('본거지: ' + r.hubName.ko + '항 · 해역 항구 ' + nPorts + '곳', r.hubName.en + ' harbour · ' + nPorts + ' harbours') + '</div>' +
+        '<div class="frv-hub">📍 ' + T('본거지: ' + r.hubName.ko + '항 · 해역 항구 ' + tot + '곳', r.hubName.en + ' harbour · ' + tot + ' harbours') + '</div>' +
         '<div class="frv-hub2">' + T('기함 ', 'Flagship ') + '<b>' + T(r.cls.ko + ' ' + r.flag.ko, r.cls.en + ' ' + r.flag.en) + '</b></div>' +
         '<div class="frv-hub2">' + T(r.fleet.ko, r.fleet.en) + '</div>' +
       '</div>' +
     '</div>' +
-    freeBarHTML(out ? 100 : sh) +
+    freeBarHTML(out ? 100 : sh, majPct) +
     '<div class="frv-pct"><span>' + T('점유율', 'Share') + ' <b>' + (out ? 100 : sh) + '%</b></span>' +
-    '<span>' + T('70% 결전 · 100% 평화 퇴출', '70% duel · 100% bought out') + '</span></div>' +
-    '<div class="frv-parts">' + T('포인트 ' + pts + ' / ' + need, 'Points ' + pts + ' / ' + need) +
-    (breakdown ? ' — ' + breakdown : '') + '</div>' +
+    '<span>' + pctR + '</span></div>' +
+    '<div class="frv-parts">' + partsTxt + '</div>' +
+    '<div class="frv-chips">' + chips + '</div>' +
+    (leadTxt ? '<div class="frv-parts" style="color:#ffb79e">' + leadTxt + '</div>' : '') +
     '<div class="frv-line">' + short + '</div>' +
     '<div class="frv-rew">' + T('보상', 'Reward') + ' <b>' + num(rw.gold) + ' G</b> · ' + T('명성', 'fame') + ' <b>+' + rw.fame + '</b><br>' +
     T('칭호', 'Title') + ' <b>' + T('「' + rw.title.ko + '」', '“' + rw.title.en + '”') + '</b></div>' +
@@ -1487,20 +1873,21 @@ function freeOpenRivalsSheet() {
     const n = freeConqueredCount();
     const F = freeStRO();
     const tits = (F && F.titles) ? F.titles.map(id => freeTitleName(id)).filter(Boolean).map(t => '「' + T(t.ko, t.en) + '」') : [];
-    let h = '<div class="frv-sum"><b>🏴 ' + T('해역 제압 ' + n + ' / 5', 'Seas held ' + n + ' / 5') + '</b>' +
+    let h = '<div class="frv-sum"><b>🏴 ' + T('해역 제압 ' + n + ' / 5', 'Seas held ' + n + ' / 5') +
+      ' · ' + T('깃발 ' + FREE_ORDER.reduce((s, t) => s + freeOwnedCount(t), 0) + ' / ' + FREE_ORDER.reduce((s, t) => s + freePortTotal(t), 0), 'Flags ' + FREE_ORDER.reduce((s, t) => s + freeOwnedCount(t), 0) + ' / ' + FREE_ORDER.reduce((s, t) => s + freePortTotal(t), 0)) + '</b>' +
       (tits.length ? '<span class="sub tit">' + T('칭호 ', 'Titles ') + tits.join(' ') + '</span>' : '') +
-      '<span class="sub">' + T('다섯 해역의 라이벌 상단이 바다를 나눠 가지고 있습니다. 항구 투자·교역·수배·의뢰·소탕으로 점유율을 올리세요. 70%면 결전, 100%면 평화 퇴출.',
-        'Five rival houses divide these waters. Raise your share with port investment, trade, bounties, commissions and raids — duel them at 70%, or buy them out at 100%.') + '</span>' +
+      '<span class="sub">' + T('다섯 해역의 라이벌 상단이 바다를 나눠 가지고 있습니다. 항구마다 깃발을 꽂아 해역의 과반을 넘기면 결전, 전 항구를 채우면 평화 퇴출입니다. 항구 칩을 누르면 바로 그 항구로 자동항해합니다.',
+        'Five rival houses divide these waters. Plant your flag in a majority of a sea’s ports to call the duel; fill every port to see them off in peace. Tap a port chip to auto-sail there at once.') + '</span>' +
       (!isFree ? '<span class="sub" style="color:#ffb07a">' + T('※ 해역 패권 다툼은 타이틀 → 자유 항해 모드에서 도전할 수 있습니다.', '※ The dominance contest is played in Free Sail mode.') + '</span>' : '') +
       '</div>';
     for (const tid of FREE_ORDER) h += freeRivalCardHTML(tid);
     h += freeTycoonBlockHTML();
-    h += '<div class="frv-note">' + T('점유율 오르는 법 — 항구 투자 발전도 Lv.2 +8 · Lv.3 +15 · Lv.4 +22 · Lv.5 +30 · 교역 1,000 G당 +1 · 수배서 등급×5 · 상회 의뢰 +8 (특별 +15) · 해적선 격파·나포 +3. 결전에서 패해도 게임오버가 아닙니다 — 가까운 항구로 구조되어 다시 도전할 수 있습니다.',
-      'Raising your share — port investment Lv.2 +8 · Lv.3 +15 · Lv.4 +22 · Lv.5 +30 · trade +1 per 1,000 G · bounties tier × 5 · guild commission +8 (special +15) · pirates sunk or captured +3. Losing a duel is not game over — you are rescued to the nearest port and may try again.') + '</div>';
+    h += '<div class="frv-note">' + T('깃발 꽂는 법 — 중소항: 발전도 Lv.2 투자(2,000 G) · 누적 교역 3,000 G · 길드 의뢰 1건 중 하나. 대도시: Lv.3 투자(누적 10,000 G) 또는 Lv.2 투자 + 교역·의뢰 1회.<br>내 깃발 항구 혜택: 관세 0% · 매도 +3% · 보급 할인(중소 10% · 대도시 15%).<br>방어: 라이벌이 남은 해역에서 30일 넘게 발길이 끊기거나 결전에 지면 내 깃발 1곳이 15일 동안 흔들립니다(⚠ D-N). 기한 안에 방문·교역·투자하면 방어, 넘기면 빼앗깁니다. 제압한 해역은 영구히 안전합니다.',
+      'Planting a flag — small ports: Lv.2 investment (2,000 G) · G 3,000 cumulative trade · one guild contract. Major ports: Lv.3 investment (G 10,000 total), or Lv.2 plus one trade or contract.<br>Your flag gives tariff 0% · sales +3% · supply discount (10% small · 15% major).<br>Defence: neglect a living rival’s sea for 30 days, or lose a duel, and one of your flags wavers for 15 days (⚠ D-N). Visit, trade or invest in time to hold it; otherwise it is lost. A sea you have taken is safe for good.') + '</div>';
     openSheet(T('해역 패권 지도', 'Sea dominance chart'), h, [
       [T('🏛 세계 발견록', '🏛 World wonders'), () => { closeSheet(); setTimeout(() => { try { if (typeof wonderOpenCodex === 'function') wonderOpenCodex(); } catch (e) { } }, 150); }, 'ghost'],
       [T('닫기', 'Close'), closeSheet, 'ghost']]);
-    const mb = document.querySelector('#modalBody'); if (mb) mb.classList.add('up-sheet');
+    const mb = document.querySelector('#modalBody'); if (mb) { mb.classList.add('up-sheet'); mb.classList.add('shmod'); }   /* 1.1.18 — 하단 고정 닫기 하나(우상단 X 중복 제거) */
     /* 1.1.3 — 카드 16비트 초상화(ptPaint) + 💬 대화 버튼 */
     document.querySelectorAll('#modalBody [data-frvpt]').forEach(cv => {
       try {
@@ -1519,6 +1906,21 @@ function freeOpenRivalsSheet() {
     document.querySelectorAll('#modalBody [data-frvend]').forEach(el => {
       el.onclick = (ev) => { ev.stopPropagation(); closeSheet(); const k = el.getAttribute('data-frvend'); setTimeout(() => { try { freeEnding(k); } catch (e) { } }, 160); };
     });
+    /* 1.1.18 — 항구 깃발 칩: 누르면 바로 자동항해 (바다면 그 자리, 항구면 출항+자동항해 · 보급이 모자라면 「채우고 출항」 확인) */
+    document.querySelectorAll('#modalBody [data-frvport]').forEach(el => {
+      el.onclick = (ev) => {
+        ev.stopPropagation(); if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+        const pid = el.getAttribute('data-frvport');
+        const p = (typeof SEA !== 'undefined') ? SEA.ports.find(x => x.id === pid) : null; if (!p) return;
+        try { closeSheet(); } catch (e) { }
+        setTimeout(() => {
+          try {
+            if (typeof seaAutoSailAsk === 'function') seaAutoSailAsk(p);
+            else if (typeof seaAutoSailGo === 'function') seaAutoSailGo(p);
+          } catch (e) { }
+        }, 150);
+      };
+    });
   } catch (e) { }
 }
 
@@ -1531,7 +1933,7 @@ function freeChallenge(tid) {
     if (!freeOn()) { toast(T('해역 패권 다툼은 자유 항해 모드에서 즐길 수 있습니다', 'The dominance contest is played in Free Sail mode'), 2200); return; }
     const r = FREE_RIVALS[tid]; if (!r) return;
     if (freeRivalOut(tid)) { toast(T('이미 제압한 해역입니다', 'This sea is already yours'), 1800); return; }
-    if (!freeCanChallenge(tid)) { toast(T('점유율 70% 이상이 되어야 결전을 걸 수 있습니다 — 지금 ' + freeShare(tid) + '%', 'Reach 70% share before the decisive battle — now ' + freeShare(tid) + '%'), 2400); return; }
+    if (!freeCanChallenge(tid)) { const _own = freeOwnedCount(tid), _maj = freeMajority(tid), _tot = freePortTotal(tid); toast(T('해역 항구 과반(' + _maj + ' / ' + _tot + '곳)에 깃발을 꽂아야 결전을 걸 수 있습니다 — 지금 ' + _own + '곳', 'Reach a majority of ports (' + _maj + ' of ' + _tot + ') before the decisive battle — now ' + _own), 2600); return; }
     const F = freeSt();
     const key = 'd70_' + tid;
     if (F.rv[key]) { freeChallengeSheet(tid); return; }
@@ -1544,7 +1946,7 @@ function freeChallengeSheet(tid) {
     if (!freeOn()) { toast(T('해역 패권 다툼은 자유 항해 모드에서 즐길 수 있습니다', 'The dominance contest is played in Free Sail mode'), 2200); return; }
     const r = FREE_RIVALS[tid]; if (!r) return;
     if (freeRivalOut(tid)) { toast(T('이미 제압한 해역입니다', 'This sea is already yours'), 1800); return; }
-    if (!freeCanChallenge(tid)) { toast(T('점유율 70% 이상이 되어야 결전을 걸 수 있습니다 — 지금 ' + freeShare(tid) + '%', 'Reach 70% share before the decisive battle — now ' + freeShare(tid) + '%'), 2400); return; }
+    if (!freeCanChallenge(tid)) { const _own = freeOwnedCount(tid), _maj = freeMajority(tid), _tot = freePortTotal(tid); toast(T('해역 항구 과반(' + _maj + ' / ' + _tot + '곳)에 깃발을 꽂아야 결전을 걸 수 있습니다 — 지금 ' + _own + '곳', 'Reach a majority of ports (' + _maj + ' of ' + _tot + ') before the decisive battle — now ' + _own), 2600); return; }
     const b = FREE_RIVAL_BAT[tid];
     const esc = (typeof fleetCompanions === 'function') ? fleetCompanions().length : 0;
     const clsN = (typeof shipClassName === 'function') ? shipClassName(shipClassNow()) : '캐러벨';
@@ -1555,8 +1957,8 @@ function freeChallengeSheet(tid) {
       '<p style="font-size:calc(var(--u)*20);color:#ebe0c4;line-height:1.55;text-align:left">' +
       T('내 기함 <b>' + clsN + '</b> · 선체 ' + Math.round(S.hull || 0) + ' / ' + (S.hullMax || 0) + ' · 선원 ' + Math.round(S.crew || 0) + '명 · 호위선 ' + esc + '척.<br>적의 다음 행동 예고를 읽고, 회피로 반격 기회를 만들거나 포격의 조준 타이밍을 노려 일제 정타를 꽂으세요.',
         'Your flagship <b>' + clsN + '</b> · hull ' + Math.round(S.hull || 0) + ' / ' + (S.hullMax || 0) + ' · crew ' + Math.round(S.crew || 0) + ' · escorts ' + esc + '.<br>Read the enemy telegraph, evade to earn a counter, and time your broadside for a perfect volley.') + '</p>' +
-      '<div class="frv-note" style="margin-top:0">' + T('⚔ 승리하면 해역 제압 — 라이벌 영구 퇴출 + 제압 CG + 관세 면제 · 특산 -10% · 안전 항로.<br>패배해도 게임오버가 아닙니다. 가까운 항구로 구조되어 다시 도전할 수 있습니다.',
-        '⚔ Win: the sea is yours — rival gone for good, conquest CG, customs waived · local goods −10% · safe lanes.<br>Defeat is not game over: a rescue ship carries you to the nearest port and you can try again.') + '</div>';
+      '<div class="frv-note" style="margin-top:0">' + T('⚔ 승리하면 해역 제압 — 남은 항구까지 일괄 내 깃발이 되고 라이벌은 영구 퇴출, 제압 CG + 관세 면제 · 특산 -10% · 안전 항로.<br>패배해도 게임오버는 아닙니다 — 가까운 항구로 구조되어 다시 도전할 수 있고, 대신 내 깃발 1곳이 15일 동안 흔들립니다.',
+        '⚔ Win: the sea is yours — every remaining port raises your flag, the rival leaves for good, conquest CG, customs waived · local goods −10% · safe lanes.<br>Defeat is not game over: a rescue ship carries you to the nearest port and you may try again — but one of your flags will waver for 15 days.') + '</div>';
     openSheet(T('결전 — ' + r.name.ko, 'Decisive battle — ' + r.name.en), html, [
       [T('⚔ 결전 시작', '⚔ Begin the battle'), () => { closeSheet(); freeStartRivalBattle(tid); }, 'primary'],
       [T('돌아가기', 'Back'), () => { closeSheet(); setTimeout(freeOpenRivalsSheet, 140); }, 'ghost'],
@@ -1607,7 +2009,7 @@ function freeMenuStatusLine() {
 }
 function freeGoalBadge() {
   try {
-    if (freeOn()) { if (Date.now() - (FREE._routeChk || 0) > 1200) { FREE._routeChk = Date.now(); freeRouteEndingCheck(); } try { freeAdvisorTick(); } catch (e) { } }
+    if (freeOn()) { if (Date.now() - (FREE._routeChk || 0) > 1200) { FREE._routeChk = Date.now(); freeRouteEndingCheck(); } try { freeAdvisorTick(); } catch (e) { } try { freePortBadgeTick(); } catch (e) { } }
     const el = document.getElementById('m9goal'); if (!el || !freeOn()) return;
     const cfg = freeRouteCfg();
     const tx = el.querySelector('.tx'); if (tx) tx.textContent = freeGoalLine();
@@ -1634,6 +2036,62 @@ function freeGoalBadge() {
   } catch (e) { }
 }
 setInterval(freeGoalBadge, 300);
+
+/* =========================================================================
+   8b. 1.1.18 — 항구 입항 배지 (#frpbadge: 내 깃발 / 라이벌 영향권 / 방어 필요 D-N)
+   목표 배지(#m9goal) 바로 아래에 동적으로 붙여 절대 겹치지 않는다(한/영 공통).
+   ========================================================================= */
+function freePortBadgeEl() {
+  try {
+    let el = document.getElementById('frpbadge');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'frpbadge'; el.className = 'hidden';
+      el.innerHTML = '<i class="bi"></i><span class="bt"></span>';
+      (document.getElementById('stage') || document.body).appendChild(el);
+    }
+    return el;
+  } catch (e) { return null; }
+}
+function freePortSceneKey() {
+  try {
+    if (!freeOn()) return '';
+    const m = S.mode || '';
+    if (m === 'port' || m === 'plymouth' || m === 'm8port' || m === 'm8city') return (typeof m9PortId === 'function') ? (m9PortId() || '') : '';
+  } catch (e) { }
+  return '';
+}
+function freePortBadgeTick() {
+  try {
+    const el = freePortBadgeEl(); if (!el) return;
+    if (!freeOn()) { el.classList.add('hidden'); FREE._portSeen = ''; return; }
+    const m = S.mode || '';
+    if (m === 'title' || m === 'battle' || m === 'sea') { FREE._portSeen = ''; el.classList.add('hidden'); return; }
+    const pid = freePortSceneKey();
+    if (!pid) { FREE._portSeen = ''; el.classList.add('hidden'); return; }
+    if (FREE._portSeen !== pid) { FREE._portSeen = pid; try { freePortVisit(pid); } catch (e) { } }
+    const st = freePortStatus(pid);
+    if (!st) { el.classList.add('hidden'); return; }
+    const en = (typeof LANG !== 'undefined' && LANG === 'en');
+    const bi = el.querySelector('.bi'), bt = el.querySelector('.bt');
+    let cls = 'own', ic = '●', tx = en ? 'Your flag' : '내 깃발';
+    if (st === 'warn') {
+      const r = freePortRecRO(pid); const left = r && r.warn ? Math.max(1, freeWarnDaysLeft(r.warn)) : 1;
+      cls = 'warn'; ic = '⚠'; tx = en ? ('Defend · D-' + left) : ('방어 필요 · D-' + left);
+    } else if (st === 'rival') { cls = 'rival'; ic = '○'; tx = en ? 'Rival waters' : '라이벌 영향권'; }
+    el.className = cls;
+    if (bi) bi.textContent = ic;
+    if (bt) bt.textContent = tx;
+    /* 목표 배지(#m9goal) 바로 아래에 붙여 절대 겹치지 않게 (한/영·글자 크기 무관) */
+    try {
+      const gb = document.getElementById('m9goal');
+      if (gb && !gb.classList.contains('hidden')) {
+        const r = gb.getBoundingClientRect();
+        el.style.left = Math.max(4, Math.round(r.left)) + 'px';
+        el.style.top = Math.round(r.bottom + 7) + 'px';
+      } else { el.style.left = ''; el.style.top = ''; }
+    } catch (e) { }
+  } catch (e) { }
+}
 
 /* =========================================================================
    9. 자유 항해 저장 · 복원 (cac.freeSave — 스토리 저장 cac.m9save 와 완전 분리)
@@ -1742,6 +2200,10 @@ function freeRestore(d) {
     /* 1.1.5 — 루트 없는 옛 자유 저장은 'conqueror' 로 폴백 */
     S.freeRoute = freeRouteNorm(d.route || (d.free && d.free.route));
     freeSt();
+    /* 1.1.18 — 기존 세이브 호환(이미 조건을 채운 항구·제압한 해역 → 내 깃발) + 지난 유예/방치 판정 */
+    try { freePortsMigrate(); } catch (e) { }
+    try { FREE._portSeen = ''; } catch (e) { }
+    try { freeDefenseDayTick(); } catch (e) { }
     /* 1.1.6 — 부관 없는(crewList 가 빈) 기존 자유 저장도 루트 부관 1명이 조용히 자동 합류·탑승 (1회) */
     try { freeEnsureRouteCrew(S.freeRoute); } catch (e) { }
     try { if (typeof M9 !== 'undefined' && M9) { M9.hero = d.hero === 'evelyn' ? 'evelyn' : 'edward'; M9.started = false; M9.on = false; M9.awaitBattle = null; } } catch (e) { }
@@ -1807,10 +2269,11 @@ function freeStart(hero, port, route) {
   } catch (e) { }
   S.gameMode = 'free';
   S.freeRoute = rt;   /* 1.1.5 — 인생 루트(merchant · conqueror · explorer) */
-  S.free = { v: 1, pts: {}, out: {}, tradeAcc: {}, cgSeen: {}, endings: {}, titles: [], rv: {}, route: rt, hero: ((typeof M9 !== 'undefined' && M9 && M9.hero) || 'edward'), startPort: port || 'london', born: Date.now() };
+  S.free = { v: 1, pts: {}, out: {}, tradeAcc: {}, cgSeen: {}, endings: {}, titles: [], rv: {}, ports: {}, terrLast: {}, route: rt, hero: ((typeof M9 !== 'undefined' && M9 && M9.hero) || 'edward'), startPort: port || 'london', born: Date.now() };
   /* 1.1.1 — 세계 유적 발견 기록(S.wonders)도 새 자유 항해에서 초기화 */
   try { delete S.wonders; } catch (e) { S.wonders = null; }
   freeSt();
+  FREE._portSeen = '';
   /* 1.1.6 — 루트별 시작 부관 1명 무료 합류·탑승 (S.crewList · S.crewAboard) */
   try { freeEnsureRouteCrew(rt); } catch (e) { }
   /* 자유 항해 시작 자금 · 보급 · 모든 항구 개방 (1.1.5 — 루트별 시작 보너스) */
@@ -2482,7 +2945,8 @@ function freeRivalNpcTalk(tid, fromMap) {
     }
     const sh = freeShare(tid);
     const can = freeCanChallenge(tid);
-    const note = T('📍 해역 점유율 ' + sh + '%', '📍 Sea share ' + sh + '%');
+    const ownN = freeOwnedCount(tid), totN = freePortTotal(tid), majN = freeMajority(tid);
+    const note = T('📍 해역 깃발 ' + ownN + ' / ' + totN + '곳 · 과반 ' + majN + ' · 점유율 ' + sh + '%', '📍 Sea flags ' + ownN + ' / ' + totN + ' · majority ' + majN + ' · share ' + sh + '%');
     if (can) {
       freeRivalTalk(tid, 'duel70', { note: note + T(' — ⚔ 결전을 걸 수 있습니다', ' — you may call the duel now'),
         opts: [
@@ -2492,7 +2956,7 @@ function freeRivalNpcTalk(tid, fromMap) {
       return;
     }
     if (sh >= 35) {
-      freeRivalTalk(tid, 'warn35', { note: note + T(' — 70%를 넘기면 결전을 걸 수 있습니다', ' — pass 70% to call the duel'),
+      freeRivalTalk(tid, 'warn35', { note: note + T(' — 과반 ' + majN + '곳을 넘기면 결전을 걸 수 있습니다', ' — pass ' + majN + ' ports to call the duel'),
         opts: [{ label: T('닫기', 'Close'), fn: frvClose }] });
       return;
     }
@@ -2503,7 +2967,7 @@ function freeRivalNpcTalk(tid, fromMap) {
       return;
     }
     F.rv[key] = 1; try { freeSave(); } catch (e) { }
-    freeRivalTalk(tid, 'first', { note: note + T(' — 35% 돌파 시 상단이 견제에 나섭니다', ' — the company takes notice past 35%'),
+    freeRivalTalk(tid, 'first', { note: note + T(' — 깃발이 늘면 상단이 견제에 나섭니다', ' — the company takes notice as your flags spread'),
       opts: [{ label: T('닫기', 'Close'), fn: frvClose }] });
   } catch (e) { }
 }
@@ -2555,11 +3019,30 @@ function freeDrawRivalMark(n, nx, ny) {
     /* 발밑 금빛 링 */
     ctx.strokeStyle = 'rgba(255,214,120,.6)'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.ellipse(nx, ny - 2, 24, 9, 0, 0, TAU); ctx.stroke();
-    /* `!` 배지 */
-    ctx.fillStyle = 'rgba(10,16,30,.94)'; ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.roundRect(bx - 16, by - 16, 32, 32, 7); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffe6ab'; ctx.font = '900 22px "Hahmlet",serif'; ctx.textAlign = 'center';
-    ctx.fillText('!', bx, by + 8);
+    /* 1.1.18 — 과반 장악 시 `!` → 붉은 칼(⚔) 배지 · 그 전에는 `!` */
+    const duelReady = (typeof freeCanChallenge === 'function') && freeCanChallenge(n.rivalTid);
+    if (duelReady) {
+      ctx.fillStyle = 'rgba(58,10,8,.96)'; ctx.strokeStyle = '#ff6b4d'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.roundRect(bx - 17, by - 17, 34, 34, 7); ctx.fill(); ctx.stroke();
+      /* 붉은 칼 두 자루 — 교차 */
+      const _sword = (sx) => {
+        ctx.save(); ctx.translate(bx, by); ctx.scale(sx, 1); ctx.rotate(-Math.PI / 4);
+        ctx.strokeStyle = '#ff8a66'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(0, 9); ctx.lineTo(0, -8); ctx.stroke();
+        ctx.fillStyle = '#ffd0b8'; ctx.beginPath(); ctx.moveTo(-2.4, -7.5); ctx.lineTo(0, -13); ctx.lineTo(2.4, -7.5); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#ffe1cf'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(-5.5, 5); ctx.lineTo(5.5, 5); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, 5); ctx.lineTo(0, 11); ctx.stroke();
+        ctx.restore();
+      };
+      _sword(1); _sword(-1);
+    } else {
+      /* `!` 배지 */
+      ctx.fillStyle = 'rgba(10,16,30,.94)'; ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.roundRect(bx - 16, by - 16, 32, 32, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffe6ab'; ctx.font = '900 22px "Hahmlet",serif'; ctx.textAlign = 'center';
+      ctx.fillText('!', bx, by + 8);
+    }
     /* 이름표 */
     ctx.font = '700 15px "Hahmlet",serif';
     const lw = ctx.measureText(nm).width + 20;
@@ -2636,6 +3119,8 @@ function freeHookBattleDefeat() {
       if (tid && FREE_RIVALS[tid] && FREE_RIVAL_TALK[tid] && FREE_RIVAL_TALK[tid].lose) {
         if (RVT.open && RVT.tid === tid) return;
         try { BAT.over = true; BAT.lock = 0; } catch (e) { }
+        /* 1.1.18 — 결전 패배: 내 깃발 1곳이 15일 동안 흔들림(방어 예고) */
+        try { freeDefenseOnDefeat(tid); } catch (e) { }
         const args = arguments, self = this;
         freeRivalTalk(tid, 'lose', { endLabel: T('표류한 배를 붙들고…', 'Cling to the wreck…'), onDone: () => { try { BAT.over = false; } catch (e) { } try { _bd.apply(self, args); } catch (e) { } } });
         return;
@@ -2649,6 +3134,24 @@ function freeHookBattleDefeat() {
 /* =========================================================================
    11. 검수용 공개 API
    ========================================================================= */
+function freePortsQA() {
+  const F = freeStRO(); const today = freeDay();
+  const out = {};
+  for (const tid of FREE_ORDER) {
+    const ports = freePortList(tid).map(p => {
+      const r = freePortRecRO(p.id) || {};
+      return { id: p.id, nameKo: p.name, nameEn: p.en, tier: p.tier, own: !!(r.own || freeRivalOut(tid)),
+        warn: r.warn ? { day: r.warn.day, until: r.warn.until, left: freeWarnDaysLeft(r.warn), cause: r.warn.cause || '' } : null,
+        tr: r.tr || 0, tc: r.tc || 0, q: r.q || 0, lost: r.lost || 0,
+        lv: (typeof trLevel === 'function') ? trLevel(p.id) : 1 };
+    });
+    out[tid] = { ko: FREE_RIVALS[tid].reg.ko, en: FREE_RIVALS[tid].reg.en, total: ports.length, majority: freeMajority(tid), owned: freeOwnedCount(tid),
+      share: freeShare(tid), out: !!freeRivalOut(tid), canChallenge: freeCanChallenge(tid), warnPort: freeWarnPortOf(tid),
+      last: (F && F.terrLast && typeof F.terrLast[tid] === 'number') ? F.terrLast[tid] : null,
+      sinceDays: (F && F.terrLast && typeof F.terrLast[tid] === 'number') ? today - F.terrLast[tid] : 0, ports: ports };
+  }
+  return { day: today, total: FREE_ORDER.reduce((s, t) => s + out[t].total, 0), owned: FREE_ORDER.reduce((s, t) => s + out[t].owned, 0), terrs: out };
+}
 window.freeQA = {
   on() { return freeOn(); },
   state() {
@@ -2657,6 +3160,7 @@ window.freeQA = {
       gameMode: S.gameMode || '', mode: S.mode, port: (typeof m9PortId === 'function') ? m9PortId() : '', gold: Math.round(S.gold || 0),
       hero: (typeof M9 !== 'undefined' && M9) ? M9.hero : '', where: (typeof m9Where === 'function') ? m9Where() : '',
       share: FREE_ORDER.reduce((o, t) => { o[t] = freeShare(t); return o; }, {}),
+      flags: FREE_ORDER.reduce((o, t) => { o[t] = freeOwnedCount(t); return o; }, {}),
       pts: FREE_ORDER.reduce((o, t) => { o[t] = freePtsOf(t); return o; }, {}),
       out: FREE_ORDER.reduce((o, t) => { o[t] = freeRivalOut(t) ? 1 : 0; return o; }, {}),
       titles: (F && F.titles) ? F.titles.slice() : [], endings: (F && F.endings) ? Object.assign({}, F.endings) : {},
@@ -2669,7 +3173,22 @@ window.freeQA = {
   },
   keys() { return { free: localStorage.getItem(FREE_SAVE_KEY) ? JSON.parse(localStorage.getItem(FREE_SAVE_KEY)) : null, story: localStorage.getItem('cac.m9save') ? JSON.parse(localStorage.getItem('cac.m9save')) : null }; },
   addPts(tid, kind, n) { freeAddPts(tid, kind, n, true); return freeShare(tid); },
-  setShare(tid, pct) { /* 테스트용: 원하는 점유율에 맞춰 포인트 맞추기 */ const need = freeNeed(tid); const cur = freePtsOf(tid); const want = Math.ceil(need * (pct || 0) / 100); const diff = want - cur; if (diff > 0) freeAddPts(tid, 'guild', diff, true); return freeShare(tid); },
+  setShare(tid, pct) { /* 1.1.18 — 깃발 수로 환산(시험용): 앞선 항구부터 강제로 장악. 100%는 forceOwn·conquer 사용 */ try { const tot = freePortTotal(tid); const want = Math.max(0, Math.min(tot, Math.round(tot * (pct || 0) / 100))); let own = freeOwnedCount(tid); for (const p of freePortList(tid)) { if (own >= want) break; const r = freePortRec(p.id); if (!(r.own || freeRivalOut(tid))) { r.own = 1; r.lost = 0; own++; } } freeSave(); return freeShare(tid); } catch (e) { return 0; } },
+  /* 1.1.18 — 전 항구 깃발·방어 예고 검수용 */
+  flags() { return freePortsQA(); },
+  portStatus(pid) { return freePortStatus(pid); },
+  portCond(pid) { return freePortCondMet(pid); },
+  forceOwn(pid) { try { const tid = freeTerrOfPort(pid); if (!tid || freeRivalOut(tid)) return false; const r = freePortRec(pid); if (!r || r.own) return false; const before = freeOwnedCount(tid); r.own = 1; r.warn = null; r.lost = 0; freePortAfterOwnChange(tid, before); freeSave(); return true; } catch (e) { return false; } },
+  setInv(pid, lv) { try { trInit(); S.invest[pid] = Math.max(1, Math.min(5, lv | 0)); freePortTryCapture(pid, 'qa'); return freePortOwned(pid); } catch (e) { return false; } },
+  visit(pid) { freePortVisit(pid); return freePortStatus(pid); },
+  warn(tid, pid, cause) { const p = pid || freePickWeakPort(tid); return freeDefenseWarn(tid, p, cause || 'qa'); },
+  defeat(tid) { return freeDefenseOnDefeat(tid); },
+  dayTick() { freeDefenseDayTick(); return freePortsQA(); },
+  advanceDays(n) { try { advanceTime(Math.round((n || 0) * 1440)); } catch (e) { } freeDefenseDayTick(); return freePortsQA(); },
+  setTerrLast(tid, d) { try { const F = freeSt(); F.terrLast[tid] = d; freeSave(); return true; } catch (e) { return false; } },
+  owned(tid) { return freeOwnedCount(tid); },
+  tick() { try { freeAdvisorTick(); } catch (e) { } try { freePortBadgeTick(); } catch (e) { } return true; },
+  notify() { try { freeAdvisorTick(); } catch (e) { } return true; },
   openSheet() { freeOpenRivalsSheet(); },
   challenge(tid) { freeChallenge(tid); },
   startBattle(tid) { freeStartRivalBattle(tid); },
