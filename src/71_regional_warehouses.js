@@ -1,6 +1,7 @@
 /* =========================================================================
    71 — 1.1.9 7대 권역 창고(보관 · 출고 · 보관비 · 전 창고 현황 · 증설) + 권역별 전용 창고지기 7인
         + 런던 「왕실 보험 거래소」 항차 1회 보험 + 환전·상회 / 플리머스 창고 문구 정리
+   · 2026-12-27 (1.1.12) 7대 창고지기 인사 3종 · 소개 문구 한/영 통윤문
    · 7곳: 런던 · 리스본 · 베네치아 · 케이프타운 · 고아 · 부산포 · 아바나 (은행과 같은 7대 권역)
    · 창고: 항구마다 40칸(1회 유료 증설 +40칸 = 80칸 · 3,000 G) · 보관비 1칸당 30일 10 G
            (에디스 콜 탑승 시 8 G = −20%) · 보관비는 출고할 때 정산 · 금화가 부족해도 화물 압수 없음
@@ -45,11 +46,11 @@ const WH_PORTS = {
     wh: { ko: '템스 항만 창고', en: 'Thames Quay Warehouse' },
     name: { ko: '톰 애벗', en: 'Tom Abbott' }, role: { ko: '템스 항구 창고지기', en: 'Thames quay warehouseman' },
     pt: 'wh_tom', dot: 'c.whdot_london', dotZ: 1.55,
-    about: { ko: '템스 부두 서쪽 마당의 석조 창고. 왕립 은행이 돈을 다루는 곳이라면, 이곳은 화물을 맡아 두는 곳입니다 — 배에 다 싣지 못한 짐은 여기 두고 천천히 정리하시지요.',
+    about: { ko: '템스 부두 서쪽 마당의 석조 창고. 왕립 은행이 돈을 다룬다면 이곳은 화물을 맡아 두는 곳이지요 — 배에 다 싣지 못한 짐은 여기 두고 천천히 정리하시지요.',
       en: 'A stone warehouse on the west yard of the Thames quay. If the Royal Bank handles money, this is where cargo rests — leave what your hold cannot take and settle it in your own time.' },
     greet: [
       ['어서 오십시오, 선장님. 템스 항만 창고입니다. 짐은 보관하고 장부는 정직하게 — 보관비는 1칸당 30일 10 G입니다.', 'Welcome, Captain — the Thames Quay Warehouse. Cargo rests here and the ledger stays honest: ten gold per slot for thirty days.'],
-      ['배에 다 싣지 못한 짐은 여기 두었다가 다음 항차에 찾아가시지요. 40칸까지 맡아 둡니다.', 'Leave what your hold cannot take and collect it next voyage. I keep forty slots.'],
+      ['배에 다 싣지 못한 짐은 여기 두었다가 다음 항차에 찾아가시지요. 40칸까지 맡아 둡니다.', 'Leave what your hold cannot take and collect it next voyage. I have forty slots for you.'],
       ['일곱 항구 창고가 모두 이 장부로 이어져 있습니다. 어느 항구에 무엇을 묻어 두었는지 「전 창고 현황」에서 한눈에 보시게요.', 'All seven port warehouses share this ledger — “All warehouses” shows at a glance what rests where.']
     ]
   },
@@ -58,12 +59,12 @@ const WH_PORTS = {
     wh: { ko: '리스본 상인 창고', en: 'Lisbon Merchants’ Warehouse' },
     name: { ko: '마누엘', en: 'Manuel' }, role: { ko: '이베리아 창고지기', en: 'Iberian warehouseman' },
     pt: 'wh_manuel', dot: 'c.whdot_lisbon', dotZ: 1.40,
-    about: { ko: '아줄레주 타일 벽에 오크통과 소금 자루가 쌓인 창고입니다. 신대륙의 은과 향신료가 묶여 있는 동안 이곳에서 쉬어 갑니다.',
+    about: { ko: '아줄레주 타일 벽에 오크통과 소금 자루가 쌓인 창고입니다. 신대륙의 은과 향신료가 주인을 기다리는 동안 이곳에서 쉬어 가지요.',
       en: 'A warehouse of azulejo tiles, oak casks and salt sacks. Silver and spice from the New World rest here while they wait for a buyer.' },
     greet: [
-      ['리스본 창고에 오신 걸 환영합니다. 통은 오크, 장부는 정확 — 보관비는 1칸당 30일 10 G입니다.', 'Welcome to the Lisbon warehouse. Oak for the casks, exactness for the ledger — ten gold per slot for thirty days.'],
-      ['소금이든 향신료든, 바닥에 그대로 두면 젖습니다. 여기 맡기면 마른 채로 기다리지요.', 'Salt or spice, left on a wet deck it spoils. Leave it here and it waits dry.'],
-      ['일곱 항구가 한 장부를 씁니다. 리스본에 묻어 둔 짐이 다른 항구에서 폭등하면 「전 창고 현황」에 붉게 표시됩니다.', 'Seven ports share one ledger. If cargo resting here spikes in another harbour, “All warehouses” flags it.']
+      ['리스본 창고에 오신 것을 환영합니다. 통은 오크, 장부는 정확 — 보관비는 1칸당 30일 10 G입니다.', 'Welcome to the Lisbon warehouse. Oak for the casks, exactness for the ledger — ten gold per slot for thirty days.'],
+      ['소금이든 향신료든 젖은 갑판에 두면 금세 상합니다. 여기 맡기면 마른 채로 기다리지요.', 'Salt or spice, left on a wet deck it spoils. Leave it here and it waits dry.'],
+      ['일곱 항구가 한 장부를 씁니다. 리스본에 묻어 둔 짐이 다른 항구에서 폭등하면 「전 창고 현황」에 붉게 표시되지요.', 'Seven ports share one ledger. If cargo resting here spikes in another harbour, “All warehouses” flags it.']
     ]
   },
   venice: {
@@ -71,12 +72,12 @@ const WH_PORTS = {
     wh: { ko: '산마르코 향신료 창고', en: 'San Marco Spice Warehouse' },
     name: { ko: '피아', en: 'Pia' }, role: { ko: '베네치아 향신료 창고지기', en: 'Venetian spice warehouseman' },
     pt: 'wh_pia', dot: 'c.whdot_venice', dotZ: 1.55,
-    about: { ko: '아치 아래 향신료 자루와 유리병이 가지런한 창고. 베네치아의 상인들은 값이 오를 때까지 짐을 여기 묵혀 두고 기다립니다.',
+    about: { ko: '아치 아래 향신료 자루와 유리병이 가지런한 창고. 베네치아의 상인들은 값이 오를 때까지 짐을 여기 묵혀 두고 기다리지요.',
       en: 'Spice sacks and glass flasks lined beneath pointed arches. Venetian merchants leave their goods here and wait for the price to rise.' },
     greet: [
-      ['베네치아 창고입니다. 후추는 습기를 싫어하고, 유리병은 충격을 싫어하지요 — 그래서 여기 있는 겁니다.', 'The Venetian warehouse. Pepper hates damp and glass hates a knock — that is why they live here.'],
-      ['보관비는 1칸당 30일 10 G. 값을 기다리느라 묵혀 둔 짐이 아깝지 않을 값이지요.', 'Ten gold per slot for thirty days. A fair price for cargo you are holding out for.'],
-      ['전 창고 현황을 보시면, 다른 항구에서 폭등한 품목이 어디 묶여 있는지 바로 알 수 있어요.', 'Check “All warehouses”: you will see at once where goods that spiked elsewhere are resting.']
+      ['베네치아 창고입니다. 후추는 습기를, 유리병은 충격을 싫어하지요 — 그래서 둘 다 여기 있습니다.', 'The Venetian warehouse. Pepper hates damp and glass hates a knock — which is why they both live here.'],
+      ['보관비는 1칸당 30일 10 G. 값을 기다리느라 묵혀 둔 짐이 아깝지 않을 값이지요.', 'Ten gold per slot for thirty days — a fair price for cargo you are holding out for.'],
+      ['전 창고 현황을 보시면 다른 항구에서 폭등한 품목이 어디 묶여 있는지 바로 알 수 있어요.', 'Check “All warehouses”: you will see at once where goods that spiked elsewhere are resting.']
     ]
   },
   capetown: {
@@ -84,12 +85,12 @@ const WH_PORTS = {
     wh: { ko: '희망봉 하역 창고', en: 'Cape Wharf Warehouse' },
     name: { ko: '테보', en: 'Tebo' }, role: { ko: '희망봉 창고지기', en: 'Cape Town warehouseman' },
     pt: 'wh_tebo', dot: 'c.whdot_capetown', dotZ: 1.55,
-    about: { ko: '붉은 사암 벽과 나무 상자가 어울리는 하역 창고. 희망봉을 도는 배들이 가장 먼저 들르는 곳이지요.',
+    about: { ko: '붉은 사암 벽과 나무 상자가 어울리는 하역 창고입니다. 희망봉을 도는 배들이 가장 먼저 들르는 곳이지요.',
       en: 'A loading shed of red sandstone and timber crates. Every ship that rounds the Cape stops here first.' },
     greet: [
-      ['어서 오게, 선장! 희망봉 하역 창고야. 보관비는 1칸당 30일 10 G — 여기선 바람이 세니 짐을 안에 두는 게 낫지.', 'Welcome, Captain! Cape Wharf Warehouse. Ten gold a slot for thirty days — the wind here is fierce, so leave your cargo indoors.'],
-      ['긴 항해 끝에 화물칸이 모자랄 땐 여기 맡겨 두고 가볍게 떠나!', 'Short on hold space after a long haul? Leave it here with me and sail light!'],
-      ['자주색 빛 찬 바다 건너 아바나·고아가 같은 장부를 쓴다더군. 신기한 세상이야!', 'They say Havana and Goa across the water keep the same ledger. Strange days indeed!']
+      ['어서 오게, 선장! 희망봉 하역 창고일세. 보관비는 1칸당 30일 10 G — 여긴 바람이 세니 짐은 안에 두는 게 낫지.', 'Welcome, Captain! Cape Wharf Warehouse. Ten gold a slot for thirty days — the wind here is fierce, so leave your cargo indoors.'],
+      ['긴 항해 끝에 화물칸이 모자랄 땐 여기 맡겨 두고 가볍게 떠나게!', 'Short on hold space after a long haul? Leave it here with me and sail light!'],
+      ['저 바다 건너 아바나와 고아가 같은 장부를 쓴다더군. 신기한 세상이야!', 'They say Havana and Goa across the water keep the same ledger. Strange days indeed!']
     ]
   },
   goa: {
@@ -97,12 +98,12 @@ const WH_PORTS = {
     wh: { ko: '고아 향신료 자루 창고', en: 'Goa Spice Sack Warehouse' },
     name: { ko: '프리야', en: 'Priya' }, role: { ko: '고아 향신료 창고지기', en: 'Goa spice warehouseman' },
     pt: 'wh_priya', dot: 'c.whdot_goa', dotZ: 1.55,
-    about: { ko: '붉은 라테라이트 아치 아래 후추·정향 자루가 산처럼 쌓인 창고. 인도양의 향신료가 이곳에서 시세를 기다립니다.',
+    about: { ko: '붉은 라테라이트 아치 아래 후추와 정향 자루가 산처럼 쌓인 창고. 인도양의 향신료가 이곳에서 시세를 기다립니다.',
       en: 'Sacks of pepper and cloves heaped beneath red laterite arches. The Indian Ocean’s spice waits here for its price.' },
     greet: [
-      ['고아의 창고에 오신 것을 환영합니다. 향신료는 자루로, 보관비는 1칸당 30일 10 G로 셉니다.', 'Welcome to the Goa warehouse. Spice is counted in sacks, and storage at ten gold a slot for thirty days.'],
+      ['고아 창고에 오신 것을 환영합니다. 향신료는 자루로 세고, 보관비는 1칸당 30일 10 G로 셉니다.', 'Welcome to the Goa warehouse. Spice is counted in sacks, and storage at ten gold a slot for thirty days.'],
       ['후추 자루가 넘치면 여기 내려 놓으세요. 비에 젖은 자루는 값을 잃습니다.', 'When the pepper sacks overflow, set them down here. A wet sack loses its price.'],
-      ['전 창고 현황에 다른 항구의 폭등이 뜨면, 제가 먼저 「팔아 보시겠습니까?」 하고 묻는 셈이지요.', 'When “All warehouses” shows a spike in another harbour, it is my way of asking whether you will sell.']
+      ['전 창고 현황에 다른 항구의 폭등이 뜨면, 제가 먼저 「팔아 보시겠습니까?」 하고 묻는 셈이지요.', 'When “All warehouses” shows a spike in another harbour, it is my way of asking whether you mean to sell.']
     ]
   },
   busanpo: {
@@ -110,12 +111,12 @@ const WH_PORTS = {
     wh: { ko: '부산포 객주 창고', en: 'Busanpo Gaekju Storehouse' },
     name: { ko: '정순덕', en: 'Jeong Sunduk' }, role: { ko: '부산포 창고지기', en: 'Busanpo storekeeper' },
     pt: 'wh_sunduk', dot: 'c.whdot_busanpo', dotZ: 1.55,
-    about: { ko: '대들보와 한지 창 아래 청자와 인삼, 베 자루가 놓인 조선 객주 창고. 장삿배의 짐이 다음 장까지 이곳에서 잠을 잡니다.',
+    about: { ko: '대들보와 한지 창 아래 청자와 인삼, 베 자루가 놓인 조선 객주 창고. 장삿배의 짐이 다음 장이 열릴 때까지 이곳에서 잠을 잡지요.',
       en: 'A Joseon gaekju storehouse of timber beams, paper windows, celadon and ginseng. Merchant cargo sleeps here until the next market.' },
     greet: [
       ['어서 오시게. 부산포 객주 창고일세. 보관비는 1칸당 30일 10 G — 자루는 바닥에서 띄워 두었네.', 'Welcome. The Busanpo gaekju storehouse. Ten gold per slot for thirty days — I set every sack off the floor.'],
       ['짐이 배를 넘치면 여기 맡겨 두게. 청자든 인삼이든 내가 지켜 보겠네.', 'When the cargo overflows the ship, leave it here. Celadon or ginseng, I will keep a careful eye on it.'],
-      ['일곱 바다가 한 장부를 쓴다니 기이한 일이야. 다른 항구에 폭등이 뜨면 「전 창고 현황」을 살펴보게.', 'Seven seas sharing one ledger — a curious thing. When a spike shows at another port, look to “All warehouses”.']
+      ['일곱 바다가 한 장부를 쓴다니 기이한 세상일세. 다른 항구에 폭등이 뜨면 「전 창고 현황」을 살펴보게.', 'Seven seas sharing one ledger — a curious age. When a spike shows at another port, look to “All warehouses”.']
     ]
   },
   havana: {
@@ -123,11 +124,11 @@ const WH_PORTS = {
     wh: { ko: '아바나 은화 창고', en: 'Havana Silver Warehouse' },
     name: { ko: '페드로', en: 'Pedro' }, role: { ko: '카리브 창고지기', en: 'Caribbean warehouseman' },
     pt: 'wh_pedro', dot: 'c.whdot_havana', dotZ: 1.55,
-    about: { ko: '사탕수수 자루와 은궤가 함께 놓인 카리브 목조 창고. 보물선단이 뜨기 전, 아바나의 짐은 모두 이곳에서 기다립니다.',
+    about: { ko: '사탕수수 자루와 은궤가 함께 놓인 카리브 목조 창고. 보물선단이 뜨기 전, 아바나의 짐은 모두 이곳에서 기다리지요.',
       en: 'A Caribbean timber warehouse of sugar sacks and silver chests. Before the treasure fleet sails, all Havana’s cargo waits here.' },
     greet: [
-      ['아바나 창고에 오신 걸 환영합니다! 해가 뜨거우니 짐은 그늘에 두는 게 좋지요 — 보관비는 1칸당 30일 10 G입니다.', 'Welcome to the Havana warehouse! The sun is hot, so cargo belongs in the shade — ten gold per slot for thirty days.'],
-      ['은궤든 설탕 자루든, 계속 챙길 수 없으면 여기 맡겨 두세요. 열쇠는 제가 지킵니다.', 'Silver chests or sugar sacks — if you cannot carry it all, leave it with me. I keep the key.'],
+      ['아바나 창고에 오신 것을 환영합니다! 해가 뜨거우니 짐은 그늘에 두는 게 좋지요 — 보관비는 1칸당 30일 10 G입니다.', 'Welcome to the Havana warehouse! The sun is hot, so cargo belongs in the shade — ten gold per slot for thirty days.'],
+      ['은궤든 설탕 자루든, 다 챙길 수 없으면 여기 맡겨 두세요. 열쇠는 제가 지킵니다.', 'Silver chests or sugar sacks — if you cannot carry it all, leave it with me. I keep the key.'],
       ['전 창고 현황을 보면 다른 항구의 폭등이 한눈에 들어옵니다. 이 더위에도 장부는 서늘하게 적지요.', '“All warehouses” shows every spike in other harbours at a glance. Even in this heat, the ledger stays cool.']
     ]
   }

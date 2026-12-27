@@ -1,5 +1,6 @@
 /* =========================================================================
    69 — 2026-12-26 (1.1.1) 자유 항해 · 5대 세계 유적 탐험 · 발견 CG 5장 · 세계 발견록 도감
+   · 2026-12-27 (1.1.12) 5대 세계 유적 소문·단서·퍼즐·발견 문장 한/영 통윤문
    · 2026-12-27 (1.1.4) 모바일 가독성 긴급 패치 — 세계 발견록 카드 14.5~16u → 19~21u, 제목 26u,
      설명 1~2줄 요약(WONDER_LINE_SHORT) · 단서/보상/버튼 확대 · 줄 간격 1.5
    · 스토리용 「뱀의 계단」(37_m7_ruin.js)과는 완전히 별개의 자유 항해 전용 콘텐츠.
@@ -111,23 +112,23 @@ const WONDERS = {
     spots: [
       { id: 'gate', x: 0.500, y: 0.880, r: 92,
         name: { ko: '낡은 문루', en: 'The Old Gatehouse' },
-        text: { ko: '참나무 문짝이 반쯤 열린 채 굳어 있다. 문기둥의 이끼에 오래된 손자국이 패여 있고, 문 너머로 돌길이 원을 향해 곧게 뻗어 있다.',
+        text: { ko: '참나무 문짝이 반쯤 열린 채 굳어 있다. 이끼 낀 문기둥에는 오래된 손자국이 패여 있고, 문 너머로 돌길이 돌 원을 향해 곧게 뻗어 있다.',
           en: 'The oak doors have frozen half open. Old handprints are worn into the moss on the gateposts, and beyond them a stone road runs straight toward the ring.' } },
       { id: 'trilithon', x: 0.500, y: 0.225, r: 95,
         name: { ko: '가장 높은 돌문', en: 'The Tallest Trilithon' },
-        text: { ko: '세 개의 거석이 두 기둥과 한 상인방을 이룬다. 동지의 첫 햇살이 이 문을 정확히 통과해 원의 한가운데를 비춘다고 전해진다.',
+        text: { ko: '거석 세 개가 두 기둥과 한 상인방을 이룬다. 동지의 첫 햇살이 바로 이 돌문을 지나 원의 한가운데를 비춘다고 전해진다.',
           en: 'Three great stones form two pillars and a lintel. Legend says the first light of the winter solstice passes through this very arch to touch the heart of the ring.' } },
       { id: 'altar', x: 0.497, y: 0.410, r: 104, main: true,
         name: { ko: '제단석', en: 'The Altar Stone' },
-        text: { ko: '평평한 돌 위에 희미한 별자리 무늬가 새겨져 있다. 돌틈에 반짝이는 무언가가 끼워져 있다.',
+        text: { ko: '평평한 돌 위에 희미한 별자리 무늬가 새겨져 있다. 돌틈 사이로 무언가 반짝인다.',
           en: 'A faint constellation is carved into the flat stone. Something glints, wedged in a crack.' } }
     ],
-    clue: { ko: '「안개 걷힌 첫 햇살이 가장 높은 돌문을 통과해 제단석을 비추는 날, 거인의 원이 길을 연다더군. 해가 가장 짧은 날 새벽이래.」',
-      en: '“On the dawn when the first light through the tallest trilithon strikes the altar stone, the Giants’ Ring opens its way. The shortest day of the year, they say.”' },
+    clue: { ko: '「동지의 첫 햇살이 가장 높은 돌문으로 들어와 제단석을 비추는 날, 거인의 원이 길을 연다더군. 해가 가장 짧은 날 새벽이라네.」',
+      en: '“When the first light of the shortest day comes through the tallest trilithon and strikes the altar stone, the Giants’ Ring opens its way.”' },
     clueSrc: { ko: '브리스틀·플리머스·런던의 여관·상회·교역소', en: 'Inns, guilds and trade houses of Bristol, Plymouth and London' },
     puzzle: {
       title: { ko: '제단석의 별자리', en: 'The Altar Constellation' },
-      q: { ko: '제단석의 별자리 무늬가 가리키는 문 — 해가 가장 짧은 날(동지) 첫 햇살이 통과하는 곳은?',
+      q: { ko: '제단석의 별자리가 가리키는 돌문 — 해가 가장 짧은 날(동지) 첫 햇살이 지나가는 곳은?',
         en: 'The arch the altar constellation points to — where does the first light of the shortest day pass?' },
       hint: { ko: '「가장 높은 돌문 너머로 동지의 첫 햇살이 제단석에 내려앉는다.」',
         en: '“The first light of the winter solstice falls on the altar through the tallest trilithon.”' },
@@ -140,9 +141,9 @@ const WONDERS = {
     reward: { gold: 1200, fame: 12, clueBonus: 300 },
     relic: { ko: '새벽빛 서약석', en: 'Oathstone of Dawn',
       d: { ko: '동지의 첫 햇살 아래에서만 푸르게 빛나는 청동 조각. 거인의 원이 지켜 온 서약의 표징.', en: 'A bronze shard that glows blue only under the first light of the solstice — the token of the oath the Giants’ Ring has kept.' } },
-    line: { ko: '솔즈베리 벌판 한가운데, 이끼 낀 거대한 돌문들이 원을 그리며 서 있다. 새벽 첫 햇살이 가장 높은 돌문을 지나 제단석에 닿는다는 전설이 내려온다.',
+    line: { ko: '솔즈베리 벌판 한가운데, 이끼 낀 거대한 돌문들이 원을 그리며 서 있다. 동지의 첫 햇살이 가장 높은 돌문을 지나 제단석에 닿는다는 전설이 내려온다.',
       en: 'In the middle of the Salisbury downs, mossy giants of stone stand in a ring. Legend says the first light of dawn passes the tallest arch and comes to rest on the altar stone.' },
-    discover: { ko: '제단석의 별자리를 읽어 냈다 — 가장 높은 돌문 너머로 동지의 첫 햇살이 내려앉는다. 돌틈에서 청동 조각을 꺼내자 원 전체가 잠시 푸르게 빛났다.',
+    discover: { ko: '제단석의 별자리를 마침내 읽어 냈다 — 가장 높은 돌문으로 동지의 첫 햇살이 내려앉는다. 돌틈에서 청동 조각을 꺼내자 돌 원 전체가 잠시 푸르게 빛났다.',
       en: 'The constellation on the altar is read at last — on the shortest day, dawn falls through the tallest trilithon. As the bronze shard comes free from the crack, the whole ring glows blue for a breath.' }
   },
 
@@ -182,18 +183,18 @@ const WONDERS = {
           en: 'Merchants spread their awnings beneath the desert gate. Inside, a broad causeway runs on toward the doorway of the stone mountain.' } },
       { id: 'door', x: 0.498, y: 0.345, r: 96, main: true,
         name: { ko: '왕의 통로', en: 'The King’s Passage' },
-        text: { ko: '돌산의 입구는 캄캄하다. 문설주에 「별을 따는 자의 길」이라는 뜻의 상형문자가 줄지어 새겨져 있다.',
+        text: { ko: '돌산의 입구가 캄캄하게 열려 있다. 문설주에는 「별을 따는 자의 길」이라 적힌 상형문자가 줄지어 새겨져 있다.',
           en: 'The mouth of the stone mountain is dark. Down the doorpost runs a line of hieroglyphs reading “the way of the star-plucker.”' } },
       { id: 'obelisk', x: 0.735, y: 0.652, r: 96,
         name: { ko: '상형문자 오벨리스크', en: 'The Carved Obelisk' },
-        text: { ko: '첨탑에 상형문자가 빼곡하다. 맨 위에는 북쪽 하늘의 별을 꿰뚫는 화살표가 새겨져 있다.',
+        text: { ko: '첨탑 가득 상형문자가 새겨져 있다. 맨 꼭대기에는 북쪽 하늘의 별을 꿰뚫는 화살표가 있다.',
           en: 'Hieroglyphs pack the needle from base to tip. At the top, an arrow pierces a star in the northern sky.' } },
       { id: 'sphinx', x: 0.334, y: 0.545, r: 96,
         name: { ko: '스핑크스 광장', en: 'The Sphinx’s Court' },
         text: { ko: '모래에 반쯤 묻힌 인면사자상이 동쪽을 바라본다. 오래된 턱 아래 짧은 상형문자 한 줄 — 「별의 인장은 북의 별을 따르는 자에게.」',
           en: 'Half sunk in sand, the lion-bodied guardian faces east. Beneath its weathered jaw a single short line: “The Star Seal belongs to the one who follows the northern star.”' } }
     ],
-    clue: { ko: '「관문을 지나 사막 길을 곧장 걸어 올라가게. 오벨리스크에 새겨진 화살표는 사막이 아니라 북쪽 하늘의 별을 가리킨다더군.」',
+    clue: { ko: '「관문을 지나 사막 길을 곧장 올라가게. 오벨리스크의 화살표는 사막이 아니라 북쪽 하늘의 별을 가리킨다더군.」',
       en: '“Go straight up the desert causeway beyond the gate. The arrow on the obelisk points at a star in the northern sky, not at the dunes.”' },
     clueSrc: { ko: '알렉산드리아 상회·여관·교역소', en: 'The guild, inn and trade house of Alexandria' },
     puzzle: {
@@ -214,7 +215,7 @@ const WONDERS = {
     line: { ko: '카이로 관문 너머 사막에 하늘을 삼키는 돌산이 솟아 있다. 그 발치에는 인면사자상과 상형문자가 새겨진 오벨리스크가 병풍처럼 늘어서 있다.',
       en: 'Beyond the Cairo gate a stone mountain rises to swallow the sky. At its feet stand a lion-bodied guardian and an obelisk packed with hieroglyphs.' },
     discover: { ko: '문설주와 오벨리스크의 상형문자를 맞춰 읽었다 — 별을 따는 자의 길은 북쪽 하늘의 북극성을 가리킨다. 봉인이 풀리며 피라미드 깊은 틈에서 청금석 인장이 손에 들어왔다.',
-      en: 'Doorpost and obelisk read together at last — the way of the star-plucker points to the pole star. The seal gives way, and from a deep crack in the pyramid the lapis Star Seal comes to your hand.' }
+      en: 'Doorpost and obelisk fit together at last — the way of the star-plucker points to the pole star. The seal gives way, and from a deep crack the lapis Star Seal comes into your hand.' }
   },
 
   /* --------------------------------------------------------------- 3. 타지마할 */
@@ -266,8 +267,8 @@ const WONDERS = {
         text: { ko: '정원 서쪽의 붉은 사암 건물이다. 문설주에 「네 물길이 한 중심을 가리킨다」는 글귀가 새겨져 있다.',
           en: 'A red sandstone building on the garden’s west side. Its doorpost reads: “Four channels point to one heart.”' } }
     ],
-    clue: { ko: '「홍사암 문을 지나 긴 연못을 따라가게. 하얀 돔은 보름달 아래 핀 연꽃을 닮았다고들 하지. 돔 꼭대기의 연꽃 조각을 보면 알 걸세.」',
-      en: '“Beyond the red gate, follow the long pool. They say the white dome is like a lotus blooming under a full moon — look at the lotus finial on its crown and you will know.”' },
+    clue: { ko: '「붉은 사암 문을 지나 긴 연못을 따라가게. 하얀 돔은 보름달 아래 핀 연꽃을 닮았다고들 하지. 돔 꼭대기의 연꽃 조각을 보면 알 걸세.」',
+      en: '“Past the red sandstone gate, follow the long pool. They say the white dome is like a lotus blooming under a full moon — look at the lotus finial on its crown and you will know.”' },
     clueSrc: { ko: '캘리컷·코친·고아의 여관·상회·교역소', en: 'Inns, guilds and trade houses of Calicut, Cochin and Goa' },
     puzzle: {
       title: { ko: '돔의 비밀', en: 'The Dome’s Secret' },
@@ -284,8 +285,8 @@ const WONDERS = {
     reward: { gold: 1800, fame: 18, clueBonus: 400 },
     relic: { ko: '연꽃 백옥 조각', en: 'White Jade Lotus',
       d: { ko: '돔 꼭대기에서 떨어져 나온 듯한 백옥 연꽃 조각. 만지면 손끝이 서늘하고 물빛이 돈다.', en: 'A white jade lotus shard, as if fallen from the dome’s crown. It is cool to the touch and carries a shimmer of water.' } },
-    line: { ko: '대하변 정원 한가운데, 달빛을 머금은 듯한 하얀 대리석 돔 궁전이 긴 연못에 그림자를 드리운다. 홍사암 문을 지나면 사계절 정원의 물길이 길을 안내한다.',
-      en: 'At the heart of a riverside garden, a white marble domed palace seems to hold the moonlight, mirrored in a long pool. Past the red sandstone gate, the garden’s water channels lead the way.' },
+    line: { ko: '큰 강가 정원 한가운데, 달빛을 머금은 듯한 하얀 대리석 돔 궁전이 긴 연못에 그림자를 드리운다. 붉은 사암 문을 지나면 사계절 정원의 물길이 길을 안내한다.',
+      en: 'At the heart of a riverside garden, a white marble dome seems to hold the moonlight, mirrored in a long pool. Past the red sandstone gate, the garden’s water channels lead the way.' },
     discover: { ko: '돔 위의 부조와 네 물길이 가리키는 중심을 확인했다 — 하얀 돔은 보름달 아래 핀 연꽃이다. 영묘의 문틈에서 백옥 연꽃 조각을 찾아냈다.',
       en: 'The reliefs on the dome and the four channels tell the same story — the white dome is a lotus under a full moon. From a seam in the tomb door, the white jade lotus comes free.' }
   },
@@ -396,7 +397,7 @@ const WONDERS = {
           en: 'A great carved stone head lies in the grass beside the landing, its bared teeth turned toward the far bank.' } },
       { id: 'altar', x: 0.504, y: 0.545, r: 98, main: true,
         name: { ko: '제단 광장', en: 'The Altar Courtyard' },
-        text: { ko: '비석들이 양옆으로 늘어선 광장 한가운데 평평한 제단이 있다. 제단 옆면에 계단을 오르는 사자(使者)의 부조가 새겨져 있다.',
+        text: { ko: '비석들이 양옆으로 늘어선 광장 한가운데 평평한 제단이 있다. 제단 옆면에는 계단을 오르는 사자의 부조가 새겨져 있다.',
           en: 'In the middle of a courtyard lined with stelae sits a flat altar. Its side bears a relief of a herald climbing a stairway.' } },
       { id: 'summit', x: 0.500, y: 0.185, r: 96,
         name: { ko: '꼭대기 신전', en: 'The Summit Shrine' },

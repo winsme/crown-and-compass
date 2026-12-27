@@ -1,5 +1,6 @@
 /* =========================================================================
    70 — 1.1.8 7대 권역 은행 (대출 · 예금 · 에디스 콜 우대) + 권역별 전용 은행장 NPC 7인
+   · 2026-12-27 (1.1.12) 7대 은행장 인사 3종 · 연체 대사 한/영 통윤문
    · 7곳: 런던(왕립 은행) · 리스본 · 베네치아 · 케이프타운 · 고아 · 부산포 · 아바나
    · 통합 계좌(S.bank 하나) — 어느 은행에서 빌리거나 맡겨도 7곳 어디서나 조회·입출금·상환.
      · 대출: 기본 한도 10,000 G → 발전도·제압 해역·명성에 따라 최대 50,000 G (에디스 탑승 시 +20%)
@@ -26,14 +27,14 @@ const BANK_PORTS = {
     name: { ko: '아서 페리', en: 'Arthur Perry' },
     role: { ko: '왕립 은행 총재', en: 'Governor, Royal Bank' },
     pt: 'bank_arthur', dot: 'c.bank_clerk', dotZ: 2, tint: 'rgba(255,206,120,.20)',
-    about: { ko: '템스 강가의 왕립 은행. 왕실의 인장과 런던 상인들의 신용을 함께 지키는, 일곱 항구 은행의 본점입니다.',
-      en: 'The Royal Bank by the Thames — head office of the seven banks, keeping both the royal seal and the credit of London’s merchants.' },
+    about: { ko: '템스 강가의 왕립 은행. 왕실의 인장과 런던 상인들의 신용을 함께 지켜 온, 일곱 항구 은행의 본점입니다.',
+      en: 'The Royal Bank by the Thames — head office of all seven banks, keeper of both the royal seal and the credit of London’s merchants.' },
     greet: [
-      ['왕립 은행에 오신 걸 환영합니다. 돈은 바다보다 멀리 갑니다 — 장부만 바르다면.', 'Welcome to the Royal Bank. Money travels farther than the sea — if the ledger is kept straight.'],
-      ['대출이든 예금이든, 이 장부는 일곱 항구가 함께 씁니다. 어디서 빌려도 어디서나 갚으면 되지요.', 'Loan or deposit, this ledger is shared by seven ports. Borrow here, repay at any of them.'],
-      ['이자와 만기는 장부가 정직하게 적어 둡니다. 모험가의 배도 숫자 앞에서는 평등하지요.', 'Interest and term are written plainly in the ledger. Even an adventurer’s ship is equal before numbers.']
+      ['왕립 은행에 오신 것을 환영합니다. 돈은 바다보다 멀리 가는 법 — 장부만 바르면 말입니다.', 'Welcome to the Royal Bank. Money travels farther than the sea — so long as the ledger is kept straight.'],
+      ['대출이든 예금이든 이 장부는 일곱 항구가 함께 씁니다. 어디서 빌렸든, 어디서든 갚으면 되지요.', 'Loan or deposit, this ledger is shared by all seven ports. Borrow anywhere, repay at any of them.'],
+      ['이자와 만기는 장부가 정직하게 적어 둡니다. 모험가의 배도 숫자 앞에서는 평등하지요.', 'Interest and term are set down plainly in the ledger. Before numbers, even an adventurer’s ship stands equal.']
     ],
-    overdue: ['…장부에 붉은 줄이 그어졌군요. 만기가 지났습니다. 연체 중에는 새 대출이 어렵지만, 상환은 어느 은행에서나 할 수 있습니다.', '…a red line has been drawn in the ledger. The loan is past its term. New borrowing must wait, but you can repay at any bank.']
+    overdue: ['…장부에 붉은 줄이 그어졌군요. 만기가 지났습니다. 연체 중에는 새 대출이 어렵지만, 상환은 어느 은행에서나 하실 수 있습니다.', '…a red line has been drawn across the ledger. The loan is past its term. New borrowing must wait, but you may repay at any bank.']
   },
   lisbon: {
     id: 'lisbon', city: { ko: '리스본', en: 'Lisbon' }, reg: 'iberia', roomKey: 'm8rr_iberia_bank',
@@ -41,14 +42,14 @@ const BANK_PORTS = {
     name: { ko: '이네스', en: 'Inês' },
     role: { ko: '이베리아 금화 은행장', en: 'Iberian gold banker' },
     pt: 'bank_ines', dot: 'c.innk_iberia', dotZ: 1.95, tint: 'rgba(255,150,96,.22)',
-    about: { ko: '신대륙에서 흘러드는 금화와 은괴가 이 금고를 거쳐 유럽 전역으로 퍼집니다. 리스본 금화 상인들이 세운 은행이지요.',
-      en: 'Gold and silver pouring in from the New World passes through this vault before it reaches all of Europe — a bank founded by Lisbon’s gold merchants.' },
+    about: { ko: '신대륙에서 흘러드는 금화와 은괴가 이 금고를 거쳐 유럽 곳곳으로 퍼집니다. 리스본의 금화 상인들이 세운 은행이지요.',
+      en: 'Gold and silver pouring in from the New World pass through this vault before reaching the rest of Europe — a bank founded by Lisbon’s gold merchants.' },
     greet: [
-      ['리스본의 금화는 무겁지요. 맡기면 이자가 붙고, 빌리면 약속이 붙습니다. 어느 쪽으로 오셨나요?', 'Lisbon’s gold is heavy. Leave it and it earns interest; borrow it and it carries a promise. Which brings you here?'],
-      ['신대륙의 은화가 오늘도 부두에 닿았습니다. 장부는 일곱 항구가 함께 쓰니, 이 금고도 그중 하나일 뿐이지요.', 'New World silver touched the quay again today. The ledger is shared by seven ports — this vault is only one of them.'],
-      ['금화를 세다 보면 사람이 보입니다. 약속을 지키는 상인에게는 이자도 너그럽게 붙여 드리지요.', 'Count gold long enough and you begin to see people. To a merchant who keeps their word, I am generous with interest.']
+      ['리스본의 금화는 무겁지요. 맡기면 이자가 붙고, 빌리면 약속이 붙습니다. 오늘은 어느 쪽으로 오셨나요?', 'Lisbon’s gold is heavy. Leave it and it earns interest; borrow it and it carries a promise. Which brings you here today?'],
+      ['신대륙의 은화가 오늘도 부두에 닿았습니다. 장부는 일곱 항구가 함께 쓰니, 이 금고도 그중 하나일 뿐이지요.', 'New World silver touched the quay again today. Seven ports share one ledger — this vault is only one of them.'],
+      ['금화를 세다 보면 사람이 보입니다. 약속을 지키는 상인에게는 이자도 너그럽게 붙여 드리지요.', 'Count gold long enough and you begin to see the people behind it. To a merchant who keeps his word, I am glad to be generous with interest.']
     ],
-    overdue: ['만기가 지났군요. 금고의 문은 닫지 않겠지만, 연체 중에는 새 빚을 내어 드릴 수 없습니다. 갚는 것은 어느 항구에서나 되지요.', 'The term has passed. I will not shut the vault door, but I cannot lend more while it is overdue — and you may repay at any port.']
+    overdue: ['만기가 지났군요. 금고의 문은 닫지 않겠지만, 연체 중에는 새 빚을 내어 드릴 수 없습니다. 갚는 일은 어느 항구에서나 되지요.', 'The term has passed. I will not shut the vault door, but I cannot lend more while it is overdue — and you may repay at any port.']
   },
   venice: {
     id: 'venice', city: { ko: '베네치아', en: 'Venice' }, reg: 'med', roomKey: 'm8rr_med_bank',
@@ -56,14 +57,14 @@ const BANK_PORTS = {
     name: { ko: '체칠리아', en: 'Cecilia' },
     role: { ko: '베네치아 금융가 은행장', en: 'Venetian financier' },
     pt: 'bank_cecilia', dot: 'c.innk_med', dotZ: 1.95, tint: 'rgba(96,214,180,.20)',
-    about: { ko: '베네치아의 환어음과 해상 보험이 이 장부에서 오갑니다. 화폐의 무게보다 신용의 무게를 먼저 세는 은행이지요.',
+    about: { ko: '베네치아의 환어음과 해상 보험이 이 장부 위에서 오갑니다. 금화의 무게보다 신용의 무게를 먼저 세는 은행이지요.',
       en: 'Venetian bills of exchange and marine insurance change hands on this ledger — a bank that weighs credit before coin.' },
     greet: [
-      ['베네치아에서는 신용이 금화보다 오래갑니다. 장부 한 줄로 대양 건너 계약이 맺어지지요.', 'In Venice, credit outlasts gold. A single line in the ledger seals a contract across the ocean.'],
-      ['물 위의 도시답게, 우리 은행도 어디든 이어져 있습니다. 일곱 항구 어디서든 같은 계좌를 보시게요.', 'Like the city on the water, our bank is joined everywhere. At any of the seven ports you see the same account.'],
-      ['이자는 달력으로, 신용은 사람으로 갚는 법입니다. 서두르지 않으셔도 좋아요.', 'Interest is repaid by the calendar, credit by the person. There is no need to hurry.']
+      ['베네치아에서는 신용이 금화보다 오래갑니다. 장부 한 줄로 대양 건너 계약이 맺어지지요.', 'In Venice, credit outlasts gold. One line in the ledger seals a contract across the ocean.'],
+      ['물 위의 도시답게 우리 은행도 어디든 이어져 있어요. 일곱 항구 어디서든 같은 계좌를 보시게요.', 'Like the city built on water, our bank is joined to everywhere. At any of the seven ports you will see the same account.'],
+      ['이자는 달력으로, 신용은 사람으로 갚는 법이지요. 서두르지 않으셔도 좋아요.', 'Interest is repaid by the calendar, credit by the person. There is no need to hurry.']
     ],
-    overdue: ['만기가 지났어요. 저울은 기울었지만 무섭게 굴 필요는 없지요 — 연체 중에는 추가 대출만 막아 두겠습니다.', 'The term has passed, and the scales have tipped — no need for drama: only new borrowing is barred while it is overdue.']
+    overdue: ['만기가 지났어요. 저울이 기울긴 했지만 무섭게 굴 일은 없지요 — 연체 중에는 새 대출만 막아 두겠습니다.', 'The term has passed, and the scales have tipped — no need for drama: only new borrowing is barred while it is overdue.']
   },
   capetown: {
     id: 'capetown', city: { ko: '케이프타운', en: 'Cape Town' }, reg: 'africa', roomKey: 'm8rr_africa_bank',
@@ -71,14 +72,14 @@ const BANK_PORTS = {
     name: { ko: '남디', en: 'Nandi' },
     role: { ko: '희망봉 보험 정산관', en: 'Hope Cape insurance factor' },
     pt: 'bank_nandi', dot: 'c.bankdot_afr', dotZ: 1.5, tint: 'rgba(228,150,72,.22)',
-    about: { ko: '희망봉을 도는 배들의 화물과 보험금을 셈하는 정산소입니다. 폭풍을 지난 배의 약속을 숫자로 바꿔 두지요.',
-      en: 'A clearing house that tallies cargo and insurance payouts for ships rounding the Cape — turning a storm-tossed ship’s promise into numbers.' },
+    about: { ko: '희망봉을 도는 배들의 화물과 보험금을 셈하는 정산소입니다. 폭풍을 넘긴 배의 약속을 숫자로 바꿔 두는 곳이지요.',
+      en: 'A clearing house that tallies cargo and insurance payouts for ships rounding the Cape — where a storm-tossed ship’s promise is turned into numbers.' },
     greet: [
-      ['폭풍을 이겨 낸 배의 보험금은 여기서 셈합니다. 빌리든 맡기든, 숫자는 정확하게 적어 둘게요.', 'The insurance of a ship that outlasted the storm is reckoned here. Borrow or deposit — I will write the figures exact.'],
+      ['폭풍을 이겨 낸 배의 보험금은 여기서 셈합니다. 빌리든 맡기든, 숫자는 정확하게 적어 둘게요.', 'Insurance for a ship that outlasted the storm is reckoned here. Borrow or deposit — I will write the figures exact.'],
       ['희망봉을 넘는 배는 준비가 철저해야 하지요. 장부도 마찬가지랍니다.', 'A ship rounding the Cape must be well prepared — and so must a ledger.'],
-      ['정산서 한 장이면 바다 건너 상단도 믿고 거래를 맡깁니다. 신용은 이렇게 쌓이는 거예요.', 'One clean settlement sheet and guilds across the sea trust you with their trade. That is how credit is built.']
+      ['정산서 한 장이면 바다 건너 상단도 믿고 거래를 맡깁니다. 신용은 이렇게 쌓이는 거예요.', 'One clean settlement sheet, and guilds across the sea trust you with their trade. That is how credit is built.']
     ],
-    overdue: ['만기가 지났어요. 폭풍 뒤에 오는 청구서처럼, 미루면 더 무거워집니다. 연체 중에는 새 대출은 멈춰 두겠습니다.', 'The term has passed. Like a bill after a storm, it only grows heavier if left unpaid. I must hold new loans while it is overdue.']
+    overdue: ['만기가 지났어요. 폭풍 뒤에 오는 청구서처럼, 미룰수록 무거워질 뿐입니다. 연체 중에는 새 대출을 멈춰 두겠습니다.', 'The term has passed. Like a bill after a storm, it only grows heavier if left unpaid. I must hold new loans while it is overdue.']
   },
   goa: {
     id: 'goa', city: { ko: '고아', en: 'Goa' }, reg: 'india_sea', roomKey: 'm8rr_india_sea_bank',
@@ -86,14 +87,14 @@ const BANK_PORTS = {
     name: { ko: '라젠', en: 'Rajan' },
     role: { ko: '향신료 환전 금고지기', en: 'Spice exchange vault keeper' },
     pt: 'bank_rajan', dot: 'c.bankdot_ind', dotZ: 1.35, tint: 'rgba(255,178,84,.22)',
-    about: { ko: '후추와 정향을 사고파는 상인들의 환전과 금고를 맡습니다. 인도양의 향신료 값이 이 저울에서 시작되지요.',
+    about: { ko: '후추와 정향을 사고파는 상인들의 환전과 금고를 맡습니다. 인도양의 향신료 값은 이 저울에서 시작되지요.',
       en: 'Exchange and vault for the merchants who trade in pepper and clove — the price of Indian Ocean spice begins at these scales.' },
     greet: [
-      ['향신료마다 값이 다르듯 이자에도 값이 있지요. 오늘의 저울은 공정합니다.', 'As every spice has its price, so does interest — today’s scales are fair.'],
-      ['고아에 오는 배마다 금고를 열어 두었습니다. 빌리고 맡기는 일, 여기서 다 하시지요.', 'I keep the vault open for every ship that reaches Goa. Borrowing and keeping — it is all done here.'],
-      ['후추 자루를 세는 손과 금화를 세는 손은 같은 손이지요. 틀리면 안 되니 두 번 세어 드립니다.', 'The hands that count pepper sacks are the same that count gold coins. Nothing may be off — so I count twice.']
+      ['향신료마다 값이 다르듯 이자에도 값이 있지요. 오늘의 저울은 공정합니다.', 'As every spice has its price, so does interest — and today’s scales are fair.'],
+      ['고아에 드는 배마다 금고를 열어 두었습니다. 빌리고 맡기는 일, 모두 여기서 하시지요.', 'I keep the vault open for every ship that reaches Goa. Borrowing or keeping — it is all done here.'],
+      ['후추 자루를 세는 손과 금화를 세는 손은 같은 손이지요. 틀리면 안 되니 두 번 세어 드립니다.', 'The hands that count pepper sacks are the same that count gold. Nothing may be off — so I count twice.']
     ],
-    overdue: ['만기가 지났군요. 후추처럼, 빚도 오래 두면 매워집니다. 연체 중에는 추가 대출을 드릴 수 없습니다.', 'The term has passed. Like pepper, a debt grows hotter the longer it sits. No further loans while it is overdue.']
+    overdue: ['만기가 지났군요. 후추처럼 빚도 오래 두면 매워집니다. 연체 중에는 새 대출을 드릴 수 없습니다.', 'The term has passed. Like pepper, a debt grows hotter the longer it sits. No further loans while it is overdue.']
   },
   busanpo: {
     id: 'busanpo', city: { ko: '부산포', en: 'Busanpo' }, reg: 'korea', roomKey: 'm8rr_korea_bank',
@@ -101,14 +102,14 @@ const BANK_PORTS = {
     name: { ko: '장만수', en: 'Jang Mansu' },
     role: { ko: '조선 객주 행수', en: 'Joseon merchant-house master' },
     pt: 'bank_mansu', dot: 'c.bankdot_kor', dotZ: 1.35, tint: 'rgba(110,170,230,.20)',
-    about: { ko: '조선과 왜, 명의 화폐를 바꿔 주고 장삿배의 금고를 맡는 객주입니다. 큰 장은 신용에서 온다는 것이 행수의 말이지요.',
-      en: 'A gaekju house that exchanges Joseon, Japanese and Ming coin and keeps the strongbox for merchant ships. “Great trade grows from trust,” says its master.' },
+    about: { ko: '조선과 왜, 명의 화폐를 바꿔 주고 장삿배의 금고를 맡는 객주입니다. 큰 장은 신용에서 온다 — 행수의 입버릇이지요.',
+      en: 'A gaekju house that changes Joseon, Japanese and Ming coin and keeps the strongbox for merchant ships. “Great trade grows from trust” — so says the house master.' },
     greet: [
-      ['어서 오시게. 왜관의 은화도 조선의 엽전도 여기서 바꾸고 맡기지요. 장부는 일곱 바다가 함께 쓴다 하니 기이한 일이야.', 'Welcome. Japanese silver and Joseon coin are both changed and kept here. They say seven seas share one ledger — a curious thing.'],
-      ['장삿배는 신용으로 뜨지. 빌리고 갚는 데 거짓이 없어야 오래 장사하지.', 'A merchant ship floats on credit. Borrow and repay true, and trade will last long.'],
+      ['어서 오시게. 왜관의 은화도 조선의 엽전도 여기서 바꾸고 맡기지. 장부를 일곱 바다가 함께 쓴다니, 기이한 세상일세.', 'Welcome. Japanese silver and Joseon coin are both changed and kept here. Seven seas sharing one ledger — a curious age we live in.'],
+      ['장삿배는 신용으로 뜨는 법. 빌리고 갚는 데 거짓이 없어야 오래 장사하지.', 'A merchant ship floats on credit. Borrow and repay true, and trade will last.'],
       ['조선의 엽전은 가벼워도, 그 무게를 세는 장부는 무겁지. 오늘 거래도 바르게 적어 두겠네.', 'Joseon coin is light, but the ledger that counts it is heavy. Today’s dealings will be entered straight.']
     ],
-    overdue: ['만기가 지났구먼. 장부에 빚이 붉게 남았네. 연체 중에는 새 빚을 내어 줄 수 없지만, 갚는 것은 어느 항구에서나 되네.', 'The term has passed, and the debt stands in red in the ledger. I cannot lend more while it is overdue — but you may repay at any port.']
+    overdue: ['만기가 지났구먼. 장부에 빚이 붉게 남았네. 연체 중에는 새 빚을 내어 줄 수 없지만, 갚는 일은 어느 항구에서나 되네.', 'The term has passed, and the debt stands in red in the ledger. I cannot lend more while it is overdue — but you may repay at any port.']
   },
   havana: {
     id: 'havana', city: { ko: '아바나', en: 'Havana' }, reg: 'caribbean', roomKey: 'm8rr_caribbean_bank',
@@ -116,14 +117,14 @@ const BANK_PORTS = {
     name: { ko: '루시아', en: 'Lucía' },
     role: { ko: '카리브 식민지 은행장', en: 'Caribbean colonial banker' },
     pt: 'bank_lucia', dot: 'c.bankdot_cb', dotZ: 1.5, tint: 'rgba(90,224,214,.20)',
-    about: { ko: '보물선단이 싣고 온 멕시코 은화가 이 금고에 잠시 머뭅니다. 아바나의 은화는 대서양 너머 시세까지 흔들지요.',
+    about: { ko: '보물선단이 실어 온 멕시코 은화가 이 금고에 잠시 머뭅니다. 아바나의 은화는 대서양 너머 시세까지 흔드는 법이지요.',
       en: 'Mexican silver carried by the treasure fleets rests a while in this vault — Havana’s silver moves prices across the Atlantic.' },
     greet: [
-      ['아바나의 은화는 뜨겁지요. 금고에 잠시 맡겨 두면 이자가 식혀 줄 거예요.', 'Havana’s silver runs hot. Leave it in the vault a while and the interest will cool it.'],
-      ['보물선단이 떠나기 전에 장부부터 맞춰 두세요. 어디서 빌려도 여기서 갚을 수 있답니다.', 'Settle the books before the treasure fleet sails. Borrow anywhere — and repay here, too.'],
-      ['은괴 상자를 세는 일은 언제나 설레지요. 하지만 설레는 마음으로 장부를 쓰면 안 된답니다.', 'Counting silver chests never stops being thrilling. But one must never keep a ledger with a thrilling heart.']
+      ['아바나의 은화는 뜨겁지요. 금고에 잠시 맡겨 두면 이자가 식혀 줄 거예요.', 'Havana’s silver runs hot. Leave it in the vault a while, and the interest will cool it.'],
+      ['보물선단이 뜨기 전에 장부부터 맞춰 두세요. 어디서 빌렸어도 여기서 갚을 수 있답니다.', 'Settle the books before the treasure fleet sails. Borrow anywhere — and repay here, too.'],
+      ['은괴 상자를 세는 일은 언제나 설레지요. 하지만 설레는 마음으로 장부를 쓰면 안 된답니다.', 'Counting silver chests never stops being a thrill. But a ledger should never be kept with a thrilling heart.']
     ],
-    overdue: ['만기가 지났네요. 카리브의 태양처럼, 미룬 빚도 금세 뜨거워져요. 연체 중에는 새 대출은 멈추겠습니다.', 'The term has passed. Like the Caribbean sun, an unpaid debt heats up fast. No new loans while it is overdue.']
+    overdue: ['만기가 지났네요. 카리브의 태양처럼 미룬 빚도 금세 뜨거워져요. 연체 중에는 새 대출을 멈추겠습니다.', 'The term has passed. Like the Caribbean sun, an unpaid debt heats up fast. No new loans while it is overdue.']
   }
 };
 function bankPortList() { return BANK_ORDER.slice(); }
