@@ -558,6 +558,8 @@ function wonderClueGet(id, quiet) {
     } catch (e) { }
   }
   wonderSave();
+  /* 1.1.7 — 첫 유적 소문을 들은 순간, 탑승 중인 루트 부관이 한마디 (상황마다 1회) */
+  try { if (typeof freeAdvisorMoment === 'function') freeAdvisorMoment('wonder', { wid: id }); } catch (e) { }
   return true;
 }
 /* 지금 이 항구에 '가까운 유적'이 있으면 반환 (현재 위치 기준) */
