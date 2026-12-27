@@ -117,28 +117,61 @@ function buyShipMod(slot) {
   toast(T(nm + ' Lv.' + (lv + 1) + ' — ' + num(cost) + ' G', nm + ' Lv.' + (lv + 1) + ' — ' + num(cost) + ' G'), 2000);
   return true;
 }
-function buyShipClass(key) {
-  if (!SHIP_BY_KEY[key]) return false;
-  if (shipIsOwned(key)) return setShipClass(key, true);
-  const price = shipClassPrice(key);
-  if (S.gold < price) { toast(T('금화가 부족합니다 — ' + num(price) + ' G 필요', 'Not enough gold — ' + num(price) + ' G needed')); return false; }
-  if (typeof trCargoUsed === 'function' && trCargoUsed() > shipCargoMaxFor(key)) {
-    toast(T('화물이 너무 많아 ' + shipClassName(key) + '로는 갈아탈 수 없습니다 (화물칸 ' + shipCargoMaxFor(key) + '칸)',
-      'Too much cargo to board the ' + shipClassName(key) + ' (hold ' + shipCargoMaxFor(key) + ')'));
-    return false;
+/* 1.1.16 — 조선소 다중 건조: 한 번에 qty 척을 건조한다.
+   · MAX(금화로 살 수 있는 척수 · 함대 빈 자리)는 shipYardMax() 한 곳에서 계산(28_ships.js).
+   · 처음 보유하는 클래스의 첫 1척은 기존처럼 기함 교체, 같은 클래스 추가분(이미 보유한 클래스 포함)은 호위선(fleetAdd 'escort').
+   · 각 척마다 건조비 차감 · shipOwned[key] = true · goldWhy('건조') · syncHUD(). */
+function buildShipClass(key, qty) {
+  if (!SHIP_BY_KEY[key]) return { ok: false, why: 'class' };
+  qty = Math.floor(qty || 0);
+  if (!(qty >= 1)) { toast(T('수량을 먼저 고르세요', 'Pick a quantity first')); return { ok: false, why: 'qty' }; }
+  const info = shipYardMax(key);
+  if (qty > info.max) {
+    if (info.why === 'full') toast(T('함대가 가득 찼습니다 (' + fleetSize() + '/' + fleetMax() + ')', 'The fleet is full (' + fleetSize() + '/' + fleetMax() + ')'));
+    else if (info.why === 'gold') toast(T('금화가 부족합니다 — ' + num(info.price) + ' G 필요', 'Not enough gold — ' + num(info.price) + ' G needed'));
+    else if (info.why === 'cargo') toast(T('화물이 너무 많아 ' + shipClassName(key) + '로는 갈아탈 수 없습니다 (화물칸 ' + shipCargoMaxFor(key) + '칸)', 'Too much cargo to board the ' + shipClassName(key) + ' (hold ' + shipCargoMaxFor(key) + ')'));
+    else toast(T('최대 ' + info.max + '척까지 건조할 수 있습니다', 'You can build up to ' + info.max));
+    return { ok: false, why: info.why || 'max', max: info.max };
   }
-  S.gold -= price;
+  const price = info.price;
+  const wasOwned = shipIsOwned(key);
+  const oldFlag = shipClassNow();
   if (!S.shipOwned || typeof S.shipOwned !== 'object') S.shipOwned = {};
+  let swap = false, escorts = 0, spent = 0;
+  /* 1) 처음 보유하는 클래스 — 첫 1척은 기존처럼 기함 교체 */
+  if (!wasOwned) {
+    S.gold -= price; spent += price;
+    S.shipOwned[key] = true;
+    S.shipClass = key;
+    applyShipStats(key);
+    try { localStorage.setItem('cac.ship', key); } catch (e) { }
+    swap = true;
+  }
+  /* 2) 나머지 — 호위선으로 편성 (fleetAdd 가 함대 빈 자리 확인 · 저장 · HUD 갱신) */
+  const wantEsc = qty - (swap ? 1 : 0);
+  for (let i = 0; i < wantEsc; i++) {
+    const r = (typeof fleetAdd === 'function') ? fleetAdd(key, 'escort') : { ok: false };
+    if (!r || !r.ok) break;
+    S.gold -= price; spent += price; escorts++;
+  }
   S.shipOwned[key] = true;
-  S.shipClass = key;
-  applyShipStats(key);
-  shipM4Save();
-  try { localStorage.setItem('cac.ship', key); } catch (e) { }
-  if (typeof sfx === 'function') sfx('coin', .5);
-  if (typeof syncHUD === 'function') syncHUD();
-  toast(T(shipClassName(key) + ' 건조 완공 — ' + num(price) + ' G · 바로 갈아탔습니다', shipClassName(key) + ' built — ' + num(price) + ' G · you board her at once'), 2400);
-  return true;
+  if (spent <= 0) return { ok: false, why: 'none' };
+  try { shipM4Save(); } catch (e) { }
+  try { if (typeof goldWhy === 'function') goldWhy('건조', 'ship built'); } catch (e) { }
+  try { if (typeof sfx === 'function') sfx('coin', .5); } catch (e) { }
+  try { if (typeof fleetPersist === 'function') fleetPersist(); else if (typeof syncHUD === 'function') syncHUD(); } catch (e) { }
+  const nm = shipClassName(key);
+  const built = (swap ? 1 : 0) + escorts;
+  const fTxt = fleetSize() + '/' + fleetMax();
+  let msg;
+  if (swap && escorts > 0) msg = T(nm + ' ' + built + '척 건조 완공 — ' + num(spent) + ' G · 기함 교체 + 호위선 ' + escorts + '척 편성 (함대 ' + fTxt + ')', nm + ' ×' + built + ' built — ' + num(spent) + ' G · new flagship + ' + escorts + (escorts > 1 ? ' escorts' : ' escort') + ' (fleet ' + fTxt + ')');
+  else if (swap) msg = T(nm + ' 건조 완공 — ' + num(spent) + ' G · 바로 갈아탔습니다' + (oldFlag === key ? '' : ' (기함 ' + shipClassName(oldFlag) + ' 교체)'), nm + ' built — ' + num(spent) + ' G · you board her at once');
+  else msg = T(nm + ' 호위선 ' + escorts + '척 건조 완공 — ' + num(spent) + ' G · 함대 ' + fTxt, nm + (escorts > 1 ? ' ×' + escorts + ' escorts built — ' : ' escort built — ') + num(spent) + ' G · fleet ' + fTxt);
+  toast(msg, 3000);
+  return { ok: true, cls: key, built: built, swap: swap, escorts: escorts, spent: spent };
 }
+/* 기존 호출 호환 — 1척 건조 */
+function buyShipClass(key) { const r = buildShipClass(key, 1); return !!(r && r.ok); }
 
 /* =========================================================================
    3. 스프라이트 합성 — 선체 도색 · 돛 문양 · 선수상 · 깃발

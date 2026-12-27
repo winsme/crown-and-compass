@@ -295,7 +295,7 @@ function shipClassSize(key, len) {
   return { w: c.px[0] * sc, h: c.px[1] * sc };
 }
 
-/* ---------------- 조선소 도크 — 5클래스 확인·교체 ---------------- */
+/* ---------------- 조선소 도크 — 5클래스 확인·교체·여러 척 건조 (1.1.16) ---------------- */
 function shipThumb(key) {
   const c = SHIP_BY_KEY[key]; if (!c) return '';
   /* 8방향 3/4 스프라이트의 대표 각도(SE)를 썸네일로 */
@@ -306,69 +306,337 @@ function shipThumb(key) {
   const im = IMG['s.' + c.key];
   return im ? im.src : '';
 }
-function openShipDock() {
+
+/* ===== 1.1.16 — 조선소 다중 건조 (교역소식 수량 바) =========================
+   · 배 줄을 누르면 [최저] [−] [직접 입력] [+] [MAX] 수량 바가 펼쳐진다 (한 번에 한 클래스).
+   · MAX = min(금화로 살 수 있는 척수, 함대 빈 자리 fleetMax() - fleetSize()).
+   · 처음 보유하는 클래스의 첫 1척은 기존처럼 기함 교체, 추가분·이미 보유한 클래스는 호위선(fleetAdd 'escort').
+   · 저장 형식은 그대로(S.shipOwned 불리언 맵 + S.fleetShips) — 옛 세이브 호환.
+   ======================================================================== */
+const SHIP_YARD = { open: null, sel: 0 };
+let _shyCSSDone = false;
+function shyInjectCSS() {
+  if (_shyCSSDone || typeof document === 'undefined' || document.getElementById('shycss')) { _shyCSSDone = true; return; }
+  _shyCSSDone = true;
+  const st = document.createElement('style'); st.id = 'shycss';
+  st.textContent = `
+/* 1.1.16 — 조선소 다중 건조: 다크우드 #17110a · 황동 #c9a24b · Hahmlet */
+.trsumline.shysum{font-size:calc(var(--u)*18.5)}
+.trsumline.shysum b{font-size:calc(var(--u)*20.5)}
+.trc.shyrow{padding:calc(var(--u)*7) calc(var(--u)*9) calc(var(--u)*8);background:linear-gradient(180deg,rgba(36,27,16,.94),rgba(23,17,10,.97));border:calc(var(--u)*1.2) solid rgba(201,162,75,.42)}
+.trc.shyrow.sel{border-color:rgba(255,217,138,.75);background:linear-gradient(180deg,rgba(74,56,28,.78),rgba(28,21,13,.96))}
+.trc.shyrow.open{border-color:#ffe08a;box-shadow:0 0 calc(var(--u)*10) rgba(255,205,110,.22)}
+.shyhd{display:flex;gap:calc(var(--u)*8);align-items:flex-start;cursor:pointer;touch-action:manipulation}
+.shythumb{width:calc(var(--u)*46);height:calc(var(--u)*68);flex:none;display:flex;align-items:center;justify-content:center;background:rgba(6,22,40,.6);border-radius:calc(var(--u)*4);border:calc(var(--u)*1) solid rgba(201,162,75,.3)}
+.shyrow.cur .shythumb{border-color:rgba(201,162,75,.9)}
+.shythumb img{height:calc(var(--u)*62);width:auto;max-width:calc(var(--u)*42);object-fit:contain;image-rendering:pixelated}
+.shymn{flex:1;min-width:0}
+.shy1{display:flex;align-items:center;gap:calc(var(--u)*5);min-width:0}
+.shynm{font-family:Hahmlet,'Noto Serif KR',serif;font-weight:800;font-size:calc(var(--u)*21);color:#e6d6b0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+.shyrow.cur .shynm{color:#ffe08a}
+.shyown{flex:none;font-size:calc(var(--u)*13);font-weight:800;color:#8ee39a;border:calc(var(--u)*1) solid rgba(142,227,154,.5);background:rgba(23,54,38,.55);border-radius:calc(var(--u)*4);padding:calc(var(--u)*.5) calc(var(--u)*5);line-height:1.35;white-space:nowrap}
+.shyown.cur{color:#ffe08a;border-color:rgba(255,224,138,.55);background:rgba(74,54,22,.6)}
+.shypr{margin-left:auto;flex:none;font-family:Hahmlet,'Noto Serif KR',serif;font-weight:800;font-size:calc(var(--u)*19);color:#ffe08a;white-space:nowrap}
+.shy2{font-size:calc(var(--u)*13.5);color:#a99a76;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:calc(var(--u)*1)}
+.shydesc{font-size:calc(var(--u)*13.5);line-height:1.36;color:#c3b492;margin-top:calc(var(--u)*2)}
+.shyfoot{display:flex;align-items:center;gap:calc(var(--u)*6);margin-top:calc(var(--u)*5);min-height:calc(var(--u)*34)}
+.shysel{flex:1;min-width:0;font-size:calc(var(--u)*15);font-weight:800;color:#ffe39a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn.shybtn{flex:none;width:auto;min-width:calc(var(--u)*86);margin:0;height:calc(var(--u)*38);padding:0 calc(var(--u)*12);font-size:calc(var(--u)*15.5);border-radius:calc(var(--u)*6);line-height:1}
+.shynote{font-size:calc(var(--u)*14.5);line-height:1.42;color:#cbbd97;margin-top:calc(var(--u)*5)}
+.trhint.one.shyhint{font-size:calc(var(--u)*16.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trfoot .tf2 .shyfopt{font-size:calc(var(--u)*17);color:#b3a480;font-weight:600}
+.shynote.bad{color:#ff9d7a;font-weight:700}
+.shynav{display:flex;gap:calc(var(--u)*5);flex-wrap:wrap}
+.shynavb{flex:1 1 calc(50% - var(--u)*3);min-width:0;height:calc(var(--u)*46);margin:0;padding:0 calc(var(--u)*6);border-radius:calc(var(--u)*6);border:calc(var(--u)*1.3) solid rgba(201,162,75,.6);background:linear-gradient(180deg,rgba(52,38,20,.92),rgba(23,17,10,.96));color:#e6d6b0;font-family:Hahmlet,'Noto Serif KR',serif;font-weight:700;font-size:calc(var(--u)*17.5);line-height:1;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+.shynavb.wide{flex:1 1 100%}
+.shynavb:active{background:linear-gradient(180deg,rgba(168,124,60,.96),rgba(70,50,26,.96))}
+`;
+  document.head.appendChild(st);
+}
+
+/* 보유 척수 — 현재 기함(shipClassNow) + 호위·나포선(fleetShips) 합산, 함대 밖 예비 보유는 1척 */
+function shipOwnedCount(key) {
+  let n = 0;
+  try { if (shipClassNow() === key) n++; } catch (e) { }
+  try { const fl = S.fleetShips || []; for (const s of fl) if (s && s.cls === key) n++; } catch (e) { }
+  if (n === 0 && shipIsOwned(key)) n = 1;
+  return n;
+}
+function shipYardFree() {
+  let fmax = 3, fsz = 1;
+  try { if (typeof fleetMax === 'function') fmax = fleetMax(); } catch (e) { }
+  try { if (typeof fleetSize === 'function') fsz = fleetSize(); } catch (e) { }
+  return Math.max(0, fmax - fsz);
+}
+/* 지금 이 클래스를 몇 척까지 건조할 수 있는지 — MAX = min(금화로 살 수 있는 척수, 함대 빈 자리) */
+function shipYardMax(key) {
+  const price = shipClassPrice(key);
+  const gold = Math.floor(S.gold || 0);
+  const byGold = price > 0 ? Math.floor(gold / price) : 0;
+  const byFleet = shipYardFree();
+  let max = Math.min(byGold, byFleet);
+  let why = '';
+  if (max < 1) {
+    if (byFleet < 1) why = 'full';
+    else if (byGold < 1) why = 'gold';
+    else why = 'none';
+  }
+  /* 처음 보유하는 클래스는 첫 1척이 기함 교체 — 화물이 새 배 화물칸보다 많으면 갈아탈 수 없다(기존 규칙) */
+  if (max >= 1 && !shipIsOwned(key) && typeof trCargoUsed === 'function' && trCargoUsed() > shipCargoMaxFor(key)) {
+    max = 0; why = 'cargo';
+  }
+  return { max: Math.max(0, max), why: why, byGold: byGold, byFleet: byFleet, price: price, gold: gold };
+}
+function shipYardWhyTxt(key, info) {
+  const fs = (typeof fleetSize === 'function') ? fleetSize() : 1;
+  const fm = (typeof fleetMax === 'function') ? fleetMax() : 3;
+  if (info.why === 'full') return T('함대가 가득 찼습니다 (' + fs + '/' + fm + ')', 'The fleet is full (' + fs + '/' + fm + ')');
+  if (info.why === 'gold') return T('금화가 부족합니다 — ' + num(info.price) + ' G 필요', 'Not enough gold — ' + num(info.price) + ' G needed');
+  if (info.why === 'cargo') return T('화물이 너무 많아 ' + shipClassName(key) + '로는 갈아탈 수 없습니다 (화물칸 ' + shipCargoMaxFor(key) + '칸)', 'Too much cargo to board the ' + shipClassName(key) + ' (hold ' + shipCargoMaxFor(key) + ')');
+  return T('지금은 건조할 수 없습니다', 'Cannot build right now');
+}
+/* 수량 바 — [최저] [−] [직접 숫자 입력] [+] [MAX] (교역소·창고 whstp 그대로) */
+function shyStepperHTML(key, q, max) {
+  return '<div class="whstp plain">' +
+    '<button type="button" class="wstb' + (max < 1 ? ' dis' : '') + '" data-shyst="min" data-shyk="' + key + '">' + T('최저', 'Min') + '</button>' +
+    '<button type="button" class="wstb pm' + (q <= 0 ? ' dis' : '') + '" data-shyst="-1" data-shyk="' + key + '">−</button>' +
+    '<input type="number" inputmode="numeric" min="1" step="1" pattern="[0-9]*" class="wstin" data-shyin="' + key + '" value="' + (q > 0 ? q : '') + '" placeholder="' + T('척수', 'Qty') + '" aria-label="' + T('척수', 'Ships') + '">' +
+    '<button type="button" class="wstb pm' + (q >= max ? ' dis' : '') + '" data-shyst="1" data-shyk="' + key + '">+</button>' +
+    '<button type="button" class="wstb max' + (max < 1 ? ' dis' : '') + '" data-shyst="max" data-shyk="' + key + '">MAX</button>' +
+    '</div>';
+}
+function shyExpandHTML(key, q, info) {
+  const max = info.max;
+  let note;
+  if (max < 1) {
+    note = '<div class="shynote bad">' + (info.why === 'full' ? '⛔ ' : '⚠️ ') + shipYardWhyTxt(key, info) +
+      (info.why === 'full' ? T(' — 「함대 편성 · 매도」에서 호위선을 정리하면 자리가 납니다', ' — free a berth in “Fleet formation & sell”') : '') + '</div>';
+  } else {
+    const owned = shipIsOwned(key);
+    const curIs = (shipClassNow() === key);
+    let tail;
+    if (owned) tail = T('호위선으로 편성 (함대 빈 자리 ' + info.byFleet + ')', 'added as escorts (free berths ' + info.byFleet + ')');
+    else if (max <= 1) tail = curIs ? T('지금 타는 배를 소유로 확정', 'buys the ship you sail') : T('첫 1척은 기함 교체', 'becomes your flagship');
+    else tail = curIs
+      ? T('첫 1척은 지금 타는 배를 소유로 확정, 나머지 최대 ' + (max - 1) + '척은 호위선', 'the first buys the ship you sail, up to ' + (max - 1) + ' escorts')
+      : T('첫 1척은 기함 교체, 나머지 최대 ' + (max - 1) + '척은 호위선', 'first becomes your flagship, up to ' + (max - 1) + ' escorts');
+    note = '<div class="shynote">' + T('최대 ' + max + '척', 'Up to ' + max) + ' · ' + tail + '</div>';
+  }
+  return '<div class="trcd">' + shyStepperHTML(key, q, max) + note + '</div>';
+}
+/* 화면 갱신 — 선택 척수·줄 표시·하단 바만 다시 쓴다(스크롤 유지) */
+function shipYardPaint() {
+  const body = document.getElementById('modalBody'); if (!body) return null;
+  const key = SHIP_YARD.open;
+  const info = key ? shipYardMax(key) : null;
+  if (info && SHIP_YARD.sel > info.max) SHIP_YARD.sel = info.max;
+  if (SHIP_YARD.sel < 0) SHIP_YARD.sel = 0;
+  const q = key ? (SHIP_YARD.sel | 0) : 0;
+  body.querySelectorAll('[data-shyrow]').forEach(row => {
+    const k = row.getAttribute('data-shyrow');
+    const on = (key === k);
+    const sel = on ? q : 0;
+    row.classList.toggle('sel', sel > 0);
+    row.classList.toggle('open', on);
+    const st = row.querySelector('[data-shysel]');
+    if (st) st.textContent = sel > 0 ? T('선택 ' + sel + '척', 'Picked ' + sel) : '';
+    const ft = row.querySelector('[data-shyfoot]');
+    if (ft) ft.style.display = ((on && sel > 0) || ft.getAttribute('data-shyfoot') === '1') ? 'flex' : 'none';
+    if (on) {
+      const inp = row.querySelector('[data-shyin]');
+      if (inp && document.activeElement !== inp) inp.value = sel > 0 ? String(sel) : '';
+      row.querySelectorAll('[data-shyst]').forEach(b => {
+        const m = b.getAttribute('data-shyst'); let dis = false;
+        if (m === 'min' || m === 'max') dis = info.max < 1;
+        else if (m === '-1') dis = sel <= 0;
+        else if (m === '1') dis = sel >= info.max;
+        b.classList.toggle('dis', dis);
+      });
+    }
+  });
+  const total = key ? q * shipClassPrice(key) : 0;
+  const nEl = document.getElementById('shyfN'), sEl = document.getElementById('shyfSum'), fEl = document.getElementById('shyfFleet'), cf = document.getElementById('shyfBuild');
+  if (nEl) nEl.textContent = String(q);
+  if (sEl) sEl.textContent = num(total) + ' G';
+  const X = (typeof fleetSize === 'function') ? fleetSize() : 1;
+  const FM = (typeof fleetMax === 'function') ? fleetMax() : 3;
+  const swap = (key && q > 0 && !shipIsOwned(key)) ? 1 : 0;
+  const Y = X + Math.max(0, q - swap);
+  const swapCur = swap && (key === shipClassNow());
+  if (fEl) fEl.innerHTML = T('함대', 'Fleet') + ' <b>' + X + ' → ' + Y + '</b> / ' + FM + (swap ? '<span class="shyfopt">' + (swapCur ? T(' · 첫 척은 지금 배 구입', ' · first buys your ship') : T(' · 첫 척은 기함 교체', ' · first swaps flagship')) + '</span>' : '');
+  if (cf) { const dis = q < 1; cf.classList.toggle('dis', dis); cf.disabled = !!dis; }
+  return { q: q, total: total, X: X, Y: Y, max: info ? info.max : 0 };
+}
+function openShipDock(keepState) {
+  if (!keepState) { SHIP_YARD.open = null; SHIP_YARD.sel = 0; }
+  try { if (typeof bankInjectCSS === 'function') bankInjectCSS(); } catch (e) { }
+  shyInjectCSS();
   const cur = shipClassNow();
+  let fN = 1, fMx = 3;
+  try { fN = (typeof fleetSize === 'function') ? fleetSize() : ((S.fleetShips || []).length + 1); } catch (e) { }
+  try { fMx = (typeof fleetMax === 'function') ? fleetMax() : 3; } catch (e) { }
+  const free = Math.max(0, fMx - fN);
+  const gold = Math.floor(S.gold || 0);
+  const sum = '<div class="trsumline shysum"><span>' + T('금화', 'Gold') + ' <b class="gold">' + num(gold) + ' G</b></span>' +
+    '<span>' + T('함대', 'Fleet') + ' <b>' + fN + '/' + fMx + '</b></span>' +
+    '<span>' + T('빈 자리', 'Free') + ' <b>' + free + '</b></span></div>';
   let rows = '';
   for (const c of SHIP_CLASSES) {
-    const on = c.key === cur;
-    const owned = shipIsOwned(c.key);
-    const price = shipClassPrice(c.key);
+    const key = c.key;
+    const on = key === cur;
+    const owned = shipIsOwned(key);
+    const cnt = shipOwnedCount(key);
+    const price = shipClassPrice(key);
     const nm = LANG === 'en' ? c.en : c.ko;
     const role = LANG === 'en' ? c.role.en : c.role.ko;
     const desc = LANG === 'en' ? c.desc.en : c.desc.ko;
-    const modC = shipModBonus('cargo', c.key), modH = shipModBonus('hull', c.key), modS = shipModBonus('sail', c.key);
-    let btns = '';
-    if (!on && owned) {
-      btns = '<button class="btn ghost" data-ship="' + c.key + '" style="flex:none;margin:0;height:calc(var(--u)*40);width:auto;padding:0 calc(var(--u)*10);font-size:calc(var(--u)*15)">' + T('갈아타기', 'Board') + '</button>';
-    } else if (!on) {
-      btns = '<button class="btn primary" data-buy="' + c.key + '" style="flex:none;margin:0 0 calc(var(--u)*3);height:calc(var(--u)*38);width:auto;padding:0 calc(var(--u)*8);font-size:calc(var(--u)*14)">' + T('건조 ', 'Build ') + num(price) + ' G</button>' +
-        '<button class="btn ghost" data-ship="' + c.key + '" style="flex:none;margin:0;height:calc(var(--u)*34);width:auto;padding:0 calc(var(--u)*7);font-size:calc(var(--u)*12.5);line-height:1">' + T('시험 탑승', 'Trial') + '</button>';
-    }
-    rows += '<div style="display:flex;gap:calc(var(--u)*10);align-items:center;padding:calc(var(--u)*7) 0;border-bottom:calc(var(--u)*1) solid rgba(201,163,83,.18)">' +
-      '<div style="width:calc(var(--u)*54);height:calc(var(--u)*84);flex:none;display:flex;align-items:center;justify-content:center;background:rgba(4,20,38,.55);border-radius:calc(var(--u)*4);border:calc(var(--u)*1) solid rgba(201,163,83,' + (on ? '.9' : '.25') + ')">' +
-      '<img src="' + shipThumb(c.key) + '" style="height:calc(var(--u)*78);width:auto;image-rendering:pixelated">' +
+    const modC = shipModBonus('cargo', key), modH = shipModBonus('hull', key), modS = shipModBonus('sail', key);
+    const open = (SHIP_YARD.open === key);
+    const sel = open ? (SHIP_YARD.sel | 0) : 0;
+    const badge = on ? T('현재 배 ×' + cnt, 'Current ×' + cnt) : (cnt > 0 ? T('보유 ×' + cnt, 'Owned ×' + cnt) : '');
+    const btn = on ? '' : '<button type="button" class="btn ghost shybtn" data-ship="' + key + '">' + (owned ? T('갈아타기', 'Board') : T('시험 탑승', 'Trial')) + '</button>';
+    rows += '<div class="trc shyrow' + (on ? ' cur' : '') + (sel > 0 ? ' sel' : '') + (open ? ' open' : '') + '" data-shyrow="' + key + '">' +
+      '<div class="shyhd" data-shyopen="' + key + '">' +
+        '<div class="shythumb"><img src="' + shipThumb(key) + '" alt="" draggable="false"></div>' +
+        '<div class="shymn">' +
+          '<div class="shy1"><span class="shynm">' + nm + '</span>' + (badge ? '<span class="shyown' + (on ? ' cur' : '') + '">' + badge + '</span>' : '') + '<span class="shypr">' + num(price) + ' G</span></div>' +
+          '<div class="shy2">' + role + ' · ' + T('화물 ', 'Hold ') + c.cargo + T('칸', '') + (modC ? ' +' + modC : '') + ' · ' + T('선체 ', 'Hull ') + Math.round(520 * c.hull * (1 + modH)) + ' · ' + T('속도 ', 'Speed ') + (c.speed * (1 + modS)).toFixed(2) + '</div>' +
+          '<div class="shydesc">' + desc + '</div>' +
+        '</div>' +
       '</div>' +
-      '<div style="flex:1;min-width:0">' +
-      '<div style="font-size:calc(var(--u)*18.5);font-weight:800;color:' + (on ? '#ffe08a' : '#e6d6b0') + '">' + nm +
-      (on ? ' <span style="font-size:calc(var(--u)*13);color:#8ee39a">' + T(' · 현재 배', ' · current') + '</span>' :
-        (owned ? ' <span style="font-size:calc(var(--u)*12.5);color:#8ee39a">' + T(' · 보유', ' · owned') + '</span>' : '')) + '</div>' +
-      '<div style="font-size:calc(var(--u)*13.5);color:#a99a76">' + role + ' · ' + T('화물 ', 'Hold ') + c.cargo + T('칸', '') +
-      (modC ? ' +' + modC : '') + ' · ' + T('선체 ', 'Hull ') + Math.round(520 * c.hull * (1 + modH)) +
-      ' · ' + T('속도 ', 'Speed ') + (c.speed * (1 + modS)).toFixed(2) + '</div>' +
-      '<div style="font-size:calc(var(--u)*13.5);line-height:1.35;color:#c3b492;margin-top:calc(var(--u)*2)">' + desc + '</div>' +
+      '<div class="shyfoot" data-shyfoot="' + (btn ? '1' : '0') + '"' + (btn || sel > 0 ? '' : ' style="display:none"') + '>' +
+        '<span class="shysel" data-shysel="' + key + '">' + (sel > 0 ? T('선택 ' + sel + '척', 'Picked ' + sel) : '') + '</span>' + btn +
       '</div>' +
-      (btns ? '<div style="flex:none;display:flex;flex-direction:column;align-items:stretch">' + btns + '</div>' : '') +
+      (open ? shyExpandHTML(key, sel, shipYardMax(key)) : '') +
       '</div>';
   }
   const prev = (typeof shipPrevHTML === 'function') ? shipPrevHTML(T('현재 내 배', 'Current ship') + ' · ' + shipClassName(cur)) : '';
   /* 2026-12-26(1.0.6) — 호위선 매도·편성 진입점: 조선소 시트 맨 위에 눈에 띄게 바로가기 */
-  let fleetN = 1, fleetMx = 3;
-  try { fleetN = (typeof fleetSize === 'function') ? fleetSize() : ((S.fleetShips || []).length + 1); } catch (e) { }
-  try { fleetMx = (typeof fleetMax === 'function') ? fleetMax() : 3; } catch (e) { }
   const fleetBtn = '<button type="button" id="shFleetTop" style="display:block;width:100%;margin-bottom:calc(var(--u)*9);padding:calc(var(--u)*10) calc(var(--u)*10);border-radius:calc(var(--u)*7);border:calc(var(--u)*1.5) solid #ffe6ab;background:linear-gradient(180deg,#f7d488,#d79a3c 45%,#7a4a14);color:#2a1504;font-family:Hahmlet,serif;font-weight:800;font-size:calc(var(--u)*19);line-height:1.25;cursor:pointer;box-shadow:0 calc(var(--u)*2) calc(var(--u)*6) rgba(0,0,0,.45)">⚓ ' +
-    T('함대 편성 · 매도 — 호위선 붙이기 / 매도 (' + fleetN + ' / ' + fleetMx + '척)', '⚓ Fleet formation & sell — escorts (' + fleetN + ' / ' + fleetMx + ')') + '</button>';
-  const html = fleetBtn + prev + rows +
-    '<div class="sep"></div><p style="font-size:calc(var(--u)*14);color:#8d7f5e">' +
-    T('금화로 배를 건조해 보유하면 갈아탈 수 있고, 시험 탑승으로도 바로 갈아탈 수 있습니다. 대양에서는 현재 배의 모습으로 항해합니다.',
-      'Build a ship with gold to add it to your fleet and board her, or take a trial sail at once. At sea you sail the ship you chose.') + '</p>';
-  openSheet(T('조선소 · 함선 5클래스', 'Shipyard · Five ship classes'), html,
-    [[T('⚓ 함대 편성 · 매도', '⚓ Fleet formation & sell'), () => { openFleetSheet(); }, 'primary'],
-     [T('선박 개조', 'Ship refit'), () => { openShipyardMod('mod'); }, 'ghost'],
-     [T('외형 커스텀', 'Exterior look'), () => { openShipyardMod('look'); }, 'ghost'],
-     [T('🚢 권역 전용 4척 · 특별 건조', '🚢 4 regional ships · Special build'), () => { openRegionalShipyard(); }, 'ghost'],
-     [T('닫기', 'Close'), closeSheet, 'ghost']]);
-  try { window.__reopenSheet = openShipDock; } catch (e) { }   /* 2026-12-24(7차) — 언어 전환 시 새 언어로 다시 열기 */
+    T('함대 편성 · 매도 — 호위선 붙이기 / 매도 (' + fN + ' / ' + fMx + '척)', '⚓ Fleet formation & sell — escorts (' + fN + ' / ' + fMx + ')') + '</button>';
+  const hint = '<div class="trhint one shyhint">' + T('배를 누르면 수량 바 · 아래 「건조 확정」으로 건조', 'Tap a ship for the qty bar · “Build now” below') + '</div>';
+  const note = '<p class="trnote" style="font-size:calc(var(--u)*14);color:#8d7f5e">' +
+    T('금화로 배를 건조하면 보유 함선에 더해집니다. 처음 보유하는 배의 첫 1척은 기함으로 갈아타며, 같은 배의 추가분은 호위선으로 편성됩니다. 시험 탑승으로도 금화 없이 바로 갈아탈 수 있습니다.',
+      'Building a ship with gold adds her to your fleet. The first of a class you do not own becomes your flagship; further ships of the same class join as escorts. You can also trial-sail any class at no cost.') + '</p>';
+  const nav = '<div class="trsec">' + T('조선소 메뉴', 'Shipyard menu') + '</div>' +
+    '<div class="shynav">' +
+      '<button type="button" class="shynavb" data-shynav="mod">🛠 ' + T('선박 개조', 'Ship refit') + '</button>' +
+      '<button type="button" class="shynavb" data-shynav="look">🎨 ' + T('외형 커스텀', 'Exterior look') + '</button>' +
+      '<button type="button" class="shynavb wide" data-shynav="reg">🚢 ' + T('권역 전용 4척 · 특별 건조', '4 regional ships · Special build') + '</button>' +
+    '</div>';
+  const foot = '<div class="trfootgap" style="height:calc(var(--u)*16)"></div>' +
+    '<div class="trfoot" id="shyFoot">' +
+      '<div class="tf1"><span>' + T('선택', 'Picked') + ' <b id="shyfN">0</b>' + T('척', '') + '</span>' +
+        '<span>' + T('합계', 'Total') + ' <b class="gold" id="shyfSum">0 G</b></span></div>' +
+      '<div class="tf2" id="shyfFleet">' + T('함대', 'Fleet') + ' <b>' + fN + ' → ' + fN + '</b> / ' + fMx + '</div>' +
+      '<div class="tf3">' +
+        '<button type="button" class="trb" data-shyreset="1">' + T('초기화', 'Clear') + '</button>' +
+        '<button type="button" class="trb go" id="shyfBuild" data-shybuild="1">' + T('건조 확정', 'Build now') + '</button>' +
+        '<button type="button" class="trb" data-shyclose="1">' + T('닫기', 'Close') + '</button>' +
+      '</div></div>';
+  const html = fleetBtn + prev + sum + hint + '<div class="trlist2">' + rows + '</div>' + note + nav + foot;
+  const mb0 = document.getElementById('modalBody');
+  const keep = (mb0 && !document.getElementById('modal').classList.contains('hidden') && mb0.classList.contains('trsheet')) ? (mb0.scrollTop || 0) : 0;
+  openSheet(T('조선소 · 함선 5클래스', 'Shipyard · Five ship classes'), html, []);
+  const mb = document.getElementById('modalBody');
+  if (mb) { mb.classList.add('trsheet'); mb.scrollTop = keep; }
+  try { window.__reopenSheet = () => { openShipDock(true); }; } catch (e) { }   /* 2026-12-24(7차) — 언어 전환 시 새 언어로 다시 열기 */
   if (typeof drawShipPreview === 'function') drawShipPreview();
   try { const fbtn = document.getElementById('shFleetTop'); if (fbtn) fbtn.onclick = () => { openFleetSheet(); }; } catch (e) { }
+  /* 배 줄 탭 → 수량 바 펼침/접기 (스크롤 유지) */
+  document.querySelectorAll('#modalBody [data-shyopen]').forEach(el => {
+    el.onclick = () => {
+      const k = el.getAttribute('data-shyopen');
+      const sc = mb ? mb.scrollTop : 0;
+      if (SHIP_YARD.open === k) { SHIP_YARD.open = null; SHIP_YARD.sel = 0; }
+      else { SHIP_YARD.open = k; SHIP_YARD.sel = 0; }
+      openShipDock(true);
+      requestAnimationFrame(() => {
+        const m2 = document.getElementById('modalBody'); if (!m2) return;
+        m2.scrollTop = sc;
+        if (SHIP_YARD.open !== k) return;
+        /* 펼친 수량 바가 고정 바·화면 아래에 가리면 보이게 살짝 스크롤 (줄 머리는 미리보기 아래에 남긴다) */
+        try {
+          const cd = m2.querySelector('[data-shyrow="' + k + '"] .trcd'); if (!cd) return;
+          const footEl = document.getElementById('shyFoot');
+          const mr = m2.getBoundingClientRect();
+          const lim = Math.min(mr.bottom, footEl ? footEl.getBoundingClientRect().top : mr.bottom) - 8;
+          let delta = cd.getBoundingClientRect().bottom - lim;
+          if (delta > 0) {
+            const hd = m2.querySelector('[data-shyrow="' + k + '"] .shyhd');
+            const pv = m2.querySelector('.shprev');
+            const topLim = pv ? pv.getBoundingClientRect().bottom : mr.top;
+            const room = hd ? (hd.getBoundingClientRect().top - topLim - 4) : 0;
+            if (room > 0) delta = Math.min(delta, room);
+            m2.scrollTop += Math.ceil(delta) + 4;
+          }
+        } catch (e) { }
+      });
+    };
+  });
+  /* 최저 · − · + · MAX */
+  document.querySelectorAll('#modalBody [data-shyst]').forEach(el => {
+    el.onclick = (ev) => {
+      if (ev) ev.stopPropagation();
+      if (el.classList.contains('dis')) return;
+      const k = el.getAttribute('data-shyk'); if (k !== SHIP_YARD.open) return;
+      const info = shipYardMax(k);
+      const mode = el.getAttribute('data-shyst');
+      let want = SHIP_YARD.sel | 0;
+      if (mode === 'min') want = Math.min(1, info.max);
+      else if (mode === 'max') want = info.max;
+      else want = want + (parseInt(mode, 10) || 0);
+      SHIP_YARD.sel = Math.max(0, Math.min(want, info.max));
+      shipYardPaint();
+      try { if (typeof sfx === 'function') sfx('click', .12); } catch (e) { }
+    };
+  });
+  /* 직접 숫자 입력 */
+  document.querySelectorAll('#modalBody [data-shyin]').forEach(el => {
+    const k = el.getAttribute('data-shyin');
+    el.addEventListener('input', () => {
+      const info = shipYardMax(k);
+      let v = parseInt(String(el.value).replace(/[^0-9]/g, ''), 10);
+      if (!isFinite(v) || v < 0) v = 0;
+      if (v > info.max) { v = info.max; el.value = String(info.max); }
+      SHIP_YARD.sel = Math.max(0, Math.min(v, info.max));
+      shipYardPaint();
+    });
+    el.addEventListener('blur', () => { el.value = (SHIP_YARD.sel | 0) > 0 ? String(SHIP_YARD.sel | 0) : ''; shipYardPaint(); });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
+  });
+  /* 초기화 · 건조 확정 · 닫기 */
+  const rs = document.querySelector('#modalBody [data-shyreset]');
+  if (rs) rs.onclick = () => { SHIP_YARD.sel = 0; shipYardPaint(); try { if (typeof sfx === 'function') sfx('click', .12); } catch (e) { } };
+  const cf = document.querySelector('#modalBody [data-shybuild]');
+  if (cf) cf.onclick = () => {
+    if (cf.classList.contains('dis') || cf.disabled) return;
+    const k = SHIP_YARD.open; if (!k) return;
+    const q = SHIP_YARD.sel | 0; if (q < 1) return;
+    const r = (typeof buildShipClass === 'function') ? buildShipClass(k, q) : null;
+    if (r && r.ok) SHIP_YARD.sel = 0;
+    const sc = mb ? mb.scrollTop : 0;
+    openShipDock(true);
+    requestAnimationFrame(() => { const m3 = document.getElementById('modalBody'); if (m3) m3.scrollTop = sc; });
+  };
+  document.querySelectorAll('#modalBody [data-shyclose]').forEach(el => { el.onclick = () => closeSheet(); });
+  /* 조선소 메뉴 — 선박 개조 · 외형 커스텀 · 권역 전용 4척 */
+  document.querySelectorAll('#modalBody [data-shynav]').forEach(el => {
+    el.onclick = () => {
+      const t = el.getAttribute('data-shynav');
+      if (t === 'mod') openShipyardMod('mod');
+      else if (t === 'look') openShipyardMod('look');
+      else if (t === 'reg' && typeof openRegionalShipyard === 'function') openRegionalShipyard();
+    };
+  });
+  /* 갈아타기 · 시험 탑승 (기존 그대로) */
   document.querySelectorAll('#modalBody [data-ship]').forEach(b => {
-    b.onclick = () => {
+    b.onclick = (ev) => {
+      if (ev) ev.stopPropagation();
       setShipClass(b.getAttribute('data-ship'));
       openShipDock();
     };
   });
-  document.querySelectorAll('#modalBody [data-buy]').forEach(b => {
-    b.onclick = () => {
-      if (buyShipClass(b.getAttribute('data-buy'))) openShipDock();
-    };
-  });
+  shipYardPaint();
+  if (keep) requestAnimationFrame(() => { const m4 = document.getElementById('modalBody'); if (m4) m4.scrollTop = keep; });
 }
