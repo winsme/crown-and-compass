@@ -382,36 +382,96 @@ function m9CgUrl(name) {
     return B + 'assets/img/cg/' + name + '.webp';
   } catch (e) { return ''; }
 }
-/* 컷씬 배경으로 CG 페이드인 — name 없으면 숨김 */
+/* 컷씬 배경으로 CG 페이드인 — name 없으면 숨김
+   1.1.19 — 깜빡임 수정: 숨길 때 src 비트맵까지 지우고, 새 CG 는 로드·디코딩이 끝난 뒤에만 페이드인.
+   (이전에는 이전 CG 의 src 가 남아 새 CG 가 뜨기 전에 잠깐 보였다 — 1-2 → 1-6) */
 function m9CgShow(name) {
   try {
     const el = $('#m9c'), im = $('#m9cCg'), sh = $('#m9cCgShade');
     if (el) el.classList.toggle('cg', !!name);
     if (sh) sh.classList.toggle('on', !!name);
     if (!im) return;
-    if (name) {
-      const src = m9CgUrl(name);
-      if (im.getAttribute('data-cg') !== name) { im.setAttribute('data-cg', name); im.src = src; }
-      im.classList.remove('hidden');
-      void im.offsetWidth;
-      im.classList.add('on');
-    } else {
+    const tok = (im._cgTok = (im._cgTok || 0) + 1);   /* 늦게 끝난 이전 로드는 무시 */
+    if (!name) {
+      im.onload = null; im.onerror = null;
       im.classList.remove('on');
       im.classList.add('hidden');
       im.removeAttribute('data-cg');
+      im.removeAttribute('src');
+      return;
     }
+    /* 같은 CG 가 이미 떠 있으면 그대로 둔다(불필요한 재로딩·깜빡임 없음) */
+    if (im.getAttribute('data-cg') === name && im.classList.contains('on') && !im.classList.contains('hidden') && im.complete && im.naturalWidth > 0) return;
+    /* 이전 CG 의 잔상이 절대 보이지 않게 즉시 숨기고 src 를 비운다 */
+    im.classList.remove('on');
+    im.classList.add('hidden');
+    im.removeAttribute('data-cg');
+    im.removeAttribute('src');
+    let revealed = false;
+    const reveal = () => {
+      if (revealed || im._cgTok !== tok) return;
+      revealed = true;
+      im.classList.remove('hidden');
+      void im.offsetWidth;                 /* opacity 0 상태를 먼저 계산시켜 페이드인 */
+      im.classList.add('on');
+      im.setAttribute('data-cg', name);
+    };
+    const done = () => {
+      if (im._cgTok !== tok) return;
+      /* decode() 가 있으면 비트맵 디코딩까지 끝난 뒤 노출 (첫 프레임 깜빡임 방지) */
+      if (typeof im.decode === 'function') {
+        try { im.decode().then(reveal, reveal); return; } catch (e) { }
+      }
+      reveal();
+    };
+    im.onload = done;
+    im.onerror = () => { if (im._cgTok === tok) { im.classList.remove('on'); im.classList.add('hidden'); im.removeAttribute('data-cg'); } };
+    im.src = m9CgUrl(name);
+    if (im.complete && im.naturalWidth > 0) done();   /* 캐시에 있어 바로 완료된 경우 */
   } catch (e) { }
 }
-/* 엔딩 카드(#m9end) 상단 일러스트 — name 없으면 감춤 */
+/* 엔딩 카드(#m9end) 상단 일러스트 — name 없으면 감춤 (1.1.19 — 이전 src 잔상 제거 + 로드·디코딩 뒤 페이드인) */
 function m9EndingArt(name) {
   try {
     const box = $('#m9endArt'), im = $('#m9endImg');
     if (!box || !im) return;
-    if (!name) { box.classList.add('hidden'); im.classList.remove('on'); return; }
-    box.classList.remove('hidden');
-    im.src = m9CgUrl(name);
+    const tok = (im._endTok = (im._endTok || 0) + 1);
+    if (!name) {
+      im.onload = null; im.onerror = null;
+      box.classList.add('hidden');
+      im.classList.remove('on');
+      im.removeAttribute('data-cg');
+      im.removeAttribute('src');
+      return;
+    }
+    if (im.getAttribute('data-cg') === name && im.classList.contains('on') && im.complete && im.naturalWidth > 0) { box.classList.remove('hidden'); return; }
     im.classList.remove('on');
-    requestAnimationFrame(() => { try { im.classList.add('on'); } catch (e) { } });
+    im.removeAttribute('data-cg');
+    im.removeAttribute('src');
+    box.classList.remove('hidden');
+    let revealed = false;
+    const reveal = () => {
+      if (revealed || im._endTok !== tok) return;
+      revealed = true;
+      requestAnimationFrame(() => {
+        if (im._endTok !== tok) return;
+        im.classList.remove('on');
+        void im.offsetWidth;
+        im.classList.add('on');
+        im.setAttribute('data-cg', name);
+      });
+    };
+    const done = () => {
+      if (im._endTok !== tok) return;
+      if (typeof im.decode === 'function') {
+        try { im.decode().then(reveal, reveal); return; } catch (e) { }
+      }
+      reveal();
+    };
+    im.onload = done;
+    im.onerror = () => { if (im._endTok === tok) { im.classList.remove('on'); im.removeAttribute('data-cg'); } };
+    im.src = m9CgUrl(name);
+    if (im.complete && im.naturalWidth > 0) done();
   } catch (e) { }
 }
 
@@ -1086,6 +1146,16 @@ function m9QuestRoomKinds(city) {
 function m9DebtPaid() {
   try { return !!((M9.flags && M9.flags.debt_paid) || (S.flags && S.flags.m9_debtPaid)); } catch (e) { return false; }
 }
+/* 1.1.19 — 마틴 홀 합류 여부(1-8 「템스의 첫 이익」 flag:martin).
+   합류 전에는 메뉴·인물 탭·길드에 이름을 내보내지 않는다. 옛 저장·챕터 선택(2부부터)은 1-8 을 지났으면 합류로 본다. */
+function m9MartinAboard() {
+  try {
+    if (M9 && M9.flags && M9.flags.martin) return true;
+    if (S && S.flags && S.flags.m9_martin) return true;
+    if (M9 && M9.seen && M9.seen['1-8']) return true;
+  } catch (e) { }
+  return false;
+}
 const M9_CHNAME = {
   1: { ko: 'Ch1 · 빚의 항구', en: 'Ch1 · The Port of Debt' },
   2: { ko: 'Ch2 · 청어와 사슬', en: 'Ch2 · Herring and Chain' },
@@ -1593,7 +1663,8 @@ function m9StartPartFresh(part) {
   /* 1부 완결 보상 — 2부부터 시작과 같은 기본 상태 (청동 열쇠·유적 지도·각인 3·유물 2) */
   M9.flags = M9.flags || {};
   M9.flags.imprint = 3; M9.flags.bronzeKey = 1; M9.flags.ruinChart = 1; M9.flags.p1_done = 1;
-  S.flags = S.flags || {}; S.flags.m9_bronzeKey = 1; S.flags.m9_ruinChart = 1;
+  M9.flags.martin = 1;   /* 1.1.19 — 2부부터는 1-8 에서 합류한 마틴 홀이 처음부터 함께 있다 */
+  S.flags = S.flags || {}; S.flags.m9_bronzeKey = 1; S.flags.m9_ruinChart = 1; S.flags.m9_martin = 1;
   try { if (typeof M7_RUIN !== 'undefined') M7_RUIN.seen = true; } catch (e) { }
   try { if (typeof m6AddRelic === 'function') { m6AddRelic(); m6AddRelic(); } } catch (e) { }
   const disc = { london: 1, plymouth: 1, dover: 1, bristol: 1 };

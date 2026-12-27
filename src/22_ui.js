@@ -157,7 +157,12 @@ function openMenu() {
   const crewMax = (typeof m5CrewMax === 'function') ? m5CrewMax() : 40;
   const crewNow = (S.crew == null) ? crewMax : Math.max(0, Math.min(crewMax, Math.round(S.crew)));
   const _freeOn = (typeof S !== 'undefined' && S && S.gameMode === 'free');
-  let crewLine = T('선원 ' + crewNow + '명 / ' + crewMax + '명 · 장교 1명(마틴 홀)', 'Crew ' + crewNow + ' / ' + crewMax + ' · officer 1 (Martin Hall)');
+  /* 1.1.19 — 마틴 홀은 1-8 「템스의 첫 이익」에서 합류한다. 그 전에는 메뉴에 이름을 내보내지 않는다 */
+  const _martinOn = (typeof m9MartinAboard === 'function') ? m9MartinAboard()
+    : !!((typeof M9 !== 'undefined' && M9 && M9.flags && M9.flags.martin) || (typeof S !== 'undefined' && S && S.flags && S.flags.m9_martin));
+  let crewLine = _martinOn
+    ? T('선원 ' + crewNow + '명 / ' + crewMax + '명 · 장교 1명(마틴 홀)', 'Crew ' + crewNow + ' / ' + crewMax + ' · officer 1 (Martin Hall)')
+    : T('선원 ' + crewNow + '명 / ' + crewMax + '명 · 장교 없음', 'Crew ' + crewNow + ' / ' + crewMax + ' · no officers');
   /* 1.1.6 — 자유 항해: 루트 부관 등 실제 탑승 장교를 메뉴에 표시 (스토리 문구는 그대로) */
   if (_freeOn) {
     const _offs = [];

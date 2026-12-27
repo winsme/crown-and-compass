@@ -121,9 +121,10 @@ window.M9_SCENES = [
       { t: 'ti', ko: '1-6 · 첫 출항', en: '1-6 · First Departure' },
       { t: 'n', ko: '닻이 바닥에서 떨어지는 소리. 돛이 부풀고 플리머스의 지붕들이 뒤로 흐른다.',
         en: 'The anchor leaves the seabed. The sail fills, and the roofs of Plymouth slide astern.' },
-      { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
-        ko: '바람은 {wind}, 물결은 잔잔합니다. 템스까지 하루면 닿습니다.',
-        en: '{wind}, and the swell is easy. A day’s sail to the Thames.' },
+      /* 1.1.19 — 마틴 홀은 1-8 런던 입항에서 처음 만난다. 첫 출항(1-6)은 주인공이 바람을 살핀다 */
+      { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
+        ko: '바람은 {wind}, 물결은 잔잔합니다. 템스까지 하루면 닿겠군요.',
+        en: 'The wind is {wind}, and the swell is easy. A day’s sail to the Thames.' },
       { t: 'n', ko: '바다가 배를 들어 올린다. 아버지가 매일 보았던 것이 이것이었을까?',
         en: 'The sea lifts the hull. Is this what your father saw every day?' }
     ]

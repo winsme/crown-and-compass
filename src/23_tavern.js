@@ -47,7 +47,11 @@ const RUMORS = [
 ];
 function tavTipCompanion() {
   if (typeof M6_COMPS === 'undefined' || !M6_COMPS.length) return;
-  const c = M6_COMPS[rndi(0, M6_COMPS.length - 1)];
+  /* 1.1.19 — 스토리 모드의 마틴 홀은 길드 영입 대상이 아니고, 이미 탑승한 동료의 계약금 소문도 띄우지 않는다 */
+  const _storyMode = !(typeof S !== 'undefined' && S && S.gameMode === 'free');
+  const pool = M6_COMPS.filter(c => !(c.id === 'martin' && _storyMode) && !(typeof m6CompHired === 'function' && m6CompHired(c.id)));
+  if (!pool.length) return;
+  const c = pool[rndi(0, pool.length - 1)];
   S.tav.tip = { id: c.id, disc: 0.15 };
   toast(T('소문 — ' + c.name + '의 계약금을 15% 깎을 수 있습니다', 'Rumour — ' + c.en + '’s fee can be cut 15%'), 3000);
 }

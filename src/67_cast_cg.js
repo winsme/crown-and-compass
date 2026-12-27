@@ -318,6 +318,8 @@ function m9JournalCastHTML() {
   const D = M9_CAST[key] || M9_CAST['P1:1'];
   let h = '<div class="m9castsum"><b>' + T(D.head.ko, D.head.en) + '</b><span>' + T(D.sum.ko, D.sum.en) + '</span></div>';
   for (const c of D.cast) {
+    /* 1.1.19 — Ch1 에서 마틴 홀은 1-8 에서 처음 만난다. 합류 전에는 '핵심 인물' 탭에 내보내지 않는다 */
+    if (key === 'P1:1' && c.pt === 'martin_hall' && !(typeof m9MartinAboard === 'function' && m9MartinAboard())) continue;
     const B = M9_CAST_BADGE[c.badge] || M9_CAST_BADGE.friend;
     let url = '';
     try { if (typeof ptUrl === 'function') url = ptUrl(c.pt); } catch (e) { }

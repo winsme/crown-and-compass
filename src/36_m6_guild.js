@@ -811,8 +811,15 @@ function m6GuildCrewHTML(gp) {
   const cap = m6AboardCap(), cnt = m6AboardCount();
   let h = '<div class="m6note">' + T('계약금은 역할·능력치에 따라 다릅니다. 탑승 중인 동료는 하루 유지비가 들고, 그 효과가 항해·교역·수리·포격에 그대로 반영됩니다. 현재 탑승 정원 ' + cnt + '/' + cap + '명 (함대 ' + m6FleetSize() + '척 · 1척당 1명, 최대 5명).',
     'Fees follow each officer’s craft and skill. Those aboard draw daily upkeep, and their effects feed straight into sailing, trade, repairs and gunnery. Berths now ' + cnt + '/' + cap + ' (fleet ' + m6FleetSize() + ' · one per ship, max 5).') + '</div>';
-  const here = M6_COMPS.filter(c => c.guild === gp);
-  const away = M6_COMPS.filter(c => c.guild !== gp);
+  /* 1.1.19 — 스토리 모드의 마틴 홀은 1-8 에서 합류하는 호크 가문의 항해사다. 길드 동료 목록에 '영입'으로 다시 내보내지 않는다.
+     (옛 저장에서 이미 길드로 영입한 경우에만 행을 남겨 탑승/대기 전환을 유지) */
+  const _storyMode = !(typeof S !== 'undefined' && S && S.gameMode === 'free');
+  const _hideMartin = (c) => _storyMode && c.id === 'martin' && !m6CompHired('martin');
+  const here = M6_COMPS.filter(c => c.guild === gp && !_hideMartin(c));
+  const away = M6_COMPS.filter(c => c.guild !== gp && !_hideMartin(c));
+  if (_storyMode && typeof m9MartinAboard === 'function' && m9MartinAboard()) {
+    h += '<div class="m6note">' + T('마틴 홀은 호크 가문의 일등항해사로 이미 함께 항해 중입니다.', 'Martin Hall already sails with you as first mate of the Hawk line.') + '</div>';
+  }
   if (here.length) {
     h += '<div class="m6sec">' + T('이 길드의 동료', 'Officers at this guild') + '</div>';
     for (const c of here) h += m6CompRowHTML(c);
