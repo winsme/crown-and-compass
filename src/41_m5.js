@@ -271,7 +271,7 @@ function m5OnSeaTick(dt) {
     seaPushPirateOutOfSafe(c);
     if (nowMs < (c.cool || 0) || safeHere) continue;
     const d = dist(sh.x, sh.y, c.x, c.y);
-    if (d < 130) { SEA.why = 'convoy-battle'; SEA.auto = false; NAV.path = null; startBattle(c); return true; }
+    if (d < 130) { SEA.why = 'convoy-battle'; if (typeof seaBattleKeepAuto === 'function') seaBattleKeepAuto(); SEA.auto = false; NAV.path = null; startBattle(c); return true; }
   }
   return false;
 }

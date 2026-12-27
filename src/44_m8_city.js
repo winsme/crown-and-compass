@@ -109,11 +109,15 @@ function m8cFixWalk(d) {
     if (Array.isArray(r) && Array.isArray(r[0])) { for (const q of r) push(q); }
     else push(r);
   }
-  /* 스폰 자리 */
-  if (d.spawn) push([d.spawn[0] - 0.035, d.spawn[1] - 0.02, d.spawn[0] + 0.035, d.spawn[1] + 0.03]);
-  /* 문 앞 — 문 좌표 아래쪽에 서 있을 칸 */
-  for (const dd of (d.doors || [])) {
-    push([dd.x - 0.034, dd.y - 0.024, dd.x + 0.034, dd.y + 0.036]);
+  /* 2026-12-27(1.1.14) — walkStrict: 손으로 정밀하게 그린 보행 사각형만 쓴다.
+     (스폰·문 앞 157×104px 블록과 자동 다리·자동 연결 통로를 만들지 않는다 — 동아시아 항구 보행 정밀화) */
+  if (!d.walkStrict) {
+    /* 스폰 자리 */
+    if (d.spawn) push([d.spawn[0] - 0.035, d.spawn[1] - 0.02, d.spawn[0] + 0.035, d.spawn[1] + 0.03]);
+    /* 문 앞 — 문 좌표 아래쪽에 서 있을 칸 */
+    for (const dd of (d.doors || [])) {
+      push([dd.x - 0.034, dd.y - 0.024, dd.x + 0.034, dd.y + 0.036]);
+    }
   }
   const touch = (a, b) => {
     const gx = Math.max(0, Math.max(a[0] - b[2], b[0] - a[2]));
@@ -158,7 +162,7 @@ function m8cFixWalk(d) {
     }
   };
   /* 서로 다른 컴포넌트 중 가장 가까운 두 사각형을 잇는다 (최대 24회) */
-  for (let guard = 0; guard < 24; guard++) {
+  for (let guard = 0; !d.walkStrict && guard < 24; guard++) {
     let best = null, bd = 1e9;
     for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
       if (find(i) === find(j)) continue;
@@ -177,12 +181,15 @@ function m8cFixWalk(d) {
     join(best[0], best[1]);
   }
   /* 사각형을 8px 넓혀 좁은 골목(반지름 10px)에서 끼지 않게 하고, 끊긴 구역을 이어 붙인다 */
-  const W2 = d.w, H2 = d.h, PAD = 8;
+  const W2 = d.w, H2 = d.h, PAD = d.walkStrict ? 3 : 8;
   d.walk = out.map(function (r) {
     return [Math.max(0, r[0] - PAD / W2), Math.max(0, r[1] - PAD / H2),
             Math.min(1, r[2] + PAD / W2), Math.min(1, r[3] + PAD / H2)];
   });
-  if (m8cConnect(d)) {
+  if (d.walkStrict) {
+    d._connected = 1;
+    if (typeof m8cBuildGrid === 'function') m8cBuildGrid();
+  } else if (m8cConnect(d)) {
     for (let i = 0; i < 8; i++) {
       const st = window.__cstats;
       if (!st || st.ncomp <= 1) break;
@@ -1445,6 +1452,12 @@ function m8cAutoSlide(nx, ny) {
 }
 function m8cTickWalk(dt) {
   if (!M8C._path || !M8C._goto) return false;
+  /* 1.1.14 — 수동 보행이 몸통 판정이 걸리는 자리(문 앞·광장 가장자리)에 선 채로 지도를 누르면 자동 보행이
+     시작부터 갇히던 것: 먼저 몸이 들어갈 수 있는 가장 가까운 자리로 빠져나와 길을 잇는다. */
+  if (!m8cFree(M8C.px, M8C.py)) {
+    const esc0 = m8cEscapeSpot(M8C.px, M8C.py);
+    if (esc0) { M8C.px = esc0[0]; M8C.py = esc0[1]; }
+  }
   const spd = 232 * dt * (M8C._speedMul || 1);
   let guard = 0;
   while (guard++ < 8) {

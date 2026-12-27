@@ -1358,6 +1358,7 @@ SCENES.sea = {
     seaSetActs();
     syncHUD();
     updateAutoBanner();
+    if (keep && SEA._resumeTarget) { try { seaBattleResumeAuto(); } catch (e) { } }
     if (typeof bgmFor === 'function') bgmFor('sea');
     if (!SEA.hinted) { SEA.hinted = true; toast(T('화면을 누르면 그쪽으로 항해합니다 · 자동항해도 켜 보세요', 'Tap the screen to sail that way · try auto-sail too'), 2800); }
   },
@@ -1690,7 +1691,7 @@ SCENES.sea = {
       }
       /* 2026-12-26 (1.0.7) — 시트(자동항해 목적지 선택·해도 등)를 읽는 중에는 해전이 끼어들지 않는다 */
       const _sheetOpen = !!document.querySelector('.modal:not(.hidden)');
-      if (!_sheetOpen && d < 110 && nowMs >= (p.cool || 0)) { SEA.why = 'pirate-battle'; SEA.auto = false; NAV.path = null; startBattle(p); return; }
+      if (!_sheetOpen && d < 110 && nowMs >= (p.cool || 0)) { SEA.why = 'pirate-battle'; seaBattleKeepAuto(); SEA.auto = false; NAV.path = null; startBattle(p); return; }
     }
     /* M5 — 호송 상선(공격 시 악명 상승) */
     if (typeof m5OnSeaTick === 'function' && m5OnSeaTick(dt)) return;
@@ -2748,6 +2749,7 @@ function openIslePortSheet(p) {
   if (!S.flags['isle_' + p.id]) { S.flags['isle_' + p.id] = 1; }
 }
 function seaReturnPort() {
+  try { SEA._resumeTarget = null; } catch (e) { }   /* 1.1.14 — 귀항·패배 귀환은 자동항해 목적지 폐기 */
   if (typeof m5CrewRestore === 'function') m5CrewRestore();
   if (SEA.lastPort === 'plymouth') SCENES.plymouth.enter();
   else if (typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[SEA.lastPort]) SCENES.m8port.enter({ port: SEA.lastPort });
@@ -3893,6 +3895,33 @@ window.chartQA = {
   setRegion: (id) => chartSetRegion(id), regionOf: (id) => chartRegionOfPort(id), regionPorts: (id) => chartRegionPorts(id).map(p => p.id)
 };
 
+/* 2026-12-27(1.1.14) — 해전에 끼어들기 전 자동항해 목적지를 기억해 두었다가, 해전이 끝나 바다로 돌아오면 그대로 이어 간다.
+   (사용자 지시: 「해전 끝나고 자동항해 풀리게 하지마」「아니 가던거 가야지」) */
+function seaBattleKeepAuto() {
+  try {
+    if (SEA.auto && SEA.target) {
+      const id = (typeof SEA.target === 'string') ? SEA.target
+        : (SEA.target.id || ((typeof M7_RUIN !== 'undefined' && SEA.target === M7_RUIN) ? 'serpent' : ''));
+      if (id) SEA._resumeTarget = id;
+    }
+  } catch (e) { }
+}
+function seaBattleResumeAuto() {
+  try {
+    const rid = SEA._resumeTarget; if (!rid) return false;
+    SEA._resumeTarget = null;
+    let tg = null;
+    if (rid === 'serpent') { if (typeof M7_RUIN !== 'undefined' && M7_RUIN && M7_RUIN.seen) tg = M7_RUIN; }
+    else tg = (SEA.ports || []).find(q => q.id === rid && q.id !== 'cove') || null;
+    if (!tg || S.mode !== 'sea') return false;
+    setAutoSail(tg);
+    try { if (typeof toastClear === 'function') toastClear(); } catch (e) { }   /* setAutoSail 의 기본 토스트 대신 「이어갑니다」 한 줄만 */
+    try { seaSetActs(); updateAutoBanner(); } catch (e) { }
+    const nm = T(tg.name || tg.ko || rid, tg.en || tg.name || rid);
+    toast(T('자동항해를 이어갑니다: ' + nm, 'Resuming auto-sail to ' + nm), 2400);
+    return true;
+  } catch (e) { return false; }
+}
 function setAutoSail(port) {
   /* 2026-12-24(8차) — 항구 id 문자열·잘못된 목적지가 들어와도 항구 객체로 바꾼다.
      (문자열이 그대로 SEA.target 이 되면 tg.dx/dy 가 없어 방향이 NaN → 나침반 NaNkn·조타 정지) */

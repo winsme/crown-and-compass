@@ -1172,6 +1172,7 @@ function batDefeat() {
   S.hull = Math.max(80, Math.round(S.hullMax * 0.35));
   S.sailHp = Math.max(40, Math.round((S.sailMax || 200) * 0.4));
   S.crew = Math.max(6, Math.round((P.crewMax || 40) * 0.5));
+  try { SEA._resumeTarget = null; } catch (e) { }   /* 1.1.14 — 패배·난파 귀환은 자동항해를 이어가지 않는다 */
   const np = m5NearestHomePort();
   SEA.lastPort = np.id; SEA.departPort = np.id;
   try {
