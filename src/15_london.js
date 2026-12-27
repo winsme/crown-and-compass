@@ -1937,7 +1937,9 @@ function lonBanner(bn) {
   const k = Math.min(1, bn.t / .3) * Math.min(1, (2.6 - bn.t) / .45);
   if (k <= 0) return;
   const z = bn.z;
-  const w = 540, h = 96, x = (CW - w) / 2, y = 186;
+  /* 1.1.6 — 구역 이름표를 상단 목표 배지(#m9goal, y 203~245u) 아래로 내리고(m8city·m8port 이름표와 같은 규칙)
+     폭을 520u 로 줄여 오른쪽 구역 버튼 열(x 626u~)과도 겹치지 않게 한다. */
+  const w = 520, h = 96, x = (CW - w) / 2, y = 252;
   ctx.save();
   ctx.globalAlpha = k;
   /* 그림자 */

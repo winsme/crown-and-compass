@@ -195,18 +195,21 @@ const FREE_ROUTES = {
     id: 'merchant', icon: '💰', ko: '거상의 길', en: 'Road of the Merchant', tag: { ko: '거상', en: 'Merchant' },
     goal: { ko: '거대 자금 · 교역 제국 — 총자산 120,000 G · 발전도 Lv.2 항구 15곳', en: 'A trading empire — 120,000 G in assets · 15 ports at development Lv.2+' },
     perk: { ko: '시작 자금 +5,000 G (17,000 G) · 매도가 +5%', en: 'Start with +5,000 gold (17,000 G) · sales +5%' },
+    officer: 'beatrice',   /* 1.1.6 — 시작 부관 무료 합류: 에디스 콜(회계사) */
     end: { ko: '바다의 거상', en: 'Merchant Prince of the Sea' }, endKey: 'tycoon', cg: 'free_end_tycoon'
   },
   conqueror: {
     id: 'conqueror', icon: '⚔️', ko: '패왕의 길', en: 'Road of the Conqueror', tag: { ko: '패왕', en: 'Conqueror' },
     goal: { ko: '5해역 라이벌 상단 전부 제압', en: 'Defeat all five rival companies' },
     perk: { ko: '포격 화력 +12%', en: 'Cannon power +12%' },
+    officer: 'tom',   /* 1.1.6 — 시작 부관 무료 합류: 샘 배럿(포술장) */
     end: { ko: '세계의 패자', en: 'Sovereign of the Seas' }, endKey: 'emperor', cg: 'free_end_emperor'
   },
   explorer: {
     id: 'explorer', icon: '🏛️', ko: '탐험가의 길', en: 'Road of the Explorer', tag: { ko: '탐험가', en: 'Explorer' },
     goal: { ko: '5대 세계 유적 전부 발견 · 세계 발견록 완주', en: 'Discover all five world wonders' },
     perk: { ko: '보급 소모 -20% · 항해 속도 +8% · 만재 보급 출발', en: 'Provisions −20% · sailing +8% · full stores' },
+    officer: 'martin',   /* 1.1.6 — 시작 부관 무료 합류: 마틴 홀(일등항해사) */
     end: { ko: '세계의 발견자', en: 'Discoverer of the World' }, endKey: 'explorer', cg: 'free_end_explorer'
   }
 };
@@ -214,6 +217,52 @@ const FREE_ROUTE_IDS = ['merchant', 'conqueror', 'explorer'];
 function freeRouteNorm(r) { return FREE_ROUTE_IDS.indexOf(r) >= 0 ? r : 'conqueror'; }
 function freeRoute() { try { return (typeof S !== 'undefined' && S && S.freeRoute) ? freeRouteNorm(S.freeRoute) : 'conqueror'; } catch (e) { return 'conqueror'; } }
 function freeRouteCfg() { return FREE_ROUTES[freeRoute()] || FREE_ROUTES.conqueror; }
+/* 1.1.6 — 루트별 시작 부관 1명 무료 합류: 기존 36_m6_guild.js 의 M6_COMPS id(beatrice·tom·martin)와
+   S.crewList · S.crewAboard 를 그대로 재사용한다. 자유 저장(cac.freeSave)에만 적용 — 스토리 저장 무침범. */
+const FREE_ROUTE_OFFICER = { merchant: 'beatrice', conqueror: 'tom', explorer: 'martin' };
+const FREE_OFFICER_FALLBACK = {
+  beatrice: { name: '에디스 콜', en: 'Edith Cole', role: '회계사', roleEn: 'Accountant', perk: '교역 수수료 -1.2%p · 매도가 +2%', perkEn: '−1.2% trade fee · +2% sale price' },
+  tom: { name: '샘 배럿', en: 'Sam Barrett', role: '포술장', roleEn: 'Master gunner', perk: '포격 명중 +6% · 포문 정비', perkEn: '+6% gunnery accuracy · gun drill' },
+  martin: { name: '마틴 홀', en: 'Martin Hall', role: '일등항해사', roleEn: 'First mate', perk: '항해 속도 +7% · 폭풍 1일 전 예보', perkEn: '+7% sailing speed · storm warning' }
+};
+function freeOfficerId(route) { const rt = freeRouteNorm(route || freeRoute()); return FREE_ROUTE_OFFICER[rt] || FREE_ROUTE_OFFICER.conqueror; }
+function freeOfficerInfo(route) {
+  const id = freeOfficerId(route);
+  let c = null;
+  try { if (typeof M6_COMP_BY_ID !== 'undefined' && M6_COMP_BY_ID[id]) c = M6_COMP_BY_ID[id]; } catch (e) { }
+  return c || Object.assign({ id: id }, FREE_OFFICER_FALLBACK[id] || FREE_OFFICER_FALLBACK.martin);
+}
+function freeOfficerCardLine(route) {
+  const c = freeOfficerInfo(route);
+  return T('시작 부관 ' + c.name + '(' + c.role + ') 무료 합류', 'Starts with ' + c.en + ' (' + c.roleEn + ') — free');
+}
+function freeOfficerIntroLine(route) {
+  const c = freeOfficerInfo(route);
+  return T('시작 부관 · ' + c.name + '(' + c.role + ') 무료 합류 — ' + c.perk, 'Starting officer · ' + c.en + ' (' + c.roleEn + ') joins free — ' + c.perkEn);
+}
+/* 루트 부관을 1회만 지급한다.
+   · 이미 고용·탑승 중이면 중복 추가 금지
+   · 지급 기록(F.crewGranted[route])이 있으면(해고·이탈 포함) 다시 넣지 않는다
+   · 부관이 아닌 다른 동료가 이미 있는 옛 저장은 건드리지 않는다(crewList 가 비어 있을 때만 폴백 합류) */
+function freeEnsureRouteCrew(route) {
+  try {
+    if (typeof M6_COMP_BY_ID === 'undefined') return false;
+    const rt = freeRouteNorm(route || freeRoute());
+    const id = freeOfficerId(rt);
+    const c = M6_COMP_BY_ID[id]; if (!c) return false;
+    if (!Array.isArray(S.crewList)) S.crewList = [];
+    if (!S.crewAboard || typeof S.crewAboard !== 'object') S.crewAboard = {};
+    const F = freeSt(); if (!F) return false;
+    if (!F.crewGranted || typeof F.crewGranted !== 'object') F.crewGranted = {};
+    if (S.crewList.indexOf(id) >= 0) { F.crewGranted[rt] = 1; return false; }
+    if (F.crewGranted[rt]) return false;
+    if (S.crewList.length > 0) return false;
+    S.crewList.push(id);
+    S.crewAboard[id] = true;
+    F.crewGranted[rt] = 1;
+    return true;
+  } catch (e) { return false; }
+}
 function freeRouteIs(id) { try { return freeOn() && freeRoute() === id; } catch (e) { return false; } }
 function freeEndingSeen(key) { try { const F = freeStRO(); return !!(F && F.endings && F.endings[key]); } catch (e) { return false; } }
 function freeRouteGoalMet() {
@@ -382,6 +431,7 @@ const FREE = { battleFrom: null, cardOpen: null, afterCard: null, badgeLast: 0, 
     '.frm-route.on .rt-tag{background:linear-gradient(180deg,#e8c977,#b58c3c);color:#241606;border-color:#ffe6ab}',
     '.frm-route .rt-goal{display:block;margin-top:calc(var(--u)*5);font-size:calc(var(--u)*19.5);color:#f0e2b6;line-height:1.45}',
     '.frm-route .rt-perk{display:block;margin-top:calc(var(--u)*3);font-size:calc(var(--u)*19);color:#d8c8a2;line-height:1.45}',
+    '.frm-route .rt-crew{display:block;margin-top:calc(var(--u)*3);font-size:calc(var(--u)*19);color:#ffd98a;line-height:1.45}',
     '.frm-route .rt-end{display:block;margin-top:calc(var(--u)*4);font-size:calc(var(--u)*19);color:#9fe0b0;line-height:1.4}',
     /* 1.1.5 — 자유 항해 엔딩 CG 화면(#m9end.freecg): 다크 우드 · 황동 테두리 · 크림 19~32u · 하단 고정 버튼 */
     '#m9end.freecg{background:#17110a;align-items:stretch;justify-content:flex-start;padding:0;overflow:hidden}',
@@ -1373,6 +1423,8 @@ function freeRestore(d) {
     /* 1.1.5 — 루트 없는 옛 자유 저장은 'conqueror' 로 폴백 */
     S.freeRoute = freeRouteNorm(d.route || (d.free && d.free.route));
     freeSt();
+    /* 1.1.6 — 부관 없는(crewList 가 빈) 기존 자유 저장도 루트 부관 1명이 조용히 자동 합류·탑승 (1회) */
+    try { freeEnsureRouteCrew(S.freeRoute); } catch (e) { }
     try { if (typeof M9 !== 'undefined' && M9) { M9.hero = d.hero === 'evelyn' ? 'evelyn' : 'edward'; M9.started = false; M9.on = false; M9.awaitBattle = null; } } catch (e) { }
     try { if (typeof fleetSave === 'function') fleetSave(); } catch (e) { }
     try { syncHUD(); } catch (e) { }
@@ -1440,6 +1492,8 @@ function freeStart(hero, port, route) {
   /* 1.1.1 — 세계 유적 발견 기록(S.wonders)도 새 자유 항해에서 초기화 */
   try { delete S.wonders; } catch (e) { S.wonders = null; }
   freeSt();
+  /* 1.1.6 — 루트별 시작 부관 1명 무료 합류·탑승 (S.crewList · S.crewAboard) */
+  try { freeEnsureRouteCrew(rt); } catch (e) { }
   /* 자유 항해 시작 자금 · 보급 · 모든 항구 개방 (1.1.5 — 루트별 시작 보너스) */
   S.gold = 12000 + (rt === 'merchant' ? 5000 : 0);
   S.food = 80; S.water = 90;
@@ -1465,7 +1519,7 @@ function freeShowIntro() {
     if (!freeOn()) return;
     const rc = freeRouteCfg();
     const html = '<div class="frv-card out" style="margin-top:0"><div class="frv-who"><b>' + rc.icon + ' ' + T('인생 루트 — ' + rc.ko, 'Life route — ' + rc.en) + '</b><br>' +
-      T('목표 · ', 'Goal · ') + T(rc.goal.ko, rc.goal.en) + '<br>' + T('혜택 · ', 'Perk · ') + T(rc.perk.ko, rc.perk.en) + ' → ' + T('엔딩 「' + rc.end.ko + '」', 'ending “' + rc.end.en + '”') + '</div></div>' +
+      T('목표 · ', 'Goal · ') + T(rc.goal.ko, rc.goal.en) + '<br>' + T('혜택 · ', 'Perk · ') + T(rc.perk.ko, rc.perk.en) + ' → ' + T('엔딩 「' + rc.end.ko + '」', 'ending “' + rc.end.en + '”') + '<br>👤 ' + freeOfficerIntroLine(rc.id) + '</div></div>' +
       '<p style="font-size:calc(var(--u)*19);color:#e9dcbd;line-height:1.55;text-align:left">' +
       T('1588년 봄 — <b>자유 항해</b>. 빚도, 정해진 이야기도 없습니다. 그러나 다섯 해역의 바다는 <b>라이벌 상단</b>들이 나눠 가지고 있습니다.<br><br>' +
         '· 항구 <b>투자</b> · 해역 <b>교역</b> · 수배서 <b>해적</b> · 상회 <b>의뢰</b> · <b>해적 소탕</b>으로 그 해역 점유율을 올리세요.<br>' +
@@ -1534,6 +1588,7 @@ function freeOpenFreeStartSheet() {
       '<span class="rt-hd"><span class="rt-ic">' + c.icon + '</span><span class="rt-nm">' + T(c.ko, c.en) + '</span><span class="rt-tag">' + T(c.tag.ko, c.tag.en) + '</span></span>' +
       '<span class="rt-goal">' + T('목표 · ', 'Goal · ') + T(c.goal.ko, c.goal.en) + '</span>' +
       '<span class="rt-perk">＋ ' + T(c.perk.ko, c.perk.en) + '</span>' +
+      '<span class="rt-crew">👤 ' + freeOfficerCardLine(id) + '</span>' +
       '<span class="rt-end">🏆 ' + T('엔딩 「' + c.end.ko + '」', 'Ending “' + c.end.en + '”') + '</span></button>';
   }).join('');
   const html = () =>
@@ -2264,5 +2319,7 @@ window.freeQA = {
   npcIn() { try { return (M8C.npcs || []).filter(n => n.rivalTid).map(n => ({ tid: n.rivalTid, x: Math.round(n.x), y: Math.round(n.y), gone: !!n.rivalGone, sheet: n.sheet })); } catch (e) { return []; } },
   challengeSheet(tid) { freeChallengeSheet(tid); },
   goPort(pid) { freeEnterPort(pid); },
+  officer() { try { const c = freeOfficerInfo(); return { route: freeRoute(), id: freeOfficerId(), name: c.name, nameEn: c.en, role: c.role, roleEn: c.roleEn, crewList: (S.crewList || []).slice(), aboard: Object.assign({}, S.crewAboard || {}), granted: (S.free && S.free.crewGranted) ? Object.assign({}, S.free.crewGranted) : {}, speed: (typeof m6SpeedBonus === 'function') ? m6SpeedBonus() : null, feeCut: (typeof m6TradeFeeCut === 'function') ? m6TradeFeeCut() : null, sell: (typeof m6SellBonus === 'function') ? m6SellBonus() : null, gun: (typeof m6GunBonus === 'function') ? m6GunBonus() : null }; } catch (e) { return null; } },
+  ensureCrew() { try { return freeEnsureRouteCrew(freeRoute()); } catch (e) { return false; } },
   talks() { return FREE_RIVAL_TALK; }
 };

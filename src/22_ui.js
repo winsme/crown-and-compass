@@ -160,7 +160,21 @@ function openMenu() {
   /* 2026-12-25(11차) — 메뉴의 선원 수를 실제 값으로(하드코딩 '선원 6명 · 장교 1명'이 전투 CREW 40/40 과 달랐다) */
   const crewMax = (typeof m5CrewMax === 'function') ? m5CrewMax() : 40;
   const crewNow = (S.crew == null) ? crewMax : Math.max(0, Math.min(crewMax, Math.round(S.crew)));
-  const crewLine = T('선원 ' + crewNow + '명 / ' + crewMax + '명 · 장교 1명(마틴 홀)', 'Crew ' + crewNow + ' / ' + crewMax + ' · officer 1 (Martin Hall)');
+  const _freeOn = (typeof S !== 'undefined' && S && S.gameMode === 'free');
+  let crewLine = T('선원 ' + crewNow + '명 / ' + crewMax + '명 · 장교 1명(마틴 홀)', 'Crew ' + crewNow + ' / ' + crewMax + ' · officer 1 (Martin Hall)');
+  /* 1.1.6 — 자유 항해: 루트 부관 등 실제 탑승 장교를 메뉴에 표시 (스토리 문구는 그대로) */
+  if (_freeOn) {
+    const _offs = [];
+    try {
+      for (const _id in (S.crewAboard || {})) {
+        if (!S.crewAboard[_id]) continue;
+        const _c = (typeof M6_COMP_BY_ID !== 'undefined') ? M6_COMP_BY_ID[_id] : null;
+        if (_c) _offs.push(T(_c.name + '(' + _c.role + ')', _c.en + ' (' + _c.roleEn + ')'));
+      }
+    } catch (e) { }
+    crewLine = T('선원 ' + crewNow + '명 / ' + crewMax + '명 · 장교 ' + (_offs.length ? _offs.length + '명 — ' + _offs.join(', ') : '없음'),
+      'Crew ' + crewNow + ' / ' + crewMax + ' · ' + (_offs.length ? 'officer' + (_offs.length > 1 ? 's ' : ' ') + _offs.length + ' — ' + _offs.join(', ') : 'no officers'));
+  }
   const used = trCargoUsed(), cmax = trCargoMax(), cnt = trCargoCount();
   const avg = trAvgBuyAll();
   let cargoLine = '<p>' + T('화물', 'Cargo') + ' <b class="gold">' + used + ' / ' + cmax + T('칸', ' load') + '</b>' +
@@ -174,7 +188,6 @@ function openMenu() {
   const heroNm = (typeof m9HeroName === 'function') ? m9HeroName() : T('에드워드 호크', 'Edward Hawk');
   /* 2026-12-18 — 메뉴 맨 위에 현재 목표 한 줄 + 큰 「항해 일지」 열기 (일지가 메뉴 안에 있다는 걸 알 수 있게) */
   /* 1.1.0 — 자유 항해 모드: 지금까지의 목표 줄·큰 버튼은 해역 패권 지도로 연결한다 */
-  const _freeOn = (typeof S !== 'undefined' && S && S.gameMode === 'free');
   const goalTxt = _freeOn ? ((typeof freeGoalLine === 'function') ? freeGoalLine() : '')
     : ((typeof M9 !== 'undefined' && M9 && M9.started && typeof m9GoalLine === 'function') ? m9GoalLine() : '');
   const goalBlock = goalTxt

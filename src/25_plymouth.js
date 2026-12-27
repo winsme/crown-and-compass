@@ -1025,7 +1025,8 @@ function plyDraw() {
       const txt = (LANG === 'en' ? PLY.banner.z.en : PLY.banner.z.name);
       ctx.save(); ctx.globalAlpha = a * .92;
       const w = Math.max(260, txt.length * 22 + 60);
-      const bx = (CW - w) / 2, by = 232;
+      /* 1.1.6 — 상단 목표 배지(y 203~245u)와 겹치지 않게 이름표를 배지 아래로 (런던·m8 도시와 같은 규칙) */
+      const bx = (CW - w) / 2, by = 252;
       const g = ctx.createLinearGradient(0, by, 0, by + 56);
       g.addColorStop(0, 'rgba(46,32,14,.92)'); g.addColorStop(1, 'rgba(14,9,3,.92)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(bx, by, w, 54, 8); ctx.fill();
