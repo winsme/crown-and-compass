@@ -1329,6 +1329,8 @@ SCENES.sea = {
     $('#title').classList.add('hidden');
     uiMode('sea');
     SEA.auto = false;
+    /* 1.1.15 — 새 출항이면 동적 경유 상태·시도 기록 초기화(해전 뒤 keep 재개는 유지) */
+    if (!keep) { SEA.via = null; SEA._viaTried = null; SEA._viaSearchMs = 0; SEA._viaNextMs = 0; }
     SEA.warnLock = null; SEA.slowT = 0; SEA.escT = 0;
     SEA.near = null; SEA.nearFloat = null; SEA.nearRuin = false; SEA.nearWonder = null;
     SEA.stuckT = 0; SEA.blockT = 0; SEA.escT = 0; SEA.lastX = SEA.ship.x; SEA.lastY = SEA.ship.y;
@@ -1417,6 +1419,9 @@ SCENES.sea = {
       }
       if (tg) {
         seaDockPoint(tg);
+        /* 1.1.15 — 자동항해 동적 경유: 목적지로 가는 동안 남은 항로 일수와 남은 보급 일수를 다시 재어,
+           모자라면 그 순간 닿을 수 있는 보급항으로 방향을 틀고(seaViaTick) 닿으면 자동 보급 뒤 다시 목적지로 이어 간다 */
+        try { const _vnt = seaViaTick(tg); if (_vnt) tg = _vnt; } catch (e) { }
         if (SEA.escT > 0) {
           // 막힘 탈출 중 — 잠깐 항로를 무시하고 뚫린 방향으로 빠져나간다
           SEA.escT -= step;
@@ -1469,7 +1474,14 @@ SCENES.sea = {
             if (dD < SEA_DOCK_RADIUS || dT < SEA_TOWN_RADIUS) { SEA.near = tg; SEA.actKey = null; }
           }
           seaSetActs(); updateAutoBanner();
-          toast(tg.id === 'serpent'
+          /* 1.1.15 — 동적 경유지에 닿았으면 시트로 멈추지 않고 바로 보급 → 최종 목적지로 계속 항해 */
+          let _viaHit = false;
+          try { _viaHit = seaViaAutoArrive(tg); } catch (e) { _viaHit = false; }
+          /* 1.1.15 — (수동 경유) 경유 보급항에 닿으면 시트로 보급 안내 — 이 경로(정박지 안에서 틱 시작)에서도 열리게 */
+          if (!_viaHit && tg.id !== 'serpent') {
+            try { if (SEA.via && !SEA.via.auto && SEA.via.port && SEA.via.port.id === tg.id) { seaViaArrive(); _viaHit = true; } } catch (e) { }
+          }
+          if (!_viaHit) toast(tg.id === 'serpent'
             ? T('뱀의 계단 도착 — 유적에 상륙할 수 있습니다', 'Arrived at the Serpent’s Stair — you may land')
             : T(tg.name + ' 도착 — ⚓ 입항을 누르세요', (tg.en || tg.name) + ' reached — ⚓ tap Enter port'), 2600);
         }
@@ -1788,9 +1800,14 @@ SCENES.sea = {
         const wasTg = SEA.target ? SEA.target.id : '';
         SEA.why = 'port-near'; SEA.arrivedId = SEA.near.id; SEA.arrivedT = performance.now();
         SEA.auto = false; NAV.path = null; SEA.dockLock = SEA.near.id; seaSetActs(); updateAutoBanner(); SEA.progT = 0; SEA.progD0 = null;
-        if (wasTg) toast(T(SEA.near.name + ' 도착 — ⚓ 입항을 누르세요', (SEA.near.en || SEA.near.name) + ' reached — ⚓ tap Enter port'), 2600);
-        /* 1.0.6 — 경유 보급항에 닿으면 보급 → 최종 목적지로 계속 출항 안내 */
-        try { if (SEA.via && SEA.via.port && SEA.via.port.id === SEA.near.id) seaViaArrive(); } catch (e) { }
+        /* 1.1.15 — 동적 경유지면 시트 없이 자동 보급·계속 항해(seaViaAutoArrive)가 먼저. 수동 경유만 시트(seaViaArrive) */
+        let _viaHit2 = false;
+        try { if (SEA.via && SEA.via.auto && SEA.via.port && SEA.via.port.id === SEA.near.id) _viaHit2 = seaViaAutoArrive(SEA.near); } catch (e) { }
+        if (!_viaHit2) {
+          if (wasTg) toast(T(SEA.near.name + ' 도착 — ⚓ 입항을 누르세요', (SEA.near.en || SEA.near.name) + ' reached — ⚓ tap Enter port'), 2600);
+          /* 1.0.6 — (수동) 경유 보급항에 닿으면 보급 → 최종 목적지로 계속 출항 안내 시트 */
+          try { if (SEA.via && !SEA.via.auto && SEA.via.port && SEA.via.port.id === SEA.near.id) seaViaArrive(); } catch (e) { }
+        }
       }
     }
   },
@@ -2494,6 +2511,7 @@ function seaAutoOff(msg) {
   if (!SEA.auto) return;
   SEA.why = msg || 'manual';
   SEA.auto = false; NAV.path = null; SEA.dockLock = null;
+  SEA.via = null; SEA._viaTried = null;           /* 1.1.15 — 수동 조타로 돌아가면 동적 경유 해제 */
   seaSetActs(); updateAutoBanner();
   if (msg) toast(msg);
 }
@@ -2749,7 +2767,7 @@ function openIslePortSheet(p) {
   if (!S.flags['isle_' + p.id]) { S.flags['isle_' + p.id] = 1; }
 }
 function seaReturnPort() {
-  try { SEA._resumeTarget = null; } catch (e) { }   /* 1.1.14 — 귀항·패배 귀환은 자동항해 목적지 폐기 */
+  try { SEA._resumeTarget = null; SEA.via = null; SEA._viaTried = null; } catch (e) { }   /* 1.1.14 — 귀항·패배 귀환은 자동항해 목적지 폐기 */
   if (typeof m5CrewRestore === 'function') m5CrewRestore();
   if (SEA.lastPort === 'plymouth') SCENES.plymouth.enter();
   else if (typeof M8CITY_DATA !== 'undefined' && M8CITY_DATA[SEA.lastPort]) SCENES.m8port.enter({ port: SEA.lastPort });
@@ -2804,7 +2822,7 @@ function seaSetActs() {
     { id: 'act', kind: 'act', label: SEA.near ? T('입항', 'Enter port') : (SEA.nearWonder ? T('🧭 상륙 조사', 'Land here') : (SEA.nearRuin ? T('유적 상륙', 'Land') : T('건져 올리기', 'Salvage'))), icon: 'chest', fn: seaDoAct },
     { id: 'auto', kind: 'act', label: SEA.auto ? T('자동항해 중', 'Auto-sailing') : T('자동항해', 'Auto-sail'), icon: 'compass', on: SEA.auto, brass: true, fn: () => {
         if (SEA.auto) {
-          SEA.auto = false; SEA.target = null; NAV.path = null;
+          SEA.auto = false; SEA.target = null; NAV.path = null; SEA.via = null; SEA._viaTried = null;
           seaSetActs(); updateAutoBanner();
           toast(T('수동 조타', 'Manual helm'));
         } else {
@@ -3935,6 +3953,11 @@ function setAutoSail(port) {
   SEA.dockLock = null;
   SEA.arrivedId = null;
   SEA.target = port || null;
+  /* 1.1.15 — 다른 목적지를 고르면 동적 경유 상태·시도 기록을 해제. 같은 경유지로 이어 가는 재개(해전 뒤 등)는 유지 */
+  if (port) {
+    if (SEA.via && (!SEA.via.port || SEA.via.port.id !== port.id)) SEA.via = null;
+    if (!(SEA.via && SEA.via.auto && SEA.via.port && SEA.via.port.id === port.id)) SEA._viaTried = null;
+  }
   NAV.path = null;
   if (port) {
     SEA.auto = true;
@@ -3969,8 +3992,24 @@ function updateAutoBanner() {
   const el = document.getElementById('autobanner'); if (!el) return;
   if (S.mode === 'sea' && SEA.auto) {
     const tg = SEA.target;
-    el.innerHTML = '<span class="k">' + T('🧭 자동항해 중', '🧭 Auto-sailing') + '</span> → ' + (tg ? T(tg.name || tg.ko || '미지항', tg.en || tg.name || tg.ko || 'Unknown port') : T('미지항', 'Unknown port')) + ' <span style="opacity:.7;font-size:.85em">' + T('(D패드·조타 입력 시 수동 복귀)', '(manual helm input takes over)') + '</span>';
+    const v = SEA.via;
+    const pn = (p) => p ? T(p.name || p.ko || '미지항', p.en || p.name || p.ko || 'Unknown port') : T('미지항', 'Unknown port');
+    /* 1.1.15 — 얇은 1줄 칩. 동적 경유 중이면 「🧭 자동항해 → 모리셔스 (경유) · 최종 함부르크」 */
+    if (v && v.auto && v.port && v.final && tg && tg.id === v.port.id) {
+      el.innerHTML = '<span class="k">' + T('🧭 자동항해 → ' + pn(v.port) + ' (경유) · 최종 ' + pn(v.final), '🧭 Auto-sail → ' + pn(v.port) + ' (via) → ' + pn(v.final)) + '</span>';
+    } else {
+      el.innerHTML = '<span class="k">' + T('🧭 자동항해 → ' + pn(tg), '🧭 Auto-sail → ' + pn(tg)) + '</span>';
+    }
     el.classList.add('show');
+    /* 1.1.15 — 항구 이름이 길면(영문 등) 칩 폭(나침반·미니맵 사이)에 맞게 글씨를 살짝 줄인다(최소 10u) */
+    try {
+      el.style.fontSize = '';
+      if (typeof seaBannerLayout === 'function') seaBannerLayout();
+      let _fs = 12;
+      while (_fs > 9.5 && el.scrollWidth > el.clientWidth) { _fs -= 0.5; el.style.fontSize = 'calc(var(--u)*' + _fs + ')'; }
+      if (typeof seaBannerLayout === 'function') seaBannerLayout();
+    } catch (e) { }
+    return;
   } else el.classList.remove('show');
   try { if (typeof seaBannerLayout === 'function') seaBannerLayout(); } catch (e) { }
 }
@@ -4108,16 +4147,120 @@ function roJosa(name) {
   const fin = (c - 0xAC00) % 28;
   return (fin === 0 || fin === 8) ? '로' : '으로';
 }
-function seaWarnSail() {
-  const np = nearestSupplyPort(); if (!np) return null;
-  setAutoSail(np.p);
-  try { closeSheet(); } catch (e) { }
-  const left = (typeof foodDays === 'function') ? (daysTxt(foodDays()) + ' · ' + daysTxt(waterDays())) : '';
-  toast(T('🧭 ' + np.p.name + ' 방향으로 자동항해 — 남은 ' + left, '🧭 Auto-sail for ' + (np.p.en || np.p.name) + ' — left ' + left), 2600);
-  return np.p;
+/* =========================================================================
+   1.1.15 — 자동항해 동적 경유 보급 (사용자 지시: 「가다가 중간에 다시 보급항 찾아야지」)
+   · 출발 때 정해 둔 경유지(SEA.via 수동)에 묶이지 않는다. 목적지로 가는 동안
+     계속 「남은 항로 일수(seaRouteDays) vs 남은 보급 일수(seaSupplyLeftDays)」를 다시 재서,
+     모자라면 그 순간 seaViaFor 로 닿을 수 있는 가장 좋은 보급항을 새로 찾아 방향을 튼다.
+   · 경유지에 닿으면 시트 없이 필요량을 자동 보급(금화가 모자라면 살 수 있는 만큼)하고
+     곧바로 최종 목적지로 자동항해를 다시 건다(멀티홉 — 보급 뒤에도 모자라면 다음 경유지).
+   · 닿을 수 있는 보급항이 하나도 없을 때만 경고 칩(⛔)이 뜬다.
+   ========================================================================= */
+const SEA_VIA_MARGIN = 0.15;   /* 자동항해 동적 경유 판정 여유(일) — 부동소수점 경계로 멈칫하지 않게 */
+function seaSupplyPortName(p) { return (LANG === 'en') ? (p.en || p.name || '') : (p.name || p.ko || ''); }
+/* 최종 목적지 tg — 지금 닿는 보급항 중 (지금→경유→목적지) 총 항로 일수가 가장 짧은 곳.
+   triedIds(이미 들른 경유지)·excludeId(지금 붙어 있는 항구)는 제외한다. */
+function seaViaForEx(tg, triedIds, excludeId) {
+  if (!tg) return null;
+  const tried = triedIds || [];
+  const cands = seaReachSupplyPorts(excludeId).filter(c => c.p.id !== tg.id && c.p.id !== excludeId && tried.indexOf(c.p.id) < 0);
+  if (!cands.length) return null;
+  let best = null, bs = 1e9;
+  for (const c of cands) {
+    const leg2 = seaLegDays(c.p, tg);
+    const sc = c.days + leg2;
+    if (sc < bs) { bs = sc; best = { via: c.p, days1: c.days, days2: leg2, total: sc }; }
+  }
+  return best;
 }
-/* 2026-12-24(7차) — 바다 화면 배너 세로 정렬: 자동항해 배너 → 밤 배너 → 보급 경고 → 토스트.
-   예전에는 자동항해 배너(244u)·토스트(330u)·보급 경고(374u)가 나침반 상자(207~462u)와 서로 위에 겹쳐 떴다. */
+function seaViaLogAdd(o) {
+  try { SEA.viaLog = SEA.viaLog || []; SEA.viaLog.push(o); if (SEA.viaLog.length > 60) SEA.viaLog.shift(); } catch (e) { }
+}
+/* 동적 경유 시작/전환 — SEA.via(자동) 로 기억하고 자동항해 목적지를 경유항으로 바꾼다 */
+function seaViaAutoRedirect(final, viaObj, tried, days1) {
+  if (!final || !viaObj) return null;
+  const nmP = seaSupplyPortName(viaObj), nmT = seaSupplyPortName(final);
+  const prev = (SEA.via && SEA.via.auto && SEA.via.port) ? SEA.via.port.id : null;
+  SEA.via = { final: final, port: viaObj, setAt: seaGameMin(), auto: true, tried: (tried || []).slice() };
+  SEA._viaTried = { finalId: final.id, ids: SEA.via.tried };
+  setAutoSail(viaObj);
+  try { if (typeof toastClear === 'function') toastClear(); } catch (e) { }
+  try { seaSetActs(); updateAutoBanner(); } catch (e) { }
+  toast(T('🔁 보급이 모자라 ' + nmP + roJosa(nmP) + ' 방향을 틉니다 — 보급 후 ' + nmT + roJosa(nmT) + ' 계속 항해',
+    '🔁 Low stores — diverting to ' + nmP + ' · resupply, then on to ' + nmT), 3000);
+  seaViaLogAdd({ t: Math.round(performance.now()), ev: 'redirect', from: prev, via: viaObj.id, viaDays: days1 != null ? +days1.toFixed(2) : null,
+    final: final.id, gold: Math.floor(S.gold || 0), leftDays: +seaSupplyLeftDays().toFixed(2) });
+  return viaObj;
+}
+/* 자동항해 중 매 틱 호출 — 모자라면 경유항으로 방향을 틀고, 바뀐 목적지 객체를 돌려준다 */
+function seaViaTick(tg) {
+  if (!SEA.auto || !tg || !tg.id || tg.id === 'serpent' || tg.id === 'cove') return null;
+  if (SEA.near) return null;                         /* 항구 입항 범위 안이면 도착 처리가 우선 */
+  const v = SEA.via;
+  if (v && !v.auto) return null;                     /* 수동 경유(출발 시트 「경유하기」)는 기존 그대로 */
+  const headingVia = !!(v && v.auto && v.port && v.final && tg.id === v.port.id);
+  const final = headingVia ? v.final : tg;
+  if (!final || !final.id || final.id === 'serpent') return null;
+  const nowMs = performance.now();
+  if (SEA._viaNextMs && nowMs < SEA._viaNextMs) return null;
+  SEA._viaNextMs = nowMs + 250;
+  const left = seaSupplyLeftDays();
+  if (headingVia) {
+    /* 경유지로 가는 중 — 그곳에 아직 닿을 수 있으면 그대로 간다. 못 닿게 되었으면 다른 경유지를 다시 찾는다 */
+    let dVia = 0; try { dVia = seaRouteDays(tg); } catch (e) { dVia = 0; }
+    if (dVia <= left + 1e-6) return null;
+  }
+  let dFinal = 0; try { dFinal = seaRouteDays(final); } catch (e) { return null; }
+  if (dFinal <= left + SEA_VIA_MARGIN) return null;   /* 남은 보급으로 닿는다 — 경유 불필요 */
+  /* 경유지 탐색은 비싸다(항구마다 A* 한 번) — 실패 뒤에는 잠깐 쉰다 */
+  if (!headingVia && SEA._viaSearchMs && nowMs - SEA._viaSearchMs < 1500) return null;
+  SEA._viaSearchMs = nowMs;
+  const tried = (SEA._viaTried && SEA._viaTried.finalId === final.id) ? SEA._viaTried.ids : [];
+  const via = seaViaForEx(final, tried, SEA.dockLock || null);
+  if (!via) { seaViaLogAdd({ t: Math.round(nowMs), ev: 'none', final: final.id, leftDays: +left.toFixed(2), dFinal: +dFinal.toFixed(2), tried: tried.slice() }); return null; }
+  seaViaAutoRedirect(final, via.via, tried, via.days1);
+  return via.via;
+}
+/* 동적 경유지 도착 — 시트 없이 자동 보급(가능한 만큼) → 최종 목적지로 자동항해 재개. 처리했으면 true */
+function seaViaAutoArrive(tg) {
+  const v = SEA.via;
+  if (!v || !v.auto || !v.port || !v.final || !tg || v.port.id !== tg.id) return false;
+  const final = v.final, port = v.port;
+  const tried = (v.tried || []).concat([port.id]);
+  SEA.via = null;
+  let need = null; try { need = seaTripSupplyNeed(final); } catch (e) { need = null; }
+  let buyF = 0, buyW = 0, cost = 0;
+  if (need) {
+    const gold = Math.floor(S.gold || 0);
+    if (gold >= need.cost) { buyF = need.buyF; buyW = need.buyW; cost = need.cost; }
+    else { const aff = seaAffordableFill(need, gold); buyF = aff.buyF; buyW = aff.buyW; cost = aff.cost; }
+    if (gold < cost) { buyF = 0; buyW = 0; cost = 0; }
+    if (buyF + buyW > 0 && cost > 0) {
+      S.gold -= cost;
+      S.food = Math.min(need.fm, Math.max(S.food || 0, (S.food || 0) + buyF));
+      S.water = Math.min(need.wm, Math.max(S.water || 0, (S.water || 0) + buyW));
+      try { if (typeof goldWhy === 'function') goldWhy('보급', 'resupply'); } catch (e) { }
+    } else { buyF = 0; buyW = 0; cost = 0; }
+  }
+  SEA.lastRestock = { gold: cost, food: buyF, water: buyW, target: final.id, goldLeft: S.gold, via: port.id, auto: true };
+  try { syncHUD(); } catch (e) { }
+  /* 곧바로 최종 목적지로 계속 항해 (setAutoSail 의 기본 토스트 대신 한 줄 요약) */
+  setAutoSail(final);
+  SEA._viaTried = { finalId: final.id, ids: tried };
+  SEA._viaSearchMs = 0; SEA._viaNextMs = 0;
+  try { if (typeof toastClear === 'function') toastClear(); } catch (e) { }
+  try { seaSetActs(); updateAutoBanner(); } catch (e) { }
+  const nmP = seaSupplyPortName(port), nmT = seaSupplyPortName(final);
+  if (buyF + buyW > 0) toast(T('🍗 ' + nmP + ' 보급 완료 · ' + nmT + roJosa(nmT) + ' 계속 항해', '🍗 Resupplied at ' + nmP + ' · sailing on to ' + nmT), 3000);
+  else toast(T('⚠️ ' + nmP + ' — 금화가 모자라 보급 없이 ' + nmT + roJosa(nmT) + ' 계속 항해', '⚠️ ' + nmP + ' — not enough gold; sailing on to ' + nmT), 2800);
+  seaViaLogAdd({ t: Math.round(performance.now()), ev: 'arrive', via: port.id, final: final.id, buyF: buyF, buyW: buyW, cost: cost, gold: Math.floor(S.gold || 0),
+    food: Math.round(S.food || 0), water: Math.round(S.water || 0), leftDays: +seaSupplyLeftDays().toFixed(2), tried: tried.slice() });
+  return true;
+}
+/* 2026-12-24(7차) — 바다 화면 배너 세로 정렬 → 1.1.15 개편:
+   자동항해 칩·보급 경고 칩·토스트를 나침반(#seaLeft)과 미니맵(#seaRight) 사이의 상단 중앙 빈 띠에
+   얇게 세로로 쌓는다. 배는 「보이는 창」(470u ~ CH-404u) 한가운데에 그려지므로 이 띠(≈206~460u)는
+   배·조타륜·하단 칩·나침반·미니맵 어느 것도 가리지 않는다. */
 function seaBannerLayout() {
   try {
     if (typeof S === 'undefined' || !S || S.mode !== 'sea') return;
@@ -4125,92 +4268,45 @@ function seaBannerLayout() {
     const st = document.getElementById('stage'); if (!st) return;
     const sr = st.getBoundingClientRect();
     const u = parseFloat(getComputedStyle(st).getPropertyValue('--u')) || 0.545;
-    const CHu = (sr.height || 0) / u;
     const vis = (el) => !!el && getComputedStyle(el).display !== 'none' && !el.classList.contains('hidden');
-    const topOf = (el) => (el.getBoundingClientRect().top - sr.top) / u;
-    /* 2026-12-25(10차) — 아래 한계: 하단 조타륜·자동항해 칩(#extras → #wheelcap) 위.
-       예전에는 세로가 짧은 폰(393×640)에서 토스트가 조타륜·칩을 덮었다. */
-    let floor = CHu - 404;
-    try { const ex = document.getElementById('extras'); if (ex && vis(ex)) { const v = topOf(ex); if (v > 300) floor = Math.min(floor, v - 8); } } catch (e) { }
-    try { const wc = document.getElementById('wheelcap'); if (wc) { const v = topOf(wc); if (v > 300) floor = Math.min(floor, v - 8); } } catch (e) { }
-    /* 시작 y — 목표 배지(#m9goal.sea)가 보이면 그 아래부터(예전엔 458~501u 를 그대로 덮었다) */
-    let y0 = 474;
-    const gb = document.getElementById('m9goal');
-    if (gb && !gb.classList.contains('hidden') && gb.classList.contains('sea')) {
-      const v = (gb.getBoundingClientRect().bottom - sr.top) / u;
-      if (v > 300) y0 = Math.max(y0, Math.ceil(v) + 8);
-    }
+    let x0 = 204, x1 = 534, y0 = 210;
+    try {
+      const le = document.getElementById('seaLeft'), ri = document.getElementById('seaRight');
+      if (le && vis(le)) { const r = le.getBoundingClientRect(); const v = Math.ceil((r.right - sr.left) / u) + 3; if (v > 80 && v < 420) x0 = v; }
+      if (ri && vis(ri)) { const r = ri.getBoundingClientRect(); const v = Math.floor((r.left - sr.left) / u) - 3; if (v > 260 && v < 700) x1 = v; }
+      const shd = document.getElementById('seahud'); if (shd && vis(shd)) { const v = Math.ceil((shd.getBoundingClientRect().top - sr.top) / u); if (v > 100 && v < 320) y0 = v + 4; }
+    } catch (e) { }
+    const maxW = Math.max(180, x1 - x0);
+    const cx = Math.round((x0 + x1) / 2);
+    let floor = y0 + 245;
+    try {
+      const gb = document.getElementById('m9goal');
+      if (gb && !gb.classList.contains('hidden') && gb.classList.contains('sea')) {
+        const v = (gb.getBoundingClientRect().top - sr.top) / u;
+        if (v > y0 + 60) floor = Math.min(floor, v - 3);
+      }
+    } catch (e) { }
     const toastEl = document.getElementById('toast');
-    const overM = !!(toastEl && toastEl.classList.contains('overmodal'));
-    const ban = ['autobanner', 'nightbanner', 'seaWarn'].map(id => document.getElementById(id));
-    const putAll = (yStart, compact) => {
-      let y = yStart;
-      const each = (el, isToast) => {
-        if (!el) return;
-        if (isToast) {
-          if (overM || !el.classList.contains('show')) { if (overM) el.style.top = ''; return; }
-        } else if (!vis(el)) { el.style.top = ''; return; }
-        el.classList.toggle('seatight', !!compact);
-        const h = Math.ceil((el.offsetHeight || 0) / u);
-        el.style.top = 'calc(var(--u)*' + Math.round(y) + ')';
-        y += h + (compact ? 5 : 8);
-      };
-      for (const el of ban) each(el, false);
-      each(toastEl, true);
-      return y - (compact ? 5 : 8);
-    };
-    let end = putAll(y0, false);
-    if (end > floor) end = putAll(y0, true);                     /* 넘치면 컴팩트(.seatight)로 한 번 더 */
-    if (end > floor) { const over = end - floor; putAll(Math.max(210, y0 - over), true); }   /* 그래도 넘치면 통째로 위로 당긴다 — 조타륜·칩은 절대 덮지 않는다 */
+    const els = ['autobanner', 'nightbanner', 'seaWarn', 'toast'].map(id => document.getElementById(id));
+    let y = y0;
+    for (const el of els) {
+      if (!el) continue;
+      const isToast = el === toastEl;
+      if (isToast) { if (!el.classList.contains('show')) { el.style.maxWidth = ''; continue; } }
+      else if (!vis(el)) { el.style.maxWidth = ''; continue; }
+      el.style.left = 'calc(var(--u)*' + cx + ')';
+      el.style.top = 'calc(var(--u)*' + Math.round(y) + ')';
+      el.style.maxWidth = 'calc(var(--u)*' + maxW + ')';
+      el.classList.remove('seatight');
+      const h = Math.ceil((el.offsetHeight || 0) / u);
+      y += h + 5;
+    }
+    /* 칩 스택이 목표 배지(#m9goal.sea) 위 띠를 넘으면 토스트부터 한 단계 더 줄인다 */
+    if (toastEl && toastEl.classList.contains('show')) {
+      if (y - 5 > floor) { toastEl.style.fontSize = 'calc(var(--u)*13.5)'; toastEl.style.padding = 'calc(var(--u)*3) calc(var(--u)*10)'; }
+      else { toastEl.style.fontSize = ''; toastEl.style.padding = ''; }
+    }
   } catch (e) { }
-}
-function seaSupplyUI() {
-  const w = document.getElementById('seaWarn'); if (!w) return;
-  if (S.mode !== 'sea') { w.classList.remove('show', 'crit'); return; }
-  const fm = (typeof foodMax === 'function') ? foodMax() : 100;
-  const wm = (typeof waterMax === 'function') ? waterMax() : 100;
-  const crit = (typeof storesEmpty === 'function') && storesEmpty();
-  /* 2026-12-24(6차) — 입항할 수 있는 항구 앞(SEA.near)에서는 대피 배너를 띄우지 않는다(도착한 항구에서 '다른 곳으로 대피'가 뜨던 문제) */
-  if (SEA.near) { if (w.classList.contains('show')) w.classList.remove('show', 'crit'); SEA.warnLock = null; return; }
-  const fl = S.food <= fm * 0.2 + 0.001, wl = S.water <= wm * 0.2 + 0.001;
-  const lows = [];
-  if (fl) lows.push(T('식량 ', 'Food ') + ((typeof daysTxt === 'function') ? daysTxt(foodDays()) : ''));
-  if (wl) lows.push(T('물 ', 'Water ') + ((typeof daysTxt === 'function') ? daysTxt(waterDays()) : ''));
-  if (!crit && !lows.length) { if (w.classList.contains('show')) w.classList.remove('show', 'crit'); return; }
-  if (!SEA.warnLock && (crit || lows.length)) {
-    const raw = nearestSupplyPortRaw();
-    if (raw) {
-      const why = crit ? 'nearest by emergency' : 'nearest by warning';
-      SEA.warnLock = { id: raw.p.id, why: why, since: performance.now() };
-    }
-  }
-  if ((!crit && !lows.length) || (SEA.warnLock && SEA.near && SEA.near.id === SEA.warnLock.id)) SEA.warnLock = null;
-  const np = nearestSupplyPort();
-  const txt = document.getElementById('seaWarnTxt'), btn = document.getElementById('seaWarnBtn');
-  if (txt) {
-    let lk = '';
-    if (np) {
-      const nm0 = LANG === 'en' ? (np.p.en || np.p.name) : np.p.name;
-      /* 2026-12-24(6차) — 거리는 다른 모든 표시와 같은 직선거리÷6 해리 한 값만 쓴다(해로 길이로 재 65→393해리 튀던 문제) */
-      let lg = seaNmBetween(SEA.ship.x, SEA.ship.y, np.p.dx != null ? np.p.dx : np.p.x, np.p.dy != null ? np.p.dy : np.p.y).toFixed(1);
-      lk = '<br><span style="font-size:.82em;opacity:.92">' + T((np.locked ? '대피지 고정: ' : '가장 가까운 보급항: ') + nm0 + ' (' + lg + ' 해리)', (np.locked ? 'Destination locked: ' : 'Nearest supply port: ') + nm0 + ' (' + lg + ' nm)') + '</span>';
-    }
-    if (crit) {
-      const both = S.food <= 0.001 && S.water <= 0.001;
-      const who = both ? T('식량·물', 'Food & water') : (S.food <= 0.001 ? T('식량', 'Food') : T('물', 'Water'));
-      txt.innerHTML = '<b>🚨 ' + T(who + ' 바닥! 항해 속도 -40% · 전투력 -30%', who + ' is gone! Speed −40% · battle power −30%') + '</b>' + lk;
-    } else {
-      txt.innerHTML = '<b>⚠️ ' + T('보급 부족 — ' + lows.join(' · '), 'Low stores — ' + lows.join(' · ')) + '</b>' + lk;
-    }
-  }
-  if (btn) {
-    const nm = np ? (LANG === 'en' ? (np.p.en || np.p.name) : np.p.name) : null;
-    btn.textContent = np ? (crit ? T('🚨 ' + nm + roJosa(nm) + ' 대피', '🚨 Flee to ' + nm) : T('⚓ ' + nm + ' 보급항으로', '⚓ To ' + nm)) : T('⚓ 보급항', '⚓ Port');
-    btn.onclick = e => { if (e) e.stopPropagation(); seaWarnSail(); };
-    btn.classList.toggle('hidden', !np);
-  }
-  w.classList.add('show'); w.classList.toggle('crit', crit);
-  try { seaBannerLayout(); } catch (e) { }
 }
 
 /* 지중해·북해 물빛은 29c_sea_land.js 의 해역 마스크(seaRegionAt)로 칠한다.
@@ -4400,7 +4496,7 @@ function seaShipwreck() {
   if (b2) b2.onclick = () => seaShipwreckTitle();
 }
 function seaShipwreckClear() {
-  SEA.over = 0; SEA.grace = null; SEA.starveT = 0; SEA.starveNext = 0; SEA.via = null; SEA.rtCache = {};
+  SEA.over = 0; SEA.grace = null; SEA.starveT = 0; SEA.starveNext = 0; SEA.via = null; SEA._viaTried = null; SEA.rtCache = {};
   const el = document.getElementById('seaOver'); if (el) el.classList.add('hidden');
 }
 function seaShipwreckRestart() {
@@ -4441,7 +4537,9 @@ function seaWarnSailReach() {
   toast(T('🧭 ' + r.p.name + ' 방향으로 자동항해 — 항로 ' + r.days.toFixed(1) + '일 · 남은 ' + left, '🧭 Auto-sail for ' + (r.p.en || r.p.name) + ' — ' + r.days.toFixed(1) + ' d by sea · left ' + left), 2600);
   return r.p;
 }
-/* 보급 경고 배지 — 사전 경고(≤3일·목적지 부족) / 고갈 유예(남은 유예 시간) / 도달 가능 보급항 안내 */
+/* 보급 경고 칩 — 1.1.15: 얇은 1줄 칩(나침반·미니맵 사이 상단 중앙). ① 고갈(crit — 유예 시간) ② 20%·3일 이하(low)
+   ③ 자동항해 목적지에 못 닿는데 경유항도 없을 때(⛔). 자동항해 중 보급이 모자라면 동적 경유(seaViaTick)가
+   알아서 보급항으로 향하므로 그때는 띄우지 않는다. 버튼 [⚓ 항구] = 지금 닿을 수 있는 가장 가까운(항로 기준) 보급항으로 자동항해. */
 function seaSupplyUI() {
   const w = document.getElementById('seaWarn'); if (!w) return;
   if (S.mode !== 'sea' || SEA.over) { w.classList.remove('show', 'crit'); return; }
@@ -4452,46 +4550,39 @@ function seaSupplyUI() {
   const crit = gi.crit;
   const fD = foodDays(), wD = waterDays(), minD = Math.min(fD, wD);
   const fl = S.food <= fm * 0.2 + 0.001 || fD <= SEA_WARN_DAYS, wl = S.water <= wm * 0.2 + 0.001 || wD <= SEA_WARN_DAYS;
-  let destShort = false, destTg = null, destDays = 0;
+  let autoShort = false, viaActive = false;
   try {
-    if (SEA.auto && SEA.target) { destTg = SEA.target; destDays = seaRouteDays(destTg); destShort = destDays > minD + 1e-6; }
+    if (SEA.auto && SEA.target && SEA.target.id && SEA.target.id !== 'serpent') {
+      viaActive = !!(SEA.via && SEA.via.auto);
+      if (!viaActive) autoShort = seaRouteDays(SEA.target) > minD + 1e-6;
+    }
   } catch (e) { }
-  const warn = fl || wl || destShort;
-  if (!crit && !warn) { if (w.classList.contains('show')) w.classList.remove('show', 'crit'); w.classList.remove('via'); return; }
+  if (!crit && !fl && !wl && !autoShort) { if (w.classList.contains('show')) w.classList.remove('show', 'crit'); return; }
   const np = seaReachWarnPort();
   const txt = document.getElementById('seaWarnTxt'), btn = document.getElementById('seaWarnBtn');
-  const lows = [];
-  if (S.food <= fm * 0.2 + 0.001 || fD <= SEA_WARN_DAYS) lows.push(T('식량 ', 'Food ') + daysTxt(fD));
-  if (S.water <= wm * 0.2 + 0.001 || wD <= SEA_WARN_DAYS) lows.push(T('물 ', 'Water ') + daysTxt(wD));
-  const pname = (p) => (LANG === 'en') ? (p.en || p.name) : p.name;
-  let lk = '';
-  if (np) {
-    lk = '<br><span style="font-size:.82em;opacity:.94">' + T('✅ 닿을 수 있는 보급항: ' + pname(np.p) + ' (항로 ' + np.days.toFixed(1) + '일 · 남은 ' + minD.toFixed(1) + '일)', '✅ Reachable now: ' + pname(np.p) + ' (' + np.days.toFixed(1) + ' d by sea · ' + minD.toFixed(1) + ' d left)') + '</span>';
+  const pname = seaSupplyPortName;
+  let txtHtml = '', btnTxt = '';
+  if (crit) {
+    const who = (gi.f0 && gi.w0) ? T('식량·물', 'Food & water') : (gi.f0 ? T('식량', 'Food') : T('물', 'Water'));
+    const lh = gi.leftH, dh = Math.floor(lh), mh = Math.round((lh - dh) * 60);
+    const lhTxt = (dh >= 24) ? T(Math.floor(dh / 24) + '일 ' + (dh % 24) + '시간', Math.floor(dh / 24) + 'd ' + (dh % 24) + 'h') : T(dh + '시간 ' + mh + '분', dh + 'h ' + mh + 'm');
+    txtHtml = T('🚨 ' + who + ' 바닥! 유예 ' + lhTxt, '🚨 ' + who + ' gone! ' + lhTxt + ' left');
+    btnTxt = np ? T('🚨 ' + pname(np.p), '🚨 ' + pname(np.p)) : '';
+  } else if (np) {
+    txtHtml = T('⚠️ 보급 부족 · ' + pname(np.p) + ' ' + np.days.toFixed(1) + '일', '⚠️ Low · ' + pname(np.p) + ' ' + np.days.toFixed(1) + ' d');
+    btnTxt = T('⚓ ' + pname(np.p), '⚓ ' + pname(np.p));
   } else {
-    lk = '<br><span style="font-size:.82em;opacity:.94;color:#ffb3a4">' + T('⛔ 현재 남은 물자로 닿을 수 있는 보급항 없음', '⛔ No supply port reachable on current stores') + '</span>';
+    txtHtml = T('⛔ 닿을 수 있는 보급항 없음 · 남은 ' + minD.toFixed(1) + '일', '⛔ No supply port reachable · ' + minD.toFixed(1) + ' d left');
+    btnTxt = '';
   }
-  if (txt) {
-    if (crit) {
-      const who = (gi.f0 && gi.w0) ? T('식량·물', 'Food & water') : (gi.f0 ? T('식량', 'Food') : T('물', 'Water'));
-      const lh = gi.leftH, dh = Math.floor(lh), mh = Math.round((lh - dh) * 60);
-      const lhTxt = (dh >= 24) ? T(Math.floor(dh / 24) + '일 ' + (dh % 24) + '시간', Math.floor(dh / 24) + 'd ' + (dh % 24) + 'h') : T(dh + '시간 ' + mh + '분', dh + 'h ' + mh + 'm');
-      txt.innerHTML = '<b>🚨 ' + T(who + ' 바닥! 유예 ' + lhTxt + ' 남음 — 보급 전엔 난파', who + ' is gone! ' + lhTxt + ' left before she founders') + '</b>' + lk;
-    } else {
-      let head = '⚠️ ' + T('보급 부족 — ' + (lows.length ? lows.join(' · ') : ('남은 ' + minD.toFixed(1) + '일')), 'Low stores — ' + (lows.length ? lows.join(' · ') : (minD.toFixed(1) + ' d left')));
-      if (destShort && destTg) head += T(' · 목적지 항로 ' + destDays.toFixed(1) + '일 > 남은 ' + minD.toFixed(1) + '일', ' · destination ' + destDays.toFixed(1) + ' d > ' + minD.toFixed(1) + ' d left');
-      txt.innerHTML = '<b>' + head + '</b>' + lk;
-    }
-  }
+  if (txt) txt.innerHTML = '<b>' + txtHtml + '</b>';
   if (btn) {
-    if (np) {
-      const nm = pname(np.p);
-      btn.textContent = crit ? T('🚨 ' + nm + roJosa(nm) + ' 대피', '🚨 Flee to ' + nm) : T('⚓ ' + nm + ' 보급항으로', '⚓ To ' + nm);
+    if (np && btnTxt) {
+      btn.textContent = btnTxt;
       btn.onclick = (e) => { if (e) e.stopPropagation(); seaWarnSailReach(); };
       btn.classList.remove('hidden');
     } else {
-      btn.textContent = T('⚓ 보급항 없음', '⚓ None reachable');
-      btn.onclick = (e) => { if (e) e.stopPropagation(); toast(T('현재 남은 물자로 닿을 수 있는 보급항이 없습니다', 'No supply port is reachable on your current stores'), 2400); };
-      btn.classList.remove('hidden');
+      btn.textContent = ''; btn.onclick = null; btn.classList.add('hidden');
     }
   }
   w.classList.add('show'); w.classList.toggle('crit', crit);
