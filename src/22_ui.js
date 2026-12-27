@@ -135,12 +135,8 @@ function openSheet(title, html, buttons) {
   try { sheetScrollCue(b); } catch (e) { }
 }
 function sheetScrollCue(b) {
-  if (!b) return;
-  if (!b._cueBound) {
-    b._cueBound = true;
-    b.addEventListener('scroll', () => { try { b.classList.toggle('more', b.scrollHeight - b.scrollTop - b.clientHeight > 10); } catch (e) { } }, { passive: true });
-  }
-  requestAnimationFrame(() => { try { b.classList.toggle('more', b.scrollHeight - b.scrollTop - b.clientHeight > 10); } catch (e) { } });
+  /* 1.1.11 — 하단 페이드 띠(.more::after) 제거에 따라 스크롤 안내 클래스 토글도 없앤다(함수 호출 호환만 유지) */
+  try { if (b) b.classList.remove('more'); } catch (e) { }
 }
 function closeSheet() { $('#modal').classList.add('hidden'); const b = $('#modalBody'); if (b) { b.classList.remove('m7parch'); b.classList.remove('shmod'); b.classList.remove('trsheet'); b.classList.remove('more'); b.classList.remove('up-sheet'); b.classList.remove('up-en'); } try { const stg = $('#stage'); if (stg) stg.classList.remove('sheetopen'); const tt = $('#toast'); if (tt) { tt.classList.remove('overmodal'); if (tt.classList.contains('show')) { tt.style.top = ''; try { if (typeof seaBannerLayout === 'function') seaBannerLayout(); } catch (e2) { } } } } catch (e) { } }
 

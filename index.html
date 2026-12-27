@@ -35,17 +35,11 @@ body{display:flex;align-items:center;justify-content:center;background:radial-gr
   --oak1:#4c3116;--oak2:#2f1d0c;--oak3:#1a1007;--rope:#b89a63;--paper1:#f6ebcd;--paper2:#e4d0a4;--paper3:#d0b485}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;-moz-crisp-edges:crisp-edges}
 .hidden{display:none!important}
-/* 2026-12-24(5차) — 스크롤이 더 남은 시트는 아래쪽을 부드럽게 흐려 '하단 잘림'처럼 보이지 않게 */
 /* 2026-12-24(6차) — 시트가 열려 있는 동안 아래 깜빡이는 방향 패드·버튼 바가 시트 아래로 비쳐 '가림'처럼 보이지 않게 숨긴다 · 내용이 시트 오른쪽 밖으로 넘치지 않게 자른다 */
 #stage.sheetopen #pad,#stage.sheetopen #bottom{visibility:hidden}
 #modalBody,#modal #mbtns{overflow-x:hidden}
-/* 1.0.8 — 시트가 길 때 아래쪽을 마스크로 투명하게 지우면 바탕 화면의 ENGLISH·저작권 문구가 시트 맨 아래로 비쳐 보였다.
-   마스크를 없애고, 불투명한 어두운 그라데이션으로만 「더 있음」을 안내한다(시트 바탕은 불투명 그대로). */
-#modalBody.more{-webkit-mask-image:none!important;mask-image:none!important}
-#modalBody.more::after{content:"";display:block;position:sticky;bottom:0;z-index:6;height:calc(var(--u)*52);margin:calc(var(--u)*-52) 0 calc(var(--u)*-40);pointer-events:none;
-  background:linear-gradient(180deg,rgba(17,13,8,0) 0%,rgba(17,13,8,.84) 58%,rgba(17,13,8,.97) 100%);border-radius:0 0 calc(var(--u)*5) calc(var(--u)*5)}
-/* 하단 고정 바(.trfoot · shmod #mbtns)가 있는 시트는 자체 하단 바가 있어 그라데이션 안내를 겹치지 않는다 */
-#modalBody.more:has(.trfoot)::after,#modalBody.more.shmod::after{display:none}
+/* 1.1.11 — 사용자 지시(폰 스샷): 시트 하단 반투명 페이드 띠(#modalBody.more::after 그라데이션)가 해역 패권 지도 5 아메리카 칩을 덮었다.
+   .more 페이드 띠를 전 시트에서 완전히 없앤다 — 끝까지 또렷하게 보인다. */
 .arow{display:flex;gap:calc(var(--u)*8);flex:1 1 0;min-height:calc(var(--u)*84)}
 .gold{color:#efc877}
 

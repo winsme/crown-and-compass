@@ -975,11 +975,19 @@ function toastPlaceOverModal(t) {
     if (!sr.width) return;
     const sheet = m.querySelector('.sheet');
     const foot = m.querySelector('#modalBody .trfoot') || m.querySelector('#modalBody #mbtns');
+    const th = t.offsetHeight || Math.round(sr.width * 0.08);
+    const gap = Math.max(6, Math.round(sr.width * 0.02));
+    /* 1.1.11 — 시트 아래 빈 곳이 넉넉하면(도시 지도처럼 짧은 시트) 시트 밖 아래쪽에 띄워 안내 문구·버튼을 가리지 않는다 */
+    if (sheet) {
+      const rr = sheet.getBoundingClientRect();
+      if (rr.height > 0 && rr.bottom + th + gap * 2 <= sr.bottom) {
+        t.style.top = Math.round(rr.bottom + gap - sr.top) + 'px';
+        return;
+      }
+    }
     let lim = sr.bottom;
     if (foot) { const fr = foot.getBoundingClientRect(); if (fr.height > 0 && fr.top < sr.bottom && fr.bottom > sr.top + 20) lim = fr.top; }
     else if (sheet) { const rr = sheet.getBoundingClientRect(); lim = Math.min(sr.bottom, rr.bottom); }
-    const th = t.offsetHeight || Math.round(sr.width * 0.08);
-    const gap = Math.max(6, Math.round(sr.width * 0.02));
     let top = lim - th - gap - sr.top;
     const minTop = Math.max(12, Math.round(sr.width * 0.18));   /* 상태바 아래 안전선 */
     if (top < minTop) top = minTop;

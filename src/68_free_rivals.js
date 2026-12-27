@@ -653,46 +653,47 @@ const FREE = { battleFrom: null, cardOpen: null, afterCard: null, badgeLast: 0, 
     /* 1.1.3 — 라이벌 전용 대화 모달 (금장 초상화 액자 + 어두운 배경 + 탭해서 계속 ▼) */
     /* 1.1.8 — 라이벌 대사·부관 브리핑(#frvd): 화면을 덮지 않는 하단 카드(#frvadv 계열)로 통일.
        항구맵은 그대로 또렷하게(어둠·블러 없음) · 왼쪽 초상화 + 오른쪽 이름·직함·대사 · 카드 바로 아래 고정 버튼 */
-    '#frvd{position:absolute;inset:0;z-index:85;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:calc(var(--u)*8);padding:0 calc(var(--u)*10) calc(var(--u)*428);color:#eadfbf;pointer-events:none}',
+    /* 1.1.11 — 사용자 지시: 대화창 열려 있을 때 항구맵 빈 곳(화면 어디든)을 탭해도 다음 줄 → 마지막 줄이면 닫힘 */
+    '#frvd{position:absolute;inset:0;z-index:85;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:calc(var(--u)*8);padding:0 calc(var(--u)*10) calc(var(--u)*428);color:#eadfbf;pointer-events:auto}',
     '#frvd.hidden{display:none}',
     /* 1.1.10 — 부관 브리핑: 위 알약 배지·하단 버튼 없이 카드만 · 닫힐 때 스르륵(0.18초) */
     '#frvd{transition:opacity .18s ease,transform .18s ease}',
     '#frvd.closing{opacity:0;transform:translateY(calc(var(--u)*14))}',
-    '#frvd.closing .bx,#frvd.closing #frvdFoot{pointer-events:none}',
+    '#frvd.closing,#frvd.closing .bx,#frvd.closing #frvdFoot{pointer-events:none}',
     '#frvd.nohd .hd{display:none}',
     '#frvd .sh{display:none}',
     '#frvd .hd{position:relative;z-index:2;align-self:center;max-width:100%;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:calc(var(--u)*4) calc(var(--u)*10);padding:calc(var(--u)*3) calc(var(--u)*11);border-radius:calc(var(--u)*8);border:calc(var(--u)*1) solid rgba(201,162,75,.55);background:rgba(16,11,6,.84);box-shadow:0 calc(var(--u)*2) calc(var(--u)*8) rgba(0,0,0,.5);text-align:center}',
     '#frvd .hd .rg{font-size:calc(var(--u)*19);font-weight:700;color:#e2c07a;letter-spacing:calc(var(--u)*.6)}',
     '#frvd .hd .hs{font-family:\"Hahmlet\",serif;font-size:calc(var(--u)*23);font-weight:800;color:#ffe6ab;letter-spacing:calc(var(--u)*.3);text-shadow:0 calc(var(--u)*1) calc(var(--u)*3) rgba(0,0,0,.9);text-align:center}',
-    '#frvd .bx{position:relative;z-index:3;margin:0;padding:calc(var(--u)*10) calc(var(--u)*12) calc(var(--u)*10);border:calc(var(--u)*1.7) solid #c9a24b;border-radius:calc(var(--u)*10);background-image:linear-gradient(180deg,rgba(46,33,18,.97) 0%,rgba(28,20,11,.985) 55%,rgba(18,13,7,.99) 100%);box-shadow:0 calc(var(--u)*8) calc(var(--u)*24) rgba(0,0,0,.62),inset 0 0 calc(var(--u)*28) rgba(201,162,75,.10);pointer-events:auto;cursor:pointer;overflow:hidden}',
-    '#frvd .row{display:flex;align-items:stretch;gap:calc(var(--u)*10);min-width:0}',
+    '#frvd .bx{position:relative;z-index:3;margin:0;padding:calc(var(--u)*12) calc(var(--u)*14) calc(var(--u)*12);border:calc(var(--u)*1.7) solid #c9a24b;border-radius:calc(var(--u)*10);background-image:linear-gradient(180deg,rgba(46,33,18,.97) 0%,rgba(28,20,11,.985) 55%,rgba(18,13,7,.99) 100%);box-shadow:0 calc(var(--u)*8) calc(var(--u)*24) rgba(0,0,0,.62),inset 0 0 calc(var(--u)*28) rgba(201,162,75,.10);pointer-events:auto;cursor:pointer;overflow:hidden}',
+    '#frvd .row{display:flex;align-items:stretch;gap:calc(var(--u)*12);min-width:0}',
     '#frvd .ptfr{flex:0 0 auto;align-self:center}',
     '#frvd .ptfr.hido{display:none}',
     '#frvd .bd{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center}',
     '#frvd .cap{display:none}',
     '#frvd .nm{display:flex;align-items:baseline;gap:calc(var(--u)*8);margin-bottom:calc(var(--u)*4);padding-bottom:calc(var(--u)*4);border-bottom:calc(var(--u)*1) solid rgba(201,162,75,.32);min-width:0}',
-    '#frvd .nm span{font-family:\"Hahmlet\",serif;font-weight:700;font-size:calc(var(--u)*24);color:#ffdf9d;letter-spacing:calc(var(--u)*.2);white-space:nowrap;flex:0 0 auto}',
-    '#frvd .nm i{font-style:normal;font-size:calc(var(--u)*19);color:#d8c8a2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;margin-left:auto;text-align:right}',
+    '#frvd .nm span{font-family:\"Hahmlet\",serif;font-weight:700;font-size:calc(var(--u)*27);color:#ffdf9d;letter-spacing:calc(var(--u)*.2);white-space:nowrap;flex:0 0 auto}',
+    '#frvd .nm i{font-style:normal;font-size:calc(var(--u)*21);color:#d8c8a2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;margin-left:auto;text-align:right}',
     '#frvd .bx.narr .nm{display:none}',
-    '#frvdTx{font-family:\"Hahmlet\",serif;font-weight:500;font-size:calc(var(--u)*21);line-height:1.5;color:#f6ecd4;letter-spacing:calc(var(--u)*.1);text-shadow:0 calc(var(--u)*1) calc(var(--u)*2) rgba(0,0,0,.45)}',
+    '#frvdTx{font-family:\"Hahmlet\",serif;font-weight:500;font-size:calc(var(--u)*25);line-height:1.46;color:#f6ecd4;letter-spacing:calc(var(--u)*.1);text-shadow:0 calc(var(--u)*1) calc(var(--u)*2) rgba(0,0,0,.45)}',
     '#frvd .bx.narr #frvdTx{color:#eadfbf;font-style:italic}',
     '#frvdTx .brq{font-style:normal}',
     '#frvdTx .brq.ro{margin-right:-0.34em}',
     '#frvdTx .brq.lo{margin-left:-0.05em}',
-    '#frvdNote{margin-top:calc(var(--u)*5);padding:calc(var(--u)*4) calc(var(--u)*8);border-radius:calc(var(--u)*6);border:calc(var(--u)*1) dashed rgba(201,162,75,.45);font-size:calc(var(--u)*19);color:#eadfbf;line-height:1.4;text-align:center}',
+    '#frvdNote{margin-top:calc(var(--u)*6);padding:calc(var(--u)*5) calc(var(--u)*9);border-radius:calc(var(--u)*6);border:calc(var(--u)*1) dashed rgba(201,162,75,.45);font-size:calc(var(--u)*21);color:#eadfbf;line-height:1.4;text-align:center}',
     '#frvdNote:empty{display:none}',
-    '#frvdNx{display:block;text-align:right;margin-top:calc(var(--u)*2);padding-right:calc(var(--u)*4);font-size:calc(var(--u)*19);line-height:1.45;color:#e2c07a;animation:m9bob 1.1s ease-in-out infinite}',
+    '#frvdNx{display:block;text-align:right;margin-top:calc(var(--u)*3);padding-right:calc(var(--u)*4);font-size:calc(var(--u)*21.5);line-height:1.45;color:#e2c07a;animation:m9bob 1.1s ease-in-out infinite}',
     '#frvdNx.off{display:none}',
-    '#frvdOpts{display:flex;flex-direction:column;gap:calc(var(--u)*6);margin-top:calc(var(--u)*7)}',
+    '#frvdOpts{display:flex;flex-direction:column;gap:calc(var(--u)*7);margin-top:calc(var(--u)*9)}',
     '#frvdOpts:empty{display:none}',
-    '#frvdOpts .opt{display:flex;align-items:center;gap:calc(var(--u)*8);width:100%;text-align:left;cursor:pointer;padding:calc(var(--u)*7) calc(var(--u)*10);border-radius:calc(var(--u)*7);border:calc(var(--u)*1.2) solid rgba(201,162,75,.55);background:rgba(255,240,200,.05);color:#f6ebce;font-family:\"Hahmlet\",serif;font-size:calc(var(--u)*21);font-weight:500;min-height:calc(var(--u)*50)}',
+    '#frvdOpts .opt{display:flex;align-items:center;gap:calc(var(--u)*8);width:100%;text-align:left;cursor:pointer;padding:calc(var(--u)*8) calc(var(--u)*11);border-radius:calc(var(--u)*7);border:calc(var(--u)*1.2) solid rgba(201,162,75,.55);background:rgba(255,240,200,.05);color:#f6ebce;font-family:\"Hahmlet\",serif;font-size:calc(var(--u)*23);font-weight:500;min-height:calc(var(--u)*56)}',
     '#frvdOpts .opt span{color:#e2c07a}',
     '#frvdOpts .opt b{font-weight:500}',
     '#frvdOpts .opt.pri{border-color:#ffd98a;background:linear-gradient(180deg,#e8c977,#b58c3c);color:#241606}',
     '#frvdOpts .opt.pri span{color:#3a2608}',
     '#frvdOpts .opt.pri b{font-weight:800}',
     /* 카드 바로 아래(조타륜 위) 고정 버튼 — 다크우드/황동 · 브리핑은 2버튼(출항 준비 / 해역 패권 지도 보기) */
-    '#frvdFoot{position:relative;z-index:4;flex:0 0 auto;display:flex;gap:calc(var(--u)*8);pointer-events:auto}',
+    '#frvdFoot{position:relative;z-index:4;flex:0 0 auto;display:none;gap:calc(var(--u)*8);pointer-events:auto}',
     '#frvdClose{flex:1 1 auto;min-width:0;min-height:calc(var(--u)*54);padding:0 calc(var(--u)*16);border-radius:calc(var(--u)*9);font-family:\"Hahmlet\",serif;font-weight:700;font-size:calc(var(--u)*22);cursor:pointer;border:calc(var(--u)*1.5) solid #c9a24b;background:linear-gradient(180deg,#3c2c17,#22180c);color:#ffe6ab;box-shadow:0 calc(var(--u)*4) calc(var(--u)*12) rgba(0,0,0,.55)}',
     '#frvdClose:active{filter:brightness(1.22)}',
     '#frvdClose.pri{border-color:#ffd98a;background:linear-gradient(180deg,#e8c977,#b58c3c);color:#241606}',
@@ -2247,8 +2248,8 @@ function frvModalEl() {
   if (!el) {
     el = document.createElement('div'); el.id = 'frvd'; el.className = 'hidden';
     /* 1.1.8 — 하단 카드(#frvadv 계열): 왼쪽 초상화 + 오른쪽 이름·직함·대사 · 카드 아래 고정 버튼 */
+    /* 1.1.11 — 사용자 지시: 카드 위 알약 배지(지역·상단명)는 카드 안 이름·역할과 겹치므로 없앤다(부관 브리핑과 통일) */
     el.innerHTML = '' +
-      '<div class="hd"><span class="rg" id="frvdReg"></span><span class="hs" id="frvdHouse"></span></div>' +
       '<div class="bx" id="frvdBox"><div class="row">' +
       '<div class="ptfr" id="frvdFrame"><canvas id="frvdCv" width="120" height="160"></canvas></div>' +
       '<div class="bd" id="frvdBd"><div class="nm"><span id="frvdWho"></span><i id="frvdRole"></i></div>' +
@@ -2273,7 +2274,9 @@ function frvModalEl() {
 /* 1.1.7 — #frvd 하단 고정 바 설정: 기본(라이벌 대사)은 「닫기」 하나, 부관 브리핑은 2버튼(출항 준비 / 해역 패권 지도 보기) */
 function frvSetFoot(o) {
   const fc = document.getElementById('frvdClose'), fs = document.getElementById('frvdSub'), ft = document.getElementById('frvdFoot');
-  const none = !!(o && o.none);   /* 1.1.10 — 부관 브리핑은 하단 버튼 바 자체를 띄우지 않는다 */
+  /* 1.1.11 — 사용자 지시: 카드 안 「닫기 ▾」와 겹치는 하단 고정 [닫기] 바를 없앤다.
+     실제 행동 선택지(60%↑ 결전 도전·작별 인사 등)는 카드 안 #frvdOpts 버튼으로만 표시한다. */
+  const none = !(o && (o.show || o.main || o.sub || typeof o.mainFn === 'function'));
   const sub = (o && o.sub) ? o.sub : null;
   RVT.footMain = (o && typeof o.mainFn === 'function') ? o.mainFn : null;
   RVT.footSub = sub ? sub.fn : null;
@@ -2294,7 +2297,7 @@ function frvSceneOpen(o) {
   const rg = document.getElementById('frvdReg'), hs = document.getElementById('frvdHouse');
   if (rg) rg.textContent = o.reg ? (en ? o.reg.en : o.reg.ko) : '';
   if (hs) hs.textContent = o.house ? (en ? o.house.en : o.house.ko) : '';
-  try { el.classList.toggle('nohd', !(o.reg || o.house)); } catch (e) { }   /* 1.1.10 — 위 알약 배지가 없으면 그 줄을 아예 숨긴다 */
+  try { el.classList.add('nohd'); } catch (e) { }   /* 1.1.11 — 위 알약 배지 없음(카드 통일) */
   try { clearTimeout(RVT._closeT); } catch (e) { }
   el.classList.remove('hidden'); el.classList.remove('closing');
   frvSetFoot(o.foot || null);
@@ -2306,15 +2309,11 @@ function frvSizePortrait() {
   try {
     const fr = document.getElementById('frvdFrame'); if (!fr) return;
     const st = document.getElementById('stage');
-    const dpr = Math.max(1, window.devicePixelRatio || 1);
     const sw = (st && st.clientWidth) ? st.clientWidth : (window.innerWidth || 390);
-    /* 1.1.8 — 하단 카드 초상화: 폰(393px·dpr2)에서 네이티브 정수배 k=1 → 60×80 CSS px(프레임 67×87px) */
+    /* 1.1.11 — 사용자 지시: 초상화 확대. 120×160 도트를 150×200u(393px 기준 약 82×109 CSS px, 3:4 비율)로 키운다.
+       기기 DPR 과 무관하게 u 에 비례해 같은 크기로 보이게(--pk = 1.25u) 하고 image-rendering:pixelated 유지 */
     const u = sw / 720;
-    const target = Math.max(58, Math.min(78, 126 * u));
-    let k = Math.max(1, Math.round(target * dpr / 120));
-    const kmax = Math.max(1, Math.floor(150 * u * dpr / 120));
-    if (k > kmax) k = kmax;
-    fr.style.setProperty('--pk', String(k / dpr));
+    fr.style.setProperty('--pk', String(u * 1.25));
   } catch (e) { }
 }
 function frvPaintFor(pt) {
@@ -2339,7 +2338,7 @@ function freeRivalTalk(tid, stage, o) {
   const rg = document.getElementById('frvdReg'), hs = document.getElementById('frvdHouse');
   if (rg) rg.textContent = en ? r.reg.en : r.reg.ko;
   if (hs) hs.textContent = en ? r.house.en : (r.house.ko + ' ' + r.epi.ko);
-  try { el.classList.remove('nohd'); clearTimeout(RVT._closeT); } catch (e) { }
+  try { el.classList.add('nohd'); clearTimeout(RVT._closeT); } catch (e) { }   /* 1.1.11 — 위 알약 배지 없음 */
   el.classList.remove('hidden'); el.classList.remove('closing');
   try { frvPreloadPortrait(r.pt); frvPreloadPortrait(frvHeroInfo().id); } catch (e) { }   /* 1.1.10 — 초상화 미리 받아 두기 */
   frvSetFoot(null);   /* 1.1.5 — 하단 고정 닫기 버튼(라이벌 대사 기본값) */

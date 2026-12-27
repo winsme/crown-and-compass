@@ -1233,7 +1233,16 @@ function openM8CityMap() {
     pins += '<div class="m8cp' + (goal ? ' goal' : '') + '" style="left:' + (dd.x * 100).toFixed(2) + '%;top:' + (dd.y * 100).toFixed(2) + '%;background:' + col + ';' +
       (goal ? 'box-shadow:0 0 0 calc(var(--u)*2.6) #ffe08a, 0 0 calc(var(--u)*12) #ffd980;z-index:3' : '') + '">' + dd.n + (goal ? '<i style="position:absolute;left:50%;top:-90%;transform:translateX(-50%);font-style:normal;font-size:calc(var(--u)*17);line-height:1">🎯</i>' : '') + '</div>';
   }
+  /* 1.1.11 — 문 없는 명소 점(.m8cp.sp)이 번호 핀·출항 핀과 겹쳐 숫자를 가리지 않게, 핀에 붙은 점은 지도에서 뺀다
+     (부산포 8번 은행 핀 위에 「왜관」 점이 겹치던 문제 — 전 항구 공통) */
+  const _mapWU = 584, _mapHU = 584 * 1835 / 2432;   /* .sheet 안 지도 크기(u) = 620u − 좌우 18u */
+  const _pinPts = d.doors.map(dd => [dd.x, dd.y, 24]).concat(d.dock ? [[d.dock[0], d.dock[1], 40]] : []);   /* 핀 반지름 15u + 점 7u + 여백 2u (출항 핀은 알약형 40u) */
   for (const sp of (d.spots || [])) {
+    let clash = false;
+    for (const pp of _pinPts) {
+      if (Math.hypot((sp.x - pp[0]) * _mapWU, (sp.y - pp[1]) * _mapHU) < pp[2]) { clash = true; break; }
+    }
+    if (clash) continue;
     pins += '<div class="m8cp sp" style="left:' + (sp.x * 100).toFixed(2) + '%;top:' + (sp.y * 100).toFixed(2) + '%"></div>';
   }
   /* 2026-12-26(1.0.6) — 지도에 「출항」 잔교 핀 (누르면 자동 보행으로 잔교까지 걷는다) */
