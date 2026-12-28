@@ -551,8 +551,14 @@ function m9Close() {
   const el = $('#m9c');
   if (el) { el.classList.add('hidden'); el.classList.remove('on'); }
   /* 1.1.20 — 대화창을 닫는 마지막 탭의 click 이벤트가 방금 되살아난 하단 버튼(교역소·출항 등) 위로
-     그대로 떨어져 시트가 저절로 열리던 문제(도버 2-1 도장 대사 뒤 교역소)를 막는다. */
-  try { window.__m9ClickGuardUntil = performance.now() + 420; } catch (e) { }
+     그대로 떨어져 시트가 저절로 열리던 문제(도버 2-1 도장 대사 뒤 교역소)를 막는다.
+     1.1.25 — 닫기가 #m9c 를 누른 손가락(pointerdown)으로 시작됐으면 그 pointer id 를 기억해 두고, 그 손가락이
+     떼지는 순간(m9Bind 의 pointerup/pointercancel)에 가드를 '뗀 뒤 400ms'까지 늘린다 — 420ms 넘게 누르고
+     있다가 떼는 느린 탭·길게 누르기에서도 같은 제스처의 click 이 드러난 교역소/출항 칩 위로 새지 않게. */
+  try {
+    window.__m9ClickGuardUntil = performance.now() + 420;
+    if (window.__m9OvPtr != null) window.__m9ClosePtr = window.__m9OvPtr;
+  } catch (e) { }
   clearInterval(M9.ty);
   M9.typing = false;
   M9.tyDone = null;
@@ -1970,13 +1976,45 @@ setInterval(m9Tick, 150);
 /* ---------------- 입력 연결 ---------------- */
 (function m9Bind() {
   const ov = $('#m9c');
-  if (ov) ov.addEventListener('pointerdown', e => { e.preventDefault(); m9Tap(); }, { passive: false });
-  /* 1.1.20 — m9Close 직후(420ms)의 click 은 삼킨다 — 대화를 닫은 탭이 아래 버튼을 누르지 않게(캡처 단계) */
+  if (ov) ov.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    try { window.__m9OvPtr = (e.pointerId != null ? e.pointerId : null); } catch (er) { }
+    m9Tap();
+  }, { passive: false });
+  /* 1.1.20 — m9Close 직후(420ms)의 click 은 삼킨다 — 대화를 닫은 탭이 아래 버튼을 누르지 않게(캡처 단계)
+     1.1.25 — 도버 2-1 「크로퍼드가 도장을 찍는다…」 마지막 대사에서 손가락을 420ms 넘게 누르고 있다가 떼면
+     (느린 탭·길게 누르기) 1.1.20 가드가 이미 끝나 있어, 방금 드러난 「교역소」 칩 위로 click 이 떨어져
+     교역소 실내로 들어가 버렸다. 이제는 ① 닫기가 시작된 그 손가락(pointer id)이 떼질 때까지 기다렸다가
+     '뗀 순간 + 400ms'까지 가드를 늘리고, ② 가드 동안에는 click 뿐 아니라 pointerdown/up·touch·mouse·dblclick
+     도 모두 삼킨다(합성 click·지연 click·긴 누르기 뒤 click 포함). 제스처가 끝나고 400ms 가 지나면
+     새로 누르는 정상 탭(교역소 입장 포함)은 그대로 동작한다. */
+  const M9_BLEED_MS = 400;
+  const m9GuardOn = () => { const u = window.__m9ClickGuardUntil || 0; return !!u && performance.now() < u; };
+  const m9Swallow = e => {
+    try { e.stopPropagation(); e.preventDefault(); } catch (er) { }
+    try { if (e.stopImmediatePropagation) e.stopImmediatePropagation(); } catch (er) { }
+  };
   try {
-    addEventListener('click', e => {
-      const u = window.__m9ClickGuardUntil || 0;
-      if (u && performance.now() < u) { try { e.stopPropagation(); e.preventDefault(); } catch (er) { } }
-    }, true);
+    const m9EndOv = e => {
+      const id = (e && e.pointerId != null) ? e.pointerId : null;
+      const cp = window.__m9ClosePtr;
+      if (cp != null && (id == null || id === cp) && (e.type === 'pointerup' || e.type === 'pointercancel')) {
+        window.__m9ClosePtr = null;
+        if (window.__m9OvPtr === cp) window.__m9OvPtr = null;
+        window.__m9ClickGuardUntil = Math.max(window.__m9ClickGuardUntil || 0, performance.now() + M9_BLEED_MS);
+        m9Swallow(e);                      /* 닫은 손가락의 pointerup/pointercancel 자체도 아래 UI 에 닿지 않게 */
+        return;
+      }
+      if (window.__m9OvPtr != null && id != null && id === window.__m9OvPtr) window.__m9OvPtr = null;
+    };
+    addEventListener('pointerup', m9EndOv, true);
+    addEventListener('pointercancel', m9EndOv, true);
+    ['pointerdown', 'pointerup', 'pointercancel', 'mousedown', 'mouseup', 'click', 'dblclick', 'auxclick', 'contextmenu', 'touchstart', 'touchend', 'touchcancel'].forEach(n => {
+      addEventListener(n, e => {
+        if ((e.type === 'pointerup' || e.type === 'pointercancel') && window.__m9ClosePtr != null && e.pointerId === window.__m9ClosePtr) return;   /* 위 m9EndOv 가 먼저 처리 */
+        if (m9GuardOn()) m9Swallow(e);
+      }, { capture: true, passive: false });
+    });
   } catch (e) { }
   addEventListener('keydown', e => {
     if (!M9.on) return;
