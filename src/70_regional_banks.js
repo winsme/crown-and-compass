@@ -62,7 +62,7 @@ const BANK_PORTS = {
     greet: [
       ['베네치아에서는 신용이 금화보다 오래갑니다. 장부 한 줄로 대양 건너 계약이 맺어지지요.', 'In Venice, credit outlasts gold. One line in the ledger seals a contract across the ocean.'],
       ['물 위의 도시답게 우리 은행도 어디든 이어져 있어요. 일곱 항구 어디서든 같은 계좌를 보시게요.', 'Like the city built on water, our bank is joined to everywhere. At any of the seven ports you will see the same account.'],
-      ['이자는 달력으로, 신용은 사람으로 갚는 법이지요. 서두르지 않으셔도 좋아요.', 'Interest is repaid by the calendar, credit by the person. There is no need to hurry.']
+      ['이자는 달력대로, 신용은 사람으로 갚는 법이지요. 서두르지 않으셔도 좋아요.', 'Interest is counted by the calendar, credit by the person. No need to hurry.']
     ],
     overdue: ['만기가 지났어요. 저울이 기울긴 했지만 무섭게 굴 일은 없지요 — 연체 중에는 새 대출만 막아 두겠습니다.', 'The term has passed, and the scales have tipped — no need for drama: only new borrowing is barred while it is overdue.']
   },
@@ -91,7 +91,7 @@ const BANK_PORTS = {
       en: 'Exchange and vault for the merchants who trade in pepper and clove — the price of Indian Ocean spice begins at these scales.' },
     greet: [
       ['향신료마다 값이 다르듯 이자에도 값이 있지요. 오늘의 저울은 공정합니다.', 'As every spice has its price, so does interest — and today’s scales are fair.'],
-      ['고아에 드는 배마다 금고를 열어 두었습니다. 빌리고 맡기는 일, 모두 여기서 하시지요.', 'I keep the vault open for every ship that reaches Goa. Borrowing or keeping — it is all done here.'],
+      ['고아에 드는 배마다 금고를 열어 두었습니다. 빌리고 맡기는 일, 모두 여기서 하시지요.', 'I keep the vault open for every ship that reaches Goa. Borrow or store — all done here.'],
       ['후추 자루를 세는 손과 금화를 세는 손은 같은 손이지요. 틀리면 안 되니 두 번 세어 드립니다.', 'The hands that count pepper sacks are the same that count gold. Nothing may be off — so I count twice.']
     ],
     overdue: ['만기가 지났군요. 후추처럼 빚도 오래 두면 매워집니다. 연체 중에는 새 대출을 드릴 수 없습니다.', 'The term has passed. Like pepper, a debt grows hotter the longer it sits. No further loans while it is overdue.']
@@ -122,7 +122,7 @@ const BANK_PORTS = {
     greet: [
       ['아바나의 은화는 뜨겁지요. 금고에 잠시 맡겨 두면 이자가 식혀 줄 거예요.', 'Havana’s silver runs hot. Leave it in the vault a while, and the interest will cool it.'],
       ['보물선단이 뜨기 전에 장부부터 맞춰 두세요. 어디서 빌렸어도 여기서 갚을 수 있답니다.', 'Settle the books before the treasure fleet sails. Borrow anywhere — and repay here, too.'],
-      ['은괴 상자를 세는 일은 언제나 설레지요. 하지만 설레는 마음으로 장부를 쓰면 안 된답니다.', 'Counting silver chests never stops being a thrill. But a ledger should never be kept with a thrilling heart.']
+      ['은괴 상자를 세는 일은 언제나 설레지요. 하지만 설레는 마음으로 장부를 적으면 안 된답니다.', 'Counting silver chests never stops being a thrill. But a ledger should never be kept with a racing heart.']
     ],
     overdue: ['만기가 지났네요. 카리브의 태양처럼 미룬 빚도 금세 뜨거워져요. 연체 중에는 새 대출을 멈추겠습니다.', 'The term has passed. Like the Caribbean sun, an unpaid debt heats up fast. No new loans while it is overdue.']
   }

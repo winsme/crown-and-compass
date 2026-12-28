@@ -1092,7 +1092,7 @@ function trPricesHTML(pid) {
       '</div>';
   }
   h += '<div class="trnote">' +
-    T('표본 값은 매입/매도 가격입니다 · 시세는 날마다 바뀌며 소문으로 먼저 흘러나옵니다.', 'Sample prices are buy/sell · Prices shift daily and rumours travel first.') + '</div>';
+    T('표본 값은 매입/매도 가격입니다 · 시세는 날마다 바뀌며 소문으로 먼저 흘러나옵니다.', 'Shown prices are buy/sell · Prices shift daily, and rumours reach you first.') + '</div>';
   return h;
 }
 function trInvestHTML(pid) {

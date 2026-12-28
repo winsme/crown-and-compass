@@ -1662,7 +1662,7 @@ SCENES.sea = {
         /* 탈출 안내 — 5초에 한 번만 */
         if (performance.now() - (SEA.guideAt || 0) > 5000) {
           SEA.guideAt = performance.now();
-          toast(T('⛵ 해안에 걸렸습니다 — 자동 후진·해안 회피로 빠져나가는 중 (조타륜을 밀면 수동 조타)', '⛵ Caught on the shore — backing off and steering clear (push the helm to take over)'), 2600);
+          toast(T('⛵ 해안에 걸렸습니다 — 후진하며 해안을 벗어나는 중 (조타륜을 밀면 수동 조타)', '⛵ Caught on the shore — backing off and steering clear (push the helm to take over)'), 2600);
         }
         }
       } else if (SEA.slowT > 2.2 && SEA.escT <= 0 && !SEA.near) {
@@ -3236,7 +3236,7 @@ function openAutoSailSheet() {
   h += '<div class="as-head-note">' +
     T('발견한 항구를 누르면 자동항해가 시작됩니다 · 식량·물이 모자라면 「채우고 출항」을 먼저 확인합니다.',
       'Tap a discovered harbour to set sail · if stores are short you will see the “Restock & Sail” check first.') +
-    (S.mode !== 'sea' ? T(' 지금은 항구 — 고르면 출항과 함께 그 항구로 자동항해합니다.', ' In port — picking a harbour sails out and straight on to her.') : '') +
+    (S.mode !== 'sea' ? T(' 지금은 항구 — 고르면 출항과 함께 그 항구로 자동항해합니다.', ' In port — pick a harbour and sail out straight to her.') : '') +
     '</div>';
   /* 필터된 항구 — 현재 위치 → 자동항해 중 → 가까운 순 */
   let rows = pool.filter(p => asPortInRegion(p, AS_REGION));

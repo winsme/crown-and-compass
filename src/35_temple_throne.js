@@ -334,7 +334,7 @@ function throneTalk() {
         [{ label: T('물러난다', 'Step back'), icon: null, fn: throneTalk }], T('잉글랜드 여왕', 'Queen of England')) },
     { label: T('애쉬포드 경과 이야기한다', 'Speak with Lord Ashford'), icon: null, fn: () => say(T('애쉬포드 경', 'Lord Ashford'),
         T('호크… 그 이름의 배가 템스에 정박해 있다더군. 우리는 곧 다시 만나게 될 거야.',
-          'Hawk… a ship of that name lies at anchor in the Thames. We shall meet again soon.'),
+          'Hawk… a ship of that name lies at anchor in the Thames. We will meet again soon.'),
         [{ label: T('물러난다', 'Step back'), icon: null, fn: throneTalk }], T('왕실 사략선 선장', 'Captain of a royal privateer')) },
     { label: T('닫기', 'Close'), icon: null, fn: closeDialog },
   ];
@@ -388,7 +388,7 @@ function openAudience() {
     '</div>' +
     '<div class="m6decree">' + T('왕실 칙령 — ', 'Royal decree — ') + T(M6_TITLES[clamp(S.decree || 0, 0, 3)].decree, M6_DECREE_EN[clamp(S.decree || 0, 0, 3)]) + '</div>' +
     '<div class="m6warn">' + T('동맹국·자국 상선을 나포하면 면장이 박탈됩니다. 경고 뒤 또 나포하면 실제로 회수됩니다.',
-      'Taking a friendly ship forfeits the letter — a warning first, then it is truly revoked.') + '</div>' +
+      'Taking a friendly ship forfeits the letter — first a warning, then it is revoked for good.') + '</div>' +
     /* 1.1.21 — 거상의 길: 자유 항해에서 런던 알현실의 왕실 독점 칙허장 매입(해금 시) */
     ((typeof freeCharterBankHTML === 'function') ? freeCharterBankHTML() : '') +
     '<div class="m6btns" id="m6btns"></div>';

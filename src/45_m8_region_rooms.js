@@ -22,8 +22,8 @@ const M8RR_SPEC = {
     npc: { spr: 'c.npc_trade_factor', x: 342, y: 374, z: 1.95, bob: 1 },
     talk: { at: [342, 412], head: [342, 262], r: 225 },
     keeper: { ko: '마르코', en: 'Marco', role: '교역소 주인', roleEn: 'Trade broker',
-      lines: [['{city} 교역소에 온 걸 환영하네요. 향신료도 천도 다 있습니다.', 'Welcome to the {city} trade house — spice, cloth, all here.'],
-              ['장부는 거짓말을 하지 않지요. 오늘 시세를 한번 볼까요?', 'Ledgers never lie. Shall we look at today\u2019s prices?']] }
+      lines: [['{city} 교역소에 온 걸 환영합니다. 향신료도 천도 다 있지요.', 'Welcome to the {city} trade house — spice and cloth, all under one roof.'],
+              ['셈은 거짓말을 하지 않지요. 오늘 시세나 볼까요?', 'Figures never lie. Shall we look at today’s prices?']] }
   },
   med_inn: {
     walk: [[145, 205, 590, 800]],
@@ -43,7 +43,7 @@ const M8RR_SPEC = {
     npc: { spr: 'c.carpenter', x: 385, y: 648, z: 1.42, bob: 1 },
     talk: { at: [385, 686], head: [385, 534], r: 230 },
     keeper: { ko: '베토르', en: 'Vettor', role: '아르세날레 조선소 목수', roleEn: 'Shipwright of the Arsenal',
-      lines: [['보세요, 키에 대한 배가 벌써 뼈대를 갖췄답니다.', 'Look — the keel has already found her ribs.'],
+      lines: [['보세요, 새로 짓는 배에 벌써 갈비대가 붙었답니다.', 'Look — she already has her ribs on the keel.'],
               ['{city} 조선소의 목재는 물기를 잘 말려야 오래갑니다.', 'Timber at the {city} yard must dry well to last.']] }
   },
   med_guild: {
@@ -55,7 +55,7 @@ const M8RR_SPEC = {
     talk: { at: [186, 436], head: [186, 288], r: 230 },
     keeper: { ko: '니콜로', en: 'Nicolò', role: '상회 서기', roleEn: 'Guild clerk',
       lines: [['{city} 상회의 장부는 바다처럼 넓습니다. 무엇을 찾으십니까?', 'The ledgers of the {city} guild are as wide as the sea. What do you seek?'],
-              ['좋은 배 한 척에는 좋은 계약서가 따라붙는 법이지요.', 'A good ship is always followed by a good contract.']] }
+              ['좋은 배에는 좋은 계약이 따르는 법이지요.', 'A good ship draws good contracts.']] }
   },
   med_temple: {
     walk: [[150, 430, 585, 800]],
@@ -87,7 +87,7 @@ const M8RR_SPEC = {
     talk: { at: [370, 332], head: [370, 180], r: 230 },
     keeper: { ko: '아흐메트', en: 'Ahmet', role: '교역소 주인', roleEn: 'Trade broker',
       lines: [['{city}의 향신료와 비단은 유럽의 절반으로 갑니다. 골라 보세요.', 'Spice and silk of {city} travel to half of Europe. Choose well.'],
-              ['저울은 정직합니다. 값은 대화로 정하지요.', 'The scales are honest. The price, we settle by talk.']] }
+              ['저울은 정직합니다. 값은 말로 정하지요.', 'The scales are honest. The price is settled by talk.']] }
   },
   ottoman_inn: {
     walk: [[230, 178, 530, 842]],
@@ -118,7 +118,7 @@ const M8RR_SPEC = {
     npc: { spr: 'c.npc_tailor', x: 488, y: 294, z: 1.95, bob: 1 },
     talk: { at: [488, 332], head: [488, 182], r: 230 },
     keeper: { ko: '하산', en: 'Hasan', role: '상회장', roleEn: 'Guild master',
-      lines: [['{city} 상회는 신용으로 선다. 자네 배도 신용이 있는가?', 'The {city} guild stands on credit. Is your ship good for hers?'],
+      lines: [['{city} 상회는 신용 위에 서 있다. 자네 배도 신용이 있는가?', 'The {city} guild stands on credit. Is your ship good for its word?'],
               ['향료와 융단 — 상회가 손대지 않는 물건이 없지.', 'Spices and carpets — there is little the guild does not handle.']] }
   },
   ottoman_temple: {
@@ -138,7 +138,7 @@ const M8RR_SPEC = {
     npc: { spr: 'c.throne_king', x: 385, y: 322, z: 1.95, bob: 1 },
     talk: { at: [385, 392], head: [385, 210], r: 260 },
     keeper: { ko: '메흐메트', en: 'Mehmed', role: '술탄', roleEn: 'Sultan',
-      lines: [['{city}의 통치는 바다의 통치와 같다. 배 한 척으로 무엇을 보이겠느냐?', 'Rule in {city} mirrors the sea. What will one ship show me?'],
+      lines: [['{city}의 통치는 바다의 통치와 같다. 배 한 척으로 무엇을 보이겠느냐?', 'Rule in {city} mirrors the sea. What can one ship show me?'],
               ['용하다는 선장의 이야기는 내 귀에도 들어 있다. 가까이 오라.', 'Word of a capable captain reaches my ear too. Come closer.']] }
   },
 
@@ -162,7 +162,7 @@ const M8RR_SPEC = {
     npc: { spr: 'c.innk_iberia', x: 398, y: 218, z: 1.95, bob: 1 },
     talk: { at: [398, 256], head: [398, 108], r: 230 },
     keeper: { ko: '카르멘', en: 'Carmen', role: '여관 주인', roleEn: 'Innkeeper',
-      lines: [['어서 오세요, 선장님. {city}의 포도주가 막 익었답니다.', 'Welcome, captain. The wine of {city} has just come into its own.'],
+      lines: [['어서 오세요, 선장님. {city}의 포도주가 막 익었답니다.', 'Welcome, Captain. The wine of {city} has just come into its own.'],
               ['긴 항해 끝엔 따뜻한 잠자리가 최고지요 — 방을 잡아 드릴게요.', 'After a long voyage a warm bed is best — I will keep one for you.']] }
   },
   iberia_ship: {
@@ -185,8 +185,8 @@ const M8RR_SPEC = {
     npc: { spr: 'c.bank_clerk', x: 386, y: 424, z: 1.95, bob: 1 },
     talk: { at: [386, 443], head: [386, 290], r: 300 },
     keeper: { ko: '로드리고', en: 'Rodrigo', role: '상회 서기', roleEn: 'Guild clerk',
-      lines: [['{city}의 콘술라도 장부는 정확합니다. 계약서를 펼쳐 보시지요.', 'The Consulado of {city} keeps exact books. Let us open the contract.'],
-              ['신대륙 항로의 몫은 여기 앉아 정해집니다.', 'The share of the Indies route is settled right at this table.']] }
+      lines: [['{city} 콘술라도의 장부는 정확합니다. 계약서를 펼쳐 보시지요.', 'The Consulado of {city} keeps exact books. Let us open the contract.'],
+              ['신대륙 항로의 몫은 이 책상에서 갈립니다.', 'The Indies route is carved up at this very desk.']] }
   },
   iberia_temple: {
     walk: [[140, 596, 600, 800]],
@@ -195,7 +195,7 @@ const M8RR_SPEC = {
     npc: { spr: 'c.cath_friar', x: 376, y: 614, z: 1.9, bob: 1 },
     talk: { at: [376, 652], head: [376, 500], r: 230 },
     keeper: { ko: '토마스', en: 'Tomás', role: '성전 사제', roleEn: 'Friar',
-      lines: [['먼 바다를 건너온 이에게 이 제단은 늘 열려 있지요.', 'To those who crossed far waters, this altar is always open.'],
+      lines: [['먼 바다를 건너온 이에게 이 제단은 늘 열려 있지요.', 'To any who crossed far waters, this altar is always open.'],
               ['{city}의 금빛 제단은 바다가 준 은으로 빚어졌습니다.', 'The golden altar of {city} was cast from silver the sea gave up.']] }
   },
   iberia_throne: {
@@ -204,7 +204,7 @@ const M8RR_SPEC = {
     npc: { spr: 'c.throne_chamberlain', x: 381, y: 386, z: 1.85, bob: 1 },
     talk: { at: [381, 452], head: [381, 270], r: 260 },
     keeper: { ko: '펠리페', en: 'Felipe', role: '총독', roleEn: 'Viceroy',
-      lines: [['{city}의 왕관은 대양의 항로를 지키는 몫이오. 그대는 무엇을 바치겠소?', 'The crown of {city} guards the ocean routes. What do you bring to it?'],
+      lines: [['{city}의 왕관은 대양의 항로를 지키는 자리요. 그대는 무엇을 바치겠소?', 'The crown of {city} guards the ocean routes. What do you bring to it?'],
               ['정복자의 후예는 바다 끝까지 이름을 남긴다. 그대의 배는 어디까지 갔는가?', 'Heirs of the conquerors write their names to the sea\u2019s edge. How far has your ship gone?']] }
   },
 
@@ -289,7 +289,7 @@ const M8RR_SPEC = {
     talk: { at: [360, 508], head: [360, 356], r: 230 },
     keeper: { ko: '코피', en: 'Kofi', role: '교역소 주인', roleEn: 'Trade broker',
       lines: [['{city} 교역소는 금가루와 상아, 정향까지 다 있습니다. 무엇을 찾으십니까?', 'The {city} trade house deals in gold dust, ivory and cloves alike. What do you seek?'],
-              ['저울은 정직합니다. 값은 장부와 대화로 정하지요.', 'The scales are honest. The price we settle by ledger and talk.']] }
+              ['저울은 정직합니다. 값은 흥정으로 정하지요.', 'The scales are honest. The price is settled by haggling.']] }
   },
   africa_inn: {
     walk: [[40, 280, 690, 898]],
@@ -373,7 +373,7 @@ const M8RR_SPEC = {
     talk: { at: [282, 486], head: [282, 184], r: 232 },
     keeper: { ko: '데브', en: 'Dev', role: '교역소 주인', roleEn: 'Trade broker',
       lines: [['{city} 교역소에는 후추와 계피, 면직물까지 다 있습니다. 무엇을 찾으십니까?', 'The {city} trade house keeps pepper, cinnamon and cotton cloth alike. What do you seek?'],
-              ['저울은 정직합니다. 값은 장부와 대화로 정하지요.', 'The scales are honest. The price we settle by ledger and talk.']] }
+              ['저울은 정직합니다. 값은 흥정으로 정하지요.', 'The scales are honest. The price is settled by haggling.']] }
   },
   india_sea_inn: {
     walk: [[205, 250, 505, 935]],
@@ -465,7 +465,7 @@ const M8RR_SPEC = {
     talk: { at: [240, 486], head: [240, 184], r: 240 },
     npc: { spr: 'c.ea_guild', x: 236, y: 302, z: 1.40, bob: 1 },
     keeper: { ko: '황덕명', en: 'Huang Deming', role: '상회장', roleEn: 'Guild master',
-      lines: [['{city} 상회는 신용으로 섭니다. 자네 배도 신용이 있는가?', 'The {city} guild stands on credit. Is your ship good for hers?'],
+      lines: [['{city} 상회는 신용으로 섭니다. 자네 배는 신용이 있나?', 'The {city} guild stands on credit. Is your ship good for its word?'],
               ['은괴 상자와 장부는 늘 이 책상 위에서 대조하지요.', 'Chests of silver and the ledgers are always checked at this desk.']] }
   },
   east_asia_throne: {
@@ -528,7 +528,7 @@ const M8RR_SPEC = {
     talk: { at: [240, 486], head: [240, 184], r: 240 },
     npc: { spr: 'c.kr_guild', x: 236, y: 302, z: 1.40, bob: 1 },
     keeper: { ko: '김득수', en: 'Kim Duksu', role: '상방 행수', roleEn: 'Guild steward',
-      lines: [['{city} 상방은 신용으로 섭니다. 자네 배도 신용이 있는가?', 'The {city} guild stands on credit. Is your ship good for hers?'],
+      lines: [['{city} 상방은 신용으로 섭니다. 자네 배는 신용이 있나?', 'The {city} guild stands on credit. Is your ship good for its word?'],
               ['삼베와 인삼 자루는 늘 이 책상 위에서 저울에 답니다.', 'Sacks of hemp and ginseng are always weighed on this desk.']] }
   },
   korea_throne: {
@@ -591,7 +591,7 @@ const M8RR_SPEC = {
     talk: { at: [240, 486], head: [240, 184], r: 240 },
     npc: { spr: 'c.jp_guild', x: 236, y: 302, z: 1.40, bob: 1 },
     keeper: { ko: '리에몬', en: 'Riemon', role: '상관 행수', roleEn: 'Guild steward',
-      lines: [['{city} 상관은 신용으로 섭니다. 자네 배도 신용이 있는가?', 'The {city} guild stands on credit. Is your ship good for hers?'],
+      lines: [['{city} 상관은 신용으로 섭니다. 자네 배는 신용이 있나?', 'The {city} guild stands on credit. Is your ship good for its word?'],
               ['은괴 상자와 장부는 늘 이 책상 위에서 대조하지요.', 'Chests of silver and the ledgers are always checked at this desk.']] }
   },
   japan_throne: {
@@ -647,7 +647,7 @@ const M8RR_SPEC = {
     npc: { spr: 'c.na_ship', x: 305, y: 372, z: 1.40, bob: 1 },
     talk: { at: [305, 458], head: [305, 296], r: 232 },
     keeper: { ko: '에번', en: 'Evan', role: '조선소 목수', roleEn: 'Shipwright',
-      lines: [['보십시오, 참나무 골격이 바닥에 올라앉았습니다. 조수들이 꽁다리를 대고 있지요.', 'Look — the oak frame is up on the stocks and the lads are fitting the ribs.'], ['이 배가 뜨면 뉴펀들랜드 어장까지 한 달이면 다녀올 겁니다.', 'When she floats she will make Newfoundland and back in a month.']] }
+      lines: [['보십시오, 참나무 골격이 바닥에 올라앉았습니다. 조수들이 갈비대를 맞추고 있지요.', 'Look — the oak frame is up on the stocks and the lads are fitting the ribs.'], ['이 배가 뜨면 뉴펀들랜드 어장까지 한 달이면 다녀올 겁니다.', 'When she floats she will make Newfoundland and back in a month.']] }
   },
   north_america_guild: {
     walk: [[95, 230, 690, 905]],
@@ -657,7 +657,7 @@ const M8RR_SPEC = {
     npc: { spr: 'c.na_guild', x: 582, y: 375, z: 1.40, bob: 1 },
     talk: { at: [582, 468], head: [582, 306], r: 232 },
     keeper: { ko: '조너선', en: 'Jonathan', role: '상회장', roleEn: 'Guild master',
-      lines: [['{city} 상회는 신용으로 섭니다. 장부에 적힌 이름은 대양을 건너도 지켜지지요.', 'The {city} guild stands on credit. A name in the ledger is honoured across the ocean.'], ['선장, 귀하의 배는 신용이 충분합니까?', 'Captain, is your ship good for her credit?']] }
+      lines: [['{city} 상회는 신용으로 섭니다. 장부에 적힌 이름은 대양을 건너도 지켜지지요.', 'The {city} guild stands on credit. A name in the ledger is honoured across the ocean.'], ['선장, 그 배의 신용은 충분합니까?', 'Captain, is your ship’s credit good enough?']] }
   },
   north_america_throne: {
     walk: [[55, 340, 680, 905]],

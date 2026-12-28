@@ -26,7 +26,7 @@ function tavernSetActs() {
 function mollyTalk() {
   TAVX.where = 'london';
   const hi = S.molly === 0
-    ? T('어서 와요, 선장님. 바람이 좋은 날은 손님도 많아서 좋아요.', 'Come in, captain. A good wind brings good company.')
+    ? T('어서 와요, 선장님. 바람이 좋은 날은 손님도 많아서 좋아요.', 'Come in, Captain. A good wind brings good company.')
     : T('또 오셨네요, 호크 선장. 오늘은 테이블에 앉으시겠어요?', 'Back again, Captain Hawk. Will you take a seat at the table?');
   say('몰리 페어윈', hi, [
     { label: T('테이블에 앉는다 — 블랙잭 · 주사위', 'Sit at the table — blackjack · dice'), icon: 'dice', fn: () => { closeDialog(); tavOpen('bj', 'talk'); } },

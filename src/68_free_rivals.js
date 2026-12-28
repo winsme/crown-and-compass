@@ -403,7 +403,7 @@ const FREE_ADVISOR_LINES = {
       en: 'Our first rumour of a world wonder has come in. A faint search zone now marks the world chart — sail to those waters yourself. Close in on the coast and “Land here” opens.' }),
     supply: c => ({ ko: '식량과 물이 눈에 띄게 줄었습니다. ' + (c.port ? c.port.ko + '처럼 ' : '') + '가까운 보급항에 들러 채우세요. 빈 창고로 나선 원정은 장부에 손실부터 적히는 법입니다.',
       en: 'Food and water are running low. ' + (c.port ? 'Put in at a supply port such as ' + c.port.en + ' and top up. ' : 'Put in at the nearest supply port before we drop below three days. ') + 'A voyage that sails on empty stores books its losses first.' }),
-    conquered: c => ({ ko: c.reg.ko + ' 제압을 축하드립니다. 관세 면제에 특산 10% 할인 — 장부에 큰 몫입니다. ' + (c.next ? '다음은 ' + c.next.reg.ko + '의 ' + c.next.nm.ko + '입니다. 항구 투자도 차분히 이어 가시죠.' : '이제 다섯 해역이 모두 장부에 올랐습니다. 참 알아보기 힘든 큰 장부를 만드셨습니다, 선장님.'),
+    conquered: c => ({ ko: c.reg.ko + ' 제압을 축하드립니다. 관세 면제에 특산 10% 할인 — 큰 몫을 챙기셨네요. ' + (c.next ? '다음은 ' + c.next.reg.ko + '의 ' + c.next.nm.ko + '입니다. 항구 투자도 차분히 이어 가시죠.' : '이제 다섯 해역이 모두 장부에 올랐습니다. 참 보기 드문 큰 장부를 만드셨습니다, 선장님.'),
       en: c.reg.en + ' is ours at last. Customs waived and local goods ten percent cheaper — a fine line in the ledger. ' + (c.next ? 'Next: ' + c.next.nm.en + ' of ' + c.next.reg.en + '. Let us keep the port investments coming, calmly.' : 'All five seas are entered in the ledger now. What a remarkable book you have kept, Captain.') }),
     finish: c => ({ ko: '선장님, 장부를 끝까지 맞춰 봤습니다. 다섯 해역 상관에 네 대양 교역축, 그리고 황금 봉랍이 찍힌 칙허장까지 — 이만한 장부는 처음입니다. 이제 누구도 선장님을 「바다의 거상」이라 부르는 걸 망설이지 않겠지요.',
       en: 'Captain, the books balance to the last line — five branch offices, four golden trade axes, and now the charter under its golden seal. I have never kept a finer ledger. No one will hesitate to call you Merchant Prince of the Sea now.' }),
@@ -2917,7 +2917,7 @@ const FREE_RIVAL_TALK = {
       { w: 'r', ko: '한 번만 더 내 항로를 건드리면, 그다음 인사는 나침반이 아니라 포문으로 하겠소.', en: 'Touch my lanes one more time, and my next greeting comes from the gunports, not a compass.' }
     ],
     duel70: [
-      { w: 'r', ko: '끝내 여기까지 왔군요. 자네 깃발이 내 북해의 반을 가리고 있소.', en: 'So you have come this far after all. Your colours now cover half my North Sea.' },
+      { w: 'r', ko: '끝내 여기까지 왔군. 자네 깃발이 내 북해의 반을 가리고 있소.', en: 'So you have come this far after all. Your colours now cover half my North Sea.' },
       { w: 'h', ko: '물러설 생각은 없습니다. 이 바다의 몫은 직접 겨루어 정하죠.', en: 'I have no intention of backing down. Let us settle this sea’s share face to face.' },
       { w: 'r', ko: '좋아. 나는 서른 해 동안 이 바다에서 서약을 지켜 왔소. 오늘 그 서약이 얼마짜리인지 보여 주겠소.', en: 'Good. I have kept my oath on this water for thirty years. Today I will show you what it is worth.' },
       { w: 'r', ko: '「북풍의 서약」, 돛을 올려라! 북해가 누구 편인지 가려 보자!', en: 'Northwind Oath — make sail! Let the North Sea show whose side it takes!' }
@@ -2935,7 +2935,7 @@ const FREE_RIVAL_TALK = {
       { w: 'n', ko: '한스 베버가 「북풍의 서약」의 깃발을 접고 함부르크의 안개 속으로 조용히 물러났다.', en: 'Hans Weber folds the banner of “Northwind Oath” and slips quietly away into the Hamburg fog.' }
     ],
     lose: [
-      { w: 'r', ko: '훌륭한 포격이었소. 다만 북해에서 내 서약을 꺾으려면 서른 해는 더 항해해야 할걸.', en: 'A fine broadside. But to break my oath in the North Sea, you will need thirty more years of sailing.' },
+      { w: 'r', ko: '훌륭한 포격이었소. 다만 북해에서 내 서약을 꺾으려면 서른 해는 더 항해해야 할 것이오.', en: 'A fine broadside. But to break my oath in the North Sea, you will need thirty more years of sailing.' },
       { w: 'h', ko: '…배를 고쳐 다시 오겠습니다. 그때 서약을 듣겠습니다.', en: '…I will mend my ship and come back. Then you can tell me about your oath.' }
     ]
   },
@@ -2957,7 +2957,7 @@ const FREE_RIVAL_TALK = {
       { w: 'r', ko: '「금빛 저울」, 포문을 열어라! 베네치아의 계산은 한 번도 틀린 적이 없어요.', en: 'Golden Scale — open the gunports! Venice’s arithmetic has never once been wrong.' }
     ],
     win: [
-      { w: 'r', ko: '…금빛 저울이 이렇게 기울어 본 건 처음이에요. 선장, 당신은 계산 이상의 걸 가지고 있군요.', en: '…The Golden Scale has never tipped like this. Captain, you have something beyond arithmetic.' },
+      { w: 'r', ko: '…금빛 저울이 이렇게 기울어 본 건 처음이에요. 선장, 당신은 계산 밖의 걸 가지고 있군요.', en: '…The Golden Scale has never tipped like this. Captain, you have something beyond arithmetic.' },
       { w: 'h', ko: '저울은 정직하다고 하셨지요. 오늘은 제 쪽이 무거웠습니다.', en: 'You said the scale is honest. Today mine was the heavier pan.' },
       { w: 'r', ko: '지중해의 몫은 가져가세요. 다만 기억하세요 — 저울은 언제든 다시 기울 수 있다는 것을.', en: 'Take the Mediterranean’s share. But remember — the scales can tip again at any hour.' },
       { w: 'n', ko: '비앙카가 금빛 저울을 내려놓았다. 찢긴 돛과 함께 황금 저울 상단의 깃발이 물 위로 내려앉았다.', en: 'Bianca sets down her golden scales. With her tattered sails, the banner of the Golden Scale sinks onto the water.' }
@@ -2986,9 +2986,9 @@ const FREE_RIVAL_TALK = {
       { w: 'r', ko: '몬순이 바뀔 때까지는… 내 바다에서 발을 조심하는 게 좋을 걸세.', en: 'Until the monsoon turns… mind where you step in my sea.' }
     ],
     duel70: [
-      { w: 'r', ko: '정말 끝까지 왔군! 자네 깃발이 사암의 왕관보다 높이 떴어.', en: 'You truly came all the way! Your banner flies higher than the Sandstone Crown itself.' },
+      { w: 'r', ko: '정말 끝까지 왔군! 자네 깃발이 사암의 왕관보다 높이 떴어.', en: 'You came all the way after all! Your banner flies higher than the Sandstone Crown itself.' },
       { w: 'h', ko: '향신료의 값은 바람이 정해도, 이 바다의 주인은 배가 정하지요.', en: 'The wind may set the price of spice — but the master of this sea is settled by ships.' },
-      { w: 'r', ko: '호탕한 대답이군! 마음에 들었어. 사암 위에 왕관을 얹을 자격이 있는지, 오늘 직접 보여 보게나!', en: 'A bold answer! I like it. Show me today whether you are fit to set a crown on this sandstone!' },
+      { w: 'r', ko: '호탕한 대답이군! 마음에 들었네. 사암 위에 왕관을 얹을 자격이 있는지, 오늘 직접 보여 보게나!', en: 'A bold answer! I like it. Show me today whether you are fit to set a crown on this sandstone!' },
       { w: 'r', ko: '「사암의 왕관」, 돛을 펴라! 몬순이 어느 쪽을 밀어 주는지 보자고!', en: 'Sandstone Crown — spread the sails! Let us see which way the monsoon pushes!' }
     ],
     win: [
@@ -3013,7 +3013,7 @@ const FREE_RIVAL_TALK = {
       { w: 'r', ko: '부산포 장터에 낯선 깃이 걸렸습니다. 창해 상단의 장부에 없는 이름이라, 직접 보러 왔지요.', en: 'A strange banner has gone up in Busanpo’s market — a name in no ledger of the Azure Sea Company. So I came to see it myself.' },
       { w: 'h', ko: '창해 상단의 진명 상단장. 동쪽 바다가 당신 손에 있다고 들었습니다.', en: 'Guild Master Jin Myeong of the Azure Sea Company. They say the eastern waters lie in your keeping.' },
       { w: 'r', ko: '쥐었다기보다는, 잠시 맡아 두고 있을 뿐입니다. 바다는 모든 강이 모인 뒤에야 주인이 정해지는 법이지요.', en: 'Kept? Rather, I am only holding them for a time. A sea finds its master only after every river has come down to it.' },
-      { w: 'r', ko: '선장의 강물이 어디까지 흐르는지, 이 청룡의 눈으로 지켜보겠습니다.', en: 'I shall watch with the Azure Dragon’s eye, to see how far your river runs.' }
+      { w: 'r', ko: '선장의 강물이 어디까지 흐르는지, 이 청룡의 눈으로 지켜보겠습니다.', en: 'I will watch with the Azure Dragon’s eye, to see how far your river runs.' }
     ],
     warn35: [
       { w: 'r', ko: '바다 건너 마카오의 창고에서도 선장의 이름이 오르내리더군요. 그 물결은 머지않아 이 부산포까지 밀려오겠지요.', en: 'They speak of you in the warehouses of Macao, Captain. That tide will reach Busanpo before long.' },
@@ -3063,7 +3063,7 @@ const FREE_RIVAL_TALK = {
     ],
     win: [
       { w: 'r', ko: '…하! 황금 독수리가 떨어진 건 처음이야. 네 포문, 정말 독하네.', en: '…Ha! The Golden Eagle has never been shot down before. Those guns of yours are vicious.' },
-      { w: 'h', ko: '당신의 날개는 정말 강했습니다. 이 바다를 지키기에 충분한 상대였습니다.', en: 'Your wings were strong indeed — a foe worthy of this sea.' },
+      { w: 'h', ko: '당신의 날개는 정말 강했습니다. 이 바다를 지키기에 충분한 상대였습니다.', en: 'Your wings were strong — a foe worthy of this sea.' },
       { w: 'r', ko: '신대륙의 바다는 이제 네 것이야. 보물선단도, 은의 항로도. …근데 언젠가 기억해 — 독수리는 떨어진 자리에서 다시 날아올라.', en: 'The New World’s seas are yours now — fleet, silver roads, all of it. …But remember: an eagle rises again from where it fell.' },
       { w: 'n', ko: '카르멘 베가가 황금 독수리 깃을 찢어 바다에 던졌다. 신대륙의 파도가 그 깃을 삼켰다.', en: 'Carmen Vega tears the golden eagle banner and casts it on the swell. The waves of the New World swallow it.' }
     ],

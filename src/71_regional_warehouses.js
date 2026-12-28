@@ -103,7 +103,7 @@ const WH_PORTS = {
     greet: [
       ['고아 창고에 오신 것을 환영합니다. 향신료는 자루로 세고, 보관비는 1칸당 30일 10 G로 셉니다.', 'Welcome to the Goa warehouse. Spice is counted in sacks, and storage at ten gold a slot for thirty days.'],
       ['후추 자루가 넘치면 여기 내려 놓으세요. 비에 젖은 자루는 값을 잃습니다.', 'When the pepper sacks overflow, set them down here. A wet sack loses its price.'],
-      ['전 창고 현황에 다른 항구의 폭등이 뜨면, 제가 먼저 「팔아 보시겠습니까?」 하고 묻는 셈이지요.', 'When “All warehouses” shows a spike in another harbour, it is my way of asking whether you mean to sell.']
+      ['전 창고 현황에 다른 항구의 폭등이 뜨면, 제가 먼저 「팔아 보시겠습니까?」 하고 묻는 셈이지요.', 'When “All warehouses” flags a spike in another harbour, think of it as me asking whether you mean to sell.']
     ]
   },
   busanpo: {

@@ -21,7 +21,7 @@ const M8P = {
     zones: [{ id: 'Z1', ko: '양털 부두', en: 'Wool quay', x: 220 }, { id: 'Z2', ko: '철물 거리', en: 'Iron row', x: 560 }, { id: 'Z3', ko: '크레인 마당', en: 'Crane yard', x: 900 }],
     walk: [[20, 170, 1080, 280]],
     doors: [{ x: 90, y: 190, kind: 'trade' }, { x: 1010, y: 176, kind: 'inn' }],
-    spots: [{ x: 700, y: 400, ko: '무쇠 덩이', en: 'Iron pigs', lines: ['대서양으로 나갈 배들은 여기서 무쇠를 싣습니다.', '브리스틀 장부엔 무쇠와 양털이 절반입니다.'] }],
+    spots: [{ x: 700, y: 400, ko: '무쇠 덩이', en: 'Iron pigs', lines: ['대서양으로 나갈 배들은 여기서 무쇠를 싣습니다.', '브리스틀의 장부를 펴면 무쇠와 양털이 절반을 차지하지요.'] }],
     walkers: [{ wt: 'sailor', pts: [[180, 380], [520, 380], [520, 300], [180, 300]], ko: '부두 인부', en: 'Docker' },
       { wt: 'merchant', pts: [[760, 400], [1040, 400]], ko: '양털 상인', en: 'Wool merchant' }]
   },
@@ -38,7 +38,7 @@ const M8P = {
     zones: [{ id: 'Z1', ko: '세관 회랑', en: 'Customs arcade', x: 260 }, { id: 'Z2', ko: '은 수송 거리', en: 'Silver road', x: 760 }, { id: 'Z3', ko: '황금의 탑', en: 'Torre del Oro', x: 1240 }],
     walk: [[0, 150, 690, 270], [690, 300, 460, 120], [1150, 250, 250, 200]],
     doors: [{ x: 270, y: 262, kind: 'trade' }, { x: 455, y: 190, kind: 'inn' }],
-    spots: [{ x: 1240, y: 380, ko: '황금의 탑', en: 'Torre del Oro', lines: ['탑 아래 사슬이 강을 가로지릅니다. 은을 실은 배를 지키는 닻이죠.', '세비야의 은은 유럽 절반의 값을 흔듭니다.'] }],
+    spots: [{ x: 1240, y: 380, ko: '황금의 탑', en: 'Torre del Oro', lines: ['탑 아래 사슬이 강을 가로지릅니다. 은을 실은 배를 지키는 닻이죠.', '세비야의 은이 유럽 절반의 시세를 흔듭니다.'] }],
     walkers: [{ wt: 'merchant', pts: [[60, 380], [620, 380], [620, 330], [60, 330]], ko: '은 수송 서기', en: 'Silver clerk' },
       { wt: 'gentleman', pts: [[760, 400], [1100, 400]], ko: '연맹 전령', en: 'League courier' }]
   },
@@ -47,7 +47,7 @@ const M8P = {
     zones: [{ id: 'Z1', ko: '청어 부두', en: 'Herring quay', x: 300 }, { id: 'Z2', ko: '호이스트 거리', en: 'Hoist street', x: 800 }, { id: 'Z3', ko: '운하 입구', en: 'Canal mouth', x: 1240 }],
     walk: [[20, 340, 1500, 140], [410, 350, 90, 60], [1080, 355, 90, 60]],
     doors: [{ x: 455, y: 362, kind: 'trade' }, { x: 1125, y: 365, kind: 'inn' }],
-    spots: [{ x: 1280, y: 430, ko: '청어 통', en: 'Herring barrels', lines: ['이 통 하나가 함부르크까지 깨지지 않고 갑니다.', '암스테르담의 청어는 절이는 소금부터 다릅니다.'] }],
+    spots: [{ x: 1280, y: 430, ko: '청어 통', en: 'Herring barrels', lines: ['이 통 하나는 함부르크까지 깨지지 않고 갑니다.', '암스테르담의 청어는 절이는 소금부터 다릅니다.'] }],
     walkers: [{ wt: 'merchant', pts: [[120, 460], [520, 460], [520, 405], [120, 405]], ko: '청어 상인', en: 'Herring trader' },
       { wt: 'woman', pts: [[700, 455], [1000, 455]], ko: '운하 아낙', en: 'Canal woman' }]
   },
@@ -200,7 +200,7 @@ const M8_ROOMNAME = {
 const M8_LINES = [
   ['오늘 부두는 조용합니다. 바람만 세지요.', 'The quay is quiet today. Only the wind is loud.'],
   ['출항하려면 돛이 마를 때까지 기다리시오.', 'Wait for the sails to dry before you sail.'],
-  ['이 항구 물건은 값이 오르내립니다. 아침에 장부를 보시오.', 'Prices shift here. Check the ledger in the morning.'],
+  ['이 항구 물건은 값이 오르내립니다. 아침에 장부를 보시오.', 'Prices shift quickly here. Check the board in the morning.'],
   ['배 한 척 값보다 사람 하나 값이 무겁다던 시절이 있었지요.', 'There was a time a man cost more than a ship.']
 ];
 

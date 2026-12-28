@@ -248,8 +248,8 @@ const M6_REGION_GOODS = {
 const M6_QUEST_STORY = {
   west_eu: {
     haul: { who: { ko: '런던 직물 조합의 서기', en: 'Clerk of the London cloth guild' },
-      quote: { ko: '템스 안개로 모직물 배가 묶였습니다. 이 짐을 오늘 안에 부쳐 주십시오.', en: 'The Thames fog has tied up the wool barges. Get this load through today, please.' },
-      tale: { ko: '플리머스의 창고 주인이 겨울 옷감을 기다리다 벼랑 끝에 섰습니다. 한 짐이면 그 집 겨울이 버핍니다.', en: 'A Plymouth warehouse keeper is at the cliff edge waiting for winter cloth. One load keeps his household through the winter.' } },
+      quote: { ko: '템스 안개로 모직물 배가 발이 묶였습니다. 이 짐을 오늘 안에 부쳐 주십시오.', en: 'The Thames fog has tied up the wool barges. Get this load through today, please.' },
+      tale: { ko: '플리머스의 창고 주인이 겨울 옷감을 기다리다 벼랑 끝에 섰습니다. 한 짐이면 그 집 겨울은 무사히 납니다.', en: 'A Plymouth warehouse keeper is at the cliff edge waiting for winter cloth. One load keeps his household through the winter.' } },
     escort: { who: { ko: '도버 세관의 늙은 관리', en: 'Old clerk of Dover customs' },
       quote: { ko: '해협에 사략선이 늘었습니다. 이 상선을 부두 안까지 데려다주십시오.', en: 'Privateers have thickened in the strait. See this merchantman safe to her quay.' },
       tale: { ko: '선주는 가족을 배에 태운 채 출항 날짜를 미루고 있습니다. 호위 한 척이면 떠날 수 있다고 합니다.', en: 'Her master keeps delaying the sailing with his family aboard. With one escort he says he can finally leave.' } },
@@ -259,8 +259,8 @@ const M6_QUEST_STORY = {
   },
   iberia: {
     haul: { who: { ko: '리스본 소금 상회의 대리', en: 'Factor of the Lisbon salt house' },
-      quote: { ko: '타구스 강 어귀에 소금 장부가 묶였소. 이 짐을 실어 내면 상회가 숨을 돌리오.', en: 'The salt ledgers are frozen at the mouth of the Tagus. Carry this load and the house can breathe.' },
-      tale: { ko: '봉쇄 이후 곡물 값이 흔들리자 소금까지 동이 나고 있습니다. 부두마다 장부를 든 사람들이 줄을 섰습니다.', en: 'Since the blockade grain prices have swung and now salt is running out. Ledger-holders queue on every quay.' } },
+      quote: { ko: '타구스 강 어귀에 소금 배들이 묶여 있소. 이 짐을 실어 내면 상회가 숨을 돌리오.', en: 'The salt barges are tied up at the mouth of the Tagus. Carry this load and the house can breathe.' },
+      tale: { ko: '봉쇄 이후 곡물 값이 흔들리자 소금까지 동이 나고 있습니다. 부두마다 장부를 낀 상인들이 줄을 섰습니다.', en: 'Since the blockade grain prices have swung and now salt is running out. Ledger-holders queue on every quay.' } },
     escort: { who: { ko: '세비야 은 수송 사무소의 서기', en: 'Clerk of the Seville silver office' },
       quote: { ko: '은괴 상자를 싣는 배에 검은 돛이 따라붙고 있습니다. 부두까지 호위해 주십시오.', en: 'A black sail is trailing the ship carrying silver chests. Escort her to the quay.' },
       tale: { ko: '수송 명세서에 적힌 값보다 배에 실린 은이 무겁습니다. 누군가 이 배를 원하고 있습니다.', en: 'The silver aboard weighs heavier than the manifest says. Someone wants this ship.' } },
@@ -270,8 +270,8 @@ const M6_QUEST_STORY = {
   },
   north_eu: {
     haul: { who: { ko: '암스테르담 조합의 창고지기', en: 'Warehouse keeper of the Amsterdam chamber' },
-      quote: { ko: '청어절임 독이 비어 가고 있습니다. 이 통들을 실어 주시면 겨울 장부가 맞습니다.', en: 'The herring barrels are running empty. Carry these casks and the winter ledger balances.' },
-      tale: { ko: '동쪽 항구의 소금 창고가 닫혀 청어 절임이 귀해졌습니다. 겨울 전에 한 몫을 넘겨야 합니다.', en: 'With the eastern salt houses shut, pickled herring has become precious. A share must pass before winter.' } },
+      quote: { ko: '청어절임 독이 비어 가고 있습니다. 이 통들을 실어 주시면 겨울 셈이 맞아떨어집니다.', en: 'The herring barrels are running empty. Carry these casks and the winter ledger balances.' },
+      tale: { ko: '동쪽 항구의 소금 창고가 닫혀 청어 절임이 귀해졌습니다. 겨울 전에 한 몫은 챙겨야 합니다.', en: 'With the eastern salt houses shut, pickled herring has become precious. We need our share turned before winter.' } },
     escort: { who: { ko: '함부르크 목재 상인', en: 'Hamburg timber merchant' },
       quote: { ko: '참나무 배가 해적에게 겁을 먹고 출항을 미루고 있습니다. 호위가 필요합니다.', en: 'The oak ship sits afraid of pirates and will not sail. She needs an escort.' },
       tale: { ko: '조선소의 새 배가 기다리는 목재입니다. 하루 늦으면 계약이 깨집니다.', en: 'A new hull at the yard is waiting on this timber. A day late and the contract breaks.' } },
@@ -284,7 +284,7 @@ const M6_QUEST_STORY = {
       quote: { ko: '유리 상자를 늦으면 조합 면허가 흔들립니다. 제발 오늘 안에 부쳐 주십시오.', en: 'One late crate of glass and the guild licence wobbles. Get it there today, please.' },
       tale: { ko: '공방 주인은 가마 불을 끄지 못한 채 납기일을 세고 있습니다. 한 상자면 위기를 넘깁니다.', en: 'The master keeps the furnace lit and counts the deadline. One crate carries them past the crisis.' } },
     escort: { who: { ko: '제노바 선주의 미망인', en: 'Widow of a Genoese shipowner' },
-      quote: { ko: '남편의 배를 부두까지 호위해 주세요. 아이들과 배 한 척뿐입니다.', en: 'Escort my husband’s ship to the quay. It is only the children and one ship left.' },
+      quote: { ko: '남편의 배를 부두까지 호위해 주세요. 아이들과 배 한 척뿐입니다.', en: 'Escort my husband’s ship to the quay. All I have left is the children and one ship.' },
       tale: { ko: '보험을 들어 주지 않겠다는 통고가 온 뒤로 불길한 배가 미행하고 있습니다.', en: 'Since the notice refusing cover came, an ill-omened ship follows at her heels.' } },
     raid: { who: { ko: '알렉산드리아 곡물 중개인', en: 'Alexandria grain broker' },
       quote: { ko: '곡물 배 둘레를 맴도는 해적선을 쫓아 주시오. 이번 겨울 곡물 값이 걸려 있소.', en: 'Drive off the pirate circling our grain ships. This winter’s grain price hangs on it.' },
@@ -354,18 +354,18 @@ const M6_SPECIAL = {
     title: { ko: '케이프 앞바다의 표류선', en: 'The Drifting Ship off the Cape' },
     cond: { ko: '바다에서 해적·밀수선 1척을 격파하거나 나포', en: 'Sink or capture one pirate or smuggler ship at sea' },
     intro: [
-      { ko: '선장, 나는 칼렘베. 이 바다를 사십 년 넘게 읽어 온 항해사요.', en: 'Captain, I am Kalembe — a navigator who has read this sea for forty years.' },
-      { ko: '케이프 앞바다 표류선에서 겨울 보급이 통째로 사라졌어요. 검은 돛 한 척이야. 놈을 잡으면 내가 직접 키를 잡겠소.', en: 'A winter supply vanished off a drifting ship at the Cape — one black sail. Take him, and I will take your helm.' }
+      { ko: '선장, 나는 칼렘베. 이 바다를 사십 년 넘게 읽어 온 항해사일세.', en: 'Captain, I am Kalembe — a navigator who has read this sea for forty years.' },
+      { ko: '케이프 앞바다 표류선에서 겨울 보급이 통째로 사라졌네. 검은 돛 한 척일세. 놈을 잡으면 내가 직접 키를 잡겠네.', en: 'A winter supply vanished off a drifting ship at the Cape — one black sail. Take him, and I will take your helm.' }
     ],
     accept: { ko: '표류선의 밀수선을 잡겠다 — 의뢰 수락', en: 'Take the smuggler — accept the commission' },
-    thanks: { ko: '자네 덕분에 케이프의 겨울이 살았어. 내 키를 맡기지 — 원양의 역풍도 보급 걱정 없이 버틸 거야.', en: 'You saved a Cape winter today. Take my helm — we will weather the ocean headwinds without worrying over stores.' }
+    thanks: { ko: '자네 덕분에 케이프의 겨울이 살았네. 내 키를 맡기지 — 원양의 역풍도 보급 걱정 없이 버티게 될 걸세.', en: 'You saved a Cape winter today. Take my helm — we will weather the ocean headwinds without worrying over stores.' }
   },
   arjun: {
     key: 'arjun', comp: 'arjun', port: 'goa', kind: 'battle', enemy: 'smuggler_junk', reward: 600, fame: 12,
     title: { ko: '몬순 해협의 밀수선', en: 'The Smuggler in the Monsoon Strait' },
     cond: { ko: '바다에서 해적·밀수선 1척을 격파하거나 나포', en: 'Sink or capture one pirate or smuggler ship at sea' },
     intro: [
-      { ko: '나는 아르준 나이르. 몬순의 방향을 달력보다 먼저 읽는 사람이지.', en: 'I am Arjun Nair. I read the monsoon’s turn before the calendar does.' },
+      { ko: '나는 아르준 나이르. 몬순의 방향을 달력보다 먼저 읽는 사람이오.', en: 'I am Arjun Nair. I read the monsoon’s turn before the calendar does.' },
       { ko: '해협에 밀수선 한 척이 향신료 창고를 털었소. 그 배를 잡으면 몬순 항로와 향신료 흥정을 내가 맡겠소.', en: 'A smuggler in the strait emptied our spice stores. Take her, and I will handle both the monsoon course and the spice bargains.' }
     ],
     accept: { ko: '밀수선을 잡겠다 — 의뢰 수락', en: 'Take the smuggler — accept the commission' },
@@ -376,7 +376,7 @@ const M6_SPECIAL = {
     title: { ko: '부산포 앞바다의 밀수선', en: 'The Smuggler off Busanpo' },
     cond: { ko: '바다에서 해적·밀수선 1척을 격파하거나 나포', en: 'Sink or capture one pirate or smuggler ship at sea' },
     intro: [
-      { ko: '나는 수군 포술장 박도현. 판옥선의 포문은 내 손끝에서 잠이 든다.', en: 'I am Park Dohyeon, gunner of the naval station. A panokseon’s guns wake at my fingertips.' },
+      { ko: '나는 수군 포술장 박도현. 판옥선의 포문은 내 손끝으로 깨어나오.', en: 'I am Park Dohyeon, gunner of the naval station. A panokseon’s guns wake at my fingertips.' },
       { ko: '부산포 앞바다에 남의 깃을 단 밀수선이 정박했소. 한 척을 쳐부수면 이 바다가 다시 조선의 물길이 되오.', en: 'A smuggler flying foreign colours lies off Busanpo. Break her, and this sea runs under Joseon colours again.' }
     ],
     accept: { ko: '밀수선을 쳐부수겠다 — 의뢰 수락', en: 'Break the smuggler — accept the commission' },
@@ -387,7 +387,7 @@ const M6_SPECIAL = {
     title: { ko: '은괴 호송선 — 나가사키까지', en: 'The Silver Convoy — to Nagasaki' },
     cond: { ko: '나가사키에 도착 — 선체 50% 이상 유지', en: 'Reach Nagasaki with hull above 50%' },
     intro: [
-      { ko: '마카오의 린웨이입니다. 은과 도자기, 그리고 장부를 저는 셈으로만 다릅니다.', en: 'Lin Wei of Macao. Silver, porcelain and ledgers — I weigh them all in sums.' },
+      { ko: '마카오의 린웨이입니다. 은도 도자기도, 그리고 장부도 셈으로 따집니다.', en: 'Lin Wei of Macao. Silver, porcelain and ledgers — I weigh them all in sums.' },
       { ko: '나가사키로 은괴 상자를 급히 보내야 합니다. 검은 돛이 뒤를 쫓고 있어요. 부두까지 무사히 호송해 주시면 제 장부를 당신 편에 두겠습니다.', en: 'A chest of silver must reach Nagasaki in haste. A black sail is following. Bring her safe to the pier and my ledger stays on your side.' }
     ],
     accept: { ko: '나가사키까지 호송하겠다 — 의뢰 수락', en: 'Escort her to Nagasaki — accept the commission' },
@@ -402,7 +402,7 @@ const M6_SPECIAL = {
       { ko: '그린란드에서 내려온 유빙 사이로 검은 돛 한 척이 보스턴 앞바다를 막았소. 놈을 쫓아내면 이 키를 맡겠소.', en: 'A black sail has barred Boston roads among the ice drifting down from Greenland. Drive him off, and I take your helm.' }
     ],
     accept: { ko: '봉쇄선을 몰아내겠다 — 의뢰 수락', en: 'Drive off the blockade ship — accept the commission' },
-    thanks: { ko: '고맙소. 이제 북미와 대서양, 남극 빙해에서도 속도를 잃지 않겠지. 유빙의 한파도 두렵지 않아.', en: 'My thanks. Now we lose no speed in North America, the Atlantic or the Antarctic ice. The glacier cold will not touch us.' }
+    thanks: { ko: '고맙소. 이제 북미와 대서양, 남극 빙해에서도 속도를 잃지 않겠소. 유빙의 한파도 두렵지 않소.', en: 'My thanks. Now we lose no speed in North America, the Atlantic or the Antarctic ice. The glacier cold will not touch us.' }
   },
   rafael: {
     key: 'rafael', comp: 'rafael', port: 'havana', kind: 'battle', enemy: 'anchor_galleon', reward: 700, fame: 14,
