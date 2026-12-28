@@ -465,7 +465,7 @@ function sleepUntilMorning() {
   return S.min;
 }
 /* 2026-12-26(1.0.5) — Hahmlet 의 홑낫표(「」)는 전각 글리프라 닫는 괄호 뒤에 빈칸이 크게 보인다.
-   「인부」 의 · 「소금의 딸」 . 처럼 띄어 쓴 것처럼 보이던 것을 닫는 괄호만 살짝 당겨 붙인다. */
+   「인부」 의 · 「잿빛 바다매」 . 처럼 띄어 쓴 것처럼 보이던 것을 닫는 괄호만 살짝 당겨 붙인다. */
 function brHtml(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')

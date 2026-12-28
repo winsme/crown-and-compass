@@ -20,7 +20,7 @@ const M9 = {
 };
 
 const M9_COPY = '© 2026 흑풍동자(wins1983). All rights reserved.';
-const M9_SHIP = { ko: '소금의 딸', en: 'Daughter of Salt' };
+const M9_SHIP = { ko: '잿빛 바다매', en: 'Ashen Hawk' };
 
 function m9L(o, k) {
   if (!o) return '';
@@ -46,7 +46,7 @@ function m9Tokens(s) {
     .replace(/\{he\}/g, LANG === 'en' ? (M9.hero === 'evelyn' ? 'she' : 'he') : (M9.hero === 'evelyn' ? '그녀' : '그'))
     .replace(/\{him\}/g, LANG === 'en' ? (M9.hero === 'evelyn' ? 'her' : 'him') : (M9.hero === 'evelyn' ? '그녀를' : '그를'))
     .replace(/\{his\}/g, LANG === 'en' ? (M9.hero === 'evelyn' ? 'her' : 'his') : (M9.hero === 'evelyn' ? '그녀의' : '그의'))
-  /* 2026-12-24(6차) — 「소금의 딸」는 → 「소금의 딸」은: 배 이름 받침에 맞춰 조사를 고른다 */
+  /* 2026-12-24(6차) — 「잿빛 바다매」처럼 배 이름·인명의 받침에 맞춰 조사를 고른다 (2026-12-28 1.1.24: 배 이름 교체) */
   .replace(/「([^」]{1,24})」는/g, (m0, nm) => '「' + nm + '」' + m9JosaEun(nm, '는'))
   .replace(/「([^」]{1,24})」은/g, (m0, nm) => '「' + nm + '」' + m9JosaEun(nm, '은'))
   .replace(/「([^」]{1,24})」가/g, (m0, nm) => '「' + nm + '」' + m9JosaEun(nm, '가'))

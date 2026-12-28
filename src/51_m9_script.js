@@ -26,8 +26,8 @@ window.M9_SCENES = [
     tut: 'start',
     steps: [
       { t: 'cht', ko: '1부 · 유리 뒤의 바다', en: 'Part One · The Sea Behind Glass' },
-      { t: 'n', ko: '1588년 4월, 잉글랜드 남서쪽 플리머스. 아버지의 배는 끝내 돌아오지 않았고, 부두에 남은 건 낡은 캐러벨 「소금의 딸」 한 척과 아직 지워지지 않은 이름뿐이다.',
-        en: 'April 1588. Plymouth, on England’s south-western coast. Your father’s ship never came home. All that is left on the quay is one old caravel, the Daughter of Salt — and a name not yet struck from the register.' },
+      { t: 'n', ko: '1588년 4월, 잉글랜드 남서쪽 플리머스. 아버지의 배는 끝내 돌아오지 않았고, 부두에 남은 건 낡은 캐러벨 「잿빛 바다매」 한 척과 아직 지워지지 않은 이름뿐이다.',
+        en: 'April 1588. Plymouth, on England’s south-western coast. Your father’s ship never came home. All that is left on the quay is one old caravel, the Ashen Hawk — and a name not yet struck from the register.' },
       { t: 'n', ko: '닻줄이 물을 훑는다. 오늘 아침, 채권자가 사람을 보냈다.',
         en: 'An anchor line drags through the water. This morning, the creditor sent his men.' },
       { t: 'n', ko: '부두 끝, 밧줄 냄새와 소금기가 끼는 자리에 채권자 크레이븐이 서 있다. 뒤에는 서기 둘.',
