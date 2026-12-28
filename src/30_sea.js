@@ -35,7 +35,10 @@ const SEA = {
 /* 2026-12-20 — 4부(세계 일주 360°): 동서 양끝(x<0 ↔ x>=W)이 이어진 바다 — 거리·좌표 보정 도우미 */
 function seaWx(x) { const W = SEA.W || 1; if (x < 0) x += W; else if (x >= W) x -= W; return x; }
 /* 2026-12-23(4차) — 입항·자동항해 도착 판정 반경을 한 곳에서 정의(거리 표기·안내 문구와 같은 값) */
-const SEA_DOCK_RADIUS = 260;   /* 정박지까지 이 거리(px) 안 → 입항 가능 · 자동항해 도착 (260/6 ≈ 43해리) */
+const SEA_DOCK_RADIUS = 260;   /* 정박지까지 이 거리(px) 안 → 입항 가능 (260/6 ≈ 43해리) */
+/* 1.1.20 — 자동항해 도착 판정 반경. 예전에는 입항 가능 반경(260px≈90km)과 같아서 항구 그림이 화면 밖에
+   있을 만큼 멀리서 멈췄다(「자동항해가 끝까지 안 간다」). 이제 정박지 코앞(46px)까지 들어가 정박한다. */
+const SEA_ARRIVE_RADIUS = 46;
 const SEA_TOWN_RADIUS = 250;   /* 항구 마을 중심까지 */
 function seaDist(ax, ay, bx, by) {
   let dx = bx - ax; const W = SEA.W || 1;
@@ -499,7 +502,11 @@ function seaLandBuild() {
    충돌 판정에서만 그 구간의 땅을 물로 본다(지도 그림은 그대로). 이 항로가 없어 대서양↔지중해 사이 자동항해가 모두 막혔다. */
 const SEA_LANES = [
   { id: 'gibraltar', hw: 46, x0: 18640, y0: 9390, x1: 19080, y1: 9580,
-    pts: [[18700, 9524], [18790, 9464], [18860, 9454], [18940, 9460], [19020, 9468]] }
+    pts: [[18700, 9524], [18790, 9464], [18860, 9454], [18940, 9460], [19020, 9468]] },
+  /* 1.1.20 — 덴마크 해협(외레순드): 100px 격자·선폭 판정보다 좁아 발트해(뤼베크)까지 자동항해가
+     닿지 못하던 물길을 준설 항로로 열어 둔다(지브롤터와 같은 방식). 그림은 그대로. */
+  { id: 'oresund', hw: 50, x0: 22090, y0: 4240, x1: 22280, y1: 4560,
+    pts: [[22160, 4250], [22165, 4320], [22195, 4380], [22175, 4440], [22155, 4490], [22150, 4550]] }
 ];
 function seaInLane(x, y) {
   for (let i = 0; i < SEA_LANES.length; i++) {
@@ -1462,7 +1469,7 @@ SCENES.sea = {
            실제 입항 버튼은 더 가까운 런던으로 잡히던 문제 */
         let _otherMin = 1e9;
         for (const _p of SEA.ports) { if (_p.id === tg.id || !_p.seen) continue; try { seaDockPoint(_p); } catch (e) { } _otherMin = Math.min(_otherMin, seaDist(sh.x, sh.y, _p.dx, _p.dy)); }
-        if (seaDist(sh.x, sh.y, tg.dx, tg.dy) < SEA_DOCK_RADIUS && (seaDist(sh.x, sh.y, tg.dx, tg.dy) <= _otherMin + 6 || (SEA.target && SEA.target.id === tg.id))) {
+        if (seaDist(sh.x, sh.y, tg.dx, tg.dy) < SEA_ARRIVE_RADIUS && (seaDist(sh.x, sh.y, tg.dx, tg.dy) <= _otherMin + 6 || (SEA.target && SEA.target.id === tg.id))) {
           SEA.why = 'arrived:' + tg.id;
           SEA.arrivedId = tg.id; SEA.arrivedT = performance.now();
           SEA.auto = false; SEA.target = null; NAV.path = null; SEA.escT = 0; SEA.slowT = 0; SEA.progT = 0; SEA.progD0 = null;
@@ -1724,10 +1731,13 @@ SCENES.sea = {
       if (dDock < nearDock || (dDock === nearDock && dt2 < nearTownD)) { nearDock = dDock; nearTownD = dt2; SEA.near = p; }
     }
     /* 2026-12-23(4차) — 자동항해 목적지가 입항 반경 안에 있으면, 옆 항구(런던↔도버 등)가 더 가깝다는 이유로
-       다른 항구가 입항지로 잡히지 않게 목적지를 우선한다 */
-    if (SEA.auto && SEA.target && SEA.target.id !== 'serpent' && SEA.near && SEA.near.id !== SEA.target.id) {
+       다른 항구가 입항지로 잡히지 않게 목적지를 우선한다.
+       1.1.20 — 자동항해 중에는 '지나가는' 다른 항구가 입항 대상으로 잡히지 않는다(목적지 항구만).
+       브리스틀행 자동항해가 플리머스 앞을 지날 때 '입항'을 누르면 플리머스로 들어가던 문제의 원인. */
+    if (SEA.auto && SEA.target && SEA.target.id !== 'serpent') {
+      if (SEA.near && SEA.near.id !== SEA.target.id) { SEA.near = null; SEA.actKey = null; }
       const _tg = SEA.target; try { seaDockPoint(_tg); } catch (e) { }
-      if (seaDist(sh.x, sh.y, _tg.dx, _tg.dy) < SEA_DOCK_RADIUS) SEA.near = _tg;
+      if (SEA.near !== _tg && seaDist(sh.x, sh.y, _tg.dx, _tg.dy) < SEA_DOCK_RADIUS) SEA.near = _tg;
     }
     /* 2026-12-23(4차) — 자동항해로 도착한 항구는 배가 그 반경을 벗어나기 전까지 입항지로 고정(런던 도착 후 도버 입항 방지) */
     if (SEA.dockLock) {
@@ -1796,7 +1806,7 @@ SCENES.sea = {
       /* 목적지 항구 정박지 260px 안에 들면 자동항해 종료 (마을 거리만으로 일찍 서지 않는다) */
       let dDk = 0;
       try { dDk = seaDist(sh.x, sh.y, SEA.near.dx, SEA.near.dy); } catch (e) { }
-      if (!SEA.target || dDk < SEA_DOCK_RADIUS) {
+      if (!SEA.target || dDk < SEA_ARRIVE_RADIUS) {
         const wasTg = SEA.target ? SEA.target.id : '';
         SEA.why = 'port-near'; SEA.arrivedId = SEA.near.id; SEA.arrivedT = performance.now();
         SEA.auto = false; NAV.path = null; SEA.dockLock = SEA.near.id; seaSetActs(); updateAutoBanner(); SEA.progT = 0; SEA.progD0 = null;

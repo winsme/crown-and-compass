@@ -550,6 +550,9 @@ function m9Open() {
 function m9Close() {
   const el = $('#m9c');
   if (el) { el.classList.add('hidden'); el.classList.remove('on'); }
+  /* 1.1.20 — 대화창을 닫는 마지막 탭의 click 이벤트가 방금 되살아난 하단 버튼(교역소·출항 등) 위로
+     그대로 떨어져 시트가 저절로 열리던 문제(도버 2-1 도장 대사 뒤 교역소)를 막는다. */
+  try { window.__m9ClickGuardUntil = performance.now() + 420; } catch (e) { }
   clearInterval(M9.ty);
   M9.typing = false;
   M9.tyDone = null;
@@ -1968,6 +1971,13 @@ setInterval(m9Tick, 150);
 (function m9Bind() {
   const ov = $('#m9c');
   if (ov) ov.addEventListener('pointerdown', e => { e.preventDefault(); m9Tap(); }, { passive: false });
+  /* 1.1.20 — m9Close 직후(420ms)의 click 은 삼킨다 — 대화를 닫은 탭이 아래 버튼을 누르지 않게(캡처 단계) */
+  try {
+    addEventListener('click', e => {
+      const u = window.__m9ClickGuardUntil || 0;
+      if (u && performance.now() < u) { try { e.stopPropagation(); e.preventDefault(); } catch (er) { } }
+    }, true);
+  } catch (e) { }
   addEventListener('keydown', e => {
     if (!M9.on) return;
     if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); m9Tap(); }
