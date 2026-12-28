@@ -21,7 +21,7 @@ const M8P = {
     zones: [{ id: 'Z1', ko: '양털 부두', en: 'Wool quay', x: 220 }, { id: 'Z2', ko: '철물 거리', en: 'Iron row', x: 560 }, { id: 'Z3', ko: '크레인 마당', en: 'Crane yard', x: 900 }],
     walk: [[20, 170, 1080, 280]],
     doors: [{ x: 90, y: 190, kind: 'trade' }, { x: 1010, y: 176, kind: 'inn' }],
-    spots: [{ x: 700, y: 400, ko: '무쇠 덩이', en: 'Iron pigs', lines: ['대서양으로 나갈 배들은 여기서 무쇠를 싣습니다.', '브리스틀의 장부를 펴면 무쇠와 양털이 절반을 차지하지요.'] }],
+    spots: [{ x: 700, y: 400, ko: '무쇠 덩이', en: 'Iron pigs', lines: ['대서양으로 나갈 배들은 여기서 무쇠를 싣습니다.', '브리스틀의 장부를 펴면 무쇠와 양털이 절반을 차지하지요.'], linesEn: ['Ships bound for the Atlantic take on their iron here.', 'Open the Bristol books and iron and wool fill half the page.'] }],
     walkers: [{ wt: 'sailor', pts: [[180, 380], [520, 380], [520, 300], [180, 300]], ko: '부두 인부', en: 'Docker' },
       { wt: 'merchant', pts: [[760, 400], [1040, 400]], ko: '양털 상인', en: 'Wool merchant' }]
   },
@@ -30,7 +30,7 @@ const M8P = {
     zones: [{ id: 'Z1', ko: '해협 부두', en: 'Channel pier', x: 240 }, { id: 'Z2', ko: '봉화 초소', en: 'Beacon post', x: 700 }],
     walk: [[20, 90, 1080, 150]],
     doors: [{ x: 980, y: 110, kind: 'trade' }, { x: 420, y: 120, kind: 'inn' }],
-    spots: [{ x: 700, y: 200, ko: '해협 바라보기', en: 'The strait', lines: ['건너편 프랑스 땅이 흐릿하게 보입니다.', '밤이면 저 봉화에 불을 올립니다.'] }],
+    spots: [{ x: 700, y: 200, ko: '해협 바라보기', en: 'The strait', lines: ['건너편 프랑스 땅이 흐릿하게 보입니다.', '밤이면 저 봉화에 불을 올립니다.'], linesEn: ['The coast of France shows faint across the water.', 'When night falls, they light that beacon.'] }],
     walkers: [{ wt: 'guard', pts: [[300, 170], [860, 170]], ko: '해협 초병', en: 'Strait watch' }]
   },
   seville: {
@@ -38,7 +38,7 @@ const M8P = {
     zones: [{ id: 'Z1', ko: '세관 회랑', en: 'Customs arcade', x: 260 }, { id: 'Z2', ko: '은 수송 거리', en: 'Silver road', x: 760 }, { id: 'Z3', ko: '황금의 탑', en: 'Torre del Oro', x: 1240 }],
     walk: [[0, 150, 690, 270], [690, 300, 460, 120], [1150, 250, 250, 200]],
     doors: [{ x: 270, y: 262, kind: 'trade' }, { x: 455, y: 190, kind: 'inn' }],
-    spots: [{ x: 1240, y: 380, ko: '황금의 탑', en: 'Torre del Oro', lines: ['탑 아래 사슬이 강을 가로지릅니다. 은을 실은 배를 지키는 닻이죠.', '세비야의 은이 유럽 절반의 시세를 흔듭니다.'] }],
+    spots: [{ x: 1240, y: 380, ko: '황금의 탑', en: 'Torre del Oro', lines: ['탑 아래 사슬이 강을 가로지릅니다. 은을 실은 배를 지키는 닻이죠.', '세비야의 은이 유럽 절반의 시세를 흔듭니다.'], linesEn: ['A chain beneath the tower stretches across the river — the anchor that guards the silver ships.', 'Sevillian silver moves the price of half of Europe.'] }],
     walkers: [{ wt: 'merchant', pts: [[60, 380], [620, 380], [620, 330], [60, 330]], ko: '은 수송 서기', en: 'Silver clerk' },
       { wt: 'gentleman', pts: [[760, 400], [1100, 400]], ko: '연맹 전령', en: 'League courier' }]
   },
@@ -47,7 +47,7 @@ const M8P = {
     zones: [{ id: 'Z1', ko: '청어 부두', en: 'Herring quay', x: 300 }, { id: 'Z2', ko: '호이스트 거리', en: 'Hoist street', x: 800 }, { id: 'Z3', ko: '운하 입구', en: 'Canal mouth', x: 1240 }],
     walk: [[20, 340, 1500, 140], [410, 350, 90, 60], [1080, 355, 90, 60]],
     doors: [{ x: 455, y: 362, kind: 'trade' }, { x: 1125, y: 365, kind: 'inn' }],
-    spots: [{ x: 1280, y: 430, ko: '청어 통', en: 'Herring barrels', lines: ['이 통 하나는 함부르크까지 깨지지 않고 갑니다.', '암스테르담의 청어는 절이는 소금부터 다릅니다.'] }],
+    spots: [{ x: 1280, y: 430, ko: '청어 통', en: 'Herring barrels', lines: ['이 통 하나는 함부르크까지 깨지지 않고 갑니다.', '암스테르담의 청어는 절이는 소금부터 다릅니다.'], linesEn: ['A barrel like this reaches Hamburg without a bruise.', "Amsterdam's herring starts with salt of a different kind."] }],
     walkers: [{ wt: 'merchant', pts: [[120, 460], [520, 460], [520, 405], [120, 405]], ko: '청어 상인', en: 'Herring trader' },
       { wt: 'woman', pts: [[700, 455], [1000, 455]], ko: '운하 아낙', en: 'Canal woman' }]
   },
@@ -56,7 +56,7 @@ const M8P = {
     zones: [{ id: 'Z1', ko: '곡물 부두', en: 'Grain quay', x: 260 }, { id: 'Z2', ko: '크레인 광장', en: 'Crane square', x: 700 }, { id: 'Z3', ko: '엘베 하구', en: 'Elbe mouth', x: 1100 }],
     walk: [[20, 290, 1270, 200], [440, 300, 100, 60]],
     doors: [{ x: 490, y: 300, kind: 'trade' }, { x: 1160, y: 320, kind: 'inn' }],
-    spots: [{ x: 900, y: 470, ko: '항구 크레인', en: 'Harbour crane', lines: ['나무 크레인 하나로 돛대를 통째로 올립니다.', '곡물 배가 오면 온 부두가 밤새 삽질 소리입니다.'] }],
+    spots: [{ x: 900, y: 470, ko: '항구 크레인', en: 'Harbour crane', lines: ['나무 크레인 하나로 돛대를 통째로 올립니다.', '곡물 배가 오면 온 부두가 밤새 삽질 소리입니다.'], linesEn: ['One wooden crane hoists a whole mast.', 'When the grain ships come in, the whole quay rings with shovels all night.'] }],
     walkers: [{ wt: 'sailor', pts: [[100, 470], [420, 470], [420, 400], [100, 400]], ko: '곡물 하역꾼', en: 'Grain stevedore' },
       { wt: 'merchant', pts: [[700, 475], [1080, 475]], ko: '한자 상인', en: 'Hanse merchant' }]
   },
@@ -65,7 +65,7 @@ const M8P = {
     zones: [{ id: 'Z1', ko: '소금 부두', en: 'Salt quay', x: 220 }, { id: 'Z2', ko: '홀슈텐 성문', en: 'Holstentor', x: 760 }],
     walk: [[20, 150, 1050, 290]],
     doors: [{ x: 860, y: 300, kind: 'trade' }, { x: 130, y: 170, kind: 'inn' }],
-    spots: [{ x: 640, y: 400, ko: '소금 자루', en: 'Salt sacks', lines: ['뤼베크 소금은 한자동맹의 오래된 무기입니다.', '청어를 절이려면 소금이 먼저지요.'] }],
+    spots: [{ x: 640, y: 400, ko: '소금 자루', en: 'Salt sacks', lines: ['뤼베크 소금은 한자동맹의 오래된 무기입니다.', '청어를 절이려면 소금이 먼저지요.'], linesEn: ["Lubeck salt is the Hanseatic League's oldest weapon.", 'To salt herring, you need the salt first.'] }],
     walkers: [{ wt: 'sailor', pts: [[345, 378], [700, 378]], ko: '소금꾼', en: 'Salter' }]
   },
   bergen: {
@@ -73,7 +73,7 @@ const M8P = {
     zones: [{ id: 'Z1', ko: '대구 부두', en: 'Cod quay', x: 280 }, { id: 'Z2', ko: '브뤼겐 창고', en: 'Bryggen warehouses', x: 760 }, { id: 'Z3', ko: '건어장', en: 'Drying racks', x: 1150 }],
     walk: [[20, 240, 1290, 160], [370, 250, 100, 70]],
     doors: [{ x: 420, y: 258, kind: 'trade' }, { x: 860, y: 226, kind: 'inn' }],
-    spots: [{ x: 1120, y: 380, ko: '건조대', en: 'Drying racks', lines: ['대구를 바람에 말리면 겨울 한 철이 든든합니다.', '타르 냄새가 목조 창고에 배어 있습니다.'] }],
+    spots: [{ x: 1120, y: 380, ko: '건조대', en: 'Drying racks', lines: ['대구를 바람에 말리면 겨울 한 철이 든든합니다.', '타르 냄새가 목조 창고에 배어 있습니다.'], linesEn: ['Cod dried in the wind keeps a whole winter fed.', 'The smell of tar soaks right into the timber warehouses.'] }],
     walkers: [{ wt: 'sailor', pts: [[120, 450], [640, 450], [640, 390], [120, 390]], ko: '대구 어부', en: 'Cod fisherman' },
       { wt: 'merchant', pts: [[900, 370], [1240, 370]], ko: '타르 상인', en: 'Tar trader' }]
   },
@@ -82,7 +82,7 @@ const M8P = {
     zones: [{ id: 'Z1', ko: '비단 회랑', en: 'Silk arcade', x: 240 }, { id: 'Z2', ko: '은행가 거리', en: "Bankers' row", x: 640 }, { id: 'Z3', ko: '등대 아래', en: 'Below the lantern', x: 900 }],
     walk: [[20, 240, 980, 140], [255, 245, 110, 60]],
     doors: [{ x: 310, y: 250, kind: 'trade' }, { x: 800, y: 250, kind: 'inn' }],
-    spots: [{ x: 120, y: 340, ko: '라 란테르나', en: 'La Lanterna', lines: ['등대 불빛이 리구리아 해 전부를 비춥니다.', '제노바 은행가들은 왕보다 부지런합니다.'] }],
+    spots: [{ x: 120, y: 340, ko: '라 란테르나', en: 'La Lanterna', lines: ['등대 불빛이 리구리아 해 전부를 비춥니다.', '제노바 은행가들은 왕보다 부지런합니다.'], linesEn: ['The lighthouse beam sweeps the whole Ligurian Sea.', "Genoa's bankers are busier than kings."] }],
     walkers: [{ wt: 'gentleman', pts: [[120, 350], [560, 350]], ko: '은행가', en: 'Banker' },
       { wt: 'sailor', pts: [[620, 355], [960, 355]], ko: '갤리 노꾼', en: 'Galley oar' }]
   },
@@ -91,7 +91,7 @@ const M8P = {
     zones: [{ id: 'Z1', ko: '산마르코 광장', en: 'Piazza San Marco', x: 240 }, { id: 'Z2', ko: '아치 회랑', en: 'Arcade', x: 620 }, { id: 'Z3', ko: '대운하 어귀', en: 'Grand Canal mouth', x: 1000 }],
     walk: [[20, 120, 530, 440], [560, 120, 690, 330]],
     doors: [{ x: 420, y: 130, kind: 'trade' }, { x: 940, y: 230, kind: 'inn' }],
-    spots: [{ x: 700, y: 380, ko: '곤돌라 정박지', en: 'Gondola moorings', lines: ['조수도 파도도 없는 도시, 물이 곧 길입니다.', '아르세날레에서 하루에 배 한 척을 찍어냅니다.'] }],
+    spots: [{ x: 700, y: 380, ko: '곤돌라 정박지', en: 'Gondola moorings', lines: ['조수도 파도도 없는 도시, 물이 곧 길입니다.', '아르세날레에서 하루에 배 한 척을 찍어냅니다.'], linesEn: ['A city with no tide and no waves — here, water is the road.', 'The Arsenal turns out a ship a day.'] }],
     walkers: [{ wt: 'gentleman', pts: [[80, 480], [480, 480], [480, 400], [80, 400]], ko: '베네치아 귀족', en: 'Venetian noble' },
       { wt: 'merchant', pts: [[620, 350], [1120, 350]], ko: '유리 상인', en: 'Glass merchant' }]
   },
@@ -100,7 +100,7 @@ const M8P = {
     zones: [{ id: 'Z1', ko: '소금 부두', en: 'Salt quay', x: 240 }, { id: 'Z2', ko: '사략 허가소', en: 'Privateer office', x: 700 }],
     walk: [[20, 80, 980, 180], [20, 200, 120, 80]],
     doors: [{ x: 70, y: 205, kind: 'trade' }, { x: 700, y: 90, kind: 'inn' }],
-    spots: [{ x: 500, y: 240, ko: '소금 자루', en: 'Salt sacks', lines: ['바람이 소금기를 물고 옵니다. 벽마다 하얗게 앉았지요.', '사략 허가서 한 장이면 이 항구에서 이름을 바꿀 수 있습니다.'] }],
+    spots: [{ x: 500, y: 240, ko: '소금 자루', en: 'Salt sacks', lines: ['바람이 소금기를 물고 옵니다. 벽마다 하얗게 앉았지요.', '사략 허가서 한 장이면 이 항구에서 이름을 바꿀 수 있습니다.'], linesEn: ['The wind comes in carrying salt; every wall wears a coat of white.', 'One letter of marque can give you a new name in this harbour.'] }],
     walkers: [{ wt: 'sailor', pts: [[200, 220], [620, 220]], ko: '소금꾼', en: 'Salter' }]
   },
   barcelona: {
@@ -108,7 +108,7 @@ const M8P = {
     zones: [{ id: 'Z1', ko: '조선 독', en: 'Building slips', x: 260 }, { id: 'Z2', ko: '산호 거리', en: 'Coral row', x: 760 }],
     walk: [[560, 78, 500, 120], [60, 40, 500, 120]],
     doors: [{ x: 760, y: 70, kind: 'trade' }, { x: 1010, y: 78, kind: 'inn' }],
-    spots: [{ x: 220, y: 140, ko: '조선 독', en: 'Slipway', lines: ['갈레라를 물에 띄우는 날이면 온 성이 나옵니다.', '산호는 바르셀로나에서 값이 좋습니다.'] }],
+    spots: [{ x: 220, y: 140, ko: '조선 독', en: 'Slipway', lines: ['갈레라를 물에 띄우는 날이면 온 성이 나옵니다.', '산호는 바르셀로나에서 값이 좋습니다.'], linesEn: ['The whole city turns out the day a galley goes into the water.', 'Coral fetches a good price in Barcelona.'] }],
     walkers: [{ wt: 'sailor', pts: [[120, 160], [600, 160]], ko: '배 목수', en: 'Shipwright' }]
   },
   naples: {
@@ -116,7 +116,7 @@ const M8P = {
     zones: [{ id: 'Z1', ko: '올리브 부두', en: 'Olive quay', x: 300 }, { id: 'Z2', ko: '화산재 거리', en: 'Ash street', x: 780 }, { id: 'Z3', ko: '성벽 전망대', en: 'Rampart lookout', x: 1180 }],
     walk: [[20, 160, 1290, 280], [40, 300, 90, 30]],
     doors: [{ x: 75, y: 305, kind: 'trade' }, { x: 790, y: 170, kind: 'inn' }],
-    spots: [{ x: 1120, y: 400, ko: '성벽 전망대', en: 'Rampart lookout', lines: ['베수비오가 연기를 올립니다. 재가 오면 항구가 하루 닫힙니다.', '나폴리 사람들은 화산을 이웃집 노인처럼 부릅니다.'] }],
+    spots: [{ x: 1120, y: 400, ko: '성벽 전망대', en: 'Rampart lookout', lines: ['베수비오가 연기를 올립니다. 재가 오면 항구가 하루 닫힙니다.', '나폴리 사람들은 화산을 이웃집 노인처럼 부릅니다.'], linesEn: ['Vesuvius is smoking. When the ash comes, the harbour shuts for the day.', 'The people of Naples talk of the volcano like an old neighbour.'] }],
     walkers: [{ wt: 'woman', pts: [[200, 420], [700, 420]], ko: '올리브 아낙', en: 'Olive woman' },
       { wt: 'sailor', pts: [[880, 400], [1180, 400]], ko: '화산재 인부', en: 'Ash hauler' }]
   },
@@ -125,7 +125,7 @@ const M8P = {
     zones: [{ id: 'Z1', ko: '석회 부두', en: 'Limestone quay', x: 240 }, { id: 'Z2', ko: '성벽 아래', en: 'Under the walls', x: 760 }],
     walk: [[20, 150, 980, 140], [60, 60, 240, 110], [560, 60, 260, 110]],
     doors: [{ x: 150, y: 90, kind: 'trade' }, { x: 700, y: 90, kind: 'inn' }],
-    spots: [{ x: 420, y: 260, ko: '은괴 궤', en: 'Silver chests', lines: ['라구사는 어느 편도 들지 않고 은을 맡아 줍니다.', '성벽 두께가 집 한 채만큼 됩니다.'] }],
+    spots: [{ x: 420, y: 260, ko: '은괴 궤', en: 'Silver chests', lines: ['라구사는 어느 편도 들지 않고 은을 맡아 줍니다.', '성벽 두께가 집 한 채만큼 됩니다.'], linesEn: ['Ragusa takes no side, and holds silver for anyone who asks.', 'The walls are as thick as a house is wide.'] }],
     walkers: [{ wt: 'merchant', pts: [[200, 280], [800, 280]], ko: '중립항 세관원', en: 'Neutral customs' }]
   },
   istanbul: {
@@ -133,7 +133,7 @@ const M8P = {
     zones: [{ id: 'Z1', ko: '대바자르 어귀', en: 'Bazaar gate', x: 240 }, { id: 'Z2', ko: '향료 거리', en: 'Spice row', x: 620 }, { id: 'Z3', ko: '금각만', en: 'Golden Horn', x: 900 }],
     walk: [[10, 170, 1010, 110], [280, 165, 110, 40]],
     doors: [{ x: 330, y: 180, kind: 'trade' }, { x: 600, y: 175, kind: 'inn' }],
-    spots: [{ x: 880, y: 250, ko: '향료 자루', en: 'Spice sacks', lines: ['계피와 후추가 여기서 유럽으로 갑니다.', '바자르 문 안쪽은 하루 종일 등불입니다.'] }],
+    spots: [{ x: 880, y: 250, ko: '향료 자루', en: 'Spice sacks', lines: ['계피와 후추가 여기서 유럽으로 갑니다.', '바자르 문 안쪽은 하루 종일 등불입니다.'], linesEn: ['Cinnamon and pepper leave here for Europe.', 'Inside the bazaar gate the lamps burn all day long.'] }],
     walkers: [{ wt: 'merchant', pts: [[120, 260], [560, 260]], ko: '향료 상인', en: 'Spice merchant' },
       { wt: 'guard', pts: [[640, 262], [980, 262]], ko: '오스만 세관병', en: 'Ottoman guard' }]
   },
@@ -142,7 +142,7 @@ const M8P = {
     zones: [{ id: 'Z1', ko: '등대 아래', en: 'Below the Pharos', x: 260 }, { id: 'Z2', ko: '곡물 창고', en: 'Grain store', x: 700 }, { id: 'Z3', ko: '나일 어귀', en: 'Nile mouth', x: 980 }],
     walk: [[150, 40, 600, 290], [760, 30, 310, 150], [360, 250, 120, 60]],
     doors: [{ x: 360, y: 270, kind: 'trade' }, { x: 880, y: 140, kind: 'inn' }],
-    spots: [{ x: 90, y: 240, ko: '파로스 등대', en: 'Pharos lighthouse', lines: ['세계의 절반이 이 불빛을 보고 배를 돌립니다.', '곡물 창고가 가득 차면 유럽의 빵값이 내려갑니다.'] }],
+    spots: [{ x: 90, y: 240, ko: '파로스 등대', en: 'Pharos lighthouse', lines: ['세계의 절반이 이 불빛을 보고 배를 돌립니다.', '곡물 창고가 가득 차면 유럽의 빵값이 내려갑니다.'], linesEn: ['Half the world steers by that light.', 'When the granaries fill, bread gets cheaper across Europe.'] }],
     walkers: [{ wt: 'merchant', pts: [[200, 300], [700, 300]], ko: '곡물 중개인', en: 'Grain broker' },
       { wt: 'sailor', pts: [[780, 160], [1040, 160]], ko: '나일 뱃사공', en: 'Nile boatman' }]
   },
@@ -151,7 +151,7 @@ const M8P = {
     zones: [{ id: 'Z1', ko: '포도주 부두', en: 'Wine jetty', x: 400 }],
     walk: [[20, 240, 1260, 280], [600, 245, 110, 60]],
     doors: [{ x: 660, y: 250, kind: 'trade' }, { x: 1240, y: 250, kind: 'inn' }],
-    spots: [{ x: 300, y: 420, ko: '포도 바구니', en: 'Grape baskets', lines: ['이 섬의 포도주는 배 안에서 더 익습니다.', '테라스 밭이 절벽을 따라 구불구불 이어집니다.'] }],
+    spots: [{ x: 300, y: 420, ko: '포도 바구니', en: 'Grape baskets', lines: ['이 섬의 포도주는 배 안에서 더 익습니다.', '테라스 밭이 절벽을 따라 구불구불 이어집니다.'], linesEn: ["This island's wine grows better in the hold.", 'The terraces wind down the cliff in long, crooked steps.'] }],
     walkers: [{ wt: 'sailor', pts: [[120, 460], [620, 460]], ko: '포도주 하역꾼', en: 'Wine docker' }]
   },
   canaries: {
@@ -159,7 +159,7 @@ const M8P = {
     zones: [{ id: 'Z1', ko: '노천 부두', en: 'Open jetty', x: 400 }],
     walk: [[30, 80, 570, 220], [610, 150, 700, 250]],
     doors: [{ x: 900, y: 210, kind: 'trade' }, { x: 240, y: 100, kind: 'inn' }],
-    spots: [{ x: 500, y: 300, ko: '카나리아 새', en: 'Canary birds', lines: ['노래하는 새를 배에 태우면 항해가 덜 외롭습니다.', '화산 돌이 검은 해안에 깔려 있습니다.'] }],
+    spots: [{ x: 500, y: 300, ko: '카나리아 새', en: 'Canary birds', lines: ['노래하는 새를 배에 태우면 항해가 덜 외롭습니다.', '화산 돌이 검은 해안에 깔려 있습니다.'], linesEn: ['A singing bird aboard makes a voyage feel less lonely.', 'Black volcanic stone lies scattered along the shore.'] }],
     walkers: [{ wt: 'sailor', pts: [[300, 250], [560, 250]], ko: '물 긷는 선원', en: 'Water carrier' }]
   },
   azores: {
@@ -167,7 +167,7 @@ const M8P = {
     zones: [{ id: 'Z1', ko: '안개 부두', en: 'Misty jetty', x: 400 }],
     walk: [[20, 90, 1160, 230]],
     doors: [{ x: 250, y: 110, kind: 'trade' }, { x: 980, y: 100, kind: 'inn' }],
-    spots: [{ x: 700, y: 280, ko: '안개 낀 절벽', en: 'Misty cliffs', lines: ['하루에 네 번씩 안개가 걷혔다 덮입니다.', '연맹 순찰대가 이 근처를 자주 지납니다.'] }],
+    spots: [{ x: 700, y: 280, ko: '안개 낀 절벽', en: 'Misty cliffs', lines: ['하루에 네 번씩 안개가 걷혔다 덮입니다.', '연맹 순찰대가 이 근처를 자주 지납니다.'], linesEn: ['The fog lifts and closes again four times a day.', 'League patrols pass this way often.'] }],
     walkers: [{ wt: 'sailor', pts: [[200, 290], [900, 290]], ko: '순찰 초병', en: 'Patrol watch' }]
   },
   cape_verde: {
@@ -175,7 +175,7 @@ const M8P = {
     zones: [{ id: 'Z1', ko: '소금밭 부두', en: 'Saltpan jetty', x: 400 }],
     walk: [[40, 80, 1140, 310]],
     doors: [{ x: 900, y: 130, kind: 'trade' }, { x: 220, y: 100, kind: 'inn' }],
-    spots: [{ x: 1050, y: 380, ko: '소금밭', en: 'Salt pans', lines: ['바닷물을 말려 소금을 만듭니다. 이 배도 소금을 싣습니다.', '이 앞바다를 지나면 적도가 멀지 않습니다.'] }],
+    spots: [{ x: 1050, y: 380, ko: '소금밭', en: 'Salt pans', lines: ['바닷물을 말려 소금을 만듭니다. 이 배도 소금을 싣습니다.', '이 앞바다를 지나면 적도가 멀지 않습니다.'], linesEn: ['They rake sea water into salt here. This ship is loading salt too.', 'Past this water, the equator is close.'] }],
     walkers: [{ wt: 'sailor', pts: [[300, 370], [900, 370]], ko: '소금밭 인부', en: 'Saltpan hand' }]
   }
 };
@@ -628,7 +628,7 @@ function m8Interact() {
     const key = M8.id + '|' + (q.ko || '');
     const i = (M8.talk[key] || 0) % M8_LINES.length;
     M8.talk[key] = i + 1;
-    say(T(q.ko, q.en), M8_LINES[i][0], [{ label: T('닫기', 'Close'), fn: closeDialog }],
+    say(T(q.ko, q.en), T(M8_LINES[i][0], M8_LINES[i][1] || M8_LINES[i][0]), [{ label: T('닫기', 'Close'), fn: closeDialog }],
       T('부두 사람', 'Quay folk'));
     return;
   }
@@ -638,7 +638,7 @@ function m8Interact() {
     const key = M8.id + '|spot|' + s.ko;
     const i = (M8.talk[key] || 0) % s.lines.length;
     M8.talk[key] = i + 1;
-    say(T(s.ko, s.en), T(s.lines[i], s.lines[i]), [{ label: T('닫기', 'Close'), fn: closeDialog }],
+    say(T(s.ko, s.en), T(s.lines[i], (s.linesEn && s.linesEn[i]) || s.lines[i]), [{ label: T('닫기', 'Close'), fn: closeDialog }],
       T('명소', 'Landmark'));
     return;
   }
