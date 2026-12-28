@@ -112,16 +112,26 @@ const REG_SKILLS = {
     lineEn: 'Flagship skill · next broadside −75% · opens the range',
     chipsKo: ['피해 -75%', '거리 확보', '급선회', '재사용 4턴'], chipsEn: ['Damage −75%', 'Open range', 'Sharp turn', 'Reuse 4 turns'], cool: 4 }
 };
-/* 바다 위 권역별 적선 — 아프리카/인도양 · 일본 근해 · 중국 근해 */
+/* 바다 위 권역별 적선 — 1.1.22: 5개 해역 전부(북해·유럽 / 지중해 / 아프리카·인도양 / 동아시아 / 아메리카) */
 const REG_PIRATE_GROUPS = {
-  japan:  { reg: 'japan',  cls: 'atake',  kind: 'reg_atake',  ko: '해적 아타케부네',   en: 'Pirate atakebune',
-            ports: ['nagasaki', 'hirado'] },
-  china:  { reg: 'china',  cls: 'junk',   kind: 'reg_junk',   ko: '해적 대형 정크선',  en: 'Pirate great junk',
-            ports: ['macau', 'quanzhou', 'hanoi', 'manila'] },
-  africa: { reg: 'africa', cls: 'baghla', kind: 'reg_baghla', ko: '해적 바글라',       en: 'Pirate baghlah',
-            ports: ['mombasa', 'zanzibar', 'sofala', 'capetown', 'cape_anchorage', 'elmina',
-                    'goa', 'malacca', 'cochin', 'calicut', 'colombo', 'aceh', 'makassar',
-                    'mauritius', 'maldives', 'andaman'] }
+  europe:   { reg: 'europe',   cls: 'frigate', kind: 'reg_privateer', ko: '사략선',         en: 'Privateer',
+              ports: ['london', 'plymouth', 'bristol', 'dover', 'amsterdam', 'hamburg', 'lubeck', 'bergen',
+                      'lisbon', 'seville', 'barcelona', 'madeira', 'canaries', 'azores', 'cape_verde',
+                      'st_helena', 'noronha'] },
+  med:      { reg: 'med',      cls: 'baghla',  kind: 'reg_barbary',   ko: '바르바리 갤리',  en: 'Barbary galley',
+              ports: ['marseille', 'genoa', 'naples', 'venice', 'dubrovnik', 'istanbul', 'tunis',
+                      'famagusta', 'alexandria', 'kaffa'] },
+  japan:    { reg: 'japan',    cls: 'atake',   kind: 'reg_atake',     ko: '해적 아타케부네', en: 'Pirate atakebune',
+              ports: ['nagasaki', 'hirado'] },
+  china:    { reg: 'china',    cls: 'junk',    kind: 'reg_junk',      ko: '해적 대형 정크선', en: 'Pirate great junk',
+              ports: ['macau', 'quanzhou', 'hanoi', 'manila'] },
+  africa:   { reg: 'africa',   cls: 'baghla',  kind: 'reg_baghla',    ko: '해적 바글라',     en: 'Pirate baghlah',
+              ports: ['mombasa', 'zanzibar', 'sofala', 'capetown', 'cape_anchorage', 'elmina',
+                      'goa', 'malacca', 'cochin', 'calicut', 'colombo', 'aceh', 'makassar',
+                      'mauritius', 'maldives', 'andaman'] },
+  americas: { reg: 'americas', cls: 'frigate', kind: 'reg_buccaneer', ko: '버커니어',        en: 'Buccaneer',
+              ports: ['havana', 'veracruz', 'cartagena', 'portobelo', 'roanoke', 'newhaven',
+                      'boston', 'st_johns', 'jamestown'] }
 };
 const REG_PORT_GROUP = {};
 for (const g in REG_PIRATE_GROUPS) for (const pid of REG_PIRATE_GROUPS[g].ports) REG_PORT_GROUP[pid] = g;
@@ -150,6 +160,19 @@ const REG = { pirT: 0, pirNext: {}, lastKey: 'turtle', draft: null };
       hull: 285, crew: 56, gun: 1.06, speed: 1.16, evade: 0.18, acc: 0.57, shots: 5, reload: 1, sailHp: 140,
       prize: 1750, loot: [480, 860], board: 0.98, capClass: 'baghla', trait: null,
       look: { paint: 'orig', sail: 'none', figure: 'none', flag: 'royal' } };
+    /* 1.1.22 — 5개 해역 특색 해적: 유럽 사략선 · 지중해 바르바리 갤리 · 아메리카 버커니어 */
+    BAT_ENEMY_TYPES.reg_privateer = { kind: 'reg_privateer', ko: '사략선', en: 'Privateer',
+      hull: 300, crew: 48, gun: 1.08, speed: 1.06, evade: 0.15, acc: 0.58, shots: 5, reload: 1, sailHp: 150,
+      prize: 1600, loot: [460, 840], board: 1.02, capClass: 'frigate', trait: null,
+      look: { paint: 'blue', sail: 'compass', figure: 'none', flag: 'royal' } };
+    BAT_ENEMY_TYPES.reg_barbary = { kind: 'reg_barbary', ko: '바르바리 갤리', en: 'Barbary galley',
+      hull: 285, crew: 62, gun: 1.02, speed: 1.16, evade: 0.18, acc: 0.56, shots: 5, reload: 1, sailHp: 145,
+      prize: 1650, loot: [470, 860], board: 1.06, capClass: 'baghla', trait: null,
+      look: { paint: 'red', sail: 'none', figure: 'none', flag: 'royal' } };
+    BAT_ENEMY_TYPES.reg_buccaneer = { kind: 'reg_buccaneer', ko: '버커니어', en: 'Buccaneer',
+      hull: 305, crew: 52, gun: 1.10, speed: 1.06, evade: 0.14, acc: 0.58, shots: 5, reload: 1, sailHp: 160,
+      prize: 1700, loot: [500, 880], board: 1.06, capClass: 'frigate', trait: null,
+      look: { paint: 'black', sail: 'wave', figure: 'none', flag: 'royal' } };
   }
   /* 28_ships 의 restoreShipClass 는 4척 등록 전에 돌므로 저장된 기함 클래스를 여기서 다시 적용 */
   try {
@@ -645,18 +668,44 @@ function regNearestPortGroup(x, y) {
   if (!best) return null;
   return REG_PORT_GROUP[best.id] || null;
 }
+/* 1.1.22 — 거점 치안 연동: 1.1.18의 내 깃발(●)·라이벌 제압 상태에 따라 권역 해적의 수와 재출현 간격이 달라진다.
+   · 미장악·라이벌 활개 해역       : 최대 2척 · 재출현 16초
+   · 내 깃발(●) 거점이 있는 해역    : 최대 1척 · 재출현 32초(2배) — 개척한 보람이 체감된다
+   · 라이벌 제압(전 해역 장악) 해역 : 0척 — 1.1.18 안전 항로(해적선 접근 없음)와 동일 */
+function regPirateSecurity() {
+  const out = { cap: 2, respawnMs: 16000, terr: '', owned: 0, cleared: false };
+  try {
+    if (typeof freeOn === 'function' && freeOn() && typeof freeTerrAtPoint === 'function' && typeof SEA !== 'undefined' && SEA.ship) {
+      const tid = freeTerrAtPoint(SEA.ship.x, SEA.ship.y); out.terr = tid || '';
+      if (tid) {
+        out.cleared = (typeof freeRivalOut === 'function') && freeRivalOut(tid);
+        out.owned = (typeof freeOwnedCount === 'function') ? (freeOwnedCount(tid) | 0) : 0;
+        if (out.cleared) { out.cap = 0; out.respawnMs = 60000; }
+        else if (out.owned > 0) { out.cap = 1; out.respawnMs = 32000; }
+      }
+    }
+  } catch (e) { }
+  return out;
+}
 function regPirateTick(dt) {
   if (typeof SEA === 'undefined' || !SEA.pirates || !SEA.ship) return;
   dt = Math.min(0.1, dt || 0.016);
   const sh = SEA.ship, nowMs = performance.now();
+  const calm = nowMs < (SEA.pirateCalmUntil || 0);   /* 1.1.22 — 해전 직후 재조우 쿨타임 */
   /* 1) 권역 해적 — 죽거나 멀어진 것은 정리하고, 가까우면 다가온다 */
   for (let i = SEA.pirates.length - 1; i >= 0; i--) {
     const p = SEA.pirates[i];
     if (!p.reg) continue;
-    if (!p.alive) { SEA.pirates.splice(i, 1); REG.pirNext[p.reg] = nowMs + 16000; continue; }
+    if (!p.alive) {
+      SEA.pirates.splice(i, 1);
+      const sec0 = regPirateSecurity();
+      let left = 0; for (const q of SEA.pirates) if (q.alive && q.reg === p.reg) left++;
+      if (left < sec0.cap) REG.pirNext[p.reg] = nowMs + (sec0.respawnMs || 16000);
+      continue;
+    }
     const d = seaDist(sh.x, sh.y, p.x, p.y);
     if (d > 3800) { SEA.pirates.splice(i, 1); continue; }
-    if (d > 260 && d < 1700 && nowMs >= (p.cool || 0)) {
+    if (!calm && d > 260 && d < 1700 && nowMs >= (p.cool || 0)) {
       let pdx = sh.x - p.x;
       if (pdx > SEA.W / 2) pdx -= SEA.W; else if (pdx < -SEA.W / 2) pdx += SEA.W;
       const a = Math.atan2(sh.y - p.y, pdx);
@@ -672,23 +721,29 @@ function regPirateTick(dt) {
   /* 2026-12-23 — 1부(유럽 항해)에서는 권역 해적을 띄우지 않는다 (조우 빈도 대폭 하향 · 완만한 곡선) */
   const _beat = (typeof M9 !== 'undefined' && M9 && M9.started) ? (M9.beat | 0) : 99;
   if (_beat < 28) return;
+  if (calm) return;
   const grp = regNearestPortGroup(sh.x, sh.y);
   if (!grp) return;
-  if (SEA.pirates.some(p => p.alive && p.reg === grp)) return;
+  const sec = regPirateSecurity();
+  if (sec.cap <= 0) return;                                   /* 제압 해역 — 안전 항로 */
+  let mine = 0; for (const p of SEA.pirates) if (p.alive && p.reg === grp) mine++;
+  if (mine >= sec.cap) return;                                /* 해역 치안: 미장악 2척 · 내 깃발 1척 */
   if (nowMs < (REG.pirNext[grp] || 0)) return;
   if (nowMs < (SEA.immune || 0) || (typeof seaSafeZone === 'function' && seaSafeZone(sh.x, sh.y))) return;
   const G = REG_PIRATE_GROUPS[grp];
   let sp = null;
-  for (let tries = 0; tries < 14 && !sp; tries++) {
+  for (let tries = 0; tries < 16 && !sp; tries++) {
     const a = Math.random() * Math.PI * 2;
     const r = 520 + Math.random() * 260;
     const q = m5OpenSeaNear(sh.x + Math.cos(a) * r, sh.y + Math.sin(a) * r);
-    if (seaDist(sh.x, sh.y, q.x, q.y) > 360) sp = q;
+    /* 항구 경비 수역(seaSafeZone)에는 절대 스폰하지 않는다 */
+    if (seaDist(sh.x, sh.y, q.x, q.y) > 360 && !(typeof seaSafeZone === 'function' && seaSafeZone(q.x, q.y))) sp = q;
   }
   if (!sp) return;
   let dx = sh.x - sp.x; if (dx > SEA.W / 2) dx -= SEA.W; else if (dx < -SEA.W / 2) dx += SEA.W;
   SEA.pirates.push({ x: sp.x, y: sp.y, a: Math.atan2(sh.y - sp.y, dx), alive: true, kind: G.kind, reg: grp,
     name: G.ko, nameEn: G.en, cool: nowMs + 4200 });
+  REG.pirNext[grp] = nowMs + 7000;   /* 2척까지는 잠깐 간격을 두고 차례로 등장 */
 }
 try {
   if (typeof m5OnSeaTick === 'function') {

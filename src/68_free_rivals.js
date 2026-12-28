@@ -2902,87 +2902,88 @@ try {
    · w: 'r' 라이벌 · 'h' 주인공 · 'n' 나레이션
    ========================================================================= */
 const FREE_RIVAL_TALK = {
-  /* 1.1.12 — 5인 30장면 전면 통윤문: 인물마다 어조(한스=하오체·실리 / 비앙카=도도한 존댓말 / 코피=하게체·호탕 / 진명=절제된 격식체 / 카르멘=도발적 반말)를 확실히 갈랐다 */
+  /* 1.1.22 — 5인 30장면 대사 톤업: 번역투를 걷어 내고, 소리 내어 말해도 자연스러운 사극풍 대사로!
+     한스=노련한 북해 뱃사람의 직설적 하오체 / 비앙카=도도한 베네치아 귀부인의 정중한 존댓말 / 코피=호탕한 하게체 / 진명=절제된 격식체 / 카르멘=도발적 반말 */
   europe: {
     first: [
-      { w: 'r', ko: '북해에 낯선 돛이 뜨면, 보통은 그냥 지나치지 않소. 요즘 함부르크 부두마다 자네 이름이 오르내리더군.', en: 'When a strange sail appears in the North Sea, I seldom let it pass. Your name has been on every Hamburg quay of late.' },
+      { w: 'r', ko: '북해에 낯선 돛이 뜨면 보통은 그냥 지나치지 않소. 요즘은 함부르크 부두마다 자네 이름으로 시끄럽더군.', en: 'When a strange sail rises in the North Sea, I seldom just let it pass. Lately every Hamburg quay is loud with your name.' },
       { w: 'h', ko: '푸른 나침반 상단의 한스 베버 선장. 북해 항로를 나눠 가진 분으로 들었습니다.', en: 'Captain Hans Weber of the Blue Compass Company. They say you hold a share of the North Sea lanes.' },
-      { w: 'r', ko: '나눠 가졌다고? 허. 이 바다의 바람은 누구의 것도 아니지. 다만 누가 그 바람을 가장 오래 견디느냐의 문제일 뿐이오.', en: 'A share? Hah. No man owns this wind. The only question is who endures it longest.' },
-      { w: 'r', ko: '북풍의 서약이 지켜보고 있소. 내 바다에서 장사하려거든, 내 방식부터 배워 오시오.', en: 'The Northwind Oath is watching. If you mean to trade in my waters, learn my way of it first.' }
+      { w: 'r', ko: '나눠 가졌다고? 허. 바람은 누구의 것도 아니지. 그 바람을 누가 더 오래 버티느냐 — 그게 전부요.', en: 'A share? Hah. No man owns the wind. Who can stand it longer — that is the whole of it.' },
+      { w: 'r', ko: '북풍의 서약이 지켜보고 있소. 내 바다에서 장사하겠거든, 내 방식부터 배워 오시오.', en: 'The Northwind Oath is watching. If you mean to trade in my waters, come learn my way of it first.' }
     ],
     warn35: [
-      { w: 'r', ko: '자네 장부가 부쩍 두꺼워졌더군. 함부르크 창고에도, 뤼베크의 계단에도 자네 이름이 오르내리오.', en: 'Your ledger has thickened of late. They speak your name in the Hamburg warehouses and on the Lübeck stairs.' },
-      { w: 'r', ko: '북해는 넓지 않소. 안개가 걷히면 누가 어디에 서 있는지 다 보이는 법이지.', en: 'The North Sea is not so wide. When the fog lifts, a man sees exactly who stands where.' },
-      { w: 'r', ko: '한 번만 더 내 항로를 건드리면, 그때는 나침반이 아니라 포문으로 인사하겠소.', en: 'Touch my lanes one more time, and my next greeting will come from gunports, not a compass.' }
+      { w: 'r', ko: '자네 이름이 함부르크 창고에도, 뤼베크 계단에도 이미 붙었더군. 빠르긴 빠르오.', en: 'Your name is already up in the Hamburg warehouses and on the Lübeck stairs. Quick work, I will grant you.' },
+      { w: 'r', ko: '북해는 넓지 않소. 안개가 걷히면 누가 어디에 서 있는지 다 보이는 바다야.', en: 'The North Sea is not so wide. When the fog lifts, a man sees exactly who stands where.' },
+      { w: 'r', ko: '한 번만 더 내 항로를 건드리면, 그다음 인사는 나침반이 아니라 포문으로 하겠소.', en: 'Touch my lanes one more time, and my next greeting comes from the gunports, not a compass.' }
     ],
     duel70: [
-      { w: 'r', ko: '끝내 여기까지 왔군. 자네 깃발이 내 북해의 절반을 가리고 있소.', en: 'So you have come this far after all. Your colours now cover half my North Sea.' },
-      { w: 'h', ko: '물러설 생각은 없습니다. 이 바다의 몫은 직접 겨루어 정하죠.', en: 'I have no intention of backing down. Let us settle this sea’s share with our guns.' },
-      { w: 'r', ko: '좋아. 나는 서른 해 동안 이 바다에서 서약을 지켜 왔소. 오늘 그 서약의 값을 보여 주겠소.', en: 'Good. For thirty years I have kept my oath on this water. Today you will see what it is worth.' },
-      { w: 'r', ko: '「북풍의 서약」, 돛을 올려라! 북해가 어느 쪽 편인지 가려 보자!', en: 'Northwind Oath — make sail! Let the North Sea show whose side it takes!' }
+      { w: 'r', ko: '끝내 여기까지 왔군요. 자네 깃발이 내 북해의 반을 가리고 있소.', en: 'So you have come this far after all. Your colours now cover half my North Sea.' },
+      { w: 'h', ko: '물러설 생각은 없습니다. 이 바다의 몫은 직접 겨루어 정하죠.', en: 'I have no intention of backing down. Let us settle this sea’s share face to face.' },
+      { w: 'r', ko: '좋아. 나는 서른 해 동안 이 바다에서 서약을 지켜 왔소. 오늘 그 서약이 얼마짜리인지 보여 주겠소.', en: 'Good. I have kept my oath on this water for thirty years. Today I will show you what it is worth.' },
+      { w: 'r', ko: '「북풍의 서약」, 돛을 올려라! 북해가 누구 편인지 가려 보자!', en: 'Northwind Oath — make sail! Let the North Sea show whose side it takes!' }
     ],
     win: [
-      { w: 'r', ko: '…부러진 돛대를 붙들고 서 있는 것도 이제 끝이군. 자네 포문이 내 서약보다 무거웠소.', en: '…So this is how it ends — clutching a splintered mast. Your guns weighed heavier than my oath.' },
+      { w: 'r', ko: '…부러진 돛대를 붙들고 서 있게 될 줄은 몰랐군. 자네 포문이 내 서약을 이겼소.', en: '…I did not think I would end up clutching a splintered mast. Your guns have beaten my oath.' },
       { w: 'h', ko: '좋은 승부였습니다, 선장님.', en: 'That was a fine fight, Captain.' },
-      { w: 'r', ko: '북해는 자네 것이오. 다만 안개는 배신하지 않지. 자네가 나보다 오래 버티길 빌겠소.', en: 'The North Sea is yours. But the fog never betrays a man — I hope you hold it longer than I did.' },
-      { w: 'n', ko: '「북풍의 서약」이 붉은 깃을 내리고, 푸른 나침반의 깃발이 안개 속으로 사라졌다.', en: '“Northwind Oath” strikes her colours, and the Blue Compass banner fades into the fog.' }
+      { w: 'r', ko: '북해는 자네 것이오. 다만 안개는 배신하는 법이 없지. 나보다 오래 버텨 보시오.', en: 'The North Sea is yours. The fog never betrays a man — see if you can hold it longer than I did.' },
+      { w: 'n', ko: '「북풍의 서약」이 붉은 깃을 내리자, 푸른 나침반의 깃발이 안개 속으로 사라졌다.', en: '“Northwind Oath” strikes her colours, and the Blue Compass banner fades into the fog.' }
     ],
     peace100: [
-      { w: 'r', ko: '백 번을 세어 보았소. 함부르크의 창고도, 베르겐의 대구도 이제 전부 자네 나침반을 가리키고 있더군.', en: 'I have counted a hundred times. The Hamburg warehouses, the Bergen cod — all of it points to your compass now.' },
-      { w: 'h', ko: '싸우지 않고 끝내고 싶었습니다. 북해의 선장님이 떠나지 않으셔도 됩니다.', en: 'I hoped to end this without a fight. You need not leave the North Sea, Captain.' },
-      { w: 'r', ko: '아니, 서약은 서약이오. 상단의 깃발을 접겠소. 대신 이 바다를, 늙은 선장의 나침반처럼 아껴 주시오.', en: 'No. An oath is an oath. I fold the company’s banner — only keep this sea the way an old captain keeps his compass.' },
-      { w: 'n', ko: '한스 베버가 「북풍의 서약」의 깃발을 접고, 함부르크의 안개 속으로 말없이 물러갔다.', en: 'Hans Weber folds the banner of “Northwind Oath” and slips away in silence into the Hamburg fog.' }
+      { w: 'r', ko: '함부르크 창고도, 베르겐의 대구도 이제 전부 자네 나침반을 가리키더군. 백 번을 세어 봐도 마찬가지요.', en: 'The Hamburg warehouses, the Bergen cod — all of it points to your compass now. I counted a hundred times.' },
+      { w: 'h', ko: '싸우지 않고 끝내고 싶었습니다. 선장님은 북해에 남으셔도 됩니다.', en: 'I hoped to end this without a fight. You need not leave the North Sea, Captain.' },
+      { w: 'r', ko: '아니, 서약은 서약이오. 상단 깃발은 내가 접겠소. 대신 이 바다를 — 늙은 선장이 나침반을 아끼듯 아껴 주시오.', en: 'No. An oath is an oath. I will fold the company’s banner myself — only keep this sea the way an old captain keeps his compass.' },
+      { w: 'n', ko: '한스 베버가 「북풍의 서약」의 깃발을 접고 함부르크의 안개 속으로 조용히 물러났다.', en: 'Hans Weber folds the banner of “Northwind Oath” and slips quietly away into the Hamburg fog.' }
     ],
     lose: [
-      { w: 'r', ko: '훌륭한 포격이었소. 허나 북해에서 서약을 꺾으려면, 서른 해는 더 항해해야 할걸.', en: 'A fine broadside. But to break an oath in the North Sea, you will need thirty more years of sailing.' },
-      { w: 'h', ko: '…배를 고쳐 다시 오겠습니다. 그때 서약을 듣겠습니다.', en: '…I will mend my ship and come back. Then I will hear your oath.' }
+      { w: 'r', ko: '훌륭한 포격이었소. 다만 북해에서 내 서약을 꺾으려면 서른 해는 더 항해해야 할걸.', en: 'A fine broadside. But to break my oath in the North Sea, you will need thirty more years of sailing.' },
+      { w: 'h', ko: '…배를 고쳐 다시 오겠습니다. 그때 서약을 듣겠습니다.', en: '…I will mend my ship and come back. Then you can tell me about your oath.' }
     ]
   },
   med: {
     first: [
       { w: 'r', ko: '베네치아의 다리 위에서 당신 이야기를 들었어요. 「바다의 몫을 정직하게 세는 선장」이라고요.', en: 'I heard of you on a bridge in Venice. “A captain who counts their share of the sea honestly,” they said.' },
-      { w: 'h', ko: '황금 저울 상단의 비앙카 로시. 지중해의 시세를 재는 분으로 들었습니다.', en: 'Bianca Rossi of the Golden Scale Company — they say the Middle Sea’s prices are yours to weigh.' },
-      { w: 'r', ko: '값을 매긴다기보다는, 저울 접시에 무엇을 올릴지 고르는 쪽이지요. 당신이 올린 것은… 아직 가볍네요.', en: 'I do not so much set prices as choose what goes on the pan. And what you have put there… is still light.' },
-      { w: 'r', ko: '좋아요. 이 바다에서 우리 저울과 견줄 만한 배를 만들 수 있는지, 두고 보죠.', en: 'Very well. Let us see whether you can build a ship that balances my scales.' }
+      { w: 'h', ko: '황금 저울 상단의 비앙카 로시. 지중해의 시세를 쥔 분으로 들었습니다.', en: 'Bianca Rossi of the Golden Scale Company — they say the Mediterranean’s prices move at your nod.' },
+      { w: 'r', ko: '시세를 정하는 건 아니에요. 값이 붙는 것과, 값으로 못 재는 것을 가려내는 거지요. …당신이 올린 건 아직 가볍네요.', en: 'I do not set prices. I tell what can be priced and what cannot. …What you have put on is still light.' },
+      { w: 'r', ko: '좋아요. 이 바다에서 내 저울과 견줄 만한 배를 만들 수 있는지, 두고 보죠.', en: 'Very well. Let us see whether you can build a ship that balances my scales.' }
     ],
     warn35: [
-      { w: 'r', ko: '당신의 몫이 눈에 띄게 무거워졌어요. 제노바 창고에서도, 이스탄불 시장에서도 이야기가 들리더군요.', en: 'Your share has grown heavy enough to notice. Genoa’s warehouses speak of it, and so does Istanbul’s bazaar.' },
-      { w: 'r', ko: '저울은 정직하지만, 저울을 가진 자가 정직할 필요는 없지요. 다음에는 조금 아프게 재 드릴게요.', en: 'A scale is honest — its holder need not be. Next time I shall weigh you a little more painfully.' }
+      { w: 'r', ko: '제노바 창고에서도, 이스탄불 시장에서도 요즘 당신 이름이 먼저 오르내리더군요. 제 몫이 자꾸 얇아져서 말이에요.', en: 'In Genoa’s warehouses and Istanbul’s bazaar your name comes up first these days. My share is growing thin because of it.' },
+      { w: 'r', ko: '세금은 정직하지만, 세금을 매기는 사람은 정직할 필요가 없지요. 다음에는 좀 아프게 매겨 드릴게요.', en: 'A tax is honest; the one who sets it need not be. Next time I will set yours a little more painfully.' }
     ],
     duel70: [
-      { w: 'r', ko: '드디어 저울이 당신 쪽으로 기울기 시작했군요. 이대로 두면 내 이름도 당신 뒤에 붙겠지요.', en: 'At last the scale is tipping your way. Left alone like this, my name will be written behind yours.' },
-      { w: 'h', ko: '당신이 정한 값이라면, 오늘 그 값을 치르겠습니다.', en: 'If that is the price you set, I will pay it today.' },
-      { w: 'r', ko: '값은 금화가 아니에요, 선장. 이 바다에서 누가 더 무거운가 — 그게 저울이 묻는 것이지요.', en: 'The price is not gold, Captain. Who weighs heavier on this sea — that is what the scales ask.' },
-      { w: 'r', ko: '「금빛 저울」, 포문을 열어라! 베네치아의 계산은 틀린 적이 없어요.', en: 'Golden Scale — open the gunports! Venice’s arithmetic has never been wrong.' }
+      { w: 'r', ko: '드디어 저울이 당신 쪽으로 기울었군요. 이대로 두면 베네치아에서도 내 이름보다 당신 이름이 먼저 불릴 텐데요.', en: 'At last the scales have tipped your way. Left like this, Venice will call your name before mine.' },
+      { w: 'h', ko: '당신이 매긴 값이라면 오늘 치르겠습니다.', en: 'If that is the price you have set, I will pay it today.' },
+      { w: 'r', ko: '값은 금화가 아니에요, 선장. 이 바다에서 누가 더 무거운가 — 저울이 묻는 건 그것뿐이지요.', en: 'The price is not gold, Captain. Who weighs heavier on this sea — that is all the scales ask.' },
+      { w: 'r', ko: '「금빛 저울」, 포문을 열어라! 베네치아의 계산은 한 번도 틀린 적이 없어요.', en: 'Golden Scale — open the gunports! Venice’s arithmetic has never once been wrong.' }
     ],
     win: [
-      { w: 'r', ko: '…접시가 뒤집혔군요. 이렇게 무거운 쪽은 처음 보네요.', en: '…The pans have overturned. I have never seen the heavier side weigh like this.' },
-      { w: 'h', ko: '저울은 정직하다고 하셨지요. 오늘은 제 쪽이 더 무거웠습니다.', en: 'You said the scale is honest. Today mine was the heavier pan.' },
-      { w: 'r', ko: '가져가세요, 지중해의 몫을. 다만 기억하세요 — 저울은 언제든 다시 기울 수 있다는 것을.', en: 'Take the Mediterranean’s share. But remember — the scales can tip again at any hour.' },
+      { w: 'r', ko: '…금빛 저울이 이렇게 기울어 본 건 처음이에요. 선장, 당신은 계산 이상의 걸 가지고 있군요.', en: '…The Golden Scale has never tipped like this. Captain, you have something beyond arithmetic.' },
+      { w: 'h', ko: '저울은 정직하다고 하셨지요. 오늘은 제 쪽이 무거웠습니다.', en: 'You said the scale is honest. Today mine was the heavier pan.' },
+      { w: 'r', ko: '지중해의 몫은 가져가세요. 다만 기억하세요 — 저울은 언제든 다시 기울 수 있다는 것을.', en: 'Take the Mediterranean’s share. But remember — the scales can tip again at any hour.' },
       { w: 'n', ko: '비앙카가 금빛 저울을 내려놓았다. 찢긴 돛과 함께 황금 저울 상단의 깃발이 물 위로 내려앉았다.', en: 'Bianca sets down her golden scales. With her tattered sails, the banner of the Golden Scale sinks onto the water.' }
     ],
     peace100: [
-      { w: 'r', ko: '계산이 끝났어요. 백 번을 더 재어도 답은 하나 — 이 바다의 값은 이제 당신이 정하게 됩니다.', en: 'The reckoning is done. Weigh it a hundred times more, and the answer is one: you set the price of this sea now.' },
-      { w: 'h', ko: '정직한 거래였습니다, 비앙카. 저울 앞에서도 부끄럼 없는 거래였지요.', en: 'It was honest trade, Bianca — nothing to be ashamed of before the scales.' },
-      { w: 'r', ko: '정직한 거래라… 그럼 상단은 깃발을 접지요. 대신 금화를 셀 때 저울을 잊지 마세요.', en: 'Honest trade… Then the company will fold its banner. Only do not forget the scales when you count your gold.' },
+      { w: 'r', ko: '백 번을 세어 봤어요. 제노바도, 베네치아도, 이스탄불도 — 이제 이 바다의 값은 당신이 매기더군요.', en: 'I counted a hundred times. Genoa, Venice, Istanbul — you set the price of this sea now.' },
+      { w: 'h', ko: '싸우지 않고 끝나서 다행입니다, 비앙카. 저울 앞에서도 부끄럼 없는 거래였습니다.', en: 'I am glad it ended without a fight, Bianca. Nothing to be ashamed of before the scales.' },
+      { w: 'r', ko: '정직한 거래라… 좋아요, 상단 깃발은 접겠어요. 대신 금화를 셀 때 저울을 잊지 마세요.', en: 'Honest trade… Very well, I will fold the company’s banner. But do not forget the scales when you count your gold.' },
       { w: 'n', ko: '비앙카 로시가 산마르코 광장 쪽으로 몸을 돌렸다. 황금 저울 상단의 깃발이 천천히 내려앉았다.', en: 'Bianca Rossi turns and walks toward Piazza San Marco. The Golden Scale’s banner comes down, slowly.' }
     ],
     lose: [
-      { w: 'r', ko: '접시가 당신 쪽으로 기울지 않았네요. 다음에는 계산을 더 정확히 해 오시지요.', en: 'The pan did not tip your way. Come back when your arithmetic is more exact.' },
+      { w: 'r', ko: '오늘은 접시가 당신 쪽으로 기울지 않았네요. 다음에는 계산을 더 정확히 해 오시지요.', en: 'The pan did not tip your way today. Come back when your arithmetic is more exact.' },
       { w: 'h', ko: '…저울은 이제부터 제가 다시 재겠습니다.', en: '…From now on, I will do my own weighing.' }
     ]
   },
   afro_ind: {
     first: [
-      { w: 'r', ko: '하하! 캘리컷 연꽃 연못에 새 돛이 들어왔다길래 나와 봤지. 자네가 그 호크 선장인가?', en: 'Haha! They told me a new sail had come into Calicut’s lotus pond, so I came to look. So you are Captain Hawk?' },
-      { w: 'h', ko: '붉은 사암 상단의 코피 다우. 인도양의 향신료는 모두 당신 손에 있다고 들었습니다.', en: 'Kofi Dao of the Red Sandstone Company. They say every spice of the Indian Ocean passes through your hands.' },
-      { w: 'r', ko: '향신료는 쥐는 게 아니라, 몬순을 타고 찾아와 누구에게나 향기를 남기는 것이지. 자네도 한 번 맡아 보게!', en: 'Spice is not held — it comes with the monsoon and leaves its scent on everyone. Take a breath of it yourself!' },
+      { w: 'r', ko: '하하! 캘리컷 연꽃 연못에 새 돛이 들어왔다길래 나와 봤지. 자네가 그 호크 선장인가?', en: 'Haha! They told me a new sail had come into Calicut’s lotus pond, so I came to see. You must be Captain Hawk?' },
+      { w: 'h', ko: '붉은 사암 상단의 코피 다우. 인도양의 향신료는 모두 당신 손을 거친다고 들었습니다.', en: 'Kofi Dao of the Red Sandstone Company. They say every spice in the Indian Ocean passes through your hands.' },
+      { w: 'r', ko: '쥐고 있는 게 아니라, 몬순이 실어다 주는 걸 받아 쥐는 거지. 자네도 한 번 맡아 보게!', en: 'I do not hoard them — the monsoon carries them in and I catch them. Take a breath of it yourself!' },
       { w: 'r', ko: '마음에 들었네. 하지만 이 바다의 사암 빛은 아직 내 것이니, 함부로 밟지 말게나.', en: 'I like you. But the sandstone colour of this sea is still mine — mind where you step.' }
     ],
     warn35: [
-      { w: 'r', ko: '허, 자네 이름이 코친에서 고아까지 소문났어. 내 향신료 창고에도 자네 깃이 걸리기 시작했지.', en: 'Ho — your name is the talk from Cochin to Goa. Your colours are beginning to hang over my spice stores.' },
-      { w: 'r', ko: '인도양의 바람은 한쪽 편만 오래 불지 않네. 오늘 자네 편이면, 내일은 내 편이지.', en: 'The winds of the Indian Ocean do not blow long for one man. With you today, with me tomorrow.' },
-      { w: 'r', ko: '몬순이 바뀔 때까지는… 내 바다에선 발을 조심하는 게 좋을 걸세.', en: 'Until the monsoon turns… best mind where you step in my sea.' }
+      { w: 'r', ko: '허, 자네 이름이 코친에서 고아까지 다 퍼졌어. 내 향신료 창고에도 자네 깃이 걸리기 시작했더군.', en: 'Ho — your name has spread from Cochin to Goa. Your colours are starting to hang over my spice stores.' },
+      { w: 'r', ko: '인도양의 바람은 한쪽 편만 오래 불지 않네. 오늘 자네 편이면, 내일은 내 편이지.', en: 'The Indian Ocean’s wind never blows long for one man. With you today, with me tomorrow.' },
+      { w: 'r', ko: '몬순이 바뀔 때까지는… 내 바다에서 발을 조심하는 게 좋을 걸세.', en: 'Until the monsoon turns… mind where you step in my sea.' }
     ],
     duel70: [
       { w: 'r', ko: '정말 끝까지 왔군! 자네 깃발이 사암의 왕관보다 높이 떴어.', en: 'You truly came all the way! Your banner flies higher than the Sandstone Crown itself.' },
@@ -2991,7 +2992,7 @@ const FREE_RIVAL_TALK = {
       { w: 'r', ko: '「사암의 왕관」, 돛을 펴라! 몬순이 어느 쪽을 밀어 주는지 보자고!', en: 'Sandstone Crown — spread the sails! Let us see which way the monsoon pushes!' }
     ],
     win: [
-      { w: 'r', ko: '하하하! 통쾌하군! 내 기함이 모래빛 돛을 내렸으니, 오늘은 몬순이 자네 편이었어.', en: 'Hahaha! Splendid! My flagship has struck her sand-coloured sails — today the monsoon was yours.' },
+      { w: 'r', ko: '하하하! 통쾌하군! 내 기함이 돛을 내렸으니, 오늘은 몬순이 자네 편이었어.', en: 'Hahaha! Splendid! My flagship has struck her sails — today the monsoon was yours.' },
       { w: 'h', ko: '명예로운 해전이었습니다, 코피. 후회 없는 승부였습니다.', en: 'That was an honourable battle, Kofi — a fight with no regrets.' },
       { w: 'r', ko: '인도양을 가져가게. 다만 향신료 냄새는 어디까지나 따라다니는 법 — 자네도 곧 알게 될 걸세.', en: 'Take the Indian Ocean. Still, the scent of spice follows a man everywhere — you will learn that soon enough.' },
       { w: 'n', ko: '코피 다우가 웃으며 사암의 왕관 깃을 내렸다. 붉은 사암 상단의 돌탑이 캘리컷 물가에 고요히 잠겼다.', en: 'Kofi Dao lowers the Sandstone Crown’s banner with a laugh. The red sandstone towers of his company fall still along Calicut’s shore.' }
@@ -2999,7 +3000,7 @@ const FREE_RIVAL_TALK = {
     peace100: [
       { w: 'r', ko: '백 가지 향신료를 다 세어 봐도 답은 하나로군. 캘리컷 저잣거리도, 코친의 후릿그물도 이제 자네를 부르네.', en: 'Count all a hundred spices and the answer is one. Calicut’s market street and Cochin’s fishing nets call your name now.' },
       { w: 'h', ko: '싸움까지 가지 않아 다행입니다. 코피, 이 바다는 여전히 당신이 아는 그대로일 겁니다.', en: 'I am glad it never came to a battle. Kofi, this sea will still be the sea you knew.' },
-      { w: 'r', ko: '고맙군! 그럼 상단의 깃은 접겠어. 다만 자네 배에는 언제든 내 향신료를 실어 주겠네 — 옛 경쟁자의 선의일세.', en: 'Thank you! Then I will fold the company’s colours. But my spices will still load onto your ship any day — an old rival’s goodwill.' },
+      { w: 'r', ko: '고맙군! 그럼 상단의 깃은 접겠어. 대신 내 향신료는 언제든 자네 배에 실어 주지 — 옛 경쟁자의 선의일세.', en: 'Thank you! Then I will fold the company’s colours. But my spices will load onto your ship any day — an old rival’s goodwill.' },
       { w: 'n', ko: '코피 다우가 호탕하게 웃으며 붉은 사암 상단의 깃발을 접었다. 캘리컷의 연꽃 연못은 잔잔했다.', en: 'Kofi Dao laughs heartily and folds the banner of the Red Sandstone Company. Calicut’s lotus pond lies calm.' }
     ],
     lose: [
@@ -3009,7 +3010,7 @@ const FREE_RIVAL_TALK = {
   },
   east_asia: {
     first: [
-      { w: 'r', ko: '부산포 장터에 낯선 깃이 걸렸습니다. 창해 상단의 장부에 없는 이름이라, 직접 보러 왔지요.', en: 'A strange banner has appeared in Busanpo’s market — a name in no ledger of the Azure Sea Company. So I came to see it myself.' },
+      { w: 'r', ko: '부산포 장터에 낯선 깃이 걸렸습니다. 창해 상단의 장부에 없는 이름이라, 직접 보러 왔지요.', en: 'A strange banner has gone up in Busanpo’s market — a name in no ledger of the Azure Sea Company. So I came to see it myself.' },
       { w: 'h', ko: '창해 상단의 진명 상단장. 동쪽 바다가 당신 손에 있다고 들었습니다.', en: 'Guild Master Jin Myeong of the Azure Sea Company. They say the eastern waters lie in your keeping.' },
       { w: 'r', ko: '쥐었다기보다는, 잠시 맡아 두고 있을 뿐입니다. 바다는 모든 강이 모인 뒤에야 주인이 정해지는 법이지요.', en: 'Kept? Rather, I am only holding them for a time. A sea finds its master only after every river has come down to it.' },
       { w: 'r', ko: '선장의 강물이 어디까지 흐르는지, 이 청룡의 눈으로 지켜보겠습니다.', en: 'I shall watch with the Azure Dragon’s eye, to see how far your river runs.' }
@@ -3021,12 +3022,12 @@ const FREE_RIVAL_TALK = {
     duel70: [
       { w: 'r', ko: '…어느새 여기까지 오셨군요. 청룡의 수면이 흔들리고 있습니다.', en: '…So you have reached this far. The Azure Dragon’s waters are stirring.' },
       { w: 'h', ko: '진명 상단장. 이제 이 바다의 몫은 말이 아니라 돛으로 정할 때가 됐습니다.', en: 'Guild Master Jin Myeong. The time has come to settle this sea’s share with sails, not words.' },
-      { w: 'r', ko: '좋습니다. 저는 십 년을 장부로 이 바다를 다져 왔습니다. 선장은 무엇으로 다스리시겠습니까.', en: 'Very well. For ten years I have held this sea by the ledger. With what will you rule it, Captain?' },
-      { w: 'h', ko: '다음 계절의 장부로 다스리겠습니다. 아직 아무도 적지 못한 장부로.', en: 'With next season’s ledger — one no one has yet been able to write.' },
+      { w: 'r', ko: '좋습니다. 저는 십 년 동안 장부로 이 바다를 지켜 왔습니다. 선장은 무엇으로 다스리시겠습니까?', en: 'Very well. For ten years I have kept this sea by the ledger. With what will you rule it, Captain?' },
+      { w: 'h', ko: '지난 십 년의 기록이 아니라, 앞으로 제가 새로 열 항로로요.', en: 'Not the record of the past ten years — the new routes I am about to open.' },
       { w: 'n', ko: '진명이 부채를 탁 접었다. 「창해의 청룡」이 돛을 올렸습니다.', en: 'Jin Myeong snaps his fan shut. “Azure Dragon of the Deep” makes sail.' }
     ],
     win: [
-      { w: 'r', ko: '…청룡의 깃은 제가 접겠습니다. 선장의 장부가 제 장부보다 무거웠군요.', en: '…I will fold the Azure Dragon’s banner myself. Your ledger weighed heavier than mine.' },
+      { w: 'r', ko: '…청룡의 깃은 제가 접겠습니다. 십 년의 장부도 오늘은 선장의 돛을 이기지 못했군요.', en: '…I will fold the Azure Dragon’s banner myself. Ten years of ledgers could not beat your sails today.' },
       { w: 'h', ko: '좋은 승부였습니다. 동쪽 바다는 당신이 알던 그대로 남아 있을 겁니다.', en: 'It was a good contest. The eastern sea will remain as you have always known it.' },
       { w: 'r', ko: '이제 동쪽 바다도 선장의 깃을 알아보는군요. 허나 바다는 기억이 길지요 — 잘 다스리십시오.', en: 'The eastern sea knows your colours now. But the sea has a long memory — rule it well.' },
       { w: 'n', ko: '진명이 청룡 깃을 천천히 접었다. 창해 상단의 깃발이 부산포 바람에 실려 내려갔다.', en: 'Jin Myeong slowly lowers the azure dragon banner. The Azure Sea Company’s colours drift down in the Busanpo wind.' }
@@ -3056,7 +3057,7 @@ const FREE_RIVAL_TALK = {
     duel70: [
       { w: 'r', ko: '…결국 해냈군. 신대륙의 바다를 반으로 가른 선장이 바로 앞에 서 있어.', en: '…You actually did it. The captain who split the New World’s sea in two stands right here.' },
       { w: 'h', ko: '카르멘 베가. 이제 독수리 날개가 어디까지 뻗는지 직접 보겠습니다.', en: 'Carmen Vega. Now I will see for myself how far the eagle’s wings truly reach.' },
-      { w: 'r', ko: '좋아! 재미있어지잖아. 난 스페인 왕실의 은을 실어 나르던 배에서부터 이 바다를 이겼어.', en: 'Good! Now it gets interesting. I have been winning this sea since the days I ran Spanish silver for the Crown.' },
+      { w: 'r', ko: '좋아! 재미있어지잖아. 난 스페인 은선단을 털던 시절부터 이 바다를 주름잡았어.', en: 'Good! Now it gets interesting. I have ruled this sea since the days I was plundering Spanish silver fleets.' },
       { w: 'r', ko: '보물선단 하나면 도시를 살 수 있어. 네 배 한 척이 황금 독수리 앞에서 뭘 할 수 있는지 보자고!', en: 'One treasure fleet can buy a city. Let us see what a single ship can do against the Golden Eagle!' },
       { w: 'h', ko: '충분히 해 볼 만한 승부입니다.', en: 'It will be quite enough.' }
     ],

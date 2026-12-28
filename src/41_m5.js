@@ -38,6 +38,11 @@ const BAT_ENEMY_TYPES = {
   galleon: { kind: 'galleon', ko: '해적 갤리온',   en: 'Pirate galleon',         hull: 340, crew: 72, gun: 1.22, speed: 0.84, evade: 0.06, acc: 0.56, shots: 6, reload: 2, sailHp: 170, prize: 1900, loot: [500, 880],  board: 1.08, capClass: 'galleon', look: { paint: 'black', sail: 'compass', figure: 'none',        flag: 'royal' } },
   boss:    { kind: 'boss',    ko: '현상수배 두목', en: 'Wanted ringleader',      hull: 440, crew: 92, gun: 1.32, speed: 0.90, evade: 0.08, acc: 0.60, shots: 6, reload: 2, sailHp: 210, prize: 2800, loot: [900, 1500], board: 1.20, capClass: 'ship_of_line', look: { paint: 'red', sail: 'dragon', figure: 'sea_serpent', flag: 'royal' } },
   merchant:{ kind: 'merchant',ko: '호송 상선',     en: 'Escorted merchantman',   hull: 300, crew: 40, gun: 0.72, speed: 0.90, evade: 0.05, acc: 0.48, shots: 4, reload: 1, sailHp: 150, prize: 1400, loot: [420, 760],  board: 0.80, capClass: 'galleon', look: { paint: 'ochre', sail: 'anchor',  figure: 'none',        flag: 'merchant' }, trait: 'flee' },
+  /* 1.1.22 — 살아 있는 바다: 화물 등급별 상선 (일반 상선 / 향신료선 / 비단선 / 은괴 보물선) — 이름·외형·전리품이 다르다 */
+  convoy_grain:   { kind: 'convoy_grain',    ko: '일반 상선',    en: 'Merchantman',           hull: 300, crew: 40, gun: 0.72, speed: 0.90, evade: 0.05, acc: 0.48, shots: 4, reload: 1, sailHp: 150, prize: 1400, loot: [420, 760],   board: 0.80, capClass: 'galleon', look: { paint: 'ochre', sail: 'anchor',  figure: 'none', flag: 'merchant' },     trait: 'flee' },
+  convoy_spice:   { kind: 'convoy_spice',    ko: '향신료선',    en: 'Spice trader',          hull: 320, crew: 44, gun: 0.78, speed: 0.92, evade: 0.05, acc: 0.49, shots: 4, reload: 1, sailHp: 160, prize: 2100, loot: [720, 1250],  board: 0.84, capClass: 'galleon', look: { paint: 'red',   sail: 'compass', figure: 'none', flag: 'royal_merchant' }, trait: 'flee' },
+  convoy_silk:    { kind: 'convoy_silk',     ko: '비단선',      en: 'Silk trader',           hull: 330, crew: 48, gun: 0.82, speed: 0.90, evade: 0.05, acc: 0.50, shots: 4, reload: 1, sailHp: 170, prize: 2700, loot: [900, 1550],  board: 0.86, capClass: 'galleon', look: { paint: 'blue',  sail: 'wave',    figure: 'none', flag: 'merchant' },     trait: 'flee' },
+  convoy_treasure:{ kind: 'convoy_treasure', ko: '은괴 보물선', en: 'Silver treasure ship', hull: 410, crew: 64, gun: 0.98, speed: 0.82, evade: 0.05, acc: 0.52, shots: 5, reload: 2, sailHp: 200, prize: 4000, loot: [1350, 2350], board: 0.95, capClass: 'galleon', look: { paint: 'white', sail: 'crown',   figure: 'lion', flag: 'royal' },        trait: 'flee' },
   patrol:  { kind: 'patrol',  ko: '왕실 순찰대',   en: 'Royal patrol',           hull: 340, crew: 60, gun: 1.12, speed: 1.06, evade: 0.12, acc: 0.58, shots: 5, reload: 1, sailHp: 180, prize: 1600, loot: [300, 560],  board: 1.05, capClass: 'frigate', look: { paint: 'white', sail: 'crown',   figure: 'lion',        flag: 'navy' } },
 };
 
@@ -136,17 +141,115 @@ function m5NearestHomePort() {
   }
   return best || SEA.ports[0];
 }
-/* 호송 상선 — 바다를 천천히 오간다. 공격하면 악명이 오른다 */
+/* ---------------- 6b. 1.1.22 — 살아 있는 바다: 실제 교역로를 왕복하는 상선 11척 ----------------
+   5개 해역(북해·유럽 / 지중해 / 아프리카·인도양 / 동아시아 / 아메리카)마다 2~3척.
+   각 상선은 항구↔항구 왕복 항로의 물 위 웨이포인트를 따라 천천히 오가고, 종점 항구에 닿으면 잠시 머문 뒤 돌아온다.
+   화물 등급(일반 상선 · 향신료선 · 비단선 · 은괴 보물선)마다 외형·이름·전리품(금화/나포선 값)이 다르다.
+   모든 항로 구간은 shipBlockedAt(30)·seaHullBlocked 0으로 검증된 물 위 경로다. */
+const M5_CONVOY_TIERS = {
+  merchant: { kind: 'convoy_grain',    ko: '일반 상선',    en: 'Merchantman',           col: '#ffe6ab', cls: 'galleon', respawnMs: 45000, look: { paint: 'ochre', sail: 'anchor',  figure: 'none', flag: 'merchant' } },
+  spice:    { kind: 'convoy_spice',    ko: '향신료선',     en: 'Spice trader',          col: '#ffc98f', cls: 'galleon', respawnMs: 60000, look: { paint: 'red',   sail: 'compass', figure: 'none', flag: 'royal_merchant' } },
+  silk:     { kind: 'convoy_silk',     ko: '비단선',       en: 'Silk trader',           col: '#cfe6ff', cls: 'galleon', respawnMs: 65000, look: { paint: 'blue',  sail: 'wave',    figure: 'none', flag: 'merchant' } },
+  treasure: { kind: 'convoy_treasure', ko: '은괴 보물선',  en: 'Silver treasure ship',  col: '#ffe066', cls: 'galleon', respawnMs: 80000, look: { paint: 'white', sail: 'crown',   figure: 'lion', flag: 'royal' } }
+};
+const M5_CONVOY_PTS = {
+  hart: [[20251,5363],[20325,5425],[20350,5450],[20150,5650],[19450,5850],[19025,6150],[17950,7850],[18050,8750],[18124,8826]],
+  nwind: [[20823,5098],[20952,3005]],
+  pepper: [[18124,8826],[18150,9150],[18200,9225],[18250,9250],[18850,9450],[21750,9050],[22050,9050],[23950,9550],[24810,9405],[24945,9270],[24975,9210],[25020,9105],[25095,9105],[25125,9060],[25155,8505],[25320,8370],[25838,8170]],
+  crimson: [[22509,7024],[23750,8350],[24650,9950],[25896,10709]],
+  cape: [[23622,27732],[23650,28250],[25950,27650],[28450,22550],[28027,19998]],
+  monsoon: [[34689,14885],[35550,17350],[38650,17450],[39350,17150],[40400,18375],[40409,18408]],
+  mingsilk: [[43796,12407],[45550,10750],[45874,10283]],
+  manila: [[42741,13157],[44076,15157]],
+  sugar: [[3485,12738],[1250,13550],[846,13797]],
+  isthmus: [[3997,16330],[4801,16149]],
+  silver: [[3485,12738],[4350,12250],[4625,12175],[18643,9218]],
+};
+const M5_CONVOY_ROUTES = [
+  { id: 'hart', a: 'london', b: 'lisbon', tier: 'merchant', ko: '황금 사슴', en: 'Golden Hart', at: 0.16, spd: 24, dwell: 4 },
+  { id: 'nwind', a: 'amsterdam', b: 'bergen', tier: 'merchant', ko: '북풍의 날개', en: 'Northwind Wing', at: 0.2, spd: 24, dwell: 4 },
+  { id: 'pepper', a: 'lisbon', b: 'istanbul', tier: 'spice', ko: '황금 후추', en: 'Golden Pepper', at: 0.25, spd: 28, dwell: 5 },
+  { id: 'crimson', a: 'venice', b: 'alexandria', tier: 'silk', ko: '붉은 비단', en: 'Crimson Silk', at: 0.25, spd: 26, dwell: 5 },
+  { id: 'cape', a: 'capetown', b: 'mombasa', tier: 'merchant', ko: '희망봉의 바람', en: 'Cape Wind', at: 0.25, spd: 24, dwell: 4 },
+  { id: 'monsoon', a: 'goa', b: 'malacca', tier: 'spice', ko: '몬순의 향기', en: 'Monsoon Spice', at: 0.25, spd: 28, dwell: 5 },
+  { id: 'mingsilk', a: 'quanzhou', b: 'nagasaki', tier: 'silk', ko: '명의 비단', en: 'Ming Silk', at: 0.25, spd: 26, dwell: 5 },
+  { id: 'manila', a: 'macau', b: 'manila', tier: 'treasure', ko: '마닐라 은선', en: 'Manila Silver', at: 0.25, spd: 23, dwell: 6 },
+  { id: 'sugar', a: 'havana', b: 'veracruz', tier: 'merchant', ko: '카리브의 설탕', en: 'Caribbean Sugar', at: 0.25, spd: 24, dwell: 4 },
+  { id: 'isthmus', a: 'portobelo', b: 'cartagena', tier: 'silk', ko: '카르타헤나 비단', en: 'Cartagena Silk', at: 0.25, spd: 26, dwell: 5 },
+  { id: 'silver', a: 'havana', b: 'seville', tier: 'treasure', ko: '은빛 물결', en: 'Silver Wave', at: 0.22, spd: 25, dwell: 6 },
+];
+function m5IsConvoyKind(kind) { return kind === 'merchant' || kind === 'escort' || (typeof kind === 'string' && kind.indexOf('convoy_') === 0); }
+/* 항구 A→B 웨이포인트를 왕복 고리(A→B→A)로: B 정점과 A 정점에서 잠시 입항·상륙한다 */
+function m5ConvoyLoop(pts) {
+  const fwd = pts.map(p => ({ x: p[0], y: p[1] }));
+  if (fwd.length < 2) return fwd;
+  const back = [];
+  for (let i = fwd.length - 2; i >= 1; i--) back.push({ x: fwd[i].x, y: fwd[i].y });
+  return fwd.concat(back);
+}
+/* 고리 위 호 길이 비율(0~1)의 위치 — 출발 때 상선들이 해역 곳곳에 흩어져 있게 한다 */
+function m5ConvoyPlace(loop, frac) {
+  const N = loop.length, W = SEA.W || 1; let total = 0; const seg = [];
+  for (let i = 0; i < N; i++) {
+    const p = loop[i], q = loop[(i + 1) % N]; let dx = q.x - p.x; if (dx > W / 2) dx -= W; else if (dx < -W / 2) dx += W;
+    const d = Math.hypot(dx, q.y - p.y); seg.push(d); total += d;
+  }
+  let t = (((frac % 1) + 1) % 1) * total;
+  for (let i = 0; i < N; i++) {
+    const p = loop[i], q = loop[(i + 1) % N]; let dx = q.x - p.x; if (dx > W / 2) dx -= W; else if (dx < -W / 2) dx += W;
+    if (t <= seg[i] || i === N - 1) {
+      const k = seg[i] ? Math.min(1, t / seg[i]) : 0;
+      return { x: seaWx(p.x + dx * k), y: p.y + (q.y - p.y) * k, i: i, a: Math.atan2(q.y - p.y, dx) };
+    }
+    t -= seg[i];
+  }
+  return { x: loop[0].x, y: loop[0].y, i: 0, a: 0 };
+}
 function m5InitConvoys() {
-  if (SEA.convoys) return SEA.convoys;
-  const c1 = m5OpenSeaNear(14760, 2050), c2 = m5OpenSeaNear(14000, 2650);
-  SEA.convoys = [
-    { x: c1.x, y: c1.y, a: 0.4, alive: true, kind: 'merchant', convoy: true, cool: 0,
-      name: '호송 상선 「황금 사슴」', nameEn: 'Escorted merchantman “Golden Hart”' },
-    { x: c2.x, y: c2.y, a: -2.4, alive: true, kind: 'merchant', convoy: true, cool: 0,
-      name: '호송 상선 「은빛 물결」', nameEn: 'Escorted merchantman “Silver Wave”' }
-  ];
+  if (SEA.convoys && SEA.convoys.length && SEA.convoys[0].loop) return SEA.convoys;
+  const list = [];
+  for (const r of M5_CONVOY_ROUTES) {
+    const T = M5_CONVOY_TIERS[r.tier] || M5_CONVOY_TIERS.merchant;
+    const base = M5_CONVOY_PTS[r.id]; if (!base || base.length < 2) continue;
+    const loop = m5ConvoyLoop(base);
+    const pl = m5ConvoyPlace(loop, r.at == null ? 0.25 : r.at);
+    list.push({
+      id: r.id, x: pl.x, y: pl.y, a: pl.a, alive: true, kind: T.kind, convoy: true, cool: 0,
+      tier: r.tier, cls: T.cls, look: T.look, labelCol: T.col,
+      spd: r.spd || 24, dwell: r.dwell || 4, respawnMs: T.respawnMs || 50000,
+      name: T.ko + ' 「' + r.ko + '」', nameEn: T.en + ' “' + r.en + '”',
+      loop: loop, i: pl.i, stopB: base.length - 1, wait: 0, deadAt: 0
+    });
+  }
+  SEA.convoys = list;
   return SEA.convoys;
+}
+/* 상선 한 척의 항로 이동: 왕복 고리를 따라가고, 종점(A·B)에 닿으면 잠시 머문다.
+   격침·도주로 사라진 상선은 일정 시간 뒤 출발 항구에서 다시 출항한다(살아 있는 바다). */
+function m5ConvoyTickOne(c, dt) {
+  const nowMs = performance.now();
+  if (!c.alive) {
+    if (!c.deadAt) { c.deadAt = nowMs; return; }
+    if (nowMs - c.deadAt >= (c.respawnMs || 50000) && c.loop && c.loop.length >= 2) {
+      c.alive = true; c.deadAt = 0; c.i = 0; c.wait = 1.5;
+      c.x = c.loop[0].x; c.y = c.loop[0].y;
+      c.a = Math.atan2(c.loop[1].y - c.loop[0].y, c.loop[1].x - c.loop[0].x);
+      c.cool = nowMs + 8000;   /* 재출항 직후엔 잠시 교전 없음 */
+    }
+    return;
+  }
+  if (c.wait > 0) { c.wait = Math.max(0, c.wait - dt); return; }
+  const N = c.loop.length; if (N < 2) return;
+  const tg = c.loop[(c.i + 1) % N], W = SEA.W || 1;
+  let dx = tg.x - c.x; if (dx > W / 2) dx -= W; else if (dx < -W / 2) dx += W;
+  const dy = tg.y - c.y, d = Math.hypot(dx, dy), step = (c.spd || 24) * dt;
+  if (d <= step + 0.5) {
+    c.x = seaWx(tg.x); c.y = tg.y; c.i = (c.i + 1) % N;
+    if (c.i === 0 || c.i === c.stopB) c.wait = c.dwell || 4;   /* 항구 기항 — 잠시 머문 뒤 되돌아간다 */
+  } else {
+    c.a = Math.atan2(dy, dx);
+    c.x = seaWx(c.x + dx / d * step); c.y = c.y + dy / d * step;
+  }
 }
 
 /* ---------------- 7. 현상수배 · 악명 · 순찰대 ---------------- */
@@ -261,14 +364,11 @@ function m5OnSeaEnter() {
 function m5OnSeaTick(dt) {
   if (!SEA.convoys) return false;
   const sh = SEA.ship, nowMs = performance.now();
-  const safeHere = nowMs < (SEA.immune || 0) || !!seaSafeZone(sh.x, sh.y);
+  /* 1.1.22 — 해전 직후 재조우 쿨타임에는 상선도 강제 교전하지 않는다 */
+  const safeHere = nowMs < (SEA.immune || 0) || nowMs < (SEA.pirateCalmUntil || 0) || !!seaSafeZone(sh.x, sh.y);
   for (const c of SEA.convoys) {
+    m5ConvoyTickOne(c, dt);
     if (!c.alive) continue;
-    /* 천천히 표류 */
-    const vx = Math.cos(c.a) * 15 * dt, vy = Math.sin(c.a) * 15 * dt;
-    if (!shipBlockedAt(c.x + vx, c.y + vy, 44)) { c.x += vx; c.y += vy; }
-    else c.a += 1.4 * dt * 3;
-    seaPushPirateOutOfSafe(c);
     if (nowMs < (c.cool || 0) || safeHere) continue;
     const d = dist(sh.x, sh.y, c.x, c.y);
     if (d < 130) { SEA.why = 'convoy-battle'; if (typeof seaBattleKeepAuto === 'function') seaBattleKeepAuto(); SEA.auto = false; NAV.path = null; startBattle(c); return true; }
@@ -279,7 +379,7 @@ function m5OnSeaTick(dt) {
 function m5NotorietyPreview(def, mode) {
   if (!def) return 0;
   let n = 0;
-  if (def.kind === 'merchant' || def.kind === 'escort') {
+  if (m5IsConvoyKind(def.kind)) {
     n = 10;
     if (mode === 'sell') n = 12;
     else if (mode === 'keep') n = 14;
@@ -297,7 +397,7 @@ function m5CombatNotoriety(def, mode) {
   if (!def) return 0;
   const n = m5NotorietyPreview(def, mode);
   let stolen = 0;
-  if (def.kind === 'merchant' || def.kind === 'escort') stolen = Math.round((def.loot[0] + def.loot[1]) * 0.35);
+  if (m5IsConvoyKind(def.kind)) stolen = Math.round((def.loot[0] + def.loot[1]) * 0.35);
   if (stolen > 0) S.stolen = (S.stolen || 0) + stolen;
   if (n) m5NotorietyAdd(n, 'combat');
   return n;

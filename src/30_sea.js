@@ -1339,6 +1339,8 @@ SCENES.sea = {
     /* 1.1.15 — 새 출항이면 동적 경유 상태·시도 기록 초기화(해전 뒤 keep 재개는 유지) */
     if (!keep) { SEA.via = null; SEA._viaTried = null; SEA._viaSearchMs = 0; SEA._viaNextMs = 0; }
     SEA.warnLock = null; SEA.slowT = 0; SEA.escT = 0;
+    /* 1.1.22 — 해전(승리·나포·도주) 뒤 바다로 돌아오면 짧은 재조우 쿨타임(12초): 자동항해가 연속 전투에 끊기지 않게 */
+    if (keep) SEA.pirateCalmUntil = performance.now() + 12000;
     SEA.near = null; SEA.nearFloat = null; SEA.nearRuin = false; SEA.nearWonder = null;
     SEA.stuckT = 0; SEA.blockT = 0; SEA.escT = 0; SEA.lastX = SEA.ship.x; SEA.lastY = SEA.ship.y;
     TOUCH.on = false;
@@ -1689,6 +1691,8 @@ SCENES.sea = {
     // 해적 접근 — 항구 경비 수역·출항/도주 보호 중에는 붙지 않는다
     const nowMs = performance.now();
     const safeHere = nowMs < (SEA.immune || 0) || !!seaSafeZone(sh.x, sh.y);
+    /* 1.1.22 — 해전 직후 재조우 쿨타임 동안에는 해적이 접근·교전하지 않는다 */
+    const calmHere = nowMs < (SEA.pirateCalmUntil || 0);
     for (const p of SEA.pirates) {
       if (!p.alive) continue;
       if (nowMs < (p.cool || 0)) continue;
@@ -1696,7 +1700,7 @@ SCENES.sea = {
       let pdx = sh.x - p.x; if (pdx > SEA.W / 2) pdx -= SEA.W; else if (pdx < -SEA.W / 2) pdx += SEA.W;
       p.a = Math.atan2(sh.y - p.y, pdx);
       seaPushPirateOutOfSafe(p);
-      if (safeHere) continue;
+      if (safeHere || calmHere) continue;
       /* 2026-12-23 — 1부 초반은 해적 접근 반경·속도를 낮춰 항해가 덜 끊기게 (완만한 곡선) */
       const _mb = (typeof M9 !== 'undefined' && M9 && M9.started) ? (M9.beat | 0) : 99;
       const aggroR = _mb < 10 ? 130 : (_mb < 28 ? 190 : 300);
@@ -2028,11 +2032,19 @@ SCENES.sea = {
       const seenByFog = seaCellSeen(c.x, c.y);
       ctx.save();
       if (!seenByFog) ctx.globalAlpha = .18;
+      /* 1.1.22 — 화물 등급별 상선 외형·이름 (일반 상선 · 향신료선 · 비단선 · 은괴 보물선) */
+      const ccls = c.cls || 'galleon';
+      const clook = c.look || { paint: 'ochre', sail: 'anchor', figure: 'none', flag: 'merchant' };
       if (typeof drawSeaClassShipAt === 'function') {
-        drawSeaClassShipAt('galleon', { paint: 'ochre', sail: 'anchor', figure: 'none', flag: 'merchant' }, px, py, c.a, 128);
+        drawSeaClassShipAt(ccls, clook, px, py, c.a, 128);
       } else drawShipSprite('s.enemy', px, py, 118, 100, Math.cos(c.a) < 0);
       ctx.restore();
-      if (seenByFog) textC(T('⛵ 호송 상선', '⛵ Escorted merchantman'), px, seaShipLabelY('galleon', c.a, py), 18, '#ffe6ab', 'center', 800);
+      if (seenByFog) {
+        const _cn = (typeof LANG !== 'undefined' && LANG === 'en') ? (c.nameEn || c.name || 'Merchant convoy') : (c.name || c.nameEn || '호송 상선');
+        /* 1.1.22 — 긴 영문 이름(예: Silver treasure ship “Manila Silver”)도 화면 밖으로 넘치지 않게 자동 축소 */
+        const _fs = _cn.length >= 26 ? 13 : (_cn.length >= 20 ? 15 : 17);
+        textC('⛵ ' + _cn, px, seaShipLabelY(ccls, c.a, py), _fs, c.labelCol || '#ffe6ab', 'center', 800);
+      }
     }
     /* 내 배 — 2026-12-19: 선택한 5클래스 8방향 3/4 16비트 스프라이트(회전 없이 1× 정수 · 수면 그림자·선미 항적·뱃머리 물보라) */
     if (typeof fleetDrawSea === 'function') fleetDrawSea(cam, sh, t);
@@ -2459,7 +2471,11 @@ function navSmooth(pts) {
    자동항해는 출항 때 이 순서를 그대로 통과하고, 그 항구로 입항할 때는 역순으로 따라 정박지로 들어간다.
    (세비야 = 과달키비르 하구: 정박지 → 하구 안 → 하구 밖. 지브롤터 해협은 준설 항로(SEA_LANES)를 지난다) */
 const SEA_DEPART = {
-  seville: [[18700, 9280], [18720, 9370], [18780, 9432], [18840, 9456]]
+  seville: [[18700, 9280], [18720, 9370], [18780, 9432], [18840, 9456]],
+  /* 1.1.22 — 브리스톨 진입 웨이포인트: 남쪽(런던·도버·플리머스)에서 오면 코른월 끝(Land's End)을
+     안전하게 돌아 브리스톨 해협으로 들어온다. (안쪽→바깥 순서 · 1.1.21 정박지 19113,5452)
+     각 점 여유 ≥80px, 모든 구간 shipBlockedAt(30)·seaHullBlocked 0 검증. */
+  bristol: [[19050, 5450], [18920, 5530], [18810, 5660], [18740, 5800], [18680, 5940]]
 };
 function navPlanTo(tg, sx, sy) {
   const out = [];

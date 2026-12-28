@@ -590,7 +590,7 @@ function m6MarqueLootMul() {
 function m6MarqueOnCombat(def, mode) {
   m6Ensure();
   if (!def) return;
-  const friendly = def.kind === 'merchant' || def.kind === 'patrol';
+  const friendly = def.kind === 'merchant' || def.kind === 'patrol' || /^convoy_/.test(def.kind);
   if (!friendly) {
     if (m6MarqueState() === 'granted') m6AddRoyal(1);
     return;
@@ -613,7 +613,7 @@ function m6MarqueOnCombat(def, mode) {
 }
 function m6MarqueWarningOnBattleStart(def) {
   if (!def) return;
-  if (def.kind !== 'merchant' && def.kind !== 'patrol') return;
+  if (def.kind !== 'merchant' && def.kind !== 'patrol' && !/^convoy_/.test(def.kind)) return;
   const st = m6MarqueState();
   if (st === 'granted') {
     setTimeout(() => toast(T('동맹국·자국 선박입니다 — 나포하면 사략 면장이 박탈됩니다', 'A friendly ship — taking her costs you the letter of marque'), 3400), 700);
