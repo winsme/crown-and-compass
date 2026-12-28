@@ -498,6 +498,8 @@ function tradeBuy(pid, gid, qty) {
   const c = S.cargo[gid] || (S.cargo[gid] = { qty: 0, avg: 0 });
   c.avg = (c.avg * c.qty + cost) / (c.qty + bought);
   c.qty += bought;
+  /* 1.1.21 — 거상의 길 4대 교역축: 매입 항구의 권역을 화물에 기록(구매 이력 없는 옛 화물은 출처 없음으로 안전 처리) */
+  try { if (typeof freeTycoonOnBuy === 'function') freeTycoonOnBuy(pid, gid, bought); } catch (e) { }
   m.used[gid] = (m.used[gid] || 0) + bought;
   if (typeof upOnTrade === 'function') { try { upOnTrade(pid, gid, 'buy', bought, cost); } catch (e) { } }
   syncHUD();
@@ -523,6 +525,8 @@ function tradeSell(pid, gid, qty) {
   const costBasis = c.avg * n;
   const profit = Math.round(rev - costBasis);
   c.qty -= n;
+  /* 1.1.21 — 거상의 길 4대 교역축: 팔린 수량의 매입 권역을 소진하며 도착 권역과 맞으면 축 완성 */
+  try { if (typeof freeTycoonOnSell === 'function') freeTycoonOnSell(pid, gid, n, c); } catch (e) { }
   S.gold += rev; try { if (typeof goldWhy === 'function') goldWhy('교역 판매', 'trade sale'); } catch (e) { }
   if (c.qty <= 0) delete S.cargo[gid];
   if (typeof upOnTrade === 'function') { try { upOnTrade(pid, gid, 'sell', n, rev); } catch (e) { } }

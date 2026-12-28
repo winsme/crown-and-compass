@@ -41,8 +41,45 @@ const FREE_PKIND = {
 };
 /* 항구 투자(발전도) 한 단계당 점유율 포인트 */
 const FREE_INV_PTS = { 2: 8, 3: 15, 4: 22, 5: 30 };
-/* 「바다의 거상」 목표 */
+/* 「바다의 거상」 옛 목표(1.1.20 이하 — 총자산·발전도). 1.1.21 부터는 거상의 길(5해역 상관 → 4대 교역축 → 왕실 독점 칙허장)이 정식 목표.
+   FREE_TYCOON 은 옛 저장 호환·기록 표시용으로만 남긴다. */
 const FREE_TYCOON = { assets: 120000, lv2: 15 };
+/* 1.1.21 — 거상의 길 전면 개편: 5해역 상관 개설(해역마다 내 깃발 ● 1곳) → 4대 대양 교역축 완주 → 왕실 독점 칙허장 매입(150,000 G) */
+const FREE_CHARTER = { price: 150000, cg: 'free_tycoon_charter' };
+const FREE_BRANCH_SHORT = {
+  europe: { ko: '유럽', en: 'Europe' }, med: { ko: '지중해', en: 'Med' },
+  afro_ind: { ko: '인도양', en: 'Indian Ocean' }, east_asia: { ko: '동아시아', en: 'East Asia' }, americas: { ko: '아메리카', en: 'Americas' }
+};
+/* 4대 대양 교역축 — 실제 교역품 id·권역 기준(1.1.21 코드 검증: 동아시아=silk·tea·celadon·porcelain·lacquerware, 아프리카·인도양=pepper·cinnamon·clove·saffron,
+   아메리카=silver_ingot·sugar·tobacco, 유럽=north/europe·med=wool_cloth·clock·glassware·instrument — 모두 Lv.1 현지 매입 가능) */
+const FREE_AXES = [
+  { id: 'ea_eu', mark: '①', from: ['east_asia'], to: ['europe', 'med'], goods: ['silk', 'tea', 'celadon', 'porcelain', 'lacquerware'],
+    name: { ko: '동아시아 → 유럽', en: 'East Asia → Europe' },
+    goodsTxt: { ko: '비단 · 차 · 청자 · 청화백자 · 칠기', en: 'Silk · Tea · Celadon · Porcelain · Lacquerware' },
+    desc: { ko: '동아시아 항구에서 사서 유럽(북해·유럽/지중해) 항구에서 판다', en: 'Buy in East Asian ports, sell in Europe (North Sea/Europe or the Mediterranean)' } },
+  { id: 'ind_eu', mark: '②', from: ['afro_ind'], to: ['europe', 'med'], goods: ['pepper', 'cinnamon', 'clove', 'saffron'],
+    name: { ko: '인도양 → 유럽', en: 'Indian Ocean → Europe' },
+    goodsTxt: { ko: '후추 · 계피 · 정향 · 사프란', en: 'Pepper · Cinnamon · Cloves · Saffron' },
+    desc: { ko: '아프리카·인도양 항구에서 사서 유럽 항구에서 판다', en: 'Buy in African or Indian Ocean ports, sell in Europe' } },
+  { id: 'am_eu', mark: '③', from: ['americas'], to: ['europe', 'med'], goods: ['silver_ingot', 'sugar', 'tobacco'],
+    name: { ko: '아메리카 → 유럽', en: 'Americas → Europe' },
+    goodsTxt: { ko: '은괴 · 설탕 · 담배', en: 'Silver ingot · Sugar · Tobacco' },
+    desc: { ko: '아메리카 항구에서 사서 유럽 항구에서 판다', en: 'Buy in American ports, sell in Europe' } },
+  { id: 'eu_ea', mark: '④', from: ['europe', 'med'], to: ['east_asia'], goods: ['wool_cloth', 'clock', 'glassware', 'instrument'],
+    name: { ko: '유럽 → 동아시아', en: 'Europe → East Asia' },
+    goodsTxt: { ko: '모직물 · 시계 · 유리그릇 · 악기', en: 'Wool cloth · Clock · Glassware · Musical instrument' },
+    desc: { ko: '유럽 항구에서 사서 동아시아 항구에서 판다', en: 'Buy in European ports, sell in East Asian ports' } }
+];
+const FREE_AXIS_BY_ID = {}; for (const a of FREE_AXES) FREE_AXIS_BY_ID[a.id] = a;
+/* 세계 해도 황금 항로선 경유 항구(항구 id — SEA.ports 좌표) */
+const FREE_AXIS_ROUTES = {
+  ea_eu: ['macau', 'malacca', 'colombo', 'capetown', 'st_helena', 'lisbon', 'london'],
+  ind_eu: ['calicut', 'zanzibar', 'capetown', 'canaries', 'seville'],
+  am_eu: ['havana', 'azores', 'lisbon'],
+  eu_ea: ['london', 'lisbon', 'capetown', 'mauritius', 'makassar', 'manila', 'busanpo']
+};
+/* 번호 메달 자리(경유지 인덱스) — 축마다 서로 겹치지 않게 */
+const FREE_AXIS_MID = { ea_eu: 4, ind_eu: 1, am_eu: 1, eu_ea: 3 };
 /* 점유율 70% → 결전 도전 (1.1.17 이하 옛 규칙 — 1.1.18 부터는 항구 깃발 과반이 결전 조건) */
 const FREE_CHALLENGE_PCT = 70;
 
@@ -215,7 +252,7 @@ const FREE_ROUTES = {
     /* 1.1.7 — 루트 카드 2줄: 감성 1줄 + 부관·핵심 효과 1줄 (숫자 목표는 출항 브리핑에서 부관이 직접 말한다) */
     flavor: { ko: '싼 물건을 비싸게 팔아 바다의 큰손이 되는 길', en: 'Buy low, sell high, and rule the sea trade.' },
     sub: { ko: '부관 에디스 콜 · 매도가 +5%', en: 'Officer Edith Cole · +5% sale price' },
-    goal: { ko: '거대 자금 · 교역 제국 — 총자산 120,000 G · 발전도 Lv.2 항구 15곳', en: 'A trading empire — 120,000 G in assets · 15 ports at development Lv.2+' },
+    goal: { ko: '거상의 길 — 5해역 상관 개설 · 4대 대양 교역축 완주 · 왕실 독점 칙허장 (150,000 G)', en: 'Branch offices in all five seas, four golden trade axes, then the Royal Monopoly Charter (150,000 G)' },
     perk: { ko: '시작 자금 +5,000 G (17,000 G) · 매도가 +5%', en: 'Start with +5,000 gold (17,000 G) · sales +5%' },
     officer: 'beatrice',   /* 1.1.6 — 시작 부관 무료 합류: 에디스 콜(회계사) */
     end: { ko: '바다의 거상', en: 'Merchant Prince of the Sea' }, endKey: 'tycoon', cg: 'free_end_tycoon'
@@ -293,7 +330,8 @@ function freeRouteIs(id) { try { return freeOn() && freeRoute() === id; } catch 
 function freeEndingSeen(key) { try { const F = freeStRO(); return !!(F && F.endings && F.endings[key]); } catch (e) { return false; } }
 function freeRouteGoalMet() {
   const id = freeRoute();
-  if (id === 'merchant') return freeTycoonStats().met;
+  /* 1.1.21 — 거상의 길: 목표 달성은 칙허장 매입(→ 전용 CG → freeEnding('tycoon')) 경로로만. 자동 엔딩 발동 없음 */
+  if (id === 'merchant') return freeEndingSeen('tycoon');
   if (id === 'explorer') return (typeof wonderFoundCount === 'function') ? wonderFoundCount() >= 5 : false;
   return freeConqueredCount() >= 5;
 }
@@ -330,10 +368,10 @@ const FREE_ADVISOR_BRIEF = {
   merchant: [
     { ko: '선장님, 회계사 에디스 콜입니다. 닻을 올리기 전에 장부부터 맞춰 두지요. 시작 자금은 17,000 G — 한 푼도 헛되이 쓰지 않으실 거라 믿습니다.',
       en: 'Captain — Edith Cole, your accountant. Books first, then we sail. 17,000 gold to start, and not a coin wasted.' },
-    { ko: '목표는 총자산 12만 G, 발전도 2단계 이상인 항구 15곳입니다. 런던에서 가까운 유럽 항구들의 시세 차이부터 차곡차곡 챙기시죠.',
-      en: 'Goal: 120,000 gold in assets, fifteen ports at Lv.2 or higher. Start with the price gaps around London.' },
-    { ko: '매도가 5%는 제가 꼼꼼히 얹어 드리겠습니다. 항구 투자는 장부를 키우는 가장 확실한 씨앗이니 꾸준히 넣어 주세요. …네, 이제 출항하실까요?',
-      en: 'I will add that five percent to every sale. Port investment is the surest seed — keep planting. Shall we sail?' }
+    { ko: '이번 장사는 세 걸음입니다. 첫째, 다섯 해역에 상관을 하나씩 — 유럽·지중해·인도양·동아시아·아메리카, 해역마다 내 깃발(●)이 꽂힌 항구가 한 곳 이상이면 그 해역 상관이 열립니다.',
+      en: 'Three steps to this venture. First, one branch office in each of the five seas — Europe, the Mediterranean, the Indian Ocean, East Asia and the Americas. A single port flying your flag opens that sea’s office.' },
+    { ko: '둘째, 네 대양의 황금 교역축을 잇는 일이지요 — 동아시아·인도양·아메리카의 특산품을 유럽으로, 유럽의 공산품을 동아시아로 실어 팔면 됩니다. 마지막은 런던 왕실 은행에서 15만 G로 독점 칙허장을 사는 것. …네, 출항하실까요?',
+      en: 'Second, link the four golden trade axes: carry East Asian, Indian Ocean and American goods to Europe, and European wares out to East Asia. Last, buy the Royal Monopoly Charter for 150,000 G at the Royal Bank in London. …Shall we sail?' }
   ],
   conqueror: [
     { ko: '하하! 선장, 오늘부터 포문은 내가 맡는다. 북해의 한스 베버 — 저 녀석 깃부터 꺾어 보자고!',
@@ -367,8 +405,11 @@ const FREE_ADVISOR_LINES = {
       en: 'Food and water are running low. ' + (c.port ? 'Put in at a supply port such as ' + c.port.en + ' and top up. ' : 'Put in at the nearest supply port before we drop below three days. ') + 'A voyage that sails on empty stores books its losses first.' }),
     conquered: c => ({ ko: c.reg.ko + ' 제압을 축하드립니다. 관세 면제에 특산 10% 할인 — 장부에 큰 몫입니다. ' + (c.next ? '다음은 ' + c.next.reg.ko + '의 ' + c.next.nm.ko + '입니다. 항구 투자도 차분히 이어 가시죠.' : '이제 다섯 해역이 모두 장부에 올랐습니다. 참 알아보기 힘든 큰 장부를 만드셨습니다, 선장님.'),
       en: c.reg.en + ' is ours at last. Customs waived and local goods ten percent cheaper — a fine line in the ledger. ' + (c.next ? 'Next: ' + c.next.nm.en + ' of ' + c.next.reg.en + '. Let us keep the port investments coming, calmly.' : 'All five seas are entered in the ledger now. What a remarkable book you have kept, Captain.') }),
-    finish: c => ({ ko: '선장님, 장부를 끝까지 맞춰 봤습니다. 총자산 12만 G에 발전한 항구 15곳 — 한 푼 한 푼이 여기까지 왔군요. 이제 「바다의 거상」이라 불릴 자격이 있습니다.',
-      en: 'Captain, the books are balanced to the last coin. One hundred twenty thousand gold in assets, fifteen harbours developed — every coin led here. You have earned the name Merchant Prince of the Sea.' }),
+    finish: c => ({ ko: '선장님, 장부를 끝까지 맞춰 봤습니다. 다섯 해역 상관에 네 대양 교역축, 그리고 황금 봉랍이 찍힌 칙허장까지 — 이만한 장부는 처음입니다. 이제 누구도 선장님을 「바다의 거상」이라 부르는 걸 망설이지 않겠지요.',
+      en: 'Captain, the books balance to the last line — five branch offices, four golden trade axes, and now the charter under its golden seal. I have never kept a finer ledger. No one will hesitate to call you Merchant Prince of the Sea now.' }),
+    /* 1.1.21 — 거상의 길 4대 대양 교역축 완성 축하 한마디(축마다 1회) */
+    tradeaxis: c => ({ ko: (c.axn && c.axn.ko ? '「' + c.axn.ko + '」' : '새 교역축') + ' 황금 항로가 열렸습니다. 장부에 굵은 금줄이 하나 그어졌네요 — 다음 축도 같은 요령입니다. 출발 권역에서 사서 도착 권역에서 파시면 됩니다.',
+      en: (c.axn && c.axn.en ? c.axn.en : 'A new trade axis') + ' golden route is open — a bold gold line in the ledger. The next axis works the same way: buy in the origin region, sell in the destination region.' }),
     /* 1.1.8 — 7대 권역 은행: 대출 만기 연체 경고(1회) */
     bankdue: c => ({ ko: '선장님, 대출 만기가 지났습니다. 장부에 붉은 줄이 그어졌어요. 당장 독촉하는 사람은 없지만, 연체 중에는 새 대출이 막힙니다 — 어느 항구 은행에서나 갚을 수 있으니 틈날 때 정리하시죠.',
       en: 'Captain, the loan is past its term — there is a red line in the ledger now. No one is hounding you yet, but new borrowing is barred while it is overdue. You can repay at any port bank, so clear it when you can.' }),
@@ -391,6 +432,8 @@ const FREE_ADVISOR_LINES = {
       en: c.reg.en + ' — taken! Their colours are down, and it feels grand! ' + (c.next ? 'Next: ' + c.next.nm.en + ' of ' + c.next.reg.en + ' — load the guns good and proper and let us go!' : 'Hahaha — all five seas fly our colours now! What a fight, Captain!') }),
     finish: c => ({ ko: '다섯 해역, 전부 우리 깃발이야! 하하하! 북해 안개부터 카리브 물결까지 — 이 바다의 주인은 이제 선장님 하나뿐이라고!',
       en: 'Five seas, every one flying our colours — hahaha! From the North Sea fog to the Caribbean swell, there is one master of these waters now, and it is you, Captain!' }),
+    tradeaxis: c => ({ ko: (c.axn && c.axn.ko ? '「' + c.axn.ko + '」' : '새 교역축') + ' 황금 항로 개통이다! 배 한 척 실어 나른 보람이 있지 — 다음 항로도 같은 식으로 뚫어 보자고!',
+      en: (c.axn && c.axn.en ? c.axn.en : 'A new trade axis') + ' — a golden route cut open! Worth the cargo, that one. Let us cut the next lane the same way!' }),
     bankdue: c => ({ ko: '어이, 선장! 은행 빚 만기가 지났다더군. 당장 누가 쫓아오진 않아도, 연체 상태론 새 빚을 한 푼도 못 내! 빚은 쇠사슬처럼 질기니, 항구에 들르면 어느 은행에서든 얼른 갚아 버리자고!',
       en: 'Hey, Captain! Word is the bank loan is past due. Nobody is chasing you yet — but you cannot borrow another coin while it is overdue! A debt is like a chain, tough and cold: next port we touch, let us pay it off at any bank!' }),
     whfee: c => ({ ko: '어이, 선장! 창고 보관비가 ' + c.left + ' G 아직 남았어. 금화가 딸려서 낸 만큼만 털어 넣었지 — 화물은 그대로 있으니 걱정 말라고! 다음에 출고할 때 나머지도 같이 정리하자고!',
@@ -411,6 +454,8 @@ const FREE_ADVISOR_LINES = {
       en: c.reg.en + ' — the flag has come down. Those lanes are safe for your colours now. ' + (c.next ? 'Next: ' + c.next.nm.en + ' of ' + c.next.reg.en + ' — check stores and weather, and sail when ready.' : 'All five seas are safe lanes now. What a long voyage it has been, Captain.') }),
     finish: c => ({ ko: '스톤헨지부터 정글의 피라미드까지, 다섯 유적이 모두 기록되었군요. 이 먼 항해를 곁에서 지켜 낸 보람이 있습니다. 이제 지도의 끝이 열렸습니다, 선장님.',
       en: 'From Stonehenge to the pyramid in the jungle — all five wonders are recorded. It was worth every mile to keep this course beside you. The edge of the map has opened at last, Captain.' }),
+    tradeaxis: c => ({ ko: (c.axn && c.axn.ko ? '「' + c.axn.ko + '」' : '새 교역축') + ' 항로가 열렸습니다. 먼 바다를 잇는 길이 하나 더 이어졌지요. 다음 축도 서두르지 말고, 보급과 날씨를 살펴 출항하시죠.',
+      en: (c.axn && c.axn.en ? c.axn.en : 'A new trade axis') + ' — the route lies open, and one more far sea is joined to the next. Take your time on the next axis: check stores and weather before you sail.' }),
     bankdue: c => ({ ko: '선장님, 은행 대출 만기가 지났습니다. 연체 중에는 새 대출이 막힙니다. 서두르지 마시고 가까운 항구 은행에 들러 장부부터 정리해 두시지요.',
       en: 'Captain, the bank loan has passed its term. New borrowing is blocked while it is overdue. No need to rush — put into the nearest port bank and set the ledger right first.' }),
     whfee: c => ({ ko: '선장님, 창고 보관비 ' + c.left + ' G가 남았습니다. 화물은 그대로 보관되어 있으니 마음 놓으시고, 금화가 모이는 대로 다음 출고에 정산하시지요.',
@@ -457,10 +502,14 @@ function freeAdvisorLine(officerId, kind, ctx) {
       }
     }
   } catch (e) { }
+  const ax = (ctx.axis && FREE_AXIS_BY_ID[ctx.axis]) ? FREE_AXIS_BY_ID[ctx.axis] : null;
+  const axn = ax ? ax.name : { ko: '', en: '' };
   const L = FREE_ADVISOR_LINES[officerId] || FREE_ADVISOR_LINES.beatrice;
-  const fn = L ? L[kind] : null;
+  let fn = L ? L[kind] : null;
+  /* 1.1.21 — 4대 교역축 축하 한마디는 축마다 종류가 다르므로(axis_<id>) tradeaxis 문장을 쓴다 */
+  if (typeof fn !== 'function' && L && String(kind).indexOf('axis_') === 0) fn = L.tradeaxis;
   if (typeof fn !== 'function') return null;
-  return fn(Object.assign({}, ctx, { reg: reg, rnm: rnm, house: rv ? rv.house : { ko: '', en: '' }, wn: wn, port: port, next: next, route: ctx.route || freeRoute() }));   /* 1.1.9 — ctx 의 amt·left·bill 등도 문장 함수로 전달 · 1.1.18 house/portName */
+  return fn(Object.assign({}, ctx, { reg: reg, rnm: rnm, house: rv ? rv.house : { ko: '', en: '' }, wn: wn, port: port, next: next, ax: ax, axn: axn, route: ctx.route || freeRoute() }));   /* 1.1.9 — ctx 의 amt·left·bill 등도 문장 함수로 전달 · 1.1.18 house/portName */
 }
 function frvAdvEl() {
   let el = document.getElementById('frvadv');
@@ -690,6 +739,20 @@ const FREE = { battleFrom: null, cardOpen: null, afterCard: null, badgeLast: 0, 
     '.frv-cgmarks{display:flex;flex-wrap:wrap;gap:calc(var(--u)*5);margin-top:calc(var(--u)*6)}',
     '.frv-cg{display:inline-block;font-size:calc(var(--u)*18);font-weight:800;padding:calc(var(--u)*2) calc(var(--u)*8);border-radius:calc(var(--u)*999);border:calc(var(--u)*1.1) solid rgba(201,163,83,.5);color:#f0e2b6;white-space:nowrap}',
     '.frv-cg.on{color:#a8f0b8;border-color:rgba(120,220,150,.6);background:rgba(40,110,70,.22)}',
+    /* 1.1.21 — 거상의 길: 5해역 상관 칩 · 4대 교역축 카드 · 보조 버튼 */
+    '.frt-branches{display:flex;flex-wrap:wrap;gap:calc(var(--u)*5);margin-top:calc(var(--u)*6)}',
+    '.frt-bchip{display:inline-flex;align-items:center;gap:calc(var(--u)*4);font-size:calc(var(--u)*18.5);font-weight:800;padding:calc(var(--u)*3.5) calc(var(--u)*9);border-radius:calc(var(--u)*999);border:calc(var(--u)*1.2) solid rgba(110,124,152,.55);color:#cfc6ae;background:rgba(16,22,38,.7);white-space:nowrap}',
+    '.frt-bchip.on{color:#ffe6ab;border-color:rgba(201,163,83,.88);background:linear-gradient(180deg,rgba(82,58,22,.94),rgba(36,25,10,.96))}',
+    '.frt-ds{margin-top:calc(var(--u)*6);font-size:calc(var(--u)*18);color:#cdbf9e;line-height:1.5;text-align:left}',
+    '.frt-axes{display:flex;flex-direction:column;gap:calc(var(--u)*6);margin-top:calc(var(--u)*7)}',
+    '.frt-axis{padding:calc(var(--u)*7) calc(var(--u)*10);border-radius:calc(var(--u)*8);border:calc(var(--u)*1.2) solid rgba(110,124,152,.5);background:rgba(12,18,32,.62)}',
+    '.frt-axis.on{border-color:rgba(201,163,83,.9);background:linear-gradient(180deg,rgba(66,47,18,.88),rgba(28,20,10,.92))}',
+    '.frt-axis .hd{font-size:calc(var(--u)*20.5);font-weight:800;color:#f0e2b6;line-height:1.3;text-align:left}',
+    '.frt-axis.on .hd{color:#ffe6ab}',
+    '.frt-axis .hd .no{display:inline-block;min-width:calc(var(--u)*24);color:#e2c07a}',
+    '.frt-axis .hd .st{color:#a8f0b8;font-size:calc(var(--u)*17.5);font-weight:800;white-space:nowrap}',
+    '.frt-axis .ds{margin-top:calc(var(--u)*2);font-size:calc(var(--u)*18);color:#cdbf9e;line-height:1.48;text-align:left}',
+    '.frv-go.ghost{background:rgba(44,31,16,.78);color:#ffe6ab;border:calc(var(--u)*1.4) solid rgba(201,162,75,.6)}',
     /* 1.1.18 — 항구 깃발 칩 [● 부산포] [○ 나가사키] [⚠ D-12 리스본] — 누르면 자동항해 */
     '.frv-chips{display:flex;flex-wrap:wrap;gap:calc(var(--u)*5);margin-top:calc(var(--u)*7)}',
     '.frpchip{display:inline-flex;align-items:center;gap:calc(var(--u)*4);font-family:inherit;font-weight:800;font-size:calc(var(--u)*19);line-height:1.25;padding:calc(var(--u)*4.5) calc(var(--u)*9);border-radius:calc(var(--u)*999);border:calc(var(--u)*1.3) solid rgba(110,124,152,.55);background:rgba(16,22,38,.72);color:#cfc6ae;white-space:nowrap;cursor:pointer}',
@@ -838,6 +901,10 @@ function freeSt() {
   if (!Array.isArray(F.titles)) F.titles = [];
   if (!F.rv || typeof F.rv !== 'object') F.rv = {};
   if (!F.advisorSeen || typeof F.advisorSeen !== 'object') F.advisorSeen = {};   /* 1.1.7 — 부관 한마디 1회 플래그 */
+  /* 1.1.21 — 거상의 길: F.tycoon = { axes: {축id:1}, charter: 0|1 } (5해역 상관은 F.ports 깃발에서 실시간 계산) */
+  if (!F.tycoon || typeof F.tycoon !== 'object') F.tycoon = { axes: {}, charter: 0 };
+  if (!F.tycoon.axes || typeof F.tycoon.axes !== 'object') F.tycoon.axes = {};
+  if (typeof F.tycoon.charter !== 'number') F.tycoon.charter = 0;
   /* 1.1.18 — 항구 깃발 기록(F.ports[pid] = {own, tr, tc, q, warn, lost}) · 해역 마지막 활동일(F.terrLast[tid]) */
   if (!F.ports || typeof F.ports !== 'object') F.ports = {};
   if (!F.terrLast || typeof F.terrLast !== 'object') F.terrLast = {};
@@ -1014,6 +1081,8 @@ function freePortAfterOwnChange(tid, beforeOwn) {
     if (!freeOn() || freeRivalOut(tid)) return;
     const tot = freePortTotal(tid), own = freeOwnedCount(tid), maj = freeMajority(tid);
     if (own >= tot) { freeConquer(tid, 'peace'); return; }   /* 전 항구 100% → 전투 없이 평화 퇴출 */
+    /* 1.1.21 — 그 해역 첫 깃발: 5해역 상관 개설 알림 */
+    if (beforeOwn <= 0 && own >= 1) { try { freeBranchOpened(tid); } catch (e) { } }
     if (own >= maj && beforeOwn < maj) {
       const rv = FREE_RIVALS[tid];
       try { toast(T('⚔ ' + freeTerrName(tid, false) + ' 과반 장악 (' + own + ' / ' + tot + '곳) — ' + rv.hubName.ko + '의 ' + rv.name.ko + '에게 결전을 걸 수 있습니다 (해역 패권 지도)', '⚔ ' + freeTerrName(tid, true) + ' majority (' + own + ' / ' + tot + ') — you can call out ' + rv.name.en + ' at ' + rv.hubName.en + ' (Sea dominance chart)'), 3600); sfx('coin', .4); } catch (e) { }
@@ -1563,6 +1632,7 @@ function freeConquer(tid, how) {
       for (const p of freePortList(tid)) { const pr = freePortRec(p.id); if (pr) { pr.own = 1; pr.warn = null; pr.lost = 0; } }
       F.terrLast[tid] = freeDay();
     } catch (e) { }
+    try { freeBranchOpened(tid); } catch (e) { }
     /* 보상: 금화 · 명성 · 칭호 */
     try {
       S.gold = Math.round((S.gold || 0) + r.reward.gold);
@@ -1691,6 +1761,48 @@ function freeAssets() {
     return a;
   } catch (e) { return 0; }
 }
+/* =========================================================================
+   5a. 1.1.21 — 거상의 길: 5해역 상관 → 4대 대양 교역축 → 왕실 독점 칙허장
+   · 상관(개점): 5해역(FREE_ORDER)마다 내 깃발(●) 항구 1곳 이상 — 1.1.18 깃발 시스템 그대로 사용
+   · 교역축: 화물(S.cargo[gid].orig)에 매입 항구의 해역을 기록 → 도착 해역에서 팔면 그 축 완성
+     (옛 저장의 출처 기록이 없는 화물은 orig 가 없어도 안전하게 지나간다)
+   · 칙허장: 상관 5/5 + 교역축 4/4 → 150,000 G 매입 → free_tycoon_charter CG → 바다의 거상 엔딩(F.endings.tycoon)
+   ========================================================================= */
+function freeBranchOf(tid) {
+  try { return freeOwnedCount(tid) >= 1; } catch (e) { return false; }
+}
+function freeBranchStats() {
+  const map = {}; let count = 0;
+  for (const tid of FREE_ORDER) { const ok = freeBranchOf(tid); map[tid] = ok; if (ok) count++; }
+  return { map: map, count: count, total: FREE_ORDER.length };
+}
+function freeAxisStats() {
+  const F = freeStRO();
+  const done = (F && F.tycoon && F.tycoon.axes) ? F.tycoon.axes : {};
+  const map = {}; let count = 0;
+  for (const ax of FREE_AXES) { const ok = !!done[ax.id]; map[ax.id] = ok; if (ok) count++; }
+  return { map: map, count: count, total: FREE_AXES.length };
+}
+/* 해역에 첫 깃발이 꽂혀 그 해역 상관이 열릴 때 1회 알림 (깃발 토스트가 끝난 뒤에 뜨게 살짝 늦춤) */
+function freeBranchOpened(tid) {
+  try {
+    if (!freeOn() || !tid) return false;
+    const F = freeSt(); if (!F) return false;
+    if (!F.tycoon.branchSeen || typeof F.tycoon.branchSeen !== 'object') F.tycoon.branchSeen = {};
+    if (F.tycoon.branchSeen[tid]) return false;
+    F.tycoon.branchSeen[tid] = 1;
+    try { freeSave(); } catch (e) { }
+    setTimeout(() => {
+      try {
+        const br = freeBranchStats();
+        const nm = T(FREE_BRANCH_SHORT[tid].ko, FREE_BRANCH_SHORT[tid].en);
+        toast(T('🏛 ' + nm + ' 상관 개설 (' + br.count + ' / 5) — 거상의 길', '🏛 ' + nm + ' branch office opened (' + br.count + ' / 5) — Merchant’s Path'), 3400);
+        if (typeof sfx === 'function') sfx('coin', .45);
+      } catch (e2) { }
+    }, 2900);
+    return true;
+  } catch (e) { return false; }
+}
 function freeTycoonStats() {
   let lv2 = 0;
   try {
@@ -1698,7 +1810,259 @@ function freeTycoonStats() {
     for (const pid of ids) { const lv = (S.invest && S.invest[pid]) ? (S.invest[pid] | 0) : 1; if (lv >= 2) lv2++; }
   } catch (e) { }
   const assets = freeAssets();
-  return { assets: assets, assetsGoal: FREE_TYCOON.assets, lv2: lv2, lv2Goal: FREE_TYCOON.lv2, met: assets >= FREE_TYCOON.assets && lv2 >= FREE_TYCOON.lv2 };
+  const br = freeBranchStats(), ax = freeAxisStats();
+  const F = freeStRO();
+  const bought = !!(F && F.tycoon && F.tycoon.charter);
+  const seen = !!(F && F.endings && F.endings.tycoon);
+  const unlocked = br.count >= br.total && ax.count >= ax.total;
+  const gold = Math.round(S.gold || 0);
+  return { assets: assets, assetsGoal: FREE_TYCOON.assets, lv2: lv2, lv2Goal: FREE_TYCOON.lv2, met: unlocked,
+    branches: br.map, branchCount: br.count, branchTotal: br.total,
+    axes: ax.map, axisCount: ax.count, axisTotal: ax.total,
+    unlocked: unlocked, bought: bought, seen: seen, price: FREE_CHARTER.price, gold: gold,
+    canBuy: unlocked && !bought && gold >= FREE_CHARTER.price, need: Math.max(0, FREE_CHARTER.price - gold) };
+}
+/* 매입 — 매입 항구의 해역을 화물 출처로 기록(최근 매입이 마지막 칸) */
+function freeTycoonOnBuy(pid, gid, qty) {
+  try {
+    if (!freeOn() || !pid || !(qty > 0)) return;
+    const tid = freeTerrOfPort(pid); if (!tid) return;
+    const c = S.cargo && S.cargo[gid]; if (!c) return;
+    if (!Array.isArray(c.orig)) c.orig = [];
+    const last = c.orig[c.orig.length - 1];
+    if (last && last[0] === tid) last[1] = (last[1] | 0) + qty;
+    else c.orig.push([tid, qty]);
+    /* 출처 합계는 보유 수량을 넘지 않게 정리(옛 화물과 섞였을 때 안전) */
+    let tot = 0; for (const e of c.orig) tot += e[1] | 0;
+    while (tot > c.qty && c.orig.length) { const e = c.orig[0]; const over = tot - c.qty; const cut = Math.min(over, e[1] | 0); e[1] = (e[1] | 0) - cut; tot -= cut; if (e[1] <= 0) c.orig.shift(); }
+  } catch (e) { }
+}
+/* 매도 — 팔린 수량만큼 최근 출처부터 소진하며 도착 해역과 맞는 교역축을 완성한다 */
+function freeTycoonOnSell(pid, gid, qty, c) {
+  try {
+    if (!freeOn() || !pid || !(qty > 0) || !c) return;
+    const dest = freeTerrOfPort(pid); if (!dest) return;
+    const orig = Array.isArray(c.orig) ? c.orig : null;
+    if (!orig || !orig.length) return;   /* 옛 화물(출처 기록 없음) — 교역축 계산 없이 지나간다 */
+    let left = qty;
+    while (left > 0 && orig.length) {
+      const e = orig[orig.length - 1];
+      const have = e[1] | 0; if (have <= 0) { orig.pop(); continue; }
+      const take = Math.min(left, have);
+      e[1] = have - take; left -= take;
+      freeAxisTryComplete(e[0], dest, gid, take);
+      if (e[1] <= 0) orig.pop();
+    }
+    if (orig.length === 0) delete c.orig;
+  } catch (e) { }
+}
+function freeAxisTryComplete(fromTid, destTid, gid, qty) {
+  try {
+    if (!freeOn() || !(qty > 0)) return null;
+    const F = freeSt(); if (!F) return null;
+    if (!F.tycoon || typeof F.tycoon !== 'object') F.tycoon = { axes: {}, charter: 0 };
+    if (!F.tycoon.axes || typeof F.tycoon.axes !== 'object') F.tycoon.axes = {};
+    let done = null;
+    for (const ax of FREE_AXES) {
+      if (F.tycoon.axes[ax.id]) continue;
+      if (ax.from.indexOf(fromTid) < 0) continue;
+      if (ax.to.indexOf(destTid) < 0) continue;
+      if (ax.goods.indexOf(gid) < 0) continue;
+      F.tycoon.axes[ax.id] = 1; done = ax; break;
+    }
+    if (!done) return null;
+    try { freeSave(); } catch (e) { }
+    const n = freeAxisStats().count;
+    /* 매도 토스트(1300ms)가 끝난 뒤에 축 개통 토스트가 뜨게 살짝 늦춘다 */
+    try {
+      setTimeout(() => {
+        try {
+          toast(T('🛣 황금 항로 개통 — ' + done.name.ko + ' (' + n + ' / 4)', '🛣 Golden route open — ' + done.name.en + ' (' + n + ' / 4)'), 4200);
+          if (typeof sfx === 'function') sfx('coin', .55);
+          if (typeof haptic === 'function') haptic([18, 14, 26]);
+        } catch (e2) { }
+      }, 1360);
+    } catch (e) { }
+    /* 부관 축하 카드 — 큐에 넣어 거래 시트가 닫힌 뒤 차례대로 뜬다(짧은 시간에 둘이 겹쳐도 안 사라짐) */
+    try { freeAdvisorNotice('axis_' + done.id, { axis: done.id }); } catch (e) { }
+    /* 마지막 한 조각이 맞으면 칙허장 해금 안내 */
+    try {
+      const st = freeTycoonStats();
+      if (st.unlocked && !st.bought) {
+        setTimeout(() => {
+          try {
+            toast(T('👑 5해역 상관 5/5 · 4대 교역축 4/4 — 런던 왕실 은행·알현실에서 왕실 독점 칙허장(150,000 G)을 매입할 수 있습니다', '👑 Five branch offices and four golden axes — the Royal Monopoly Charter (150,000 G) is now available at London’s Royal Bank or Audience Hall'), 6200);
+          } catch (e2) { }
+        }, 5700);
+      }
+    } catch (e) { }
+    try { freeSave(); } catch (e) { }
+    return done;
+  } catch (e) { return null; }
+}
+/* 런던 왕실 은행 · 화이트홀 알현실에 붙는 칙허장 매입 블록(자유 항해 전용) */
+function freeCharterBankHTML() {
+  try {
+    if (!freeOn()) return '';
+    const st = freeTycoonStats();
+    let h = '<div class="frv-tyco">';
+    h += '<div class="tt">👑 ' + T('왕실 독점 칙허장', 'Royal Monopoly Charter') + (st.bought ? ' <span class="frv-cg on">✓ ' + T('보유', 'held') + '</span>' : '') + '</div>';
+    h += '<div class="row">' + T('5해역 상관 <b>' + st.branchCount + ' / 5</b> · 4대 대양 교역축 <b>' + st.axisCount + ' / 4</b>', 'Branch offices <b>' + st.branchCount + ' / 5</b> · golden trade axes <b>' + st.axisCount + ' / 4</b>') + '</div>';
+    if (st.bought) {
+      h += '<div class="row">' + T('템스 강 왕실 은행의 장부에 그대의 이름이 오른 뒤, 바다는 하나의 장부가 되었다.', 'With your name entered in the Royal Bank’s ledger by the Thames, the sea itself has become one ledger.') + '</div>';
+    } else if (st.unlocked) {
+      h += '<div class="row">' + T('다섯 해역 상관과 네 대양 교역축이 모두 갖춰졌습니다. <b>150,000 G</b>로 왕실 독점 칙허장을 매입하십시오.', 'Five branch offices and four golden trade axes are all in place. Purchase the Royal Monopoly Charter for <b>150,000 G</b>.') + '</div>';
+      h += '<button type="button" class="frv-go on" data-frcharter="1">👑 ' + T('왕실 독점 칙허장 매입 (150,000 G)', 'Buy the Charter (150,000 G)') + '</button>';
+    } else {
+      h += '<div class="row" style="color:#d2c4a0;font-size:calc(var(--u)*18.5)">' + T('다섯 해역 상관(해역마다 내 깃발 ● 1곳)과 4대 대양 교역축을 모두 완성하면 이곳에서 왕실 독점 칙허장을 매입할 수 있습니다.', 'Complete branch offices in all five seas (one port flying your flag ● in each) and the four golden trade axes to buy the Royal Monopoly Charter here.') + '</div>';
+    }
+    h += '</div>';
+    return h;
+  } catch (e) { return ''; }
+}
+function freeCharterBind(root) {
+  try {
+    const r = root || document;
+    r.querySelectorAll('[data-frcharter]').forEach(el => {
+      if (el._frcBound) return; el._frcBound = 1;
+      el.onclick = (ev) => {
+        if (ev) { try { ev.stopPropagation(); } catch (e) { } try { if (ev.stopImmediatePropagation) ev.stopImmediatePropagation(); } catch (e) { } }
+        const mode = el.getAttribute('data-frcharter');
+        if (mode === 'cg') { try { closeSheet(); } catch (e) { } setTimeout(() => { try { freeCharterCard(); } catch (e) { } }, 140); }
+        else { try { freeCharterSheet(); } catch (e) { } }
+      };
+    });
+  } catch (e) { }
+}
+/* 칙허장 매입 확인 시트(단일 닫기 바) */
+function freeCharterSheet() {
+  try {
+    if (!freeOn()) { toast(T('거상의 길은 자유 항해 모드에서 즐길 수 있습니다', 'Merchant’s Path is played in Free Sail mode'), 2200); return; }
+    const st = freeTycoonStats();
+    const gold = st.gold, price = st.price, need = st.need;
+    let h = '<div class="frv-tyco" style="margin-top:0">';
+    h += '<div class="tt">👑 ' + T('왕실 독점 칙허장', 'Royal Monopoly Charter') + '</div>';
+    h += '<div class="row">' + T('1단계 · 5해역 상관 <b>' + st.branchCount + ' / 5</b>', 'Step 1 · Branch offices <b>' + st.branchCount + ' / 5</b>') + '</div>';
+    h += '<div class="frt-branches">' + FREE_ORDER.map(tid => '<span class="frt-bchip' + (st.branches[tid] ? ' on' : '') + '">' + (st.branches[tid] ? '● ' : '○ ') + T(FREE_BRANCH_SHORT[tid].ko, FREE_BRANCH_SHORT[tid].en) + '</span>').join('') + '</div>';
+    h += '<div class="row">' + T('2단계 · 4대 대양 교역축 <b>' + st.axisCount + ' / 4</b>', 'Step 2 · Golden trade axes <b>' + st.axisCount + ' / 4</b>') + '</div>';
+    h += '<div class="frt-branches">' + FREE_AXES.map(ax => '<span class="frt-bchip' + (st.axes[ax.id] ? ' on' : '') + '">' + (st.axes[ax.id] ? '● ' : '○ ') + ax.mark + ' ' + T(ax.name.ko, ax.name.en) + '</span>').join('') + '</div>';
+    h += '<div class="row">' + T('3단계 · 매입가 <b>' + num(price) + ' G</b> · 보유 금화 <b>' + num(gold) + ' G</b>', 'Step 3 · Price <b>' + num(price) + ' G</b> · gold in hand <b>' + num(gold) + ' G</b>') + '</div>';
+    if (st.bought) h += '<div class="frv-note" style="margin-bottom:0">' + T('이미 왕실 독점 칙허장을 매입했습니다 — 칙허장은 영구히 유효합니다.', 'The Royal Monopoly Charter is already yours — it holds for good.') + '</div>';
+    else if (!st.unlocked) h += '<div class="frv-note" style="margin-bottom:0">' + T('🔒 5해역 상관 5/5 와 4대 대양 교역축 4/4 를 모두 완성해야 매입할 수 있습니다. (지금 상관 ' + st.branchCount + '/5 · 교역축 ' + st.axisCount + '/4)', '🔒 Complete all five branch offices and all four golden trade axes first. (now ' + st.branchCount + '/5 · ' + st.axisCount + '/4)') + '</div>';
+    else if (need > 0) h += '<div class="frv-note" style="margin-bottom:0">' + T('금화가 ' + num(need) + ' G 부족합니다 — 보유 ' + num(gold) + ' G / 필요 ' + num(price) + ' G', 'Short by ' + num(need) + ' G — you hold ' + num(gold) + ' G of ' + num(price) + ' G') + '</div>';
+    else h += '<div class="frv-note" style="margin-bottom:0">' + T('150,000 G를 지불하면 왕실 독점 칙허장이 발급되고, 「바다의 거상」 엔딩이 시작됩니다. 매입 후 잔여 금화 ' + num(gold - price) + ' G.', 'Paying 150,000 G issues the Royal Monopoly Charter and opens the “Merchant Prince of the Sea” ending. Gold left after purchase: ' + num(gold - price) + ' G.') + '</div>';
+    h += '</div>';
+    h += '<div class="frv-note">' + T('※ 런던 왕실 은행과 화이트홀 궁전 알현실에서도 같은 칙허장을 매입할 수 있습니다.', '※ The same charter may also be bought at London’s Royal Bank or the Whitehall audience hall.') + '</div>';
+    const btns = [];
+    if (st.bought) btns.push([T('🖼 칙허장 CG 다시 보기', '🖼 Replay the charter CG'), () => { closeSheet(); setTimeout(() => { try { freeCharterCard(); } catch (e) { } }, 140); }, 'ghost']);
+    else if (st.unlocked && need <= 0) btns.push([T('👑 매입 (150,000 G)', '👑 Buy (150,000 G)'), () => { freeCharterPay(); }, 'primary']);
+    btns.push([T('닫기', 'Close'), closeSheet, 'ghost']);
+    openSheet(T('왕실 독점 칙허장', 'Royal Monopoly Charter'), h, btns);
+    const mb = document.querySelector('#modalBody'); if (mb) { mb.classList.add('up-sheet'); mb.classList.add('shmod'); }
+  } catch (e) { }
+}
+/* 150,000 G 지불 → 칙허장 보유 기록 → 전용 CG 이벤트 카드(디코딩 후 페이드인) → 바다의 거상 엔딩 */
+function freeCharterPay() {
+  try {
+    if (!freeOn()) return false;
+    const st = freeTycoonStats();
+    if (!st.unlocked) { toast(T('5해역 상관 5/5 · 4대 교역축 4/4를 먼저 완성하세요', 'Complete the five branch offices and four trade axes first'), 2600); return false; }
+    if (st.bought) { toast(T('이미 왕실 독점 칙허장을 매입했습니다', 'The Royal Monopoly Charter is already yours'), 2200); return false; }
+    if (st.gold < FREE_CHARTER.price) { toast(T('금화가 부족합니다 — ' + num(FREE_CHARTER.price) + ' G 필요 (보유 ' + num(st.gold) + ' G)', 'Not enough gold — ' + num(FREE_CHARTER.price) + ' G needed (you hold ' + num(st.gold) + ' G)'), 2600); return false; }
+    S.gold = Math.round((S.gold || 0) - FREE_CHARTER.price);
+    try { if (typeof goldWhy === 'function') goldWhy('왕실 독점 칙허장', 'Royal Monopoly Charter'); } catch (e) { }
+    const F = freeSt(); if (F) {
+      if (!F.tycoon || typeof F.tycoon !== 'object') F.tycoon = { axes: {}, charter: 0 };
+      F.tycoon.charter = 1; F.tycoon.charterDay = freeDay();
+      F.cgSeen[FREE_CHARTER.cg] = 1;
+    }
+    try { syncHUD(); } catch (e) { }
+    try { if (typeof sfx === 'function') sfx('coin', .6); } catch (e) { }
+    try { if (typeof haptic === 'function') haptic([22, 16, 34]); } catch (e) { }
+    try { freeSave(); } catch (e) { }
+    try { closeSheet(); } catch (e) { }
+    setTimeout(() => { try { freeCharterCard(); } catch (e) { } }, 160);
+    return true;
+  } catch (e) { return false; }
+}
+/* 왕실 독점 칙허장 이벤트 CG 카드 — free_end_tycoon 과 같은 방식(디코딩 후 페이드인)으로 표시 */
+function freeCharterCard() {
+  try {
+    if (!freeOn()) return;
+    const html =
+      '<p class="ov">' + T('자유 항해 · 거상의 길 피날레', 'Free sail · Merchant’s Path finale') + '</p>' +
+      '<h2>' + T('왕실 독점 칙허장', 'Royal Monopoly Charter') + '</h2>' +
+      '<p>' + T('템스 강가 왕실 은행의 큰 문이 열리고, 황금 봉랍이 찍힌 두루마리가 당신의 손에 놓인다. 붉은 리본이 풀리는 순간, 다섯 해역의 상관과 네 대양의 황금 항로가 모두 이 한 장의 칙허장 아래 묶였다.',
+        'The great doors of the Royal Bank by the Thames swing open, and a scroll heavy with a golden seal is laid in your hands. As the crimson ribbon falls away, five branch offices and four golden sea lanes are bound together under this one charter.') + '</p>' +
+      '<div class="next"><div class="nh">' + T('칙허장', 'Charter') + '</div><ul>' +
+      '<li>' + T('5해역 상관 5 / 5 — 유럽 · 지중해 · 인도양 · 동아시아 · 아메리카', 'Branch offices 5 / 5 — Europe · Mediterranean · Indian Ocean · East Asia · Americas') + '</li>' +
+      '<li>' + T('4대 대양 교역축 4 / 4 — 네 황금 항로가 세계 해도를 잇는다', 'Four golden trade axes 4 / 4 — four golden routes now span the world chart') + '</li>' +
+      '<li>' + T('지불 150,000 G · 잔여 금화 ' + num(Math.round(S.gold || 0)) + ' G', 'Paid 150,000 G · gold left ' + num(Math.round(S.gold || 0)) + ' G') + '</li>' +
+      '</ul></div>' +
+      '<div class="cr"><p>' + T('바다를 건너는 시간 · 자유 항해', 'Time to Cross the Sea · Free sail') + '</p>' +
+      '<p class="cp">' + T(typeof M9_COPY !== 'undefined' ? M9_COPY : '© 2026 흑풍동자(wins1983). All rights reserved.', '© 2026 wins1983') + '</p></div>';
+    freeCgCardHTML({
+      id: 'tycoon_charter', cg: FREE_CHARTER.cg, html: html,
+      btn: T('👑 엔딩 보기', '👑 View the ending'), titleBtn: false,
+      onClose: () => { setTimeout(() => { try { freeEnding('tycoon'); } catch (e) { } }, 120); }
+    });
+  } catch (e) { }
+}
+/* 세계 해도 — 완성한 대양 교역축을 황금 항로선으로 (30_sea.js drawChart 가 호출) */
+function freeChartGoldenAxes(g, V) {
+  try {
+    if (typeof freeOn !== 'function' || !freeOn()) return;
+    CHART.lastAxes = CHART.lastAxes || [];
+    const F = freeStRO();
+    const done = (F && F.tycoon && F.tycoon.axes) ? F.tycoon.axes : {};
+    const k = V.k || 1;
+    const rw = Math.max(1, Math.min(1.8, k * 0.95));
+    for (let ai = 0; ai < FREE_AXES.length; ai++) {
+      const ax = FREE_AXES[ai]; if (!done[ax.id]) continue;
+      const ids = FREE_AXIS_ROUTES[ax.id] || []; if (ids.length < 2) continue;
+      const wp = [];
+      for (const id of ids) {
+        const p = SEA.ports.find(q => q.id === id);
+        if (p) wp.push([V.X(p.x), V.Y(p.y)]);
+      }
+      if (wp.length < 2) continue;
+      const path = () => {
+        g.beginPath(); g.moveTo(wp[0][0], wp[0][1]);
+        for (let i = 1; i < wp.length - 1; i++) {
+          const mx = (wp[i][0] + wp[i + 1][0]) / 2, my = (wp[i][1] + wp[i + 1][1]) / 2;
+          g.quadraticCurveTo(wp[i][0], wp[i][1], mx, my);
+        }
+        g.lineTo(wp[wp.length - 1][0], wp[wp.length - 1][1]);
+      };
+      g.save();
+      g.lineJoin = 'round'; g.lineCap = 'round';
+      path(); g.strokeStyle = 'rgba(255,208,96,.32)'; g.lineWidth = 11 * rw; g.stroke();
+      path(); g.strokeStyle = 'rgba(92,56,10,.92)'; g.lineWidth = 6.2 * rw; g.stroke();
+      path(); g.strokeStyle = '#f2c351'; g.lineWidth = 3.4 * rw; g.stroke();
+      path(); g.setLineDash([9 * rw, 8 * rw]); g.strokeStyle = 'rgba(255,246,206,.95)'; g.lineWidth = 1.5 * rw; g.stroke(); g.setLineDash([]);
+      /* 화살촉(도착 항구) */
+      const L = wp[wp.length - 1], B = wp[wp.length - 2];
+      let dx = L[0] - B[0], dy = L[1] - B[1]; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+      const ah = 13 * rw, aw = 7 * rw;
+      g.beginPath();
+      g.moveTo(L[0] - dx * (2 * rw), L[1] - dy * (2 * rw));
+      g.lineTo(L[0] - dx * ah - dy * aw, L[1] - dy * ah + dx * aw);
+      g.lineTo(L[0] - dx * ah + dy * aw, L[1] - dy * ah - dx * aw);
+      g.closePath();
+      g.fillStyle = '#ffd76b'; g.strokeStyle = '#5c380a'; g.lineWidth = 2 * rw; g.fill(); g.stroke();
+      /* 중간 번호 메달 ①②③④ (축마다 지정한 경유지) */
+      const mi = Math.max(1, Math.min(wp.length - 2, (typeof FREE_AXIS_MID !== 'undefined' && FREE_AXIS_MID[ax.id] != null) ? FREE_AXIS_MID[ax.id] : Math.floor(wp.length / 2)));
+      const mp = wp[mi];
+      const R = 10 * rw;
+      g.beginPath(); g.arc(mp[0], mp[1], R, 0, TAU); g.fillStyle = '#2a1a08'; g.fill();
+      g.strokeStyle = '#ffd76b'; g.lineWidth = 2 * rw; g.stroke();
+      g.fillStyle = '#ffe6a6'; g.font = '800 ' + Math.round(13 * rw) + 'px "Hahmlet","Noto Serif KR",serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(ax.mark, mp[0], mp[1] + 0.5);
+      g.restore();
+      CHART.lastAxes.push({ id: ax.id, mark: ax.mark, pts: wp.map(q => [Math.round(q[0]), Math.round(q[1])]) });
+    }
+  } catch (e) { }
 }
 function freeEnding(kind) {
   try {
@@ -1737,12 +2101,14 @@ function freeEnding(kind) {
         '<p class="cp">' + T(typeof M9_COPY !== 'undefined' ? M9_COPY : '© 2026 흑풍동자(wins1983). All rights reserved.', '© 2026 wins1983') + '</p></div>'
       : '<p class="ov">' + T('자유 항해 엔딩 · 바다의 거상', 'Free-sail ending · Merchant Prince of the Sea') + '</p>' +
         '<h2>' + T('바다의 거상', 'Merchant Prince of the Sea') + '</h2>' +
-        '<p>' + T('금화와 향료, 비단과 은괴가 항구마다 창고를 채운다. 바다는 여전히 넓고 장부의 숫자는 끝없이 늘어난다. 사람들은 당신을 바다의 거상이라 부른다.',
-          'Gold, spices, silk and silver fill the warehouses of harbour after harbour. The sea is still wide and the ledger never stops growing — and they call you the Merchant Prince of the Sea.') + '</p>' +
+        '<p>' + T('황금 봉랍이 찍힌 왕실 독점 칙허장이 템스의 아침 햇빛을 받는다. 동아시아의 비단과 차, 인도양의 향신료, 신대륙의 은이 네 황금 항로를 따라 런던의 창고로 흘러든다. 다섯 해역의 상관이 모두 당신의 깃발 아래 서 있는 지금, 사람들은 당신을 「바다의 거상」이라 부른다.',
+          'The Royal Monopoly Charter gleams in the morning light over the Thames, its golden seal still warm. Silk and tea from East Asia, spices from the Indian Ocean, silver from the New World — all flow along four golden routes into the warehouses of London. With a branch office flying your flag in every sea, they call you the Merchant Prince of the Sea.') + '</p>' +
         '<div class="next"><div class="nh">' + T('기록', 'Record') + '</div><ul>' +
-        '<li>' + T('총자산 ' + num(st.assets) + ' G (목표 ' + num(st.assetsGoal) + ' G)', 'Total assets ' + num(st.assets) + ' G (goal ' + num(st.assetsGoal) + ' G)') + '</li>' +
-        '<li>' + T('발전도 Lv.2 이상 항구 ' + st.lv2 + '곳 (목표 ' + st.lv2Goal + '곳)', 'Ports at development Lv.2+ ' + st.lv2 + ' (goal ' + st.lv2Goal + ')') + '</li>' +
-        '<li>' + T('해역 제압 ' + n + ' / 5 · 엔딩 뒤에도 계속 자유 항해를 즐길 수 있습니다', 'Seas held ' + n + ' / 5 · keep sailing freely after the ending') + '</li>' +
+        '<li>' + T('왕실 독점 칙허장 매입 — 150,000 G', 'Royal Monopoly Charter purchased — 150,000 G') + '</li>' +
+        '<li>' + T('5해역 상관 5 / 5 · 4대 대양 교역축 4 / 4', 'Branch offices 5 / 5 · golden trade axes 4 / 4') + '</li>' +
+        '<li>' + T('총자산 ' + num(st.assets) + ' G · 해역 제압 ' + n + ' / 5', 'Total assets ' + num(st.assets) + ' G · seas held ' + n + ' / 5') + '</li>' +
+        (tits.length ? '<li>' + T('칭호 ' + tits.join(' '), 'Titles ' + tits.join(' ')) + '</li>' : '') +
+        '<li>' + T('엔딩 뒤에도 계속 자유 항해를 즐길 수 있습니다', 'keep sailing freely after the ending') + '</li>' +
         '</ul></div>' +
         '<div class="cr"><p>' + T('바다를 건너는 시간 · 자유 항해', 'Time to Cross the Sea · Free sail') + '</p>' +
         '<p class="cp">' + T(typeof M9_COPY !== 'undefined' ? M9_COPY : '© 2026 흑풍동자(wins1983). All rights reserved.', '© 2026 wins1983') + '</p></div>';
@@ -1848,12 +2214,38 @@ function freeTycoonBlockHTML() {
   if (n >= 5 || seenE) h += '<button type="button" class="frv-go on" data-frvend="emperor">👑 ' + T(seenE ? '세계의 패자 엔딩 다시 보기' : '세계의 패자 엔딩 보기', seenE ? 'Replay the Sovereign ending' : 'View the Sovereign ending') + '</button>';
   h += '</div>';
   h += '<div class="frv-tyco">';
-  h += '<div class="tt">🏆 ' + T('바다의 거상', 'Merchant Prince of the Sea') + (seen ? ' <span class="frv-cg on">✓ ' + T('확인', 'seen') + '</span>' : '') + '</div>';
-  h += '<div class="row">' + T('총자산 <b>' + num(st.assets) + ' G</b> / ' + num(st.assetsGoal) + ' G <span style="color:#cfc19e">(금화 + 화물 기준가 + 항구 투자 누적액)</span>', 'Total assets <b>' + num(st.assets) + ' G</b> / ' + num(st.assetsGoal) + ' G <span style="color:#cfc19e">(gold + cargo at base price + port investment)</span>') + '</div>';
-  h += freeBarHTML(pa);
-  h += '<div class="row">' + T('발전도 Lv.2 이상 항구 <b>' + st.lv2 + '</b> / ' + st.lv2Goal + '곳', 'Ports at development Lv.2+ <b>' + st.lv2 + '</b> / ' + st.lv2Goal) + '</div>';
-  h += freeBarHTML(pl);
-  if (st.met || seen) h += '<button type="button" class="frv-go on" data-frvend="tycoon">🏆 ' + T(seen ? '바다의 거상 엔딩 다시 보기' : '바다의 거상 엔딩 보기', seen ? 'Replay the Merchant Prince ending' : 'View the Merchant Prince ending') + '</button>';
+  h += '<div class="tt">🏆 ' + T('거상의 길', 'Merchant’s Path') + ' <span style="font-weight:700;color:#e2c07a;font-size:calc(var(--u)*19)">— ' + T('바다의 거상', 'Merchant Prince of the Sea') + '</span>' + (seen ? ' <span class="frv-cg on">✓ ' + T('확인', 'seen') + '</span>' : '') + '</div>';
+  /* 1단계 — 5해역 상관 개설 */
+  h += '<div class="row">' + T('1단계 · 5해역 상관 <b>' + st.branchCount + ' / 5</b>' + (st.branchCount >= 5 ? ' — 달성!' : ''), 'Step 1 · Branch offices <b>' + st.branchCount + ' / 5</b>' + (st.branchCount >= 5 ? ' — complete!' : '')) + '</div>';
+  h += freeBarHTML(st.branchCount / st.branchTotal * 100);
+  h += '<div class="frt-branches">' + FREE_ORDER.map(tid => '<span class="frt-bchip' + (st.branches[tid] ? ' on' : '') + '">' + (st.branches[tid] ? '● ' : '○ ') + T(FREE_BRANCH_SHORT[tid].ko, FREE_BRANCH_SHORT[tid].en) + '</span>').join('') + '</div>';
+  h += '<div class="frt-ds">' + T('해역마다 내 깃발(●) 항구 1곳 이상 — 항구 칩을 눌러 투자·교역·의뢰로 깃발을 꽂으세요.', 'At least one port flying your flag (●) in each sea — tap a port chip and win it with investment, trade or a guild contract.') + '</div>';
+  /* 2단계 — 4대 대양 교역축 */
+  h += '<div class="row" style="margin-top:calc(var(--u)*11)">' + T('2단계 · 4대 대양 교역축 <b>' + st.axisCount + ' / 4</b>' + (st.axisCount >= 4 ? ' — 달성!' : ''), 'Step 2 · Golden trade axes <b>' + st.axisCount + ' / 4</b>' + (st.axisCount >= 4 ? ' — complete!' : '')) + '</div>';
+  h += freeBarHTML(st.axisCount / st.axisTotal * 100);
+  h += '<div class="frt-axes">';
+  for (const ax of FREE_AXES) {
+    const on = !!st.axes[ax.id];
+    h += '<div class="frt-axis' + (on ? ' on' : '') + '">' +
+      '<div class="hd"><span class="no">' + ax.mark + '</span>' + T(ax.name.ko, ax.name.en) + (on ? ' <span class="st">✓ ' + T('황금 항로 개통', 'Golden route open') + '</span>' : '') + '</div>' +
+      '<div class="ds">' + T('추천 ' + ax.goodsTxt.ko + ' — ' + ax.desc.ko, ax.goodsTxt.en + ' — ' + ax.desc.en) + '</div>' +
+      '</div>';
+  }
+  h += '</div>';
+  /* 3단계 — 왕실 독점 칙허장 */
+  h += '<div class="row" style="margin-top:calc(var(--u)*11)">' + T('3단계 · 왕실 독점 칙허장 <b>' + num(st.price) + ' G</b>', 'Step 3 · Royal Monopoly Charter <b>' + num(st.price) + ' G</b>') + '</div>';
+  if (st.bought) {
+    h += '<div class="frt-ds">' + T('✓ 매입 완료 — 런던 왕실 은행·알현실의 장부에 이름이 올랐습니다.', '✓ Purchased — your name is entered in the Royal Bank’s ledger in London.') + '</div>';
+    h += '<button type="button" class="frv-go ghost" data-frcharter="cg">🖼 ' + T('왕실 독점 칙허장 CG 다시 보기', 'Replay the charter CG') + '</button>';
+  } else if (st.unlocked) {
+    h += '<div class="frt-ds">' + T('상관 5/5 · 교역축 4/4 완성 — 칙허장을 매입하면 「바다의 거상」 엔딩이 시작됩니다.', 'Branch offices 5/5 and axes 4/4 — buying the charter opens the “Merchant Prince of the Sea” ending.') + '</div>';
+    h += '<button type="button" class="frv-go on" data-frcharter="1">👑 ' + T('왕실 독점 칙허장 매입 (150,000 G)', 'Buy the Charter (150,000 G)') + '</button>';
+    h += '<div class="frt-ds">' + T('런던 왕실 은행·화이트홀 궁전 알현실에서도 매입할 수 있습니다.', 'Also available at London’s Royal Bank and the Whitehall audience hall.') + '</div>';
+  } else {
+    h += '<div class="frt-ds">' + T('상관 ' + st.branchCount + '/5 · 교역축 ' + st.axisCount + '/4 — 모두 완성하면 런던 왕실 은행·알현실에서 칙허장을 매입할 수 있습니다.', 'Offices ' + st.branchCount + '/5 · axes ' + st.axisCount + '/4 — complete them all to buy the charter at London’s Royal Bank or Audience Hall.') + '</div>';
+    h += '<div class="frv-go dis">🔒 ' + T('상관 5/5 · 교역축 4/4 완성 후 해금', 'Locked until 5/5 offices and 4/4 axes') + '</div>';
+  }
+  if (seen) h += '<button type="button" class="frv-go on" data-frvend="tycoon">🏆 ' + T('바다의 거상 엔딩 다시 보기', 'Replay the Merchant Prince ending') + '</button>';
   h += '</div>';
   /* 1.1.5 — 탐험가의 길: 세계 발견록 5 / 5 → 「세계의 발견자」 엔딩 */
   const wn = (typeof wonderFoundCount === 'function') ? wonderFoundCount() : 0;
@@ -1905,6 +2297,15 @@ function freeOpenRivalsSheet() {
     });
     document.querySelectorAll('#modalBody [data-frvend]').forEach(el => {
       el.onclick = (ev) => { ev.stopPropagation(); closeSheet(); const k = el.getAttribute('data-frvend'); setTimeout(() => { try { freeEnding(k); } catch (e) { } }, 160); };
+    });
+    /* 1.1.21 — 거상의 길 칙허장 바로가기 버튼(카드에서 매입 확인 시트 · CG 다시 보기) */
+    document.querySelectorAll('#modalBody [data-frcharter]').forEach(el => {
+      el.onclick = (ev) => {
+        ev.stopPropagation(); if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+        const mode = el.getAttribute('data-frcharter');
+        if (mode === 'cg') { try { closeSheet(); } catch (e) { } setTimeout(() => { try { freeCharterCard(); } catch (e) { } }, 150); }
+        else { try { freeCharterSheet(); } catch (e) { } }
+      };
     });
     /* 1.1.18 — 항구 깃발 칩: 누르면 바로 자동항해 (바다면 그 자리, 항구면 출항+자동항해 · 보급이 모자라면 「채우고 출항」 확인) */
     document.querySelectorAll('#modalBody [data-frvport]').forEach(el => {
@@ -1988,8 +2389,9 @@ function freeGoalLine() {
   const fk = (v) => { v = Math.round(v || 0); return v >= 1000 ? ((Math.round(v / 100) / 10).toString().replace(/\.0$/, '') + 'k') : String(v); };
   if (id === 'merchant') {
     const st = freeTycoonStats();
-    /* 1.1.10 — 영문 목표 배지 축약(17k/120k G): 우상단 Sail 버튼과 겹치지 않게 한 줄에 들어가도록 */
-    return T('거상의 길 · ' + num(st.assets) + ' / ' + num(st.assetsGoal) + ' G', 'Merchant’s · ' + fk(st.assets) + '/' + fk(st.assetsGoal) + ' G');
+    /* 1.1.21 — 거상의 길: 5해역 상관 · 4대 교역축 진행을 한 줄 배지로 */
+    if (st.bought) return T('거상의 길 · 칙허장 보유', 'Merchant’s · Charter held');
+    return T('거상의 길 · 상관 ' + st.branchCount + '/5 · 교역축 ' + st.axisCount + '/4', 'Merchant’s · ' + st.branchCount + '/5 · ' + st.axisCount + '/4');
   }
   if (id === 'explorer') {
     const wn = (typeof wonderFoundCount === 'function') ? wonderFoundCount() : 0;
@@ -2269,7 +2671,7 @@ function freeStart(hero, port, route) {
   } catch (e) { }
   S.gameMode = 'free';
   S.freeRoute = rt;   /* 1.1.5 — 인생 루트(merchant · conqueror · explorer) */
-  S.free = { v: 1, pts: {}, out: {}, tradeAcc: {}, cgSeen: {}, endings: {}, titles: [], rv: {}, ports: {}, terrLast: {}, route: rt, hero: ((typeof M9 !== 'undefined' && M9 && M9.hero) || 'edward'), startPort: port || 'london', born: Date.now() };
+  S.free = { v: 1, pts: {}, out: {}, tradeAcc: {}, cgSeen: {}, endings: {}, titles: [], rv: {}, ports: {}, terrLast: {}, tycoon: { axes: {}, charter: 0 }, route: rt, hero: ((typeof M9 !== 'undefined' && M9 && M9.hero) || 'edward'), startPort: port || 'london', born: Date.now() };
   /* 1.1.1 — 세계 유적 발견 기록(S.wonders)도 새 자유 항해에서 초기화 */
   try { delete S.wonders; } catch (e) { S.wonders = null; }
   freeSt();
@@ -3195,6 +3597,11 @@ window.freeQA = {
   winBattle() { const tid = FREE.battleFrom && FREE.battleFrom.tid; if (tid) freeRivalFinish(tid, 'sunk'); },
   conquer(tid) { freeConquer(tid, 'battle'); },
   ending(kind) { freeEnding(kind); },
+  /* 1.1.21 — 거상의 길 검수용 */
+  charterSheet() { freeCharterSheet(); },
+  charterPay() { return freeCharterPay(); },
+  charterCard() { freeCharterCard(); },
+  tycoon() { return freeTycoonStats(); },
   save() { return freeSave(); },
   start(hero, port, route) { freeStart(hero, port, route); },
   setRoute(id) { try { S.freeRoute = freeRouteNorm(id); if (S.free) S.free.route = S.freeRoute; freeSave(); } catch (e) { } return freeRoute(); },

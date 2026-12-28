@@ -389,6 +389,8 @@ function openAudience() {
     '<div class="m6decree">' + T('왕실 칙령 — ', 'Royal decree — ') + T(M6_TITLES[clamp(S.decree || 0, 0, 3)].decree, M6_DECREE_EN[clamp(S.decree || 0, 0, 3)]) + '</div>' +
     '<div class="m6warn">' + T('동맹국·자국 상선을 나포하면 면장이 박탈됩니다. 경고 뒤 또 나포하면 실제로 회수됩니다.',
       'Taking a friendly ship forfeits the letter — a warning first, then it is truly revoked.') + '</div>' +
+    /* 1.1.21 — 거상의 길: 자유 항해에서 런던 알현실의 왕실 독점 칙허장 매입(해금 시) */
+    ((typeof freeCharterBankHTML === 'function') ? freeCharterBankHTML() : '') +
     '<div class="m6btns" id="m6btns"></div>';
   $('#modalBody').innerHTML = h;
   const bb = $('#m6btns');
@@ -403,6 +405,8 @@ function openAudience() {
   }, 'ghost');
   m6Btn(bb, T('물러난다', 'Step back'), () => { closeSheet(); throneActs(); }, 'ghost');
   $('#modal').classList.remove('hidden');
+  /* 1.1.21 — 알현실 안의 칙허장 바로가기 버튼 연결 */
+  try { if (typeof freeCharterBind === 'function') freeCharterBind(document.querySelector('#modalBody')); } catch (e) { }
 }
 const M6_DECREE_EN = [
   'Freedom of navigation and trade is granted.',

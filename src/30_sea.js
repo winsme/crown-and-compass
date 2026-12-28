@@ -1938,8 +1938,9 @@ SCENES.sea = {
           }
           textC(pn, bx + bw / 2 + (p.home ? 6 : 0), by + bh / 2, 18, '#ffe6ab', 'center', 800);
         }
-        /* 정박지 표식 — 가장 가까운 항구만 */
-        if (o === near[0]) {
+        /* 정박지 표식 — 입항 대상 항구(SEA.near)를 우선, 없으면 가장 가까운 항구만
+           1.1.21 — 정박지가 항구 마을에서 멀리(브리스틀 해협 입구 등)라도 표식이 엉뚱한 옆 항구(플리머스)에 뜨지 않게 */
+        if (o.p === ((SEA.near && near.some(function (q) { return q.p === SEA.near; })) ? SEA.near : (near[0] ? near[0].p : null))) {
           const dpx = p.dx - cam.x, dpy = p.dy - cam.y;
           const nearDock = seaDist(SEA.ship.x, SEA.ship.y, p.dx, p.dy) < 210;
           ctx.save();
@@ -3641,6 +3642,9 @@ function drawChart() {
     g.quadraticCurveTo((sx + dx2) / 2, (sy + dy2) / 2 - 18 * k, dx2, dy2);
     g.stroke(); g.setLineDash([]); g.restore();
   }
+  /* 1.1.21 — 거상의 길: 완성한 대양 교역축을 황금 항로선으로(이름표·점 아래 레이어) */
+  CHART.lastAxes = [];
+  try { if (typeof freeChartGoldenAxes === 'function') freeChartGoldenAxes(g, V); } catch (e) { }
   CHART.lastLabels = []; CHART.lastRegionRects = []; CHART.lastDots = 0; CHART.lastWonders = []; CHART.lastZoneLabel = null;
   /* 1.1.13 — 수색 구역 원(점선·반투명)은 항구 이름표 아래에 깔고, ? 와 「🧭 수색 구역」 표는 이름표를 피해 위에 올린다 */
   let _wzPins = [];
@@ -3969,7 +3973,7 @@ function drawChart() {
 }
 window.chartQA = {
   state: () => { const V = chartView(); return { region: CHART.region, sel: CHART.sel, labels: CHART.lastLabels.slice(), overlaps: CHART.lastOverlaps,
-      dots: CHART.lastDots, regions: CHART.lastRegionRects.slice(), buttons: CHART.lastButtons.slice(), wonders: (CHART.lastWonders || []).slice(), flags: (CHART.lastFlags || []).slice(), k: V.k, all: V.all,
+      dots: CHART.lastDots, regions: CHART.lastRegionRects.slice(), buttons: CHART.lastButtons.slice(), wonders: (CHART.lastWonders || []).slice(), flags: (CHART.lastFlags || []).slice(), axes: (CHART.lastAxes || []).slice(), k: V.k, all: V.all,
       shipRegion: chartShipRegion(), total: SEA.ports.length, ship: { x: SEA.ship.x, y: SEA.ship.y }, you: (typeof chartYouPos === 'function') ? { x: chartYouPos().x, y: chartYouPos().y } : null }; },
   setRegion: (id) => chartSetRegion(id), regionOf: (id) => chartRegionOfPort(id), regionPorts: (id) => chartRegionPorts(id).map(p => p.id)
 };

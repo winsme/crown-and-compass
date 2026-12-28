@@ -484,6 +484,8 @@ function bankOpenSheet(portId, tab) {
   h += '<div class="trsumline bksum"><span>' + T('금화', 'Gold') + ' <b class="gold">' + num(gold) + ' G</b></span>' +
     '<span>' + T('대출', 'Loan') + ' <b>' + num(L.principal) + '/' + num(P.limit) + '</b></span>' +
     '<span>' + T('예금', 'Deposit') + ' <b>' + num(D.bal) + ' G</b></span></div>';
+  /* 1.1.21 — 거상의 길: 런던 왕실 은행의 왕실 독점 칙허장(자유 항해 전용) */
+  if (portId === 'london' && typeof freeCharterBankHTML === 'function') { try { h += freeCharterBankHTML(); } catch (e) { } }
 
   if (tab === 'loan') {
     const mode = bankUiFixMode(c, tab);
@@ -654,6 +656,8 @@ function bankOpenSheet(portId, tab) {
   document.querySelectorAll('#modalBody [data-bk-invest]').forEach(el => {
     el.onclick = () => { const pid = el.getAttribute('data-bk-invest'); closeSheet(); openTradeSheet(pid, 'invest'); };
   });
+  /* 1.1.21 — 칙허장 바로가기 버튼 연결 */
+  try { if (typeof freeCharterBind === 'function') freeCharterBind(document.querySelector('#modalBody')); } catch (e) { }
   if (tab !== 'info') bankPaint(portId, tab);
   if (keep) requestAnimationFrame(() => { const m4 = document.getElementById('modalBody'); if (m4) m4.scrollTop = keep; });
   try { window.__reopenSheet = () => bankOpenSheet(portId, tab); } catch (e) { }
