@@ -478,7 +478,7 @@ function batP4ShipBand() {
     const HALF = Math.round(128 * s * 0.82);
     const hi = Math.min(ey, py), lo = Math.max(ey, py);
     const bands = [
-      { top: Math.round(sf.t + 62), bottom: Math.round(hi - HALF - 8) },
+      { top: Math.round(sf.seaT != null ? sf.seaT : sf.t + 62), bottom: Math.round(hi - HALF - 8) },
       { top: Math.round(lo + HALF + 8), bottom: Math.round(bcTop - 8) },
       { top: Math.round(hi + HALF + 8), bottom: Math.round(lo - HALF - 8) }
     ].filter(b => b.bottom - b.top >= 36);

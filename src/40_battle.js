@@ -31,8 +31,11 @@ function batSetAuto(on) {
   return BAT.auto;
 }
 function batToggleAuto() { return batSetAuto(!BAT.auto); }
-const BSAFE_FALLBACK = { l: 56, r: 56, t: 150, b: 320 };
-const SHIP_HW = 96, SHIP_HH = 128;   // 함선 반폭/반높이(여유 포함)
+const BSAFE_FALLBACK = { l: 56, r: 56, t: 150, b: 320, seaT: 150 + 126 };
+const SHIP_HW = 96, SHIP_HH = 128;   // 함선 반폭/반높이(여유 포함 · 옛 회전 스프라이트 기준)
+/* 1.1.28 — 상단 HUD 아래 캔버스 UI 띠(턴 배너 sf.t+6..50 · 거리 게이지 56..72 · 예고 배지 78..114 + 화살촉 9)를 비운
+   '바다'의 위쪽 경계. seaT = sf.t + BAT_TOP_UI. (원거리에서 적선이 배너·게이지·배지 뒤에 숨던 문제) */
+const BAT_TOP_UI = 126;
 
 /* 해전 안전 영역 — 상단 HUD · 하단 지휘 패널(#batcmd)을 실측해 비운다 */
 function batSafe() {
@@ -44,46 +47,86 @@ function batSafe() {
     const k = sw > 0 ? (sw / CW) : 1;
     const hb = (bc && !bc.classList.contains('hidden')) ? (bc.getBoundingClientRect().height / k) : 270;
     const ht = bh ? (bh.getBoundingClientRect().height / k) : 120;
-    return { l: 56, r: 56, t: Math.max(140, ht + 16), b: Math.max(260, hb + 24) };
+    const t = Math.max(140, ht + 16);
+    return { l: 56, r: 56, t: t, seaT: t + BAT_TOP_UI, b: Math.max(260, hb + 24) };
   } catch (e) { return BSAFE_FALLBACK; }
+}
+/* 1.1.28 — 8방향 선박(2×)은 anchor(용골) 위로 2×ay 만큼 솟는다(전열함 254px · 프리깃 190px · 바르크 142px).
+   카메라가 '두 배 전체'를 안전한 바다 영역 안에 넣으려면 스프라이트 실측 여백(anchor 기준 위/아래/좌/우)이 필요하다. */
+const BAT_EXT_LEGACY = { up: SHIP_HH, down: SHIP_HH, left: SHIP_HW, right: SHIP_HW };
+const _BAT_EXT = {};
+function batShipExt(sh, isP) {
+  try {
+    const cls = isP ? (sh.cls || shipClassNow()) : ((sh.def && sh.def.capClass) || 'bark');
+    const c = SHIP_BY_KEY[cls] || SHIP_BY_KEY.caravel;
+    if (!c || typeof ship8IsReady !== 'function' || !ship8IsReady(c.key, ship8DirFromAngle(sh.a))) return BAT_EXT_LEGACY;
+    let e = _BAT_EXT[c.key];
+    if (!e) {
+      const cd = (typeof SHIP8_DATA !== 'undefined' && SHIP8_DATA.classes) ? SHIP8_DATA.classes[c.key] : null;
+      if (cd && cd.frames) {
+        let w = 0, h = 0, ay = 0, ax = 0, ar = 0;
+        for (const d in cd.frames) {
+          const f = cd.frames[d];
+          if (f.h > h) h = f.h; if (f.ay > ay) ay = f.ay;
+          if (f.w > w) w = f.w; if (f.ax > ax) ax = f.ax;
+          if (f.w - f.ax > ar) ar = f.w - f.ax;
+        }
+        if (w > 0 && h > 0) e = _BAT_EXT[c.key] = { up: ay * 2 + 4, down: (h - ay) * 2 + 4, left: ax * 2 + 4, right: ar * 2 + 4 };
+      }
+    }
+    return e || BAT_EXT_LEGACY;
+  } catch (err) { return BAT_EXT_LEGACY; }
 }
 function batCamMid() {
   const sf = batSafe();
-  return { x: (sf.l + (CW - sf.r)) / 2, y: (sf.t + (CH - sf.b)) / 2 };
+  const top = (sf.seaT != null ? sf.seaT : sf.t + BAT_TOP_UI);
+  return { x: (sf.l + (CW - sf.r)) / 2, y: (top + (CH - sf.b)) / 2 };
+}
+/* 적선 박스 + 황금 조준 링(반지름 96)까지 포함한다 — 링도 안전한 바다 영역 안에 들어오게 */
+function batEnemyExt() {
+  const e = batShipExt(BAT.E, false);
+  return { up: Math.max(e.up, 100), down: Math.max(e.down, 100), left: Math.max(e.left, 100), right: Math.max(e.right, 100) };
 }
 function relAngle(toA, fromA) { return ((toA - fromA + Math.PI * 3) % TAU) - Math.PI; }
 
-/* 두 함선이 모두 안전 영역에 들어오는 축소율 */
+/* 두 함선(스프라이트 전체 박스)이 모두 안전한 바다 영역에 들어오는 축소율 */
 function batFitScale() {
   const P = BAT.P, E = BAT.E;
   if (!P || !E) return 1;
   const sf = batSafe();
+  const top = (sf.seaT != null ? sf.seaT : sf.t + BAT_TOP_UI);
+  const pe = batShipExt(P, true), ee = batEnemyExt();
+  const x0 = Math.min(P.x - pe.left, E.x - ee.left);
+  const x1 = Math.max(P.x + pe.right, E.x + ee.right);
+  const y0 = Math.min(P.y - pe.up, E.y - ee.up);
+  const y1 = Math.max(P.y + pe.down, E.y + ee.down);
   const availW = CW - sf.l - sf.r;
-  const availH = CH - sf.t - sf.b;
-  const dx = Math.abs(P.x - E.x) + SHIP_HW * 2 + 24;
-  const dy = Math.abs(P.y - E.y) + SHIP_HH * 2 + 24;
-  return clamp(Math.min(availW / dx, availH / dy, 1) * .96, .34, 1);
+  const availH = Math.max(120, CH - top - sf.b);
+  const sx = availW / Math.max(1, x1 - x0), sy = availH / Math.max(1, y1 - y0);
+  return clamp(Math.min(sx, sy, 1) * .97, .30, 1);
 }
 function batCam(dt) {
   if (!BAT.P || !BAT.E) return;
   const P = BAT.P, E = BAT.E, A = BAT.arena;
   const k = dt ? Math.min(1, dt * 5) : 1;
   const sf = batSafe();
+  const top = (sf.seaT != null ? sf.seaT : sf.t + BAT_TOP_UI);
+  const pe = batShipExt(P, true), ee = batEnemyExt();
   const tx = clamp((P.x + E.x) / 2, 0, A.w);
   const ty = clamp((P.y + E.y) / 2, 0, A.h);
   const ts = batFitScale();
   BAT.cam.cx = lerp(BAT.cam.cx, tx, k);
   BAT.cam.cy = lerp(BAT.cam.cy, ty, k);
   BAT.cam.s = lerp(BAT.cam.s, ts, dt ? Math.min(1, dt * 3.2) : 1);
-  /* 어떤 순간에도 두 배가 안전 영역 안에 있도록 카메라 중심을 강제 보정 */
-  const sg = BAT.cam.s;
-  const aw = (CW - sf.l - sf.r) / 2, ah = (CH - sf.t - sf.b) / 2;
-  const xlo = Math.max(P.x, E.x) - aw / sg + SHIP_HW;
-  const xhi = Math.min(P.x, E.x) + aw / sg - SHIP_HW;
-  if (xlo <= xhi) BAT.cam.cx = clamp(BAT.cam.cx, xlo, xhi);
-  const ylo = Math.max(P.y, E.y) - ah / sg + SHIP_HH;
-  const yhi = Math.min(P.y, E.y) + ah / sg - SHIP_HH;
-  if (ylo <= yhi) BAT.cam.cy = clamp(BAT.cam.cy, ylo, yhi);
+  /* 어떤 순간에도 두 배(스프라이트 전체)가 안전한 바다 영역 안에 있도록 카메라 중심을 강제 보정 */
+  const sg = BAT.cam.s || 1;
+  const hw = (CW - sf.l - sf.r) / 2 / sg, hh = Math.max(60, (CH - top - sf.b) / 2) / sg;
+  const xlo = Math.max(P.x - hw + pe.right, E.x - hw + ee.right);
+  const xhi = Math.min(P.x + hw - pe.left, E.x + hw - ee.left);
+  BAT.cam.cx = (xlo <= xhi) ? clamp(BAT.cam.cx, xlo, xhi) : (xlo + xhi) / 2;
+  const ylo = Math.max(P.y - hh + pe.down, E.y - hh + ee.down);
+  const yhi = Math.min(P.y + hh - pe.up, E.y + hh - ee.up);
+  BAT.cam.cy = (ylo <= yhi) ? clamp(BAT.cam.cy, ylo, yhi) : (ylo + yhi) / 2;
 }
 
 function startBattle(pirate) {
@@ -548,7 +591,7 @@ function batCalloutYs(n) {
   const sf = batSafe(), cam = BAT.cam, s = cam.s || 1, m = batCamMid(), E = BAT.E, P = BAT.P;
   const step = 30;
   let bottom = E ? ((E.y - 84 - cam.cy) * s + m.y) : (m.y + 60);
-  const topMin = sf.t + 126;
+  const topMin = (sf.seaT != null ? sf.seaT : sf.t + BAT_TOP_UI) + 22;
   if (bottom - (n - 1) * step < topMin) {
     /* 적선이 화면 맨 위(배지·턴 배너 아래)에 바짝 붙었으면: 두 배 사이 빈 바다 띠 가운데에 띄운다 */
     const ey = E ? ((E.y - cam.cy) * s + m.y) : m.y;
@@ -1489,9 +1532,21 @@ function batDrawIntentBadge(sf) {
   const tw = ctx.measureText(txt).width;
   const bw = Math.min(CW - 20, Math.ceil(tw) + 30), bh = 36;
   const bx = clamp(ex - bw / 2, 10, CW - 10 - bw);
-  let by = ey - 144 * s - 28 - bh;
-  const minY = sf.t + 68;
-  if (by < minY) by = minY;   /* 자리가 좁으면 적선 돓머리 위에 얹는다 (배너·거리 게이지 아래) */
+  /* 1.1.28 — 배지는 적선 스프라이트의 실측 꼭대기(anchor 위 2×ay) 위에 띄우고, 거리 게이지('접현' 라벨 아래 sf.t+78)보다 아래로
+     내려오지 않게 한다. 예전엔 sf.t+68 · 고정 144*s 라서 게이지 라벨과 겹치고 배 위를 가렸다 */
+  const ee = batShipExt(E, false);
+  let upS = ee.up;
+  try {
+    const ec = SHIP_BY_KEY[(E.def && E.def.capClass) || 'bark'] || SHIP_BY_KEY.caravel;
+    const ed = ship8DirFromAngle(E.a);
+    const F = (typeof ship8Frame === 'function') ? ship8Frame(ec.key, ed) : null;
+    if (F && typeof ship8IsReady === 'function' && ship8IsReady(ec.key, ed)) upS = F.ay * 2 + 4;   /* 지금 방향 프레임의 꼭대기 */
+  } catch (e) { }
+  let by = ey - upS * s - 10 - bh;
+  const minY = sf.t + 78;
+  if (by < minY) by = minY;   /* 자리가 좁으면 상단 UI 띠 바로 아래에 얹는다 (배너·거리 게이지 아래) */
+  const maxY = CH - sf.b - bh - 8;
+  if (by > maxY) by = maxY;
   const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 280);
   /* 그림자 + 다크 알약 바탕 */
   ctx.shadowColor = 'rgba(0,0,0,.65)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
@@ -1717,7 +1772,7 @@ SCENES.battle = {
         const look = { paint: 'orig', sail: 'none', figure: 'none', flag: 'hawk' };
         const sl = slots[ei % slots.length];
         const ssx = clamp(psx + sl[0], esf.l + 54, CW - esf.r - 54);
-        const ssy = clamp(psy + sl[1], esf.t + 92, CH - esf.b - 64);
+        const ssy = clamp(psy + sl[1], (esf.seaT != null ? esf.seaT : esf.t + 92) + 4, CH - esf.b - 64);
         const ex = (ssx - m.x) / s + cam.cx, ey = (ssy - m.y) / s + cam.cy;
         /* 2026-12-19 — 8방향 3/4 스프라이트(1× · 기함·적선은 2×) · 미탑재 빌드는 기존 회전 스프라이트 */
         let drew8 = false;
