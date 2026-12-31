@@ -808,6 +808,19 @@ function openM8Map() {
   /* 2026-12-23 — 퀘스트 목표 건물(여관·교역소)을 지도 핀과 목록에 표시 */
   const _qk = (typeof m9QuestRoomKinds === 'function') ? m9QuestRoomKinds(M8.id) : null;
   const _goalDoor = (_qk === 'trade' || _qk === 'inn') ? ((P.doors || []).find(dd => dd.kind === _qk) || null) : null;
+  /* 1.1.29 (#15) — 목표가 다른 도시에 있으면 «먼저 출항해 그 도시로 가라»를 보여 준다 */
+  let _qOther = '';
+  try {
+    const _qt = (typeof m9QuestTarget === 'function') ? m9QuestTarget() : null;
+    if (_qt && !_goalDoor && _qt.city && _qt.city !== M8.id) {
+      const _cp = (SEA.ports || []).find(x => x.id === _qt.city);
+      const _cn = _cp ? T(_cp.name, _cp.en || _cp.name) : _qt.city;
+      const _jj = (typeof roJosa === 'function') ? roJosa(_cn) : '로';
+      const _bn = (typeof m8cGoalKindName === 'function') ? m8cGoalKindName(_qt.roomKind || 'city') : { ko: '', en: '' };
+      _qOther = _qt.kind === 'city'? T('🎯 목표는 ' + _cn + ' — 먼저 출항해 ' + _cn + _jj + ' 가라. ', '🎯 Goal: ' + _cn + ' — set sail for ' + _cn + ' first. ')
+        : T('🎯 목표는 ' + _cn + '의 ' + _bn.ko + ' — 먼저 출항해 ' + _cn + _jj + ' 가라. ', '🎯 Goal: the ' + _bn.en + ' in ' + _cn + ' — set sail for ' + _cn + ' first. ');
+    }
+  } catch (e) { }
   let _dlist = '<div id="m8mapdoors" style="display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*5);margin-top:calc(var(--u)*6)">';
   (P.doors || []).forEach((dd, i) => {
     const g = (dd === _goalDoor);
@@ -821,7 +834,7 @@ function openM8Map() {
     _dlist +
     '<div id="m8mapInfo" style="margin-top:calc(var(--u)*8);font-size:calc(var(--u)*19);color:#a99a76;line-height:1.45;min-height:calc(var(--u)*46)">' +
     (indoor ? T('지금 실내입니다. 지도는 참고용이며, 밖으로 나가면 걸어 다닐 수 있습니다.', 'You are indoors. This chart is for reference only; go outside to walk.') :
-      (_goalDoor ? T('🎯 목표: ' + (_goalDoor.kind === 'trade' ? '교역소' : '여관'), '🎯 Goal: ' + (_goalDoor.kind === 'trade' ? 'Trade house' : 'Inn')) + ' — ' : '') +
+      (_goalDoor ? T('🎯 목표: ' + (_goalDoor.kind === 'trade' ? '교역소' : '여관'), '🎯 Goal: ' + (_goalDoor.kind === 'trade' ? 'Trade house' : 'Inn')) + ' — ' : _qOther) +
       T('금빛 표식이 지금 서 있는 자리입니다. 건물 이름을 누르면 그 문 앞으로 갑니다.', 'Golden marker = you. Tap a building name to go to its door.')) + '</div>',
     btns);
   const cv = document.getElementById('m8mapcv'); if (!cv) return;

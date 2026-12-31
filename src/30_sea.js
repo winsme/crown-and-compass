@@ -1478,6 +1478,8 @@ SCENES.sea = {
           /* 2026-12-23(4차) — 도착한 뒤에도 가까운 옆 항구(도버 등)가 입항지로 바뀌지 않게 도착 항구를 고정 */
           SEA.dockLock = (tg.id !== 'serpent') ? tg.id : null;
           SEA.ship.v = 0; SEA.ship.sail = .3;
+          /* 1.1.29 (#9) — 도착 스냅: 정박지가 물이면 정확히 그 자리에 세운다 */
+          try { if (tg.id !== 'serpent' && isFinite(tg.dx) && isFinite(tg.dy) && !shipBlockedAt(tg.dx, tg.dy, 20) && !seaHullBlocked(seaWx(tg.dx), tg.dy, SEA.ship.a)) { SEA.ship.x = seaWx(tg.dx); SEA.ship.y = tg.dy; } } catch (e) { }
           if (tg.id !== 'serpent') {
             const dD = seaDist(sh.x, sh.y, tg.dx, tg.dy), dT = seaDist(sh.x, sh.y, tg.x, tg.y);
             if (dD < SEA_DOCK_RADIUS || dT < SEA_TOWN_RADIUS) { SEA.near = tg; SEA.actKey = null; }
@@ -1507,6 +1509,14 @@ SCENES.sea = {
     /* 2026-12-20 — 0 상태(식량·물 0)면 항해 속도 ×0.6 (-40%) 는 seaTargetV 안에서 */
     let targetV = seaTargetV(sh, wf);
     if (SEA.auto && SEA.turnSlow) targetV = Math.min(targetV, 78);   /* 급선회 중 감속 */
+    /* 1.1.29 (#9) — 정박지 220px 안에서는 속도를 줄여 들어간다. 고속으로 지나쳐 원을 그리며 도는 것 방지 */
+    try {
+      const _t9 = SEA.target;
+      if (SEA.auto && _t9 && _t9.id !== 'serpent' && isFinite(_t9.dx) && isFinite(_t9.dy)) {
+        const _dk = seaDist(sh.x, sh.y, _t9.dx, _t9.dy);
+        if (_dk < 220) targetV = Math.min(targetV, Math.max(40, _dk * 1.5));
+      }
+    } catch (e) { }
     /* 2026-12-23 — 조타 입력·자동항해·터치 항해가 없으면 배는 속도를 줄여 멈춘다.
        (도착 직후에도 계속 미끄러져 London 앞에서 Dover 로 밀려 들어가던 문제 방지) */
     const _idle = !(ix || iy) && !SEA.auto && !(TOUCH.on && !SEA.auto);
@@ -1814,6 +1824,8 @@ SCENES.sea = {
         const wasTg = SEA.target ? SEA.target.id : '';
         SEA.why = 'port-near'; SEA.arrivedId = SEA.near.id; SEA.arrivedT = performance.now();
         SEA.auto = false; NAV.path = null; SEA.dockLock = SEA.near.id; seaSetActs(); updateAutoBanner(); SEA.progT = 0; SEA.progD0 = null;
+        /* 1.1.29 (#9) — 도착 스냅(정박지가 물이면 그 자리에 정확히) */
+        try { if (SEA.near.id !== 'serpent' && isFinite(SEA.near.dx) && isFinite(SEA.near.dy) && !shipBlockedAt(SEA.near.dx, SEA.near.dy, 20) && !seaHullBlocked(seaWx(SEA.near.dx), SEA.near.dy, SEA.ship.a)) { SEA.ship.x = seaWx(SEA.near.dx); SEA.ship.y = SEA.near.dy; } SEA.ship.v = 0; SEA.ship.sail = .3; } catch (e) { }
         /* 1.1.15 — 동적 경유지면 시트 없이 자동 보급·계속 항해(seaViaAutoArrive)가 먼저. 수동 경유만 시트(seaViaArrive) */
         let _viaHit2 = false;
         try { if (SEA.via && SEA.via.auto && SEA.via.port && SEA.via.port.id === SEA.near.id) _viaHit2 = seaViaAutoArrive(SEA.near); } catch (e) { }
@@ -2924,19 +2936,22 @@ function seaNominalKn() {
 function seaTripEstimate(p) {
   seaDockPoint(p);
   const o = seaOrigin();
-  /* 2026-12-25(10차) — 캐시 키에서 60px 격자 반올림을 뺀다(그 때문에 배가 조금만 움직여도 10해리 단위로 값이 튀었다) */
-  const key = p.id + '|' + (o === SEA.ship ? ('s' + Math.round(o.x) + ',' + Math.round(o.y)) : ('d' + Math.round(o.x) + ',' + Math.round(o.y))) + '|' + ((typeof shipClassNow === 'function') ? shipClassNow() : 'caravel') + '|' + ((S && S.fleetShips) ? S.fleetShips.length : 0);
+  /* 1.1.29 (#8) — 거리·속도·시간 단일 계산: 시트·세계 해도·목표 배지·보급(seaRouteDays)·경유 판정이 모두 이 함수 하나만 쓴다.
+     · 거리 = 출발점(항구면 정박지, 바다면 배)에서 목적지 정박지까지 '자동항해가 실제로 지나는 A* 해로' 길이 ÷ 6px = 해리
+     · 속도 = HUD 나침반과 같은 환산의 평균 항해 노트(seaNominalKn — 실제 자동항해 평균 속도와 같다)
+     · 예상 시간(시간) = 거리 ÷ 속도 · 예상 일수 = 시간 ÷ 24 (= seaRoutePx ÷ supplyDayPx 와 같은 값)
+     (예전에는 직선거리 ÷ 속도를 써서 브리스틀→런던 190해리·1일13시간인데 실제 항로는 450해리·3일16시간이었고,
+      배너는 배 위치에서 잰 다른 값을 보여 주었다) */
+  const key = p.id + '|' + Math.round(o.x / 12) + ',' + Math.round(o.y / 12) + '|' + ((typeof shipClassNow === 'function') ? shipClassNow() : 'caravel') + '|' + ((S && S.fleetShips) ? S.fleetShips.length : 0);
   if (SEA_TRIP_CACHE[key]) return SEA_TRIP_CACHE[key];
-  const px = seaStraightPx(o.x, o.y, p.dx, p.dy);
-  const nm = seaNmBetween(o.x, o.y, p.dx, p.dy);
-  /* 2026-12-25(11차) — 자동항해 예상 시간 = 거리 ÷ 속도(같은 화면의 노트 단위).
-     · 해리 = 6px(seaNmBetween) · 속도(노트) = HUD 나침반과 같은 환산(px/s ÷ 26 ÷ speedK)
-     · 예상 시간(시간) = 해리 ÷ 평균 노트 · 예상 일수 = 시간 ÷ 24
-     (예전에는 px ÷ (15×평균속도) = 게임 달력 기준이라 198해리·5노트 항해가 '약 25분'으로 보였다 — 거리÷속도와 모순) */
+  let px = 0;
+  try { px = _seaPathPx(o.x, o.y, p); } catch (e) { px = 0; }
+  if (!(px > 0)) px = seaStraightPx(o.x, o.y, p.dx != null ? p.dx : p.x, p.dy != null ? p.dy : p.y);
+  const nm = px / 6;
   const kn = seaNominalKn();
   const hours = Math.max(0.05, nm / kn);
-  const days = Math.max(0.05, hours / 24);
-  const out = { px: Math.round(px), leagues: Math.max(0, Math.round(nm)), days: days, hours: hours, kn: kn };
+  const days = hours / 24;
+  const out = { px: Math.round(px), leagues: Math.max(0, Math.round(nm)), days: days, hours: hours, kn: kn, route: true };
   SEA_TRIP_CACHE[key] = out;
   return out;
 }
@@ -2961,7 +2976,10 @@ function seaLegLeagues(pa, pb) {
   seaDockPoint(pa); seaDockPoint(pb);
   const key = 'leg|' + pa.id + '|' + pb.id + '|' + Math.round(pa.dx) + ',' + Math.round(pa.dy) + '|' + Math.round(pb.dx) + ',' + Math.round(pb.dy);
   if (SEA_TRIP_CACHE[key]) return SEA_TRIP_CACHE[key].leagues;
-  const out = { leagues: Math.max(1, Math.round(seaNmBetween(pa.dx, pa.dy, pb.dx, pb.dy))) };
+  /* 1.1.29 (#8) — 항구 사이 거리도 같은 A* 해로 길이로 잰다 */
+  let pxs = 0; try { pxs = _seaPathPx(pa.dx, pa.dy, pb); } catch (e) { pxs = 0; }
+  if (!(pxs > 0)) pxs = seaStraightPx(pa.dx, pa.dy, pb.dx, pb.dy);
+  const out = { leagues: Math.max(1, Math.round(pxs / 6)) };
   SEA_TRIP_CACHE[key] = out;
   return out.leagues;
 }
@@ -2989,13 +3007,23 @@ function seaTripSupplyNeed(tg) {
   const tripDays = Math.max(0.05, e.days || 0.05);
   const marginF = Math.max(1.0, (fm * 0.2 + Math.max(1, fpd * 0.1)) / fpd);
   const marginW = Math.max(1.0, (wm * 0.2 + Math.max(1, wpd * 0.1)) / wpd);
-  const needF = Math.min(fm, Math.ceil((tripDays + marginF) * fpd));
-  const needW = Math.min(wm, Math.ceil((tripDays + marginW) * wpd));
+  /* 1.1.29 (#12) — 보급 안내 단일 기준: '필요 식량 136 / 현재 24 / 부족 112'.
+     · 필요량 = (예상 항해 일수 + 여유) × 하루 소모  — 적재 한도로 자르지 않는다(부족분이 한눈에 보이도록)
+     · 출항 전 예상 소모 = 예상 항해 일수 × 하루 소모, 도착 예상 잔량 = 현재 + 실을 수 있는 양 − 예상 소모 (시트를 연 순간의 확정값) */
+  const useF = tripDays * fpd, useW = tripDays * wpd;
+  const needF = Math.ceil((tripDays + marginF) * fpd);
+  const needW = Math.ceil((tripDays + marginW) * wpd);
   const curF = S.food || 0, curW = S.water || 0;
-  const buyF = Math.max(0, Math.ceil(needF - curF - 0.001)), buyW = Math.max(0, Math.ceil(needW - curW - 0.001));
+  const shortF = Math.max(0, needF - curF), shortW = Math.max(0, needW - curW);
+  const roomF = Math.max(0, fm - curF), roomW = Math.max(0, wm - curW);
+  const buyF = Math.min(shortF, Math.ceil(roomF - 0.001) > 0 ? roomF : 0);
+  const buyW = Math.min(shortW, Math.ceil(roomW - 0.001) > 0 ? roomW : 0);
+  const arrF = Math.max(0, curF + buyF - useF), arrW = Math.max(0, curW + buyW - useW);
+  const overF = Math.max(0, Math.ceil(shortF - roomF - 0.001)), overW = Math.max(0, Math.ceil(shortW - roomW - 0.001));
   return { est: e, tripDays: tripDays, fm: fm, wm: wm, fpd: fpd, wpd: wpd, marginF: marginF, marginW: marginW,
-    needF: needF, needW: needW, curF: curF, curW: curW, buyF: buyF, buyW: buyW,
-    cost: seaRestockPrice(buyF, buyW), short: (buyF + buyW) > 0 };
+    useF: useF, useW: useW, needF: needF, needW: needW, curF: curF, curW: curW, shortF: shortF, shortW: shortW,
+    buyF: Math.floor(buyF), buyW: Math.floor(buyW), arrF: arrF, arrW: arrW, overF: overF, overW: overW,
+    cost: seaRestockPrice(Math.floor(buyF), Math.floor(buyW)), short: (shortF + shortW) > 0.001 };
 }
 /* 보유 골드로 살 수 있는 만큼 — 남은 일수가 적은 쪽부터 목표치까지 채운다 */
 function seaAffordableFill(need, gold) {
@@ -3069,33 +3097,40 @@ function seaShowDepartCheck(tg, need) {
   const row = (k, v, col) => '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:calc(var(--u)*8);padding:calc(var(--u)*4) 0;border-bottom:calc(var(--u)*1) solid rgba(201,163,83,.18)">' +
     '<span style="color:#b9a97f;font-size:calc(var(--u)*17);white-space:nowrap">' + k + '</span>' +
     '<span style="font-weight:800;color:' + (col || '#ffe6ab') + ';font-size:calc(var(--u)*18);text-align:right">' + v + '</span></div>';
-  const fDays = need.curF / Math.max(0.01, need.fpd), wDays = need.curW / Math.max(0.01, need.wpd);
-  const tripTxt = seaTripEtaTxt(need.est);
-  /* 1.0.6 — 실제 A* 바다 항로 소요 일수 vs 남은 식량·물 일수 / 경유 보급 제안 */
-  let routeD = 0; try { routeD = seaRouteDays(tg); } catch (e) { routeD = need.est.days; }
+  /* 1.1.29 (#12·#13) — 보급 안내를 한 기준으로: 필요 / 현재 / 부족 + 출항 전 예상 소모 · 도착 예상 잔량(확정값).
+     개발자 용어(A* 항로·안전 여유 계산식)는 플레이어 문구로 바꾼다. */
+  const tripTxt = need.est.leagues + T(' 해리 · ', ' nm · ') + seaTripEtaTxt(need.est) + T(' (평균 ' + need.est.kn.toFixed(1) + '노트)', ' (avg ' + need.est.kn.toFixed(1) + ' kn)');
+  const routeD = need.tripDays;                                  /* 예상 항해 일수 — 거리·속도에서 나온 같은 값 */
   const leftD = seaSupplyLeftDays();
-  const directOK = routeD <= leftD + 1e-6;
+  const directOK = need.overF <= 0 && need.overW <= 0 && need.arrF >= need.fpd * 0.5 && need.arrW >= need.wpd * 0.5;
   let via = null; try { via = directOK ? null : seaViaFor(tg); } catch (e) { via = null; }
   const vnm = via ? T(via.via.name || via.via.ko || '', via.via.en || via.via.name || '') : '';
   const vem = via ? (via.via.en || via.via.name || '') : '';
-  const fCurTxt = ((typeof storeNum === 'function') ? storeNum(need.curF) : Math.round(need.curF)) + ' / ' + Math.round(need.fm) + ' (' + daysTxt(fDays) + ')';
-  const wCurTxt = ((typeof storeNum === 'function') ? storeNum(need.curW) : Math.round(need.curW)) + ' / ' + Math.round(need.wm) + ' (' + daysTxt(wDays) + ')';
+  const n0 = (v) => ((typeof storeNum === 'function') ? storeNum(v) : Math.round(v));
+  const f0 = Math.round(need.curF), w0 = Math.round(need.curW);
+  const needLine = (label, needV, curV, shortV, unit) => row(label, T('필요 ' + needV + ' / 현재 ' + curV + ' / 부족 ' + shortV, 'need ' + needV + ' / have ' + curV + ' / short ' + shortV), shortV > 0 ? '#ffb07a' : '#8ee39a');
   let html =
     '<div style="font-size:calc(var(--u)*16);color:#d8c8a4;line-height:1.45;margin-bottom:calc(var(--u)*6)">' +
       T('「' + nm + '」까지 ' + need.est.leagues + ' 해리 — 식량·물이 예상 항해에 모자랍니다.', need.est.leagues + ' nm to ' + nm + ' — you do not have enough stores for the voyage.') + '</div>' +
     row(T('예상 항해', 'Estimated voyage'), tripTxt) +
-    row(T('식량', 'Food'), fCurTxt + ' → ' + T('필요 ', 'need ') + need.needF + ' (' + (need.needF / Math.max(0.01, need.fpd)).toFixed(1) + T('일)', 'd)'), '#ffb07a') +
-    row(T('물', 'Water'), wCurTxt + ' → ' + T('필요 ', 'need ') + need.needW + ' (' + (need.needW / Math.max(0.01, need.wpd)).toFixed(1) + T('일)', 'd)'), '#ffb07a') +
-    row(T('부족분', 'Short by'), T('식량 +' + need.buyF + ' · 물 +' + need.buyW, 'food +' + need.buyF + ' · water +' + need.buyW), '#ffd980') +
+    needLine(T('식량', 'Food'), need.needF, f0, Math.ceil(need.shortF), '') +
+    needLine(T('물', 'Water'), need.needW, w0, Math.ceil(need.shortW), '') +
+    row(T('출항 전 예상 소모', 'Expected use at sea'), T('식량 ' + Math.round(need.useF) + ' · 물 ' + Math.round(need.useW), 'food ' + Math.round(need.useF) + ' · water ' + Math.round(need.useW)), '#ffe6ab') +
+    row(T('보급 후 도착 예상 잔량', 'Expected on arrival'), T('식량 ' + Math.round(need.curF + need.buyF - need.useF) + ' · 물 ' + Math.round(need.curW + need.buyW - need.useW), 'food ' + Math.round(need.curF + need.buyF - need.useF) + ' · water ' + Math.round(need.curW + need.buyW - need.useW)), (need.curF + need.buyF - need.useF) >= 0 ? '#ffe6ab' : '#ff9d7a') +
+    row(T('채울 수 있는 양', 'Can load now'), T('식량 +' + need.buyF + ' · 물 +' + need.buyW, 'food +' + need.buyF + ' · water +' + need.buyW), '#ffd980') +
     row(T('보급 비용', 'Resupply cost'), num(cost) + ' G ' + T('(식량 3 G · 물 2 G / 1칸)', '(food 3 G · water 2 G each)'), '#ffe6ab') +
     row(T('보유 금화', 'Gold on hand'), num(gold) + ' G', canPay ? '#8ee39a' : '#ff9d7a') +
-    row(T('항로 소요 (A* 바다 항로)', 'Route (A* sea course)'), routeD.toFixed(1) + T('일', ' d') + T(' · 남은 ', ' · left ') + leftD.toFixed(1) + T('일', ' d'), directOK ? '#8ee39a' : '#ff9d7a') +
+    ((need.overF > 0 || need.overW > 0)
+      ? '<div style="font-size:calc(var(--u)*15.5);color:#ff9d7a;font-weight:700;line-height:1.45;margin-top:calc(var(--u)*5)">⚠ ' + T('이 배의 최대 적재(식량 ' + Math.round(need.fm) + ' · 물 ' + Math.round(need.wm) + ')보다 필요량이 많습니다 — 가득 채워도 모자라니 경유 보급이 필요합니다.', 'The voyage needs more than this ship can carry (food ' + Math.round(need.fm) + ' · water ' + Math.round(need.wm) + ') — a via port is needed.') + '</div>'
+      : '') +
     (directOK ? '' : (via
-      ? '<div style="font-size:calc(var(--u)*15.5);color:#ffe6ab;line-height:1.45;margin-top:calc(var(--u)*5)">🔁 ' + T('경유 보급항: <b>' + vnm + '</b> — 지금 남은 물자로 닿습니다(항로 ' + via.days1.toFixed(1) + '일). 그곳에서 보급한 뒤 「' + nm + '」로 이어서 출항합니다.', 'Via port: <b>' + vnm + '</b> — reachable on what you carry (' + via.days1.toFixed(1) + ' d). Resupply there, then sail on to ' + nm + '.') + '</div>'
+      ? '<div style="font-size:calc(var(--u)*15.5);color:#ffe6ab;line-height:1.45;margin-top:calc(var(--u)*5)">🔁 ' + (via.days2 > Math.max(1, Math.min(need.fm / Math.max(0.01, need.fpd), need.wm / Math.max(0.01, need.wpd)) - 1.5)
+          ? T('우선 보급: <b>' + vnm + '</b> — 지금 남은 물자로 닿습니다(항해 ' + via.days1.toFixed(1) + '일). 거기서 가득 채운 뒤 「' + nm + '」를 향해 출항하고, 항해 중 모자라면 그때 다시 보급항을 찾습니다.', 'First: <b>' + vnm + '</b> — reachable on what you carry (' + via.days1.toFixed(1) + ' d). Fill up there and sail on for ' + nm + '; if stores run short again, another supply port is sought.')
+          : T('경유 보급항: <b>' + vnm + '</b> — 지금 남은 물자로 닿습니다(항해 ' + via.days1.toFixed(1) + '일). 그곳에서 가득 채우면 「' + nm + '」까지 한 번에 닿습니다.', 'Via port: <b>' + vnm + '</b> — reachable on what you carry (' + via.days1.toFixed(1) + ' d). Filled up there, she reaches ' + nm + ' in one run.')) + '</div>'
       : '<div style="font-size:calc(var(--u)*15.5);color:#ff9d7a;font-weight:700;line-height:1.45;margin-top:calc(var(--u)*5)">⛔ ' + T('현재 남은 물자로 닿을 수 있는 보급항이 없습니다 — 그대로 출항하면 고갈 위험이 큽니다.', 'No supply port is reachable on the stores you have now — sailing on risks running dry.') + '</div>')) +
     '<div style="font-size:calc(var(--u)*14.5);color:#a99a76;line-height:1.4;margin-top:calc(var(--u)*5)">' +
-      T('안전 여유분: 최소 +1.0일, 도착 뒤에도 20% 이상 남도록(지금 배 기준 식량 +' + need.marginF.toFixed(1) + '일 · 물 +' + need.marginW.toFixed(1) + '일). 「채우고 출항」을 누르면 필요한 양을 채우고 곧바로 자동항해를 시작합니다.',
-        'Safety margin: at least +1.0 day, and enough to arrive with 20% left (for this ship: food +' + need.marginF.toFixed(1) + ' d · water +' + need.marginW.toFixed(1) + ' d). “Restock & Sail” fills to that target and sets sail at once.') + '</div>';
+      T('도착한 뒤에도 먹을 것이 남도록 식량 ' + need.marginF.toFixed(1) + '일 · 물 ' + need.marginW.toFixed(1) + '일 분을 더 얹어 계산했습니다. 「채우고 출항」을 누르면 필요한 양을 채우고 곧바로 자동항해를 시작합니다.',
+        'The figures add ' + need.marginF.toFixed(1) + ' days of food and ' + need.marginW.toFixed(1) + ' days of water so you still have some on arrival. “Restock & Sail” fills to that and sets sail at once.') + '</div>';
   if (!canPay) {
     html += canPartial
       ? '<div style="color:#ffb07a;font-weight:700;font-size:calc(var(--u)*16);line-height:1.4;margin-top:calc(var(--u)*6)">⚠ ' + T('금화가 부족합니다 — ' + num(cost) + ' G 필요, 보유 ' + num(gold) + ' G. 가능한 만큼(식량 +' + aff.buyF + ' · 물 +' + aff.buyW + ')만 채우고 출항합니다.',
@@ -3193,7 +3228,7 @@ function asCompactCard(p, here) {
     '<span class="as-cl"><span class="as-c1"><span class="as-nm">' + T(p.name, p.en || p.name) + '</span>' +
     '<span class="as-sub">' + T(p.sub || '', p.subEn || p.sub || '') + '</span></span>' +
     '<span class="as-tags">' + asPortTags(p, here) + '</span></span>' +
-    '<span class="as-cr"><span class="as-dist">' + seaNmTxt(e.leagues) + ' · ' + seaTripEtaTxt(e) + '</span>' + asSupplyBadge(p) + '</span></button>';
+    '<span class="as-cr"><span class="as-dist">' + (isHere ? T('지금 있는 자리', 'You are here') : (seaNmTxt(e.leagues) + ' · ' + seaTripEtaTxt(e))) + '</span>' + asSupplyBadge(p) + '</span></button>';
 }
 function asQuestCard(questP) {
   const e = seaTripEstimate(questP);
@@ -3201,6 +3236,7 @@ function asQuestCard(questP) {
   const short = (() => { try { return !!seaTripSupplyNeed(questP).short; } catch (e2) { return false; } })();
   return '<button type="button" class="as-quest" data-asp="' + questP.id + '">' +
     '<span class="asq-top"><span class="asq-k">🎯 ' + T('현재 퀘스트 목표 항구', 'Current quest target port') + '</span>' +
+    '<span class="as-tag q" style="flex:0 0 auto">' + T('🏷 퀘스트', '🏷 Quest') + '</span>' +
     '<span class="asq-go">' + (sailing ? T('🧭 자동항해 중', '🧭 Sailing') : T('1탭 출항 ▶', 'Sail in 1 tap ▶')) + '</span></span>' +
     '<span class="asq-mid"><span class="asq-nl"><span class="asq-nm">' + T(questP.name, questP.en || questP.name) + '</span>' +
     '<span class="asq-sub">' + T(questP.sub || '', questP.subEn || questP.sub || '') + '</span></span>' +
@@ -3311,7 +3347,8 @@ function chartRegionOfPort(port) {
 }
 function chartShipRegion() {
   let best = null, bd = 1e18;
-  for (const p of SEA.ports) { if (p.id === 'cove') continue; const d = seaDist(p.x, p.y, SEA.ship.x, SEA.ship.y); if (d < bd) { bd = d; best = p; } }
+  const you = (typeof chartYouPos === 'function') ? chartYouPos() : SEA.ship;   /* 1.1.29 (#21) — 항구·실내면 지금 있는 항구 좌표로 권역을 정한다 */
+  for (const p of SEA.ports) { if (p.id === 'cove') continue; const d = seaDist(p.x, p.y, you.x, you.y); if (d < bd) { bd = d; best = p; } }
   return best ? chartRegionOfPort(best) : 'all';
 }
 /* 2026-12-22 — 세계 해도 "현재 위치" 마커: 항구/실내에 있으면 지금 있는 항구의 좌표에 찍는다 (바다에서는 배 위치) */
@@ -3405,6 +3442,13 @@ function chartPortsList() {
   const rid = CHART.region;
   const R = CHART_REGIONS.find(r => r.id === rid) || CHART_REGIONS[0];
   const ports = chartRegionPorts(rid).filter(p => p.seen);
+  /* 1.1.29 (#20) — 미발견 퀘스트 목적지 항구는 목록 맨 위에 '퀘스트' 배지와 함께 고정한다 */
+  let qp = null;
+  try {
+    const q = (typeof m9QuestTarget === 'function') ? m9QuestTarget() : null;
+    if (q && (q.kind === 'city' || q.kind === 'room') && q.city) qp = SEA.ports.find(x => x.id === q.city) || null;
+  } catch (e) { qp = null; }
+  if (qp) { const _qi = ports.indexOf(qp); if (_qi >= 0) ports.splice(_qi, 1); }
   const ruinSeen = (typeof M7_RUIN !== 'undefined' && M7_RUIN.seen && (rid === 'all' || rid === 'med'));
   const pr = (p) => (p.home ? 0 : (p.tier === 'big' ? 1 : (p.tier === 'mid' ? 2 : 3)));
   const you = (typeof chartYouPos === 'function') ? chartYouPos() : SEA.ship;
@@ -3414,12 +3458,20 @@ function chartPortsList() {
       (R.id === 'all' ? 'All' : R.en) + ' · ' + ports.length + ' discovered harbours — tap a port on the chart or a port button below to sail there (blue marker = where you are)') + '</div>';
   /* 1.1.13 — 소문 들은 세계 유적의 🧭 수색 구역 안내 줄 (자동항해 목록에는 넣지 않는다) */
   try { if (typeof wonderChartZoneNote === 'function') html += wonderChartZoneNote(rid); } catch (e) { }
-  if (!ports.length && !ruinSeen) {
+  if (!ports.length && !ruinSeen && !qp) {
     box.innerHTML = html + '<div style="font-size:calc(var(--u)*15);color:#8d7f5e;padding:calc(var(--u)*8) 0">' + T('이 권역에는 아직 발견한 항구가 없습니다. 다른 권역을 골라 보세요.', 'No discovered harbours in this region yet. Pick another region.') + '</div>';
     CHART.lastButtons = [];
     return;
   }
   html += '<div id="chartPortGrid" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(var(--u)*6)">';
+  if (qp) {
+    const _qe = seaTripEstimate(qp);
+    html += '<button type="button" data-chartport="' + qp.id + '" style="grid-column:1/-1;display:flex;align-items:center;gap:calc(var(--u)*6);width:100%;min-height:calc(var(--u)*56);padding:calc(var(--u)*8) calc(var(--u)*10);border-radius:calc(var(--u)*9);border:calc(var(--u)*1.8) solid #ffe08a;background:linear-gradient(180deg,#5a3d14,#2a1c08);color:#fff0c8;font-family:Hahmlet,serif;font-weight:800;font-size:calc(var(--u)*17);text-align:left;cursor:pointer;box-sizing:border-box">' +
+      '<i style="flex:0 0 auto;font-style:normal;font-size:calc(var(--u)*15)">🎯</i>' +
+      '<span style="flex:0 0 auto;font-size:calc(var(--u)*12.5);font-weight:800;padding:calc(var(--u)*1.5) calc(var(--u)*7);border-radius:calc(var(--u)*999);background:#ffe08a;color:#2a1a06">' + T('퀘스트', 'QUEST') + '</span>' +
+      '<span style="flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + T(qp.name, qp.en || qp.name) + '</span>' +
+      '<span style="flex:0 0 auto;font-size:calc(var(--u)*13);color:#ffdf9c;white-space:nowrap">· ' + _qe.leagues + T(' 해리 · ', ' nm · ') + seaTripEtaTxt(_qe) + '</span></button>';
+  }
   for (const p of ports) {
     /* 2026-12-23 — 항구(또는 어느 화면)에서 열어도 항로 기반 단일 계산(seaTripEstimate)을 써서
        세계해도 예상 일수 = 자동항해 예상 일수 · 거리도 같은 값으로 보여 준다 */
@@ -4040,6 +4092,8 @@ function setAutoSail(port) {
     if (!(SEA.via && SEA.via.auto && SEA.via.port && SEA.via.port.id === port.id)) SEA._viaTried = null;
   }
   NAV.path = null;
+  /* 1.1.29 (#12) — 다른 목적지를 새로 고르면 경유 계획(_viaPlan)을 새로 잡는다 */
+  try { if (port && SEA._viaPlan && port.id !== SEA._viaPlan.finalId && !(SEA.via && SEA.via.auto && SEA.via.port && SEA.via.port.id === port.id)) SEA._viaPlan = null; } catch (e) { }
   if (port) {
     SEA.auto = true;
     TOUCH.on = false;   /* 목적지를 고른 그 탭이 곧바로 수동 조타로 읽히지 않게 */
@@ -4113,10 +4167,22 @@ const SUPPLY_DAY_PX = 72000;   /* (옛 값 — 호환용. 실제 소모는 suppl
 function supplyDayPx() {
   try { const v = 6 * seaNominalKn() * 24; return (isFinite(v) && v > 240) ? v : 734; } catch (e) { return 734; }
 }
-const SUPPLY_STARVE_SPEED = 0.6;    /* 0 상태 항해 속도 -40% */
-const SUPPLY_STARVE_BATTLE = 0.7;   /* 0 상태 해전 전투력 -30% */
+const SUPPLY_STARVE_SPEED = 0.6;    /* 0 상태 최종 항해 속도 -40% */
+const SUPPLY_STARVE_BATTLE = 0.7;   /* 0 상태 최종 전투력 -30% */
+/* 1.1.29 (#12) — 식량·물이 바닥나도 즉시 막지 않는다: 선원 사기 하락을 단계로 나눠 완만하게 깎고,
+   유예(60시간) 안에 보급하면 회복된다. 1단계(막 바닥) -10% → 2단계(12시간) -20% → 3단계(30시간) -30% → 4단계(48시간) -40%. */
+function seaStarveStage() {
+  try {
+    if (!(typeof storesEmpty === 'function' && storesEmpty())) return 0;
+    let usedH = 0;
+    try { if (typeof seaGraceInfo === 'function') { const gi = seaGraceInfo(); usedH = Math.max(0, (gi && gi.usedH) || 0); } } catch (e) { }
+    return usedH >= 48 ? 4 : (usedH >= 30 ? 3 : (usedH >= 12 ? 2 : 1));
+  } catch (e) { return 0; }
+}
+function seaStarveSpeedMul() { return [1, 0.9, 0.8, 0.7, SUPPLY_STARVE_SPEED][seaStarveStage()] || 1; }
+function seaStarveBattleMul() { return [1, 0.92, 0.85, 0.78, SUPPLY_STARVE_BATTLE][seaStarveStage()] || 1; }
 function seaTargetV(sh, wf) {
-  const starve = (typeof storesEmpty === 'function' && storesEmpty()) ? SUPPLY_STARVE_SPEED : 1;
+  const starve = (typeof seaStarveSpeedMul === 'function') ? seaStarveSpeedMul() : ((typeof storesEmpty === 'function' && storesEmpty()) ? SUPPLY_STARVE_SPEED : 1);
   /* 2026-12-24(6차) — 역풍·스콜에서도 속도가 0에 붙지 않게: 정역풍(wf≈-0.8)도 최소 0.30의 돛 효율을 낸다(역풍 3.5kn 안팎) */
   return sh.sail * (48 + 148 * Math.max(0.30, wf)) * (SEA.speedK || 1)
     * (typeof shipSpeedFactor === 'function' ? shipSpeedFactor() : 1)
@@ -4241,18 +4307,43 @@ const SEA_VIA_MARGIN = 0.15;   /* 자동항해 동적 경유 판정 여유(일) 
 function seaSupplyPortName(p) { return (LANG === 'en') ? (p.en || p.name || '') : (p.name || p.ko || ''); }
 /* 최종 목적지 tg — 지금 닿는 보급항 중 (지금→경유→목적지) 총 항로 일수가 가장 짧은 곳.
    triedIds(이미 들른 경유지)·excludeId(지금 붙어 있는 항구)는 제외한다. */
+/* 1.1.29 (#11·#12) — 경유지 선택 단일 규칙:
+   ① 보급만하면 최종 목적지까지 한 번에 닿는 항구(남은 일수 ≤ 만재 − 1.5일) 중 총 항해 일수가 가장 짧은 곳
+   ② 그런 곳이 없으면 목적지까지 남은 항로가 가장 짧은 곳(최대한 전진하는 경유지)
+   ③ 들어렀다 가면 오히려 목적지에서 멀어지는 항구(남은 항로 ≥ 지금 직행)는 쓰지 않는다.
+   이전에는 가까운 항구만 골라 골드·보급을 여러 번 쓰며 왕복하는 일이 되풀이됐다(고아→마카오). */
+function seaViaPick(tg, cands, dDirect, planMax) {
+  if (!tg || !cands || !cands.length) return null;
+  let fullDays = 16;
+  try {
+    const fm = (typeof foodMax === 'function') ? foodMax() : 100, wm = (typeof waterMax === 'function') ? waterMax() : 100;
+    const fpd = (typeof foodPerDay === 'function') ? foodPerDay() : 6, wpd = (typeof waterPerDay === 'function') ? waterPerDay() : 6;
+    fullDays = Math.min(fm / Math.max(0.01, fpd), wm / Math.max(0.01, wpd));
+  } catch (e) { }
+  const okDays = Math.max(1, fullDays - 1.5);
+  let best = null, bs = 1e9, far = null, fs = 1e9, any = null, as = 1e9;
+  for (const c of cands) {
+    if (!c || !c.p || (tg.id && c.p.id === tg.id)) continue;
+    const leg2 = seaLegDays(c.p, tg);
+    const tot = c.days + leg2;
+    const cand = { via: c.p, days1: c.days, days2: leg2, total: tot };
+    if (tot < as) { as = tot; any = cand; }
+    if (dDirect > 0 && leg2 >= dDirect) continue;
+    if (planMax && tot > planMax) continue;
+    if (leg2 <= okDays && tot < bs) { bs = tot; best = cand; }
+    if (leg2 < fs) { fs = leg2; far = cand; }
+  }
+  return best || far || any;
+}
 function seaViaForEx(tg, triedIds, excludeId) {
   if (!tg) return null;
   const tried = triedIds || [];
   const cands = seaReachSupplyPorts(excludeId).filter(c => c.p.id !== tg.id && c.p.id !== excludeId && tried.indexOf(c.p.id) < 0);
   if (!cands.length) return null;
-  let best = null, bs = 1e9;
-  for (const c of cands) {
-    const leg2 = seaLegDays(c.p, tg);
-    const sc = c.days + leg2;
-    if (sc < bs) { bs = sc; best = { via: c.p, days1: c.days, days2: leg2, total: sc }; }
-  }
-  return best;
+  let dDirect = 0; try { dDirect = seaRouteDays(tg); } catch (e) { dDirect = 0; }
+  let planMax = 0;
+  try { if (SEA._viaPlan && SEA._viaPlan.finalId === tg.id) planMax = SEA._viaPlan.total * 1.35; } catch (e) { }
+  return seaViaPick(tg, cands, dDirect, planMax);
 }
 function seaViaLogAdd(o) {
   try { SEA.viaLog = SEA.viaLog || []; SEA.viaLog.push(o); if (SEA.viaLog.length > 60) SEA.viaLog.shift(); } catch (e) { }
@@ -4297,6 +4388,12 @@ function seaViaTick(tg) {
   if (!headingVia && SEA._viaSearchMs && nowMs - SEA._viaSearchMs < 1500) return null;
   SEA._viaSearchMs = nowMs;
   const tried = (SEA._viaTried && SEA._viaTried.finalId === final.id) ? SEA._viaTried.ids : [];
+  /* 1.1.29 (#12) — 처음 안내한 항로(목적지까지 예상 일수)를 기억해 두고 경유지 선택의 상한으로 쓴다 */
+  try {
+    if (!SEA._viaPlan || SEA._viaPlan.finalId !== final.id) {
+      if (!headingVia && (!SEA.via || !SEA.via.auto)) SEA._viaPlan = { finalId: final.id, total: seaRouteDays(final) };
+    }
+  } catch (e) { }
   const via = seaViaForEx(final, tried, SEA.dockLock || null);
   if (!via) { seaViaLogAdd({ t: Math.round(nowMs), ev: 'none', final: final.id, leftDays: +left.toFixed(2), dFinal: +dFinal.toFixed(2), tried: tried.slice() }); return null; }
   seaViaAutoRedirect(final, via.via, tried, via.days1);
@@ -4485,14 +4582,8 @@ function seaViaFor(tg) {
   if (!tg) return null;
   const cands = seaReachSupplyPorts();
   if (!cands.length) return null;
-  let best = null, bs = 1e9;
-  for (const c of cands) {
-    if (tg.id && c.p.id === tg.id) continue;
-    const leg2 = seaLegDays(c.p, tg);
-    const sc = c.days + leg2;
-    if (sc < bs) { bs = sc; best = { via: c.p, days1: c.days, days2: leg2, total: sc }; }
-  }
-  return best;
+  let dDirect = 0; try { dDirect = seaRouteDays(tg); } catch (e) { dDirect = 0; }
+  return seaViaPick(tg, cands, dDirect, 0);
 }
 /* 경유 보급 — 지금 닿는 보급항으로 자동항해, 도착하면 최종 목적지로 이어서 출항 */
 function seaSetVia(finalTg, viaPort) {
@@ -4539,13 +4630,21 @@ function seaGraceInfo() {
 function seaStarveTick(dt) {
   if (SEA.over) return;
   const gi = seaGraceInfo();
-  if (!gi.crit) { SEA.grace = null; SEA.starveT = 0; SEA.starveNext = 0; return; }
+  if (!gi.crit) { SEA.grace = null; SEA.starveT = 0; SEA.starveNext = 0; SEA._starveStage = 0; return; }
   if (!SEA.grace) {
     SEA.grace = { min0: seaGameMin() };
     const who = (gi.f0 && gi.w0) ? T('식량·물', 'Food & water') : (gi.f0 ? T('식량', 'Food') : T('물', 'Water'));
-    toast(T('🚨 ' + who + '이 바닥났습니다 — 유예 ' + Math.round(SEA_GRACE_HOURS / 24 * 10) / 10 + '일 안에 보급하지 못하면 난파합니다. 닿을 수 있는 보급항으로!',
-      '🚨 ' + who + ' has run out — you have ' + (Math.round(SEA_GRACE_HOURS / 24 * 10) / 10) + ' days to resupply or she founders. Make for any reachable port!'), 3600);
+    toast(T('🚨 ' + who + '이 바닥났습니다 — 선원 사기가 돈하고 빌을 깎입니다. 유예 ' + Math.round(SEA_GRACE_HOURS / 24 * 10) / 10 + '일 안에 보급하지 못하면 난파합니다. 닿을 수 있는 보급항으로!',
+      '🚨 ' + who + ' has run out — the crew’s morale and speed slip. You have ' + (Math.round(SEA_GRACE_HOURS / 24 * 10) / 10) + ' days to resupply or she founders. Make for any reachable port!'), 3800);
+    SEA._starveStage = 1;
   }
+  /* 1.1.29 (#12) — 단계가 올라갈 때 한 번씩 알린다 */
+  const _stg = seaStarveStage();
+  if (_stg > (SEA._starveStage || 1)) {
+    SEA._starveStage = _stg;
+    toast(T('😠 선원들 사기가 더 떨어졌습니다 — 항해 속도 ' + Math.round((1 - seaStarveSpeedMul()) * 100) + '% · 전투력 ' + Math.round((1 - seaStarveBattleMul()) * 100) + '% 감소',
+      '😠 The crew’s morale falls further — speed −' + Math.round((1 - seaStarveSpeedMul()) * 100) + '% · fighting −' + Math.round((1 - seaStarveBattleMul()) * 100) + '%'), 3000);
+  } else if (!SEA.grace) { /* noop */ }
   const g2 = seaGraceInfo();
   if (g2.leftH <= 0) { seaShipwreck(); }
 }

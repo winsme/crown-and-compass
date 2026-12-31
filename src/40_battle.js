@@ -222,11 +222,11 @@ function batInit(target, opt) {
     crew: crew, crewMax: crewMax,
     sailHp: Math.max(0, Math.round(S.sailHp)), sailMax: S.sailMax,
     reload: 0, reloadMax: Math.max(1, cb.reload - (gunsMod >= 0.20 ? 1 : 0)),
-    /* 2026-12-20 — 식량·물 0 상태면 선원이 기진맥진해 포격·접현 전투력 -30% */
-    gun: cb.gun * (1 + gunsMod) * ((typeof storesEmpty === 'function' && storesEmpty()) ? 0.7 : 1), gunsMod: gunsMod,
+    /* 2026-12-20 — 식량·물 0 상태면 선원이 기진맥진해 포격·접현 전투력 하락 (1.1.29 #12: 단계별) */
+    gun: cb.gun * (1 + gunsMod) * ((typeof seaStarveBattleMul === 'function') ? seaStarveBattleMul() : ((typeof storesEmpty === 'function' && storesEmpty()) ? 0.7 : 1)), gunsMod: gunsMod,
     starve: (typeof storesEmpty === 'function' && storesEmpty()) ? 1 : 0,
     evade: clamp(cb.evade + Math.max(0, spd - classSpd) * 0.25, 0.03, 0.40),
-    speedMul: spd, boardMul: cb.board * (1 + (typeof m6BoardBonus === 'function' ? m6BoardBonus() : 0)) * ((typeof storesEmpty === 'function' && storesEmpty()) ? 0.7 : 1), turnMul: cb.turn,
+    speedMul: spd, boardMul: cb.board * (1 + (typeof m6BoardBonus === 'function' ? m6BoardBonus() : 0)) * ((typeof seaStarveBattleMul === 'function') ? seaStarveBattleMul() : ((typeof storesEmpty === 'function' && storesEmpty()) ? 0.7 : 1)), turnMul: cb.turn,
     evadeNext: false, maneuver: false, burn: 0, counterReady: false
   };
   /* 2026-12-21 — 권역 전용 4척 기함 특수기·패시브 초기화 (65_regional_ships.js) */

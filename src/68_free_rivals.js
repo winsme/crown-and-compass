@@ -278,7 +278,14 @@ const FREE_ROUTES = {
 };
 const FREE_ROUTE_IDS = ['merchant', 'conqueror', 'explorer'];
 function freeRouteNorm(r) { return FREE_ROUTE_IDS.indexOf(r) >= 0 ? r : 'conqueror'; }
-function freeRoute() { try { return (typeof S !== 'undefined' && S && S.freeRoute) ? freeRouteNorm(S.freeRoute) : 'conqueror'; } catch (e) { return 'conqueror'; } }
+function freeRoute() {
+  /* 1.1.29 (#14) — 루트는 한 곳(S.free.route ? S.freeRoute)에서만 읽어 배지·선장 기록·부관·퍼크가 항상 같은 루트를 본다 */
+  try {
+    if (typeof S === 'undefined' || !S) return 'conqueror';
+    const r = (S.free && S.free.route) || S.freeRoute;
+    return freeRouteNorm(r);
+  } catch (e) { return 'conqueror'; }
+}
 function freeRouteCfg() { return FREE_ROUTES[freeRoute()] || FREE_ROUTES.conqueror; }
 /* 1.1.6 — 루트별 시작 부관 1명 무료 합류: 기존 36_m6_guild.js 의 M6_COMPS id(beatrice·tom·martin)와
    S.crewList · S.crewAboard 를 그대로 재사용한다. 자유 저장(cac.freeSave)에만 적용 — 스토리 저장 무침범. */
@@ -2601,6 +2608,7 @@ function freeRestore(d) {
     S.free = d.free || {};
     /* 1.1.5 — 루트 없는 옛 자유 저장은 'conqueror' 로 폴백 */
     S.freeRoute = freeRouteNorm(d.route || (d.free && d.free.route));
+    S.free.route = S.freeRoute;   /* 1.1.29 (#14) — 저장본과 화면 표기가 갈리지 않도록 두 곳을 같이 맞춘다 */
     freeSt();
     /* 1.1.18 — 기존 세이브 호환(이미 조건을 채운 항구·제압한 해역 → 내 깃발) + 지난 유예/방치 판정 */
     try { freePortsMigrate(); } catch (e) { }

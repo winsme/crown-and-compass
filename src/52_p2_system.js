@@ -554,44 +554,63 @@ function m9Journal() {
     if (M9.seen[s.id]) { grpSeen[k] = 1; partSeen[part] = 1; }
   });
   if (sc && !partSeen[sc.part || 1]) { grpSeen[(sc.part || 1) + '|' + sc.ch] = 1; partSeen[sc.part || 1] = 1; }
-  let maskedTail = false;
-  for (let si = 0; si < ALL.length; si++) {
-    const s = ALL[si];
-    const part = s.part || 1;
-    const key = part + '|' + s.ch;
-    const reach = !!grpSeen[key];
-    if (!reach) {
-      if (!maskedTail) {
-        maskedTail = true;
-        h += '<div class="m9jch" style="margin-top:calc(var(--u)*14)">???</div><div class="m9jsc"><i>·</i><span>???</span></div>';
-      }
-      continue;
-    }
-    if (part !== curPart) {
-      curPart = part;
-      h += '<p style="font-size:calc(var(--u)*21);color:#c2ad83;font-weight:600;margin-top:calc(var(--u)*8)">' +
-        T(part === 4 ? '4부 「닻의 계절」' : (part === 3 ? '3부 「은과 화약의 동쪽」' : (part === 2 ? '2부 「같은 바다, 다른 거울」' : '1부 「유리 뒤의 바다」')),
-          part === 4 ? 'Part Four · The Season of the Anchor' : (part === 3 ? 'Part Three · Silver and Powder in the East' : (part === 2 ? 'Part Two · The Same Sea, Other Mirrors' : 'Part One · The Sea Behind Glass'))) + '</p>';
-    }
-    if (key !== chKey) {
-      chKey = key;
-      const nm = part === 4 ? ((typeof P4_CHNAME !== 'undefined' && P4_CHNAME[s.ch]) || { ko: 'Ch' + s.ch, en: 'Ch' + s.ch })
-        : (part === 3 ? ((typeof P3_CHNAME !== 'undefined' && P3_CHNAME[s.ch]) || { ko: 'Ch' + s.ch, en: 'Ch' + s.ch })
-        : (part === 2 ? (P2_CHNAME[s.ch] || { ko: 'Ch' + s.ch, en: 'Ch' + s.ch })
-          : (M9_CHNAME[s.ch] || { ko: 'Ch' + s.ch, en: 'Ch' + s.ch })));
-      h += '<div class="m9jch">' + m9L(nm) + '</div>';
-    }
-    const seen = !!M9.seen[s.id];
+  /* 1.1.29 (#22) — 일지: ① 현재 목표를 맨 위에 고정 ② 지난(완료한) 장은 접어 두고 ③ 엔딩 조건도 접어 둔다 */
+  const curKey = sc ? ((sc.part || 1) + '|' + sc.ch) : '';
+  const partName = (p) => T(p === 4 ? '4부 「닻의 계절」' : (p === 3 ? '3부 「은과 화약의 동쪽」' : (p === 2 ? '2부 「같은 바다, 다른 거울」' : '1부 「유리 뒤의 바다」')),
+    p === 4 ? 'Part Four · The Season of the Anchor' : (p === 3 ? 'Part Three · Silver and Powder in the East' : (p === 2 ? 'Part Two · The Same Sea, Other Mirrors' : 'Part One · The Sea Behind Glass')));
+  const sceneLine = (s, mark) => {
     const now = sc === s;
-    h += '<div class="m9jsc' + (seen ? ' on' : '') + (now ? ' now' : '') + '">' +
-      '<i>' + (seen ? '✓' : (now ? '▸' : '·')) + '</i><span>' + ((seen || now) ? (m9SceneNum(s) + ' ' + m9Tokens(m9L(s.title))) : '???') + '</span></div>';
+    const seen = !!M9.seen[s.id];
+    return '<div class="m9jsc' + (seen ? ' on' : '') + (now ? ' now' : '') + '">' +
+      '<i>' + (now ? '▸' : (mark || (seen ? '✓' : '·'))) + '</i><span>' + ((seen || now) ? m9Tokens(m9L(s.title)) : '???') + '</span></div>';
+  };
+  const renderRange = (list) => {
+    let out = '', lastPart = 0, lastKey = '';
+    for (const s of list) {
+      const part = s.part || 1, key = part + '|' + s.ch;
+      if (!grpSeen[key]) continue;
+      if (part !== lastPart) { lastPart = part; out += '<p style="font-size:calc(var(--u)*20);color:#c2ad83;font-weight:600;margin-top:calc(var(--u)*8)">' + partName(part) + '</p>'; }
+      if (key !== lastKey) { lastKey = key; out += '<div class="m9jch">' + m9ChapterTitle(part, s.ch) + '</div>'; }
+      out += sceneLine(s);
+    }
+    return out;
+  };
+  /* ① 현재 목표 카드 — 맨 위 고정 */
+  let top = '';
+  if (sc) {
+    const lab = m9PartChapterLabel(sc);
+    let tt = m9Tokens(m9L(sc.title));
+    try { tt = m9NumUnify(tt); } catch (e) { }
+    if (tt.indexOf(lab) !== 0) tt = lab + ' · ' + tt;
+    top += '<div class="m9jobj" style="border-color:rgba(255,224,138,.75);background:rgba(90,61,20,.55)">' +
+      '<b>' + T('🎯 현재 목표', '🎯 Current goal') + '</b><span style="font-size:calc(var(--u)*20);font-weight:800;color:#ffe6ab">' + tt + '</span>' +
+      (sc.hint ? '<span style="display:block;margin-top:calc(var(--u)*4);color:#ffe08a;font-weight:700">➡ ' + m9Tokens(m9L(sc.hint)) + '</span>' : '') +
+      '</div>';
   }
+  if (M9.obj) top += '<div class="m9jobj"><b>' + T('해야 할 일', 'What to do') + '</b><span>' + m9Tokens(m9L(M9.obj)) + '</span></div>';
+  h = top;
+  /* ② 현재 장 — 펼친 채로 / 지난(완료한) 기록 — 접어 둠 */
+  const curList = ALL.filter(s => ((s.part || 1) + '|' + s.ch) === curKey);
+  const pastList = ALL.filter(s => ((s.part || 1) + '|' + s.ch) !== curKey);
+  h += renderRange(curList);
+  let pastCount = 0; try { for (const s of pastList) if (M9.seen[s.id]) pastCount++; } catch (e) { }
+  if (pastCount > 0) {
+    h += '<details class="m9jfold" style="margin-top:calc(var(--u)*10);border:calc(var(--u)*1) solid rgba(201,163,83,.3);border-radius:calc(var(--u)*7);padding:calc(var(--u)*6) calc(var(--u)*9);background:rgba(4,20,38,.3)">' +
+      '<summary style="cursor:pointer;font-size:calc(var(--u)*18);color:#c9b78f;font-weight:700">' + T('✔ 완료한 기록 보기 (' + pastCount + '장면)', '✔ Completed so far (' + pastCount + ' scenes)') + '</summary>' +
+      renderRange(pastList) + '</details>';
+  }
+  let maskedTail = false;
+  for (const s of ALL) { if (!grpSeen[((s.part || 1) + '|' + s.ch)]) { maskedTail = true; break; } }
+  if (maskedTail) h += '<div class="m9jch" style="margin-top:calc(var(--u)*14)">???</div><div class="m9jsc"><i>·</i><span>???</span></div>';
   h += '<div class="m9jend"></div>';
   /* 2026-12-23 — 수집 현황(발견 항구·유물·선박·엔딩 n/m) + 엔딩 분기 진행(달성/미달성 힌트, 스포일러 방지) */
   try { if (typeof p4CollectionBoardHTML === 'function') h += p4CollectionBoardHTML(); } catch (e) { }
-  try { if (typeof p4EndingBoardHTML === 'function') h += p4EndingBoardHTML(); } catch (e) { }
+  try {
+    const eb = (typeof p4EndingBoardHTML === 'function') ? p4EndingBoardHTML() : '';
+    if (eb) h += '<details class="m9jfold" style="margin-top:calc(var(--u)*8);border:calc(var(--u)*1) solid rgba(201,163,83,.3);border-radius:calc(var(--u)*7);padding:calc(var(--u)*6) calc(var(--u)*9);background:rgba(4,20,38,.3)">' +
+      '<summary style="cursor:pointer;font-size:calc(var(--u)*18);color:#c9b78f;font-weight:700">' + T('🏁 엔딩 조건 보기', '🏁 Ending conditions') + '</summary>' + eb + '</details>';
+  } catch (e) { }
   h += '<div class="sep"></div>';
-  if (M9.obj) h += '<div class="m9jobj"><b>' + T('현재 할 일', 'Current task') + '</b><span>' + m9Tokens(m9L(M9.obj)) + '</span></div>';
   h += '<p style="font-size:calc(var(--u)*20);color:#d3c2a0;line-height:1.6">' +
     T('증언 확정 ' + p2TestCount() + ' · 불완전 ' + p2TestPartCount() + ' / 21 · 단서 ' + p2ClueCount() + '/' + P2_CLUES.length + ' · 각인 ' + p2ClauseCount() + '/7',
       'Testimony ' + p2TestCount() + ' firm · ' + p2TestPartCount() + ' partial / 21 · clues ' + p2ClueCount() + '/' + P2_CLUES.length + ' · clauses ' + p2ClauseCount() + '/7') + '</p>' +
@@ -885,7 +904,7 @@ function m9ShowCard(kind, title, sub) {
   const pn = P2_PART_NAME[part] || P2_PART_NAME[1];
   const ov = (kind === 'ch' && !after) ? (LANG === 'en' ? pn.en : pn.ko) : '';
   c.innerHTML = '<div class="ov">' + ov + '</div>' +
-    '<div class="tt">' + m9Tokens(m9L(title)) + '</div>' +
+    '<div class="tt">' + (typeof m9NumUnify === 'function' ? m9NumUnify(m9Tokens(m9L(title))) : m9Tokens(m9L(title))) + '</div>' +
     (sub ? '<div class="sb">' + m9Tokens(m9L(sub)) + '</div>' : '') +
     '<div class="ln"></div>';
   $('#m9cBox').classList.add('hidden');
@@ -933,6 +952,8 @@ function p2StartPart2() {
   p2Ensure();
   p2Begin();
   M9.started = true;
+  /* 1.1.29 (#18) — 부 시작 로딩 동안 배지가 «1부 1장»을 보여 주지 않도록 시작 씬을 바로 잡아 둔다 */
+  M9.beat = window.P2_START || 25;
   try { m9Save(true); } catch (err) { }
   /* 2026-12-24(6차) — 2부는 리스본 앞바다에서 시작한다. (예전엔 알렉산드리아 앞바다에서 출발해
      지중해를 가로질러 이베리아 해안을 돌아가야 했고, 역풍·좁은 하구에 막혀 4-2를 통과할 수 없었다) */

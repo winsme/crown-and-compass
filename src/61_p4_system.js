@@ -578,6 +578,8 @@ function p4StartPart4() {
   m9Stage(false);
   p4Begin();
   M9.started = true;
+  /* 1.1.29 (#18) — 4부 로딩 중 배지 번짐 방지: 시작 씬을 바로 잡아 둔다 */
+  M9.beat = window.P4_START || 95;
   try { m9Save(true); } catch (err) { }
   try { fadeTo(() => { SCENES.sea.enter({ depart: 'lisbon' }); }); } catch (err) { }
   setTimeout(() => { try { p4PlayScene(window.P4_START); } catch (err) { } }, 760);

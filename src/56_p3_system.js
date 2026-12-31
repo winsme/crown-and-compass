@@ -150,6 +150,8 @@ function p3StartPart3() {
   m9Stage(false);
   p3Begin();
   M9.started = true;
+  /* 1.1.29 (#18) — 3부 로딩 중 배지에 «1부 1장»이 잠간 보이던 것: 시작 씬을 바로 잡아 둔다 */
+  M9.beat = window.P3_START || 55;
   try { m9Save(true); } catch (err) { }
   try { fadeTo(() => { SCENES.sea.enter({ depart: 'goa' }); }); } catch (err) { }
   setTimeout(() => { try { p3PlayScene(window.P3_START); } catch (err) { } }, 760);

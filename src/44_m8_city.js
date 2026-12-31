@@ -1184,11 +1184,36 @@ function m8cRoomSrc(dd) {
   if (dd.kind === 'guild') return 'guild';
   return dd.room === 'throne' ? 'throne' : 'temple';
 }
+/* 1.1.29 (#15·#19) — 목표 건물 이름·오입장 안내 단일 규칙 */
+function m8cGoalKindName(kind) {
+  const K = { trade: ['교역소', 'Trade house'], inn: ['여관', 'Inn'], ship: ['조선소', 'Shipyard'], shipyard: ['조선소', 'Shipyard'], guild: ['상회', 'Guild hall'], temple: ['성전', 'Temple'], throne: ['알현실', 'Throne hall'], bank: ['은행', 'Bank'], wh: ['창고', 'Warehouse'], insurance: ['보험 거래소', 'Insurance exchange'], exchange: ['거래소', 'Exchange'], customs: ['세관', 'Customs house'], tavern: ['주점', 'Tavern'], warehouse: ['창고', 'Warehouse'] };
+  const x = K[kind] || ['건물', 'building'];
+  return { ko: x[0], en: x[1] };
+}
+function m8cQuestHere() {
+  try {
+    const q = (typeof m9QuestTarget === 'function') ? m9QuestTarget() : null;
+    if (!q || (q.kind !== 'room' && q.kind !== 'city')) return null;
+    return q;
+  } catch (e) { return null; }
+}
 function m8cEnterDoor(dd) {
   /* 2026-12-23(4차) — 문에 들어가는 순간 자동이동 상태를 확실히 끝낸다(나와서 다시 이어 걸어 들어가는 루프 방지) */
   M8C._path = null; M8C._goto = null; M8C.mv = false; M8C._stallT = 0; M8C._bestD = 1e9; M8C._retry = 0;
   const srcKey = m8cRoomSrc(dd);
   const kind = dd.kind === 'landmark' ? dd.room : dd.kind;
+  /* 1.1.29 (#19) — 이 도시에 목표 건물이 있는데 다른 건물에 들어가면 짧게 알린다 */
+  try {
+    const q = m8cQuestHere();
+    if (q && q.city === M8C.id) {
+      if (q.kind === 'city') toast(T('목표는 이 도시의 부두입니다 — 잔교로 나가서 출항하세요.', 'Your goal is this port’s quay — go out to the jetty and set sail.'), 2400);
+      else {
+        const want = q.roomKind;
+        const ok = kind === want || dd.room === want || (want === 'shipyard' && dd.kind === 'ship');
+        if (!ok) { const nm = m8cGoalKindName(want); toast(T('목표는 ' + nm.ko + '입니다 — 여기가 아닙니다.', 'Your goal is the ' + nm.en + ' — not here.'), 2500); }
+      }
+    }
+  } catch (e) { }
   const key = 'm8c_' + M8C.id + '_' + dd.n;
   if (typeof m8MakeRoom === 'function' && ROOMS[srcKey]) {
     if (typeof M8 !== 'undefined') { M8.p = { ko: M8C.d.ko, en: M8C.d.en, region: M8C.d.region, w: M8C.d.w || 2432 }; M8.id = M8C.id; }
@@ -1223,7 +1248,7 @@ function openM8CityMap() {
   const uri = (typeof ASSETS !== 'undefined' && ASSETS.bg && ASSETS.bg['city_' + M8C.id]) ? ASSETS.bg['city_' + M8C.id] : '';
   const KC = { trade: '#e8ac3a', inn: '#6cb070', ship: '#5c9cd8', guild: '#b680e2', temple: '#3fc7c2', throne: '#d64545', landmark: '#e8685c', bank: '#f5d061', wh: '#c98a3c' };
   const KNAME = { trade: { ko: '교역소', en: 'Trade house' }, inn: { ko: '여관', en: 'Inn' }, ship: { ko: '조선소', en: 'Shipyard' },
-    guild: { ko: '길드', en: 'Guild' }, temple: { ko: '성전', en: 'Temple' }, throne: { ko: '알현실', en: 'Throne hall' }, landmark: { ko: '명소', en: 'Landmark' },
+    guild: { ko: '상회', en: 'Guild hall' }, temple: { ko: '성전', en: 'Temple' }, throne: { ko: '알현실', en: 'Throne hall' }, landmark: { ko: '명소', en: 'Landmark' },
     bank: { ko: '은행', en: 'Bank' }, wh: { ko: '창고', en: 'Warehouse' } };
   /* 2026-12-23 — 현재 퀘스트 목표 건물(예: 브리스틀 여관)을 핀·목록에 표시 */
   const _qt = (typeof m9QuestTarget === 'function') ? m9QuestTarget() : null;
@@ -1269,7 +1294,21 @@ function openM8CityMap() {
   /* 건물 목록 — 목표 건물을 🎯 로 표시, 누르면 문 앞까지 자동 이동 */
   let listHtml = '<div id="m8cgoalnote" style="margin-top:calc(var(--u)*6);font-size:calc(var(--u)*17);color:#ffe08a">' +
     (goalDoor ? T('🎯 목표: ' + T((KNAME[goalDoor.kind === 'landmark' ? (goalDoor.room || 'temple') : goalDoor.kind] || KNAME.landmark).ko, (KNAME[goalDoor.kind === 'landmark' ? (goalDoor.room || 'temple') : goalDoor.kind] || KNAME.landmark).en), '🎯 Goal: ' + (KNAME[goalDoor.kind === 'landmark' ? (goalDoor.room || 'temple') : goalDoor.kind] || KNAME.landmark).en)
-      : T('지금 이 도시에 방문할 목표 건물은 없습니다.', 'No quest building in this city right now.')) + '</div>' +
+      : (function () {
+        /* 1.1.29 (#15) — 목표가 다른 도시에 있으면 «먼저 출항해 그 도시로 가라»를 넣는다 */
+        try {
+          const _q = m8cQuestHere();
+          if (_q && _q.city && _q.city !== M8C.id) {
+            const _cp = (SEA.ports || []).find(x => x.id === _q.city);
+            const _cn = _cp ? T(_cp.name, _cp.en || _cp.name) : _q.city;
+            const _jj = (typeof roJosa === 'function') ? roJosa(_cn) : '로';
+            if (_q.kind === 'city') return T('🎯 목표는 ' + _cn + ' — 먼저 출항해 ' + _cn + _jj + ' 가라.', '🎯 Goal: ' + _cn + ' — set sail for ' + _cn + ' first.');
+            const _bn = m8cGoalKindName(_q.roomKind);
+            return T('🎯 목표는 ' + _cn + '의 ' + _bn.ko + ' — 먼저 출항해 ' + _cn + _jj + ' 가라.', '🎯 Goal: the ' + _bn.en + ' in ' + _cn + ' — set sail for ' + _cn + ' first.');
+          }
+        } catch (e) { }
+        return T('지금 이 도시에 방문할 목표 건물은 없습니다.', 'No quest building in this city right now.');
+      })()) + '</div>' +
     '<div id="m8cdoorlist" style="display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*5);margin-top:calc(var(--u)*5)">';
   d.doors.forEach((dd, i) => {
     const kk = dd.kind === 'landmark' ? (dd.room || 'temple') : dd.kind;
