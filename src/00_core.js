@@ -1074,6 +1074,8 @@ cv.addEventListener('pointerdown', e => {
   /* 1.1.29 (#2) — 마을(m8city)·실내(room)에서 길을 탭하면 그 길로 걸어간다(바다 탭 이동과 같은 감각).
      런던(port)·플리머스(plymouth)는 자체 터치 처리(확대·팬·탭 보행)가 따로 있다. */
   if (S.mode === 'm8city') { if (typeof m8cTapWalk === 'function') { try { m8cTapWalk(q.x, q.y); } catch (er) { } } return; }
+  /* 1.1.29 Phase1.5 (#2 잔여) — 구 항구 화면(m8port)도 길 탭 보행 */
+  if (S.mode === 'm8port') { if (typeof m8pTapWalk === 'function') { try { m8pTapWalk(q.x, q.y); } catch (er) { } } return; }
   if (typeof roomTapWalk === 'function') { try { roomTapWalk(q.x, q.y); } catch (er) { } }
 }, { passive: true });
 cv.addEventListener('pointermove', e => {

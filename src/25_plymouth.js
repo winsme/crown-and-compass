@@ -1107,12 +1107,12 @@ function plyInteract() {
   /* 2026-12-23 — 누른 그 순간의 자리에서 가장 가까운 대상을 다시 찾는다 (라벨과 실제 대상이 어긋나던 문제) */
   let n = PLY.near;
   try {
-    const p = PLY.player; let bd = 104, best = null;
+    const p = PLY.player; let bd = 124, best = null;
     for (const b of PLY_DOORS) {
       if (b._door.dir === 'left') {
-        if (Math.abs(p.y - b._door.y) > 46) continue;
-        const rx = p.x - b._door.x; if (rx < 2 || rx > 66) continue;
-      } else if (!doorFrontHit(p.x, p.y, b._door.x, b._door.y, 44, 2, 62)) continue;
+        if (Math.abs(p.y - b._door.y) > 58) continue;
+        const rx = p.x - b._door.x; if (rx < 2 || rx > 84) continue;
+      } else if (!doorFrontHit(p.x, p.y, b._door.x, b._door.y, 58, 0, 88)) continue;
       const d = dist(p.x, p.y, b._door.x, b._door.y + 22);
       if (d < bd) { bd = d; best = { type: 'door', b: b }; }
     }
@@ -1275,14 +1275,15 @@ SCENES.plymouth = {
     if (z !== PLY.zone) { PLY.zone = z; PLY.banner = { z: z, t: 0 }; }
     if (PLY.banner) { PLY.banner.t += dt; if (PLY.banner.t > 2.6) PLY.banner = null; }
     /* 근접 대상 */
-    let best = null, bd = 104;
+    /* 1.1.29 Phase1.5 (#5 잔여) — 근접 반경 확대(104 → 124 · 문 좌우 58 · 정면 0..88): 런던·구 항구와 같은 기준 */
+    let best = null, bd = 124;
     for (const b of PLY_DOORS) {
       if (b._door.dir === 'left') {
         /* 왼쪽으로 들어가는 문 — 문 오른쪽(복도 쪽)에 서 있어야 잡힌다 */
-        if (Math.abs(p.y - b._door.y) > 46) continue;
+        if (Math.abs(p.y - b._door.y) > 58) continue;
         const rx = p.x - b._door.x;
-        if (rx < 2 || rx > 66) continue;
-      } else if (!doorFrontHit(p.x, p.y, b._door.x, b._door.y, 44, 2, 62)) continue;
+        if (rx < 2 || rx > 84) continue;
+      } else if (!doorFrontHit(p.x, p.y, b._door.x, b._door.y, 58, 0, 88)) continue;
       const d = dist(p.x, p.y, b._door.x, b._door.y + 22);
       if (d < bd) { bd = d; best = { type: 'door', b: b }; }
     }

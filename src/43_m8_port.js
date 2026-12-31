@@ -569,13 +569,44 @@ function m8Tick(dt) {
   const P = M8.p; if (!P) return;
   M8.t += dt;
   advanceTime(dt * 1.6);
+  /* 1.1.29 Phase1.5 (#2 잔여) — 탭 보행 경로 추종. 방향 입력이 들어오면 즉시 수동 조작으로 전환 */
+  const _manual = (IN.right - IN.left) || (IN.down - IN.up);
+  if (M8.path && _manual) { M8.path = null; M8._pdir = null; M8._pdl = 0; }
+  if (M8.path && M8.path.length) {
+    const wp = M8.path[0];
+    const vx = wp[0] - M8.px, vy = wp[1] - M8.py, dl = Math.hypot(vx, vy);
+    if (dl < 8) {
+      M8.path.shift(); M8._pdir = null; M8._pdl = 0;
+      if (!M8.path.length) { M8.path = null; M8._pdir = null; M8._pdl = 0; }
+    } else { M8._pdir = [vx / dl, vy / dl]; M8._pdl = dl; }
+  }
+  const _auto = !!(M8._pdir && !_manual);
   let dx = (IN.right - IN.left), dy = (IN.down - IN.up);
-  if (dx && dy) { dx *= .7071; dy *= .7071; }
+  if (_auto) { dx = M8._pdir[0]; dy = M8._pdir[1]; }
+  else if (dx && dy) { dx *= .7071; dy *= .7071; }
   const sp = 232;
   const px0 = M8.px, py0 = M8.py;
-  const nx = M8.px + dx * sp * dt, ny = M8.py + dy * sp * dt;
-  if (m8WalkP(nx, M8.py)) M8.px = nx;
-  if (m8WalkP(M8.px, ny)) M8.py = ny;
+  const _dt = (_auto && M8._pdl != null) ? Math.min(dt, M8._pdl / Math.max(1, sp)) : dt;
+  const nx = M8.px + dx * sp * _dt, ny = M8.py + dy * sp * _dt;
+  if (_auto) {
+    if (m8CanWalk(nx, M8.py, 16)) M8.px = nx;
+    if (m8CanWalk(M8.px, ny, 16)) M8.py = ny;
+  } else {
+    if (m8WalkP(nx, M8.py)) M8.px = nx;
+    if (m8WalkP(M8.px, ny)) M8.py = ny;
+  }
+  /* 자동 이동이 제자리에서 막히면 0.9초 뒤 멈추고 안내 */
+  if (M8.path) {
+    if (Math.abs(M8.px - (M8._pstallX || 0)) + Math.abs(M8.py - (M8._pstallY || 0)) > 4) {
+      M8._pstallX = M8.px; M8._pstallY = M8.py; M8._pstallT = 0;
+    } else {
+      M8._pstallT = (M8._pstallT || 0) + dt;
+      if (M8._pstallT > 0.9) {
+        M8.path = null; M8._pdir = null; M8._pdl = 0; M8._pstallT = 0;
+        toast(T('길이 막혀 자동 이동을 멈췄습니다 — 방향 버튼으로 직접 걸어가세요', 'The way is blocked — walk the rest with the D-pad.'), 2200);
+      }
+    }
+  }
   M8.mv = false;
   if (Math.abs(M8.px - px0) + Math.abs(M8.py - py0) > .2 && (dx || dy)) {
     M8.walkT += dt * 9;
@@ -617,6 +648,107 @@ function m8Tick(dt) {
   const lbl = best ? (best.type === 'door' ? T('입장', 'Enter') : (best.type === 'spot' ? T('살펴보기', 'Look') : T('대화하기', 'Talk'))) : '대화하기';
   if (M8._lbl !== lbl) { M8._lbl = lbl; setActLabel('act', lbl); }
   setActDisabled('act', !best);
+}
+/* =========================================================================
+   1.1.29 Phase1.5 (#2 잔여) — 구 항구 화면(m8port) 탭 보행
+   길(보행 사각형)을 탭하면 12px 격자 BFS 경로를 따라 걸어간다.
+   ========================================================================= */
+function m8pLineFree(a, b) {
+  const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 12));
+  for (let i = 1; i <= n; i++) {
+    const x = a[0] + (b[0] - a[0]) * i / n, y = a[1] + (b[1] - a[1]) * i / n;
+    if (!m8CanWalk(x, y, 16)) return false;
+  }
+  return true;
+}
+function m8pPathRaw(x0, y0, G, nx, ny, free, st, gl, target) {
+  const idx = (i, j) => j * nx + i;
+  const seen = new Uint8Array(nx * ny), prev = new Int32Array(nx * ny).fill(-1);
+  const q = [idx(st[0], st[1])]; seen[q[0]] = 1;
+  const gi = idx(gl[0], gl[1]);
+  let found = false;
+  for (let qi = 0; qi < q.length && qi < 60000; qi++) {
+    const cur = q[qi];
+    if (cur === gi) { found = true; break; }
+    const ci = cur % nx, cj = (cur - ci) / nx;
+    for (const d2 of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const ni = ci + d2[0], nj = cj + d2[1];
+      if (!free(ni, nj)) continue;
+      const k = idx(ni, nj);
+      if (seen[k]) continue;
+      seen[k] = 1; prev[k] = cur; q.push(k);
+    }
+  }
+  if (!found) return null;
+  const pts = [];
+  for (let k = gi; k !== -1; k = prev[k]) {
+    const i = k % nx, j = (k - i) / nx;
+    pts.push([x0 + i * G, y0 + j * G]);
+    if (k === idx(st[0], st[1])) break;
+  }
+  pts.reverse();
+  const out = [];
+  let i = 0;
+  while (i < pts.length) {
+    out.push(pts[i]);
+    if (i >= pts.length - 1) break;
+    let j = Math.min(pts.length - 1, i + 8);
+    for (; j > i + 1; j--) if (m8pLineFree(pts[i], pts[j])) break;
+    i = j;
+  }
+  out.push(target);
+  return out;
+}
+function m8pPathFind(tx, ty) {
+  const P = M8.p; if (!P) return null;
+  const G = 12, x0 = 6, y0 = 40, x1 = P.w - 6, y1 = 700;
+  const nx = Math.ceil((x1 - x0) / G) + 1, ny = Math.ceil((y1 - y0) / G) + 1;
+  const free = (i, j) => i >= 0 && j >= 0 && i < nx && j < ny && m8CanWalk(x0 + i * G, y0 + j * G, 16);
+  const sI = Math.round((M8.px - x0) / G), sJ = Math.round((M8.py - y0) / G);
+  const gI = Math.round((tx - x0) / G), gJ = Math.round((ty - y0) / G);
+  if (!free(sI, sJ) || !free(gI, gJ)) {
+    let best = null, bd = 1e9;
+    for (let dj = -4; dj <= 4; dj++) for (let di = -4; di <= 4; di++) {
+      const i = gI + di, j = gJ + dj;
+      if (!free(i, j)) continue;
+      const dd = di * di + dj * dj;
+      if (dd < bd) { bd = dd; best = [i, j]; }
+    }
+    if (!best) return null;
+    return m8pPathRaw(x0, y0, G, nx, ny, free, [sI, sJ], best, [x0 + best[0] * G, y0 + best[1] * G]);
+  }
+  return m8pPathRaw(x0, y0, G, nx, ny, free, [sI, sJ], [gI, gJ], [tx, ty]);
+}
+function m8pGoTo(tx, ty) {
+  const path = m8pPathFind(tx, ty);
+  if (!path || !path.length) return false;
+  M8.path = path; M8._pdir = null; M8._pdl = 0;
+  M8._pstallT = 0; M8._pstallX = M8.px; M8._pstallY = M8.py;
+  return true;
+}
+function m8pTapWalk(lx, ly) {
+  if (S.mode !== 'm8port' || !M8.p) return false;
+  try { if (document.querySelector('.modal:not(.hidden)') || document.querySelector('#dlg:not(.hidden)')) return false; } catch (e) { }
+  const band = m8Band();
+  if (ly < band.top || ly > band.top + band.h) return false;
+  if (m8ZoneButtonAt(lx, ly)) return false;
+  const wx = M8.cam.x + lx, wy = ly - M8.oy;
+  let t = null;
+  if (m8CanWalk(wx, wy, 16)) t = [wx, wy];
+  else {
+    let bd = 1e9;
+    for (let r = 6; r <= 40; r += 4) {
+      for (let a = 0; a < 16; a++) {
+        const th = a * Math.PI / 8, x = wx + Math.cos(th) * r, y = wy + Math.sin(th) * r;
+        if (!m8CanWalk(x, y, 16)) continue;
+        const dd = Math.hypot(x - wx, y - wy);
+        if (dd < bd) { bd = dd; t = [x, y]; }
+      }
+      if (t) break;
+    }
+  }
+  if (!t) return false;
+  return m8pGoTo(t[0], t[1]);
 }
 function m8Interact() {
   const n = M8.near;
@@ -913,6 +1045,7 @@ SCENES.m8port = {
       M8.dir = 'down'; M8.bob = 0; M8.mv = false; M8.walkT = 0;
     }
     if (opts.at) { M8.px = opts.at[0]; M8.py = opts.at[1]; }
+    M8.path = null; M8._pdir = null; M8._pdl = 0;
     if (!M8.p.wline) {
       let wy = 0;
       for (const w of M8.p.walk) wy = Math.max(wy, w[1] + w[3]);
