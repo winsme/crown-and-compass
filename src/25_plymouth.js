@@ -759,6 +759,47 @@ cv.addEventListener('pointerdown', e => {
   }
 }, { passive: false });
 const PLY_PAN = { on: false, x: 0, y: 0, moved: 0, id: null };
+/* 1.1.29 (#2) — 플리머스 거리(길)를 탭하면 그 자리까지 걸어간다. */
+const PLY_TAP = { on: false, x: 0, y: 0, moved: 0 };
+function plyTapWalk(lx, ly) {
+  if (S.mode !== 'plymouth') return false;
+  try { if (document.querySelector('.modal:not(.hidden)') || document.querySelector('#dlg:not(.hidden)')) return false; } catch (e) { }
+  if (ly < 215 || ly > CH - 286) return false;
+  if (PLY_ZBTN.zoomHit && lx >= PLY_ZBTN.zoomHit.x && lx <= PLY_ZBTN.zoomHit.x + PLY_ZBTN.zoomHit.w && ly >= PLY_ZBTN.zoomHit.y && ly <= PLY_ZBTN.zoomHit.y + PLY_ZBTN.zoomHit.h) return false;
+  for (const b of PLY_ZBTN.hit) if (lx >= b.x && lx <= b.x + b.w && ly >= b.y && ly <= b.y + b.h) return false;
+  if (PLY.pan && (PLY.pan.x || PLY.pan.y || Math.abs((PLY.zoom || 1) - 1) > 0.02) && lx >= CW - 14 - 106 && ly >= 592 && ly <= 592 + 34) return false;
+  const Z = PLY.zoom || 1;
+  plyViewCalc();
+  const wx = PLY.cam.x + (lx - PLY_VM.ox) / Z, wy = PLY.cam.y + ly / Z;
+  if (wx < PLY_X0 || wx > PLY_X1 || wy < 6 || wy > PLY_H - 6) return false;
+  let t = null;
+  if (plyCanWalk(wx, wy, 17)) t = [wx, wy];
+  else {
+    let bd = 1e9;
+    for (let r = 5; r <= 26; r += 4) {
+      for (let a = 0; a < 16; a++) {
+        const th = a * Math.PI / 8, x = wx + Math.cos(th) * r, y = wy + Math.sin(th) * r;
+        if (!plyCanWalk(x, y, 17)) continue;
+        const dd = Math.hypot(x - wx, y - wy);
+        if (dd < bd) { bd = dd; t = [x, y]; }
+      }
+      if (t) break;
+    }
+  }
+  if (!t) return false;
+  return plyGoTo(t[0], t[1], '', null);
+}
+cv.addEventListener('pointerdown', e => {
+  if (S.mode !== 'plymouth') return;
+  const q = cvToLogical(e);
+  if (PLY_ZBTN.zoomHit && q.x >= PLY_ZBTN.zoomHit.x && q.x <= PLY_ZBTN.zoomHit.x + PLY_ZBTN.zoomHit.w && q.y >= PLY_ZBTN.zoomHit.y && q.y <= PLY_ZBTN.zoomHit.y + PLY_ZBTN.zoomHit.h) { e.preventDefault(); plyZoomToggle(); return; }
+  for (const b of PLY_ZBTN.hit) {
+    if (q.x >= b.x && q.x <= b.x + b.w && q.y >= b.y && q.y <= b.y + b.h) { e.preventDefault(); plyJumpTo(b.zone.id); return; }
+  }
+  if (PLY.pan && (PLY.pan.x || PLY.pan.y || Math.abs((PLY.zoom || 1) - 1) > 0.02) && q.x >= CW - 14 - 106 && q.y >= 592 && q.y <= 592 + 34) {
+    plyPanHome(T('에드워드 곁으로 돌아왔습니다', 'Back to Edward')); return;
+  }
+}, { passive: false });
 const PLY_PINC = { n: 0, id1: null, id2: null, x1: 0, y1: 0, x2: 0, y2: 0, d0: 0, z0: 1, cx: 0, cy: 0 };
 function plyPincDist() { return Math.hypot(PLY_PINC.x2 - PLY_PINC.x1, PLY_PINC.y2 - PLY_PINC.y1); }
 cv.addEventListener('pointerdown', e => {
@@ -766,7 +807,8 @@ cv.addEventListener('pointerdown', e => {
   const q = cvToLogical(e);
   if (PLY_ZBTN.zoomHit && q.x >= PLY_ZBTN.zoomHit.x && q.x <= PLY_ZBTN.zoomHit.x + PLY_ZBTN.zoomHit.w && q.y >= PLY_ZBTN.zoomHit.y && q.y <= PLY_ZBTN.zoomHit.y + PLY_ZBTN.zoomHit.h) return;
   for (const b of PLY_ZBTN.hit) if (q.x >= b.x && q.x <= b.x + b.w && q.y >= b.y && q.y <= b.y + b.h) return;
-  if (PLY_PINC.n === 1) { PLY_PINC.id2 = e.pointerId; PLY_PINC.d0 = plyPincDist(); PLY_PINC.z0 = PLY.zoom; PLY_PINC.cx = (PLY_PINC.x1 + q.x) / 2; PLY_PINC.cy = (PLY_PINC.y1 + q.y) / 2; PLY_PAN.on = false; return; }
+  if (PLY_PINC.n === 1) { PLY_TAP.on = false; PLY_PINC.id2 = e.pointerId; PLY_PINC.d0 = plyPincDist(); PLY_PINC.z0 = PLY.zoom; PLY_PINC.cx = (PLY_PINC.x1 + q.x) / 2; PLY_PINC.cy = (PLY_PINC.y1 + q.y) / 2; PLY_PAN.on = false; return; }
+  PLY_TAP.on = true; PLY_TAP.x = q.x; PLY_TAP.y = q.y; PLY_TAP.moved = 0;
   PLY_PAN.on = true; PLY_PAN.x = q.x; PLY_PAN.y = q.y; PLY_PAN.moved = 0;
   PLY_PINC.n = 1; PLY_PINC.x1 = q.x; PLY_PINC.y1 = q.y; PLY_PINC.id1 = e.pointerId;
 }, { passive: true });
@@ -795,6 +837,7 @@ cv.addEventListener('pointermove', e => {
   if (PLY_PAN.id != null && e.pointerId !== PLY_PAN.id) return;
   const dx = q.x - PLY_PAN.x, dy = q.y - PLY_PAN.y;
   PLY_PAN.x = q.x; PLY_PAN.y = q.y; PLY_PAN.id = e.pointerId;
+  if (PLY_TAP.on) PLY_TAP.moved += Math.abs(dx) + Math.abs(dy);
   PLY_PAN.moved += Math.abs(dx) + Math.abs(dy);
   if (PLY_PAN.moved < 10) return;
   PLY.pan.x -= dx; PLY.pan.y -= dy;
@@ -802,9 +845,13 @@ cv.addEventListener('pointermove', e => {
 }, { passive: true });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) {
   cv.addEventListener(ev, e => {
+    const wasTap = (ev === 'pointerup' && PLY_TAP.on && PLY_TAP.moved < 12 && PLY_PINC.n <= 1);
+    if (ev !== 'pointerleave') PLY_TAP.on = false;
     PLY_PAN.on = false; PLY_PAN.id = null;
     if (PLY_PINC.n === 2 && e && (e.pointerId === PLY_PINC.id1 || e.pointerId === PLY_PINC.id2)) { PLY_PINC.n = 0; PLY_PINC.d0 = 0; }
     else if (PLY_PINC.n === 1) { PLY_PINC.n = 0; }
+    /* 1.1.29 (#2) — 드래그·핀치가 아닌 '탭'이면 그 자리로 걸어간다 */
+    if (wasTap && S.mode === 'plymouth' && e) { try { plyTapWalk(PLY_TAP.x, PLY_TAP.y); } catch (er) { } }
   }, { passive: true });
 }
 

@@ -590,23 +590,23 @@ function m8Tick(dt) {
   const z = m8ZoneOf(M8.px);
   if (z && M8.zone !== z.id) { M8.zone = z.id; M8.banner = { z: z, t: 0 }; }
   if (M8.banner) { M8.banner.t += dt; if (M8.banner.t > 2.6) M8.banner = null; }
-  /* 근접 — 문 → NPC → 명소 */
-  let best = null, bd = 96;
+  /* 근접 — 문 → NPC → 명소 (1.1.29 #5 반경 확대) */
+  let best = null, bd = 118;
   for (const d of (P.doors || [])) {
     /* 문 정면 바로 앞(좁은 가로 폭 + 짧은 거리)에서만 인식 */
     const relP = M8.py - d.y;
-    if (Math.abs(M8.px - d.x) > 46 || relP < 6 || relP > 70) continue;
+    if (Math.abs(M8.px - d.x) > 58 || relP < 0 || relP > 86) continue;
     const dd = Math.hypot(M8.px - d.x, M8.py - (d.y + 30));
     if (dd < bd) { bd = dd; best = { type: 'door', d: d }; }
   }
-  const doorLock = best && best.type === 'door' && bd < 74;
+  const doorLock = best && best.type === 'door' && bd < 84;
   if (!doorLock) for (const n of M8.walkers) {
     const dd = Math.hypot(M8.px - n.x, M8.py - n.y);
     if (dd < bd) { bd = dd; best = { type: 'npc', n: n }; }
   }
   for (const s of (P.spots || [])) {
     const dd = Math.hypot(M8.px - s.x, M8.py - s.y);
-    if (dd < 86 && dd < bd) { bd = dd; best = { type: 'spot', s: s }; }
+    if (dd < 106 && dd < bd) { bd = dd; best = { type: 'spot', s: s }; }
   }
   M8.near = best;
   /* 문 정면 앞에서 ▲ → 바로 입장 (2026-12-18 통일) */

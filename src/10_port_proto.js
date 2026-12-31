@@ -366,10 +366,12 @@ function bubble(x, y) {
   const t = performance.now() / 300;
   const by = y + Math.sin(t) * 3;
   ctx.save();
-  ctx.fillStyle = 'rgba(10,16,30,.92)';
-  ctx.strokeStyle = '#e8c878'; ctx.lineWidth = 2;
+  /* 1.1.29 (#4) — '!' 배지는 반투명으로: 인물 얼굴·주인공 등을 가리지 않게 */
+  ctx.fillStyle = 'rgba(10,16,30,.52)';
+  ctx.strokeStyle = 'rgba(232,200,120,.78)'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.roundRect(x - 16, by - 16, 32, 32, 8); ctx.fill(); ctx.stroke();
-  textC('!', x, by + 1, 22, '#ffe6ab', 'center', 900);
+  ctx.fillStyle = 'rgba(255,230,171,.92)';
+  textC('!', x, by + 1, 22, 'rgba(255,230,171,.92)', 'center', 900);
   ctx.restore();
 }
 

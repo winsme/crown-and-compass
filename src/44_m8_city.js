@@ -1086,23 +1086,24 @@ function m8cNear() {
        판정을 문 발판 중심(ap-24) 기준 거리로 넓힌다 (좌우 64 · 앞뒤 -56..+104 · 거리 118). */
     const cy0 = ap - 24;
     const relC = M8C.py - cy0;
-    if (Math.abs(M8C.px - x) > 64 || relC < -56 || relC > 104) continue;
+    if (Math.abs(M8C.px - x) > 72 || relC < -60 || relC > 112) continue;
     const dist = Math.hypot(M8C.px - x, relC);
-    if (dist < 118 && dist < bd) { bd = dist; best = { type: 'door', d: dd, x: x, y: cy0 }; }
+    if (dist < 132 && dist < bd) { bd = dist; best = { type: 'door', d: dd, x: x, y: cy0 }; }
   }
   if (d.dock) {
     const dx = d.dock[0] * d.w, dy = d.dock[1] * d.h;
     const dist = Math.hypot(M8C.px - dx, M8C.py - dy);
-    if (dist < 92 && dist < bd) { bd = dist; best = { type: 'dock', x: dx, y: dy }; }
+    if (dist < 104 && dist < bd) { bd = dist; best = { type: 'dock', x: dx, y: dy }; }
   }
   for (const n of M8C.npcs) {
+    /* 1.1.29 (#5) — 바로 옆·살짝 빗나간 자리에서도 반경 안으로: NPC 반경 76 → 108px */
     const dist = Math.hypot(M8C.px - n.x, M8C.py - n.y);
-    if (dist < 76 && dist < bd) { bd = dist; best = { type: 'npc', n: n, x: n.x, y: n.y }; }
+    if (dist < 108 && dist < bd) { bd = dist; best = { type: 'npc', n: n, x: n.x, y: n.y }; }
   }
   for (const sp of (d.spots || [])) {
     const x = sp.x * d.w, y = sp.y * d.h;
     const dist = Math.hypot(M8C.px - x, M8C.py - y);
-    if (dist < 82 && dist < bd) { bd = dist; best = { type: 'spot', s: sp, x: x, y: y }; }
+    if (dist < 104 && dist < bd) { bd = dist; best = { type: 'spot', s: sp, x: x, y: y }; }
   }
   return best;
 }
@@ -1400,6 +1401,152 @@ function m8cBFS(sc, sr, tc, tr) {
   while (cur !== sr * G.cols + sc) { path.push(cur); cur = prev[cur]; }
   path.reverse();
   return path.map(i => ({ x: (i % G.cols + .5) * M8C_GRID_CELL, y: (((i / G.cols) | 0) + .5) * M8C_GRID_CELL }));
+}
+/* =========================================================================
+   1.1.29 (#1) — 목표 문까지 '실제 길' 경로·방향·걸음 수
+   직선거리가 아니라 격자 BFS(걸을 수 있는 칸만) 경로 길이를 쓴다.
+   ========================================================================= */
+function m8cQuestDoor() {
+  try {
+    const q = (typeof m9PendingTarget === 'function') ? m9PendingTarget() : null;
+    if (!q || q.kind !== 'room' || q.city !== M8C.id || !M8C.d) return null;
+    for (const dd of (M8C.d.doors || [])) {
+      if (dd.kind === q.roomKind || dd.room === q.roomKind || (q.roomKind === 'shipyard' && dd.kind === 'ship')) return dd;
+    }
+  } catch (e) { }
+  return null;
+}
+function m8cDoorGoalXY(dd) { return [dd.x * M8C.d.w, (dd.ap != null ? dd.ap : dd.y * M8C.d.h + 26)]; }
+function m8cRouteTo(tx, ty) {
+  if (!M8C.grid) m8cBuildGrid();
+  const G = M8C.grid; if (!G) return null;
+  const t = m8cCellOf(tx, ty), s = m8cCellOf(M8C.px, M8C.py);
+  const nt = m8cNearestCell(t.c, t.r), ns = m8cNearestCell(s.c, s.r);
+  if (!nt || !ns) return null;
+  let path = m8cBFS(ns.c, ns.r, nt.c, nt.r);
+  if (!path && M8C.d && !M8C.d._connected) {
+    try { if (m8cFixWalkRetry(M8C.d)) { M8C.d._connected = 1; m8cBuildGrid(); } } catch (e) { }
+    const ns2 = m8cNearestCell(m8cCellOf(M8C.px, M8C.py).c, m8cCellOf(M8C.px, M8C.py).r);
+    const nt2 = m8cNearestCell(m8cCellOf(tx, ty).c, m8cCellOf(tx, ty).r);
+    if (ns2 && nt2) path = m8cBFS(ns2.c, ns2.r, nt2.c, nt2.r);
+  }
+  if (!path) return null;
+  const pts = path.slice();
+  const ex = (nt.c + .5) * M8C_GRID_CELL, ey = (nt.r + .5) * M8C_GRID_CELL;
+  let len = Math.hypot(M8C.px - pts[0].x, M8C.py - pts[0].y);
+  for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+  len += Math.hypot(tx - ex, ty - ey);
+  pts.push({ x: tx, y: ty });
+  return { len: len, pts: pts };
+}
+/* 경로를 따라 lookahead(px) 앞의 점 — 배지 화살표가 '지금 걸어야 할 방향'을 가리킨다 */
+function m8cRouteLook(rt, look) {
+  if (!rt || !rt.pts || !rt.pts.length) return null;
+  let acc = 0, px = M8C.px, py = M8C.py;
+  for (const pt of rt.pts) {
+    const seg = Math.hypot(pt.x - px, pt.y - py);
+    if (seg > 0.5 && acc + seg >= look) { const k = (look - acc) / seg; return { x: px + (pt.x - px) * k, y: py + (pt.y - py) * k }; }
+    acc += seg; px = pt.x; py = pt.y;
+  }
+  return rt.pts[rt.pts.length - 1];
+}
+/* 1.1.29 (#1) — 목표 건물까지의 금빛 점선 경로와 '!' 표식 (화면 밖이면 가장자리 유도 화살표) */
+function m8cDrawQuestPath(band) {
+  const dd = m8cQuestDoor(); if (!dd) return;
+  const g = m8cDoorGoalXY(dd);
+  const rt = m8cRouteTo(g[0], g[1]); if (!rt || rt.len < 6) return;
+  const t = (M8C.t || 0);
+  ctx.save();
+  /* 경로 위 발자국 점 — 플레이어 발끝에서 시작, 약간 굵은 점이 흐르며 방향을 보인다 */
+  let acc = 0, px = M8C.px, py = M8C.py;
+  const total = Math.max(1, rt.len);
+  for (let i = 0; i < rt.pts.length; i++) {
+    const pt = rt.pts[i];
+    const seg = Math.hypot(pt.x - px, pt.y - py); acc += seg;
+    const sx = pt.x - M8C.camx, sy = pt.y - M8C.camy + band.top;
+    if (sx > -24 && sx < CW + 24 && sy > band.top - 20 && sy < band.top + band.h + 24 && acc > 18) {
+      const fadeEnd = Math.min(1, acc / 60);
+      const flow = .45 + .35 * Math.sin(t * 4.2 - acc * 0.06);
+      /* 획을 줄여 가는 연결선 */
+      if (i > 0 && acc > 20) {
+        const qx = px - M8C.camx, qy = py - M8C.camy + band.top;
+        ctx.strokeStyle = 'rgba(255,214,110,' + (.30 * fadeEnd).toFixed(3) + ')';
+        ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(qx, qy); ctx.lineTo(sx, sy); ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(255,226,150,' + ((0.50 + flow * .45) * fadeEnd).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(sx, sy, (i % 3 === 0) ? 4.6 : 3.2, 0, TAU); ctx.fill();
+    }
+    px = pt.x; py = pt.y;
+    if (acc > total) break;
+  }
+  /* 진행 방향 화살촉 — 플레이어 앞 40px 지점에 세워 두어 시선을 따라가게 */
+  const lk = m8cRouteLook(rt, 46);
+  if (lk) {
+    const ax = lk.x - M8C.camx, ay = lk.y - M8C.camy + band.top;
+    const ang = Math.atan2(lk.y - M8C.py, lk.x - M8C.px);
+    const bob = Math.sin(t * 5) * 3;
+    ctx.save();
+    ctx.translate(ax + Math.cos(ang) * bob, ay + Math.sin(ang) * bob);
+    ctx.rotate(ang);
+    ctx.fillStyle = 'rgba(255,236,170,.92)';
+    ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-6, 10); ctx.lineTo(-1, 0); ctx.lineTo(-6, -10); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  /* 목표 건물이 화면 밖이면 화면 가장자리에 '!' 와 방향 화살표 */
+  const gsx = g[0] - M8C.camx, gsy = g[1] - M8C.camy + band.top;
+  const inX = gsx > 10 && gsx < CW - 10, inY = gsy > band.top + 6 && gsy < band.top + band.h - 6;
+  if (!(inX && inY)) {
+    const cx = CW / 2, cy = band.top + band.h / 2;
+    const ang = Math.atan2(gsy - cy, gsx - cx);
+    const rx = (CW / 2 - 30) / Math.max(0.001, Math.abs(Math.cos(ang))), ry = (band.h / 2 - 30) / Math.max(0.001, Math.abs(Math.sin(ang)));
+    const rr = Math.min(rx, ry);
+    const ex = cx + Math.cos(ang) * rr, ey = cy + Math.sin(ang) * rr;
+    ctx.save();
+    ctx.translate(ex, ey);
+    ctx.fillStyle = 'rgba(10,16,30,.58)'; ctx.strokeStyle = 'rgba(255,224,138,.82)'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.roundRect(-17, -17, 34, 34, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,230,171,.94)'; ctx.font = '900 24px "Hahmlet",serif'; ctx.textAlign = 'center';
+    ctx.fillText('!', 0, 9);
+    ctx.textAlign = 'left';
+    ctx.rotate(ang);
+    ctx.fillStyle = 'rgba(255,236,170,.9)';
+    ctx.beginPath(); ctx.moveTo(40, 0); ctx.lineTo(24, 9); ctx.lineTo(28, 0); ctx.lineTo(24, -9); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+/* 1.1.29 (#2) — 마을 보행로를 탭하면 그 길로 자동 보행한다(지도 핀과 같은 격자 길찾기).
+   길(보행칸) 위를 누른 것이 아니면 건물·물·장식 위 탭으로 보고 무시한다. */
+function m8cTapWalk(lx, ly) {
+  const d = M8C.d; if (!d || S.mode !== 'm8city') return false;
+  try { if (document.querySelector('.modal:not(.hidden)') || document.querySelector('#dlg:not(.hidden)')) return false; } catch (e) { }
+  const band = (typeof m8Band === 'function') ? m8Band() : { top: 215, h: CH - 215 - 286 };
+  if (ly < band.top + 2 || ly > band.top + band.h - 2) return false;   /* 상단 HUD·하단 조타대 무시 */
+  const wx = lx + M8C.camx, wy = (ly - band.top) + M8C.camy;
+  if (wx < 4 || wy < 4 || wx > d.w - 4 || wy > d.h - 4) return false;
+  if (!M8C.grid) m8cBuildGrid();
+  /* 탭한 자리가 보행칸이면 그대로, 빗나갔으면 22px 안의 가장 가까운 보행칸으로 */
+  let tx = wx, ty = wy;
+  if (!m8cFree(wx, wy)) {
+    let best = null, bd = 1e9;
+    for (let r = 4; r <= 22; r += 3) {
+      for (let a = 0; a < 16; a++) {
+        const th = a * TAU / 16, x = wx + Math.cos(th) * r, y = wy + Math.sin(th) * r;
+        if (x < 4 || y < 4 || x > d.w - 4 || y > d.h - 4) continue;
+        if (!m8cFree(x, y)) continue;
+        const dd = Math.hypot(x - wx, y - wy);
+        if (dd < bd) { bd = dd; best = [x, y]; }
+      }
+      if (best) break;
+    }
+    if (!best) return false;                    /* 길이 아닌 곳(건물·물·장식) 탭 — 무시 */
+    tx = best[0]; ty = best[1];
+  }
+  /* 걸음 목표를 꼭 눈금 한가운데가 아니어도 탭한 자리 그대로 보행 */
+  m8cWalkTo(tx, ty, null);
+  if (!M8C._path) return false;
+  return true;
 }
 function m8cWalkTo(tx, ty, done) {
   if (!M8C.grid) m8cBuildGrid();
@@ -1727,6 +1874,8 @@ function m8cDraw() {
   items.push({ y: M8C.py, f: () => drawPlayer(sx, sy, M8C.dir, M8C.bob, M8C.mv, M8C.walkT) });
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.f();
+  /* 1.1.29 (#1) — 스토리 목표 문까지 금빛 점선 경로(실제 보행칸 BFS) */
+  try { m8cDrawQuestPath(band); } catch (e) { }
   /* 문 표시 — 지도를 열지 않아도 어디가 교역소·여관·조선소·길드·성전·궁전 문인지 보인다 */
   const _qT = (typeof m9PendingTarget === 'function') ? m9PendingTarget() : null;
   const _qKind = (_qT && _qT.kind === 'room' && _qT.city === M8C.id) ? _qT.roomKind : null;
@@ -1757,13 +1906,14 @@ function m8cDraw() {
     ctx.textAlign = 'center';
     ctx.fillText(lab, lx + lw / 2, ty2);
     ctx.textAlign = 'left';
-    /* 2026-12-26(1.0.5) — 지금 가야 할 목표 문 위에 금빛 '!' 표식 */
+    /* 2026-12-26(1.0.5) — 지금 가야 할 목표 문 위에 금빛 '!' 표식
+       1.1.29 (#4) — 반투명으로 바꾸고 이름표 위로 더 올려 사람·주인공을 가리지 않게 */
     if (_qKind && (dd.kind === _qKind || dd.room === _qKind || (_qKind === 'shipyard' && dd.kind === 'ship'))) {
-      const qy = ty2 - 40 + Math.sin(M8C.t * 4) * 3;
-      ctx.fillStyle = 'rgba(10,16,30,.92)'; ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.roundRect(mx - 17, qy - 17, 34, 34, 8); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ffe6ab'; ctx.font = '900 24px "Hahmlet",serif'; ctx.textAlign = 'center';
-      ctx.fillText('!', mx, qy + 9);
+      const qy = ty2 - 50 + Math.sin(M8C.t * 4) * 3;
+      ctx.fillStyle = 'rgba(10,16,30,.58)'; ctx.strokeStyle = 'rgba(255,224,138,.78)'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.roundRect(mx - 19, qy - 19, 38, 38, 9); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,230,171,.92)'; ctx.font = '900 26px "Hahmlet",serif'; ctx.textAlign = 'center';
+      ctx.fillText('!', mx, qy + 10);
       ctx.textAlign = 'left';
     }
     /* 이름표 → 문 연결 표식 */

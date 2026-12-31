@@ -350,6 +350,23 @@ function portDoor(at) {
 /* ---------------- 지도 핀 자동 도보 (격자 BFS) ----------------
    2026-12-19 — 44_m8_city.js 도시 지도핀과 같이, 런던 1:1 지도에서 번호 핀(문)·출항 핀을 누르면
    보행 충돌(lonCanWalk)로 격자 길을 찾아 실제로 걸어간다. */
+/* 1.1.29 (#3) — 건물 타일에는 높은 비용, 길 타일에는 낮은 비용.
+   문 발판(건물 발자국) 주변의 아치·계단·외벽 앞과 막힘 사각형 주변을 비싼 길로 두어
+   자동 경로가 건물 외벽·지붕 선을 따라가지 않고 큰길 한가운데로 가게 한다. */
+function lonTileCost(x, y) {
+  let cost = 1;
+  const zs = zonesNear(y);
+  for (const z of zs) {
+    for (const it of z.doors) {
+      const b = it.foot; if (!b) continue;
+      if (x > b.x - 34 && x < b.x + b.w + 34 && y > b.y - 44 && y < b.y + b.h + 66) return 8;
+    }
+    for (const b of z.B) {
+      if (x > b.x - 30 && x < b.x + b.w + 30 && y > b.y - 26 && y < b.y + b.h + 26) cost = Math.max(cost, 3);
+    }
+  }
+  return cost;
+}
 const LON_GRID = 24;
 function lonLineFree(a, b) {
   const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 12));
@@ -359,11 +376,16 @@ function lonLineFree(a, b) {
   }
   return true;
 }
+/* 비싼 길(건물 옆)을 지나지 않는 직선인가 — 경로 매끈화에 사용 */
+function lonLineStreet(a, b) {
+  return lonLineFree(a, b) && lonTileCost(a[0], a[1]) <= 1 && lonTileCost(b[0], b[1]) <= 1;
+}
 function lonPathFind(tx, ty) {
   const G = LON_GRID, x0 = LON_X0 + 2, y0 = 10;
   const nx = Math.ceil((LON_X1 - x0) / G) + 1, ny = Math.ceil((LON_H - y0) / G) + 1;
   const idx = (i, j) => j * nx + i;
   const free = (i, j) => i >= 0 && j >= 0 && i < nx && j < ny && lonCanWalk(x0 + i * G, y0 + j * G, 17);
+  const cost = (i, j) => lonTileCost(x0 + i * G, y0 + j * G);
   const nearest = (i0, j0, maxR) => {
     if (free(i0, j0)) return [i0, j0];
     for (let rad = 1; rad <= maxR; rad++) {
@@ -381,20 +403,42 @@ function lonPathFind(tx, ty) {
   const st = nearest(Math.round((LON.player.x - x0) / G), Math.round((LON.player.y - y0) / G), 8);
   const gl = nearest(Math.round((tx - x0) / G), Math.round((ty - y0) / G), 4);
   if (!st || !gl) return null;
-  const seen = new Uint8Array(nx * ny), prev = new Int32Array(nx * ny).fill(-1);
+  /* 1.1.29 (#3) — BFS(모든 칸 같은 비용) 대신 비용 가중 다익스트라: 길 1 · 건물 옆 3~8 */
+  const N = nx * ny;
+  const dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1);
   const s0 = idx(st[0], st[1]), g0 = idx(gl[0], gl[1]);
-  const q = [s0]; seen[s0] = 1; prev[s0] = s0;
-  let found = false;
-  for (let qi = 0; qi < q.length && qi < 60000; qi++) {
-    const cur = q[qi];
-    if (cur === g0) { found = true; break; }
-    const ci = cur % nx, cj = (cur - ci) / nx;
+  const heap = [[0, s0]]; dist[s0] = 0; prev[s0] = s0;
+  const push = (d, k) => {
+    heap.push([d, k]); let i = heap.length - 1;
+    while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; const t = heap[p]; heap[p] = heap[i]; heap[i] = t; i = p; }
+  };
+  const pop = () => {
+    const top = heap[0], last = heap.pop();
+    if (heap.length) {
+      heap[0] = last; let i = 0;
+      for (;;) {
+        const l = i * 2 + 1, r = l + 1; let m = i;
+        if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+        if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+        if (m === i) break;
+        const t = heap[m]; heap[m] = heap[i]; heap[i] = t; i = m;
+      }
+    }
+    return top;
+  };
+  let found = false, guard = 0;
+  while (heap.length && guard++ < 80000) {
+    const cur = pop();
+    const d0 = cur[0], k0 = cur[1];
+    if (d0 > dist[k0]) continue;
+    if (k0 === g0) { found = true; break; }
+    const ci = k0 % nx, cj = (k0 - ci) / nx;
     for (const d2 of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const ni = ci + d2[0], nj = cj + d2[1];
       if (!free(ni, nj)) continue;
       const k = idx(ni, nj);
-      if (seen[k]) continue;
-      seen[k] = 1; prev[k] = cur; q.push(k);
+      const nd = d0 + cost(ni, nj);
+      if (nd < dist[k]) { dist[k] = nd; prev[k] = k0; push(nd, k); }
     }
   }
   if (!found) return null;
@@ -405,14 +449,14 @@ function lonPathFind(tx, ty) {
     if (k === s0) break;
   }
   pts.reverse();
-  /* 시야가 트인 지점까지 건너뛰어 경로를 부드럽게 */
+  /* 시야가 트인 지점까지 건너뛰어 경로를 부드럽게 — 건물 옆 비싼 칸을 건너뛰지 않게 비용도 본다 */
   const out = [];
   let i = 0;
   while (i < pts.length) {
     out.push(pts[i]);
     if (i >= pts.length - 1) break;
     let j = Math.min(pts.length - 1, i + 12);
-    for (; j > i + 1; j--) if (lonLineFree(pts[i], pts[j])) break;
+    for (; j > i + 1; j--) if (lonLineFree(pts[i], pts[j]) && (j - i <= 2 || lonLineStreet(pts[i], pts[j]))) break;
     i = j;
   }
   /* 목표점이 실제로 걸을 수 있는 자리면 정확히 그 자리까지 */
@@ -1483,14 +1527,14 @@ SCENES.port = {
     const z = lonZoneAt(p.y);
     if (z !== LON.zone) { LON.zone = z; LON.banner = { z: z, t: 0 }; }
     if (LON.banner) { LON.banner.t += dt; if (LON.banner.t > 2.6) LON.banner = null; }
-    /* 근접 대상 */
-    let best = null, bd = 104;
+    /* 근접 대상 — 1.1.29 (#5) 반경 확대(104 → 124): 바로 옆·한 발짝 빗나간 자리에서도 잡히게 */
+    let best = null, bd = 124;
     for (const b of LON_BLDS) {
       if (b.noDoor) continue;
         /* 문 정면(아래·일부는 위) 좁은 창 안에서만 인식 — 옆을 스쳐도 잡히지 않게 */
       const relL = p.y - b._door.y;
-      const frontL = b.enterAtTop ? (relL <= -2 && relL >= -70) : (relL >= 2 && relL <= 70);
-      if (Math.abs(p.x - b._door.x) > 46 || !frontL) continue;
+      const frontL = b.enterAtTop ? (relL <= -2 && relL >= -70) : (relL >= 0 && relL <= 88);
+      if (Math.abs(p.x - b._door.x) > 58 || !frontL) continue;
       const d = dist(p.x, p.y, b._door.x, b._door.y + 22);
       if (d < bd) { bd = d; best = { type: 'door', b: b }; }
     }
@@ -1551,12 +1595,12 @@ function lonInteract() {
   let n = LON.near;
   try {
     const p = LON.player, cv = [];
-    let bd = 104, best = null;
+    let bd = 124, best = null;
     for (const b of LON_BLDS) {
       if (b.noDoor) continue;
       const relL = p.y - b._door.y;
-      const frontL = b.enterAtTop ? (relL <= -2 && relL >= -70) : (relL >= 2 && relL <= 70);
-      if (Math.abs(p.x - b._door.x) > 46 || !frontL) continue;
+      const frontL = b.enterAtTop ? (relL <= -2 && relL >= -70) : (relL >= 0 && relL <= 88);
+      if (Math.abs(p.x - b._door.x) > 58 || !frontL) continue;
       const d = dist(p.x, p.y, b._door.x, b._door.y + 22);
       if (d < bd) { bd = d; best = { type: 'door', b: b }; }
     }

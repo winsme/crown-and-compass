@@ -199,6 +199,9 @@ window.M9_SCENES.push(
       { t: 'b', kind: 'blackanchor', if: 'p2_fight' },
       { t: 'n', if: 'p2_fight', ko: '포성이 멎었다. 검은 돛의 기함이 비스듬히 기울어 물속으로 가라앉는다. 마르턴은 작은 배에 올라 성벽 쪽 그늘로 사라졌다 — 그러나 그의 「검은 닻」은 바다 밑에 남았다.',
         en: 'The guns fall silent. The black flagship heels over and slides under. Maarten has taken a small boat into the shadow of the walls — but his “Black Anchor” remains on the seabed.' },
+      /* 1.1.29 (#55) — "배가 갑자기 생긴다" 정합성: 기함은 침몰했고, 함께 정박해 있던 연맹 호위 프리깃(6-6 아드리아 해에서 도망친 그 호위선)을 나포해 함대에 붙인다 */
+      { t: 'n', if: 'p2_fight', ko: '밀수 부두에 함께 정박해 있던 검은 돛의 호위 프리깃 한 척 — 아드리아 해에서 도망치던 그 연맹 호위선 — 이 그제야 소제를 감고 돛을 내렸다. 마르턴의 기함이 바다 밑으로 사라진 자리, 나포한 호위 프리깃에는 우리 깃발이 올라간다.',
+        en: 'A black-sailed escort frigate moored beside the smuggling quay — the very League escort that slipped away in the Adriatic — finally strikes her colours and lowers her canvas. Where Maarten’s flagship went down, the captured escort now flies our colours.' },
       { t: 'fx', if: 'p2_fight', fx: 'gold:3000|fame:30|ship:frigate|heg:med:crown:+5|heg:med:anchor:-5' },
       { t: 'fx', if: 'p2_choose_expose', fx: 'flag:p2_exposed|test:E2-hawk:owned|test:E1-hawk:owned' },
       { t: 'fx', fx: 'flag:p2_ch6_done|p2news:카파 밀수 부두에서 검은 닻 연맹의 이름이 세상에 드러났다|The Black Anchor League’s name is spoken aloud at the Kaffa smuggling quay' }

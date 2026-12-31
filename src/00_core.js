@@ -25,6 +25,20 @@ const rndi = (a, b) => Math.floor(rnd(a, b + 1));
 const TAU = Math.PI * 2;
 const num = n => n.toLocaleString('en-US');
 
+/* 1.1.29 (#5) — 대화 반경 안에 들면 「대화하기」 버튼이 금빛으로 물든다(인덱스·셸 두 빌드 공통으로 JS 주입) */
+try {
+  const _st = document.createElement('style');
+  _st.id = 'actReadyStyle';
+  _st.textContent = '@keyframes actready{from{opacity:.45}to{opacity:1}}' +
+    '.med.ready,button.med.ready{filter:none!important;opacity:1!important;border-color:#ffe6a6!important}' +
+    '.med.ready::before{content:"";position:absolute;left:calc(var(--u)*4);top:0;width:calc(var(--u)*64);height:calc(var(--u)*64);border-radius:50%;box-sizing:border-box;' +
+    'border:calc(var(--u)*2.4) solid rgba(255,236,170,.95);box-shadow:0 0 calc(var(--u)*12) rgba(255,214,110,.95),inset 0 0 calc(var(--u)*14) rgba(255,230,150,.6);' +
+    'background:radial-gradient(circle at 50% 48%,rgba(255,226,140,.42),rgba(255,200,90,.16) 62%,transparent 78%);animation:actready .85s ease-in-out infinite alternate;pointer-events:none}' +
+    '.med.ready .mlabel>span{color:#fff6cf!important;font-weight:800!important;text-shadow:0 0 calc(var(--u)*2.4) rgba(255,230,140,.98),0 0 calc(var(--u)*6) rgba(255,170,50,.85)!important}' +
+    '.med.dis.ready{filter:none!important;opacity:1!important}';
+  document.head.appendChild(_st);
+} catch (e) { }
+
 /* ---------------- 에셋 ----------------
    · 내장(모놀리식) 모드: ASSETS 전부를 그대로 Image 로 읽는다 (기존).
    · 외부 웹(온디맨드) 모드: window.ASSET_MANIFEST 가 있으면(또는 window.ASSET_BASE 로 manifest.js 를 불러오면)
@@ -908,7 +922,15 @@ function setActLabel(id, txt) {
   }
 }
 function setActDisabled(id, dis) {
-  const b = ACTS[id]; if (b) b.classList.toggle('dis', !!dis);
+  const b = ACTS[id]; if (!b) return;
+  b.classList.toggle('dis', !!dis);
+  /* 1.1.29 (#5) — 대화·입장·살펴보기 반경 안에 들면 「대화하기」 버튼의 색이 바뀐다(금빛 발광).
+     바다·해전의 입항 버튼은 상시 활성이라 이 강조를 쓰지 않는다. */
+  if (id === 'act') {
+    let ready = !dis;
+    try { const m = (typeof S !== 'undefined' && S) ? (S.mode || '') : ''; if (m === 'sea' || m === 'battle') ready = false; } catch (e) { ready = false; }
+    b.classList.toggle('ready', !!ready);
+  }
 }
 function mainAction() {
   const b = ACTS['act'];
@@ -1047,8 +1069,12 @@ function indoorExitNow() {
 }
 
 cv.addEventListener('pointerdown', e => {
-  if (S.mode !== 'sea' && S.mode !== 'battle') return;
-  const q = cvToLogical(e); touchSteerAt(q.x, q.y);
+  const q = cvToLogical(e);
+  if (S.mode === 'sea' || S.mode === 'battle') { touchSteerAt(q.x, q.y); return; }
+  /* 1.1.29 (#2) — 마을(m8city)·실내(room)에서 길을 탭하면 그 길로 걸어간다(바다 탭 이동과 같은 감각).
+     런던(port)·플리머스(plymouth)는 자체 터치 처리(확대·팬·탭 보행)가 따로 있다. */
+  if (S.mode === 'm8city') { if (typeof m8cTapWalk === 'function') { try { m8cTapWalk(q.x, q.y); } catch (er) { } } return; }
+  if (typeof roomTapWalk === 'function') { try { roomTapWalk(q.x, q.y); } catch (er) { } }
 }, { passive: true });
 cv.addEventListener('pointermove', e => {
   if (!TOUCH.on) return;

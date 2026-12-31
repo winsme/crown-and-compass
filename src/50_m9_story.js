@@ -283,6 +283,18 @@ function m9GoalNav() {
         if (dd) { tx = dd.x * M8C.d.w; ty = (dd.ap != null ? dd.ap : dd.y * M8C.d.h + 26); }
       } else if (q.city === M8C.id && q.kind === 'city' && M8C.d.dock) { tx = M8C.d.dock[0] * M8C.d.w; ty = M8C.d.dock[1] * M8C.d.h; }
       px = M8C.px; py = M8C.py; unit = 'step';
+      /* 1.1.29 (#1) — 걸음 수·방향을 직선이 아니라 '실제 걸어야 하는 격자 경로'로 계산한다.
+         (배지가 동쪽 74~99걸음을 가리키는데 동쪽으로 가면 걸음 수가 늘던 문제) */
+      if (tx != null && typeof m8cRouteTo === 'function') {
+        try {
+          const rt = m8cRouteTo(tx, ty);
+          if (rt && rt.len > 0) {
+            const lk = (typeof m8cRouteLook === 'function') ? m8cRouteLook(rt, 56) : null;
+            const ax = lk ? lk.x : tx, ay = lk ? lk.y : ty;
+            return { ang: Math.atan2(ay - M8C.py, ax - M8C.px), d: rt.len, unit: 'step' };
+          }
+        } catch (e) { }
+      }
     } else if (mode === 'm8port' && typeof M8 !== 'undefined' && M8 && M8.p) {
       if (q.city === M8.id && q.kind === 'room') {
         const dd = (M8.p.doors || []).find(d => d.kind === q.roomKind); if (dd) { tx = dd.x; ty = dd.y; }

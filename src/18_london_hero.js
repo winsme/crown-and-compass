@@ -1176,13 +1176,45 @@ function lonHomeChip() {
   textS(T('◎ 내 위치', '◎ My spot'), x + w / 2, y + h / 2 + 1, 16, '#3a2810', 'center', 600);
 }
 
+/* 1.1.29 (#2) — 런던 거리(길)를 탭하면 그 자리까지 걸어간다. */
+const LON_TAP = { on: false, x: 0, y: 0, moved: 0 };
+function lonTapWalk(lx, ly) {
+  if (S.mode !== 'port') return false;
+  try { if (document.querySelector('.modal:not(.hidden)') || document.querySelector('#dlg:not(.hidden)')) return false; } catch (e) { }
+  if (ly < 215 || ly > CH - 286) return false;             /* 상단 HUD·하단 조작부 무시 */
+  if (typeof lonZoomHit === 'function' && lonZoomHit(lx, ly)) return false;
+  if (typeof lonZoneHit === 'function' && lonZoneHit(lx, ly)) return false;
+  if (typeof lonHomeHit === 'function' && lonHomeHit(lx, ly)) return false;
+  const Z = LON.zoom || 1;
+  lonViewCalc();
+  const wx = LON.cam.x + (lx - VM.ox) / Z, wy = LON.cam.y + ly / Z;
+  if (wx < LON_X0 || wx > LON_X1 || wy < 6 || wy > LON_H - 6) return false;
+  let t = null;
+  if (lonCanWalk(wx, wy, 17)) t = [wx, wy];
+  else {
+    /* 살짝 빗나간 탭은 26px 안의 가장 가까운 길 자리로. 길이 아니면(건물·물) 무시 */
+    let bd = 1e9;
+    for (let r = 5; r <= 26; r += 4) {
+      for (let a = 0; a < 16; a++) {
+        const th = a * Math.PI / 8, x = wx + Math.cos(th) * r, y = wy + Math.sin(th) * r;
+        if (!lonCanWalk(x, y, 17)) continue;
+        const dd = Math.hypot(x - wx, y - wy);
+        if (dd < bd) { bd = dd; t = [x, y]; }
+      }
+      if (t) break;
+    }
+  }
+  if (!t) return false;
+  return lonGoTo(t[0], t[1], '', null);
+}
 cv.addEventListener('pointerdown', e => {
   if (S.mode !== 'port') return;
   const q = cvToLogical(e);
-  if (lonZoomHit(q.x, q.y)) return;
-  if (lonZoneHit(q.x, q.y)) return;
-  if (lonHomeHit(q.x, q.y)) { lonPanHome('에드워드 곁으로 돌아왔습니다'); return; }
-  if (PINC.n === 1) { PINC.id2 = e.pointerId; PINC.d0 = pincDist(); PINC.z0 = LON.zoom; PINC.cx = (PINC.x1 + q.x) / 2; PINC.cy = (PINC.y1 + q.y) / 2; PAN.on = false; return; }
+  if (lonZoomHit(q.x, q.y)) { LON_TAP.on = false; return; }
+  if (lonZoneHit(q.x, q.y)) { LON_TAP.on = false; return; }
+  if (lonHomeHit(q.x, q.y)) { LON_TAP.on = false; lonPanHome('에드워드 곁으로 돌아왔습니다'); return; }
+  if (PINC.n === 1) { LON_TAP.on = false; PINC.id2 = e.pointerId; PINC.d0 = pincDist(); PINC.z0 = LON.zoom; PINC.cx = (PINC.x1 + q.x) / 2; PINC.cy = (PINC.y1 + q.y) / 2; PAN.on = false; return; }
+  LON_TAP.on = true; LON_TAP.x = q.x; LON_TAP.y = q.y; LON_TAP.moved = 0;
   PAN.on = true; PAN.x = q.x; PAN.y = q.y; PAN.moved = 0;
   PINC.n = 1; PINC.x1 = q.x; PINC.y1 = q.y; PINC.id1 = e.pointerId;
 }, { passive: true });
@@ -1213,6 +1245,7 @@ cv.addEventListener('pointermove', e => {
   if (PAN.id != null && e.pointerId !== PAN.id) return;
   const dx = q.x - PAN.x, dy = q.y - PAN.y;
   PAN.x = q.x; PAN.y = q.y; PAN.id = e.pointerId;
+  if (LON_TAP.on) LON_TAP.moved += Math.abs(dx) + Math.abs(dy);
   PAN.moved += Math.abs(dx) + Math.abs(dy);
   if (PAN.moved < 10) return;
   LON.pan.x -= dx; LON.pan.y -= dy;
@@ -1220,9 +1253,13 @@ cv.addEventListener('pointermove', e => {
 }, { passive: true });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) {
   cv.addEventListener(ev, e => {
+    const wasTap = (ev === 'pointerup' && LON_TAP.on && LON_TAP.moved < 12 && PINC.n <= 1);
+    if (ev !== 'pointerleave') LON_TAP.on = false;
     PAN.on = false; PAN.id = null;
     if (PINC.n === 2 && e && (e.pointerId === PINC.id1 || e.pointerId === PINC.id2)) { PINC.n = 0; PINC.d0 = 0; }
     else if (PINC.n === 1) { PINC.n = 0; }
+    /* 1.1.29 (#2) — 드래그·핀치가 아닌 '탭'이면 그 자리로 걸어간다 */
+    if (wasTap && S.mode === 'port' && e) { try { lonTapWalk(LON_TAP.x, LON_TAP.y); } catch (er) { } }
   }, { passive: true });
 }
 
