@@ -2083,7 +2083,7 @@ function freeEnding(kind) {
     else { F.endings.tycoon = 1; F.cgSeen.free_end_tycoon = 1; }
     freeSave();
     const tits = (F.titles || []).map(id => freeTitleName(id)).filter(Boolean).map(t => '「' + T(t.ko, t.en) + '」');
-    const html = kind === 'explorer'
+    let html = kind === 'explorer'
       ? '<p class="ov">' + T('자유 항해 엔딩 · 세계의 발견자', 'Free-sail ending · Discoverer of the World') + '</p>' +
         '<h2>' + T('세계의 발견자', 'Discoverer of the World') + '</h2>' +
         '<p>' + T('솔즈베리의 돌 원, 사막의 대피라미드, 하얀 대리석 궁전, 절벽의 석굴, 정글의 계단 피라미드 — 다섯 세계 유적이 모두 당신의 나침반 아래 이름을 올렸다. 「세계 발견록」의 마지막 장을 덮는 순간, 바다 저편의 지도가 다시 넓게 펼쳐진다.', 'From the stone ring on Salisbury Plain to the desert pyramids, the white marble palace, the cliffside grotto and the jungle stepped pyramid — all five wonders now bear your compass’s mark. As the last page of the codex closes, the map beyond the sea opens wide again.') + '</p>' +
@@ -2120,6 +2120,11 @@ function freeEnding(kind) {
         '</ul></div>' +
         '<div class="cr"><p>' + T('바다를 건너는 시간 · 자유 항해', 'Time to Cross the Sea · Free sail') + '</p>' +
         '<p class="cp">' + T(typeof M9_COPY !== 'undefined' ? M9_COPY : '© 2026 흑풍동자(wins1983). All rights reserved.', '© 2026 wins1983') + '</p></div>';
+    /* 1.1.29 (#57) — 자유 항해 엔딩 후일담: 4단계(벗)가 된 주점 접객원의 한 줄을 기록에 잇는다 */
+    try {
+      const _he = (typeof hostessEndingLine === 'function') ? hostessEndingLine() : '';
+      if (_he) html = html.replace('</ul></div>', '<li>' + _he + '</li></ul></div>');
+    } catch (e) { }
     freeCgCardHTML({
       id: 'ending_' + kind, cg: kind === 'emperor' ? 'free_end_emperor' : (kind === 'explorer' ? 'free_end_explorer' : 'free_end_tycoon'), html: html,
       btn: T('계속 자유 항해하기', 'Keep sailing free'),

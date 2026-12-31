@@ -840,6 +840,8 @@ function m8MakeRoom(key, srcKey, kind) {
     enter() {
       S.mode = key;
       roomEnter(key);
+      /* 1.1.29 (#57) — 자유 항해·메인 항구 12곳의 여관(주점)에만 고유 접객원이 선다 */
+      try { if (typeof hostessRoomEnsure === 'function') hostessRoomEnsure(key, kind); } catch (e) { }
       uiMode('tavern');
       $('#hud').classList.remove('slim');
       $('#autobanner').classList.remove('show');
@@ -853,7 +855,8 @@ function m8MakeRoom(key, srcKey, kind) {
       ]);
       if (!S.flags['m8r_' + key]) {
         S.flags['m8r_' + key] = 1;
-        toastRoomHint(T(R.name + ' — 안내인에게 다가가 대화하기', R.name + ' — walk up to the keeper'), 2200);
+        const _hh = (typeof hostessOn === 'function' && hostessOn() && ROOMS[key] && ROOMS[key].hostess) ? T('안내인·접객원에게 다가가 대화하기', 'walk up to the keeper or the hostess') : T('안내인에게 다가가 대화하기', 'walk up to the keeper');
+        toastRoomHint(T(R.name + ' — ' + _hh, R.name + ' — ' + _hh), 2200);
       }
       /* 1.1.29 (#31) — 목표 NPC 의 방에 들어서면 자동으로 대화를 시작한다 */
       if (window.__m8rGoalAuto === key) {
@@ -924,7 +927,8 @@ function m8ShipyardSheet() {
 }
 function m8RestSheet() {
   const P = M8.p;
-  const cost = 24;
+  /* 1.1.29 (#57) — 그 항구 접객원이 단골(2단계)이면 숙박비 25% 할인 */
+  const cost = (typeof hostessRestCost === 'function') ? hostessRestCost(24) : 24;
   let h = innNightNoteHTML() + '<div class="trnote">' + T('여관에서 하룻밤 묵으면 항해 식량·물이 채워지고 선원이 쉽니다. 다음 날 아침 07:00 에 깨어납니다. (숙박 ' + cost + ' G)',
     'A night at the inn refills stores and water, and the crew rests. You wake at 07:00 next morning. (' + cost + ' G)') + '</div>';
   h += '<div class="trcard"><div class="trkv"><span>' + T('식량', 'Food') + '</span><b>' + ((typeof storeNum === 'function') ? storeNum(S.food) : Math.round(S.food || 0)) + ' / ' + Math.round(foodMax()) + ' · ' + daysTxt(foodDays()) + '</b></div>' +

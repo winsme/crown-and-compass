@@ -17,7 +17,12 @@ function tavCtx() {
 }
 function tavernSetActs() {
   setActs([
-    { id: 'act', kind: 'act', label: '대화하기', icon: 'compass', fn: () => { if (TAV.near) mollyTalk(); else toast(T('주인에게 가까이 가세요', 'Step closer to the keeper')); } },
+    /* 1.1.29 (#57) — 자유 항해에서는 접객원(넬) 앞에서 대화하기가 넬에게 닿는다 */
+    { id: 'act', kind: 'act', label: '대화하기', icon: 'compass', fn: () => {
+        const st = (typeof ROOMST !== 'undefined') ? ROOMST.tavern : null;
+        if (st && st.nearTalk && st.nearTalk.id === 'hostess' && st.nearTalk.pid) { if (typeof hostessTalk === 'function') hostessTalk(st.nearTalk.pid); return; }
+        if (TAV.near) mollyTalk(); else toast(T('주인에게 가까이 가세요', 'Step closer to the keeper'));
+      } },
     { id: 'out', kind: 'chip', label: '나가기', icon: 'chest', brass: true, fn: () => fadeTo(() => SCENES.port.enter({ at: portDoor('tavern') })) },
     { id: 'menu', kind: 'chip', label: '메뉴', icon: 'chest', fn: openMenu },
   ]);

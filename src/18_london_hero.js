@@ -607,7 +607,14 @@ const NPC_R = 15;
    (2026-12-16: 기존 1.27 일괄 배율은 88~90px — 고정 NPC보다 17~20% 컸다) */
 const CS_BY_WT = { sailor: 75 / 70, merchant: 75 / 71, gentleman: 75 / 70, woman: 75 / 70, guard: 75 / 69 };
 const CS = 75 / 70;              /* 기본값(호환용) */
-function csOf(n) { const v = CS_BY_WT[n.wt]; return v || CS; }
+/* 1.1.29 (#56, 2027-01-01) — 항구 밖 NPC 크기를 주인공과 1:1 로 통일.
+   주인공은 48×72 알파 71px × PSCALE 1.27 ≈ 90px 로 그려지는데, 런던·플리머스 바깥 NPC 는
+   52×76(알파 75px)=0.83배라 60개 m8 도시(1:1)와 실내(1.0)보다 17% 작았다. → ×1.2 로 90px 에 맞춘다.
+   악사·점쟁이 스프라이트(알파 54px)는 원본이 더 작게 그려져 있어 추가 배율을 준다. 호외 소년(어린이)은 작은 키 유지. */
+const LON_NPC_SC = 90 / 75;
+const LON_NPC_KSC = { npc_musician: 1.32, npc_fortune: 1.32 };
+function lonNpcSc(k) { return LON_NPC_SC * (LON_NPC_KSC[k] || 1); }
+function csOf(n) { const v = CS_BY_WT[n.wt]; return (v || CS) * LON_NPC_SC; }
 /* 보행 시트 side 행의 기본 방향 — 2026-12-17 시트 4컷을 확대해 직접 확인한 값.
      sailor·merchant : 오른쪽(→)을 봄      gentleman·woman·guard : 왼쪽(←)을 봄
    예전에는 일괄 flip = (f === 'left') 이라 gentleman·woman·guard 3종이
@@ -638,7 +645,7 @@ function drawCitizen(n, sx, sy, bobY) {
 }
 function m2h(n) {
   if (n.walker && n.wt) return 72 * csOf(n);
-  const m = MET['c.' + n.k]; return m ? m.h : 76;
+  const m = MET['c.' + n.k]; return (m ? m.h : 76) * lonNpcSc(n.k);
 }
 function lonNpcHit(x, y, rad) {
   rad = (rad == null ? 13 : rad) + NPC_R;
@@ -849,9 +856,10 @@ function lonDraw() {
             let flip;
             if (walker && n.face) flip = n.face === 'left';
             else flip = LON.player.x < nx;
+            const _ks = lonNpcSc(n.k), _dw = m.w * _ks, _dh = m.h * _ks;
             ctx.save();
             if (flip) { ctx.translate(nx - cam.x, 0); ctx.scale(-1, 1); }
-            ctx.drawImage(spr, flip ? -m.w / 2 : nx - cam.x - m.w / 2, ny - m.h - cam.y + bobY, m.w, m.h);
+            ctx.drawImage(spr, flip ? -_dw / 2 : nx - cam.x - _dw / 2, ny - _dh - cam.y + bobY, _dw, _dh);
             ctx.restore();
           }
         }

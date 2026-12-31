@@ -38,6 +38,8 @@ if (typeof m8RoomTalk === 'function') {
   m8RoomTalk = function (key, kind) {
     const st = ROOMST[key], R = (typeof ROOMS !== 'undefined') ? ROOMS[key] : null;
     if (!st.nearTalk) { toast(T('안내인에게 가까이 가세요', 'Walk closer to the keeper')); return; }
+    /* 1.1.29 (#57) — 자유 항해 접객원 앞에서는 접객원 대화가 열린다 */
+    if (st.nearTalk.id === 'hostess' && st.nearTalk.pid) { if (typeof hostessTalk === 'function') hostessTalk(st.nearTalk.pid); return; }
     const kp = (R && R.keeper) ? R.keeper : {
       ko: T('안내인', 'Keeper'), en: 'Keeper', role: T('안내인', 'Keeper'), roleEn: 'Keeper',
       lines: [['환영합니다.', 'Welcome.']]
@@ -69,8 +71,9 @@ if (typeof m8RoomTalk === 'function') {
       return;
     }
     if (kind === 'inn') {
+      const _rcost = (typeof hostessRestCost === 'function') ? hostessRestCost(24) : 24;
       say(nm, body, polarOpt.concat([
-        { label: T('🌅 아침까지 자기 · 객실 (24 G)', '🌅 Sleep until morning · room (24 G)'), icon: 'chest', fn: () => { closeDialog(); m8RestSheet(); } }
+        { label: T('🌅 아침까지 자기 · 객실 (' + _rcost + ' G)', '🌅 Sleep until morning · room (' + _rcost + ' G)'), icon: 'chest', fn: () => { closeDialog(); m8RestSheet(); } }
       ]).concat(wOpts).concat([
         { label: T('닫기', 'Close'), fn: closeDialog }
       ]), rl);

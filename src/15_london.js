@@ -1727,18 +1727,20 @@ function lonSheet(id) {
        [T('런던 항구 투자', 'Invest in London'), () => { closeSheet(); openTradeSheet('london', 'invest'); }, 'ghost'],
        B('닫기', closeSheet, 'ghost')]);
   } else if (id === 'inn') {
+    /* 1.1.29 (#57) — 런던 접객원 넬이 단골(2단계)이면 숙박비 25% 할인 (60 → 45 G) */
+    const _lc0 = 60, _lc = (typeof hostessRestCost === 'function') ? hostessRestCost(_lc0) : _lc0;
     openSheet(T('여관 「황금 사슴」', 'The Golden Hart Inn'),
       innNightNoteHTML() +
       '<p>' + T('여관 주인이 열쇠를 집어 듭니다. 층 아래 잔 부딪는 소리가 잦아듭니다.', 'The innkeeper lifts a key from its hook as the din below fades.') + '</p><div class="sep"></div>' +
       '<p>· ' + T('식량', 'Food') + ' <b class="gold">' + ((typeof storeNum === 'function') ? storeNum(S.food) : Math.round(S.food || 0)) + ' / ' + Math.round(foodMax()) + ' · ' + daysTxt(foodDays()) + '</b> · ' + T('물', 'Water') + ' <b class="gold">' + ((typeof storeNum === 'function') ? storeNum(S.water) : Math.round(S.water || 0)) + ' / ' + Math.round(waterMax()) + ' · ' + daysTxt(waterDays()) + '</b></p>' +
-      '<p>· ' + T('하룻밤 숙박 — 60 G', 'A night’s lodging — 60 G') + '</p>' +
+      '<p>· ' + T('하룻밤 숙박 — ' + _lc + ' G', 'A night’s lodging — ' + _lc + ' G') + (_lc < _lc0 ? ' <span style="color:#8ee39a">' + T('(단골 할인 −' + (_lc0 - _lc) + ' G)', '(regular’s discount −' + (_lc0 - _lc) + ' G)') + '</span>' : '') + '</p>' +
       '<p>· ' + T('다음 날 아침 07:00 에 깨어납니다 (식량·물 보급 · 선원 회복)', 'You wake at 07:00 next morning (stores refilled · crew rested)') + '</p>',
       [B(T('🍗 1탭 가득 보급 (' + supplyFillCost() + ' G)', '🍗 One-tap resupply (' + supplyFillCost() + ' G)'), () => {
         if (supplyFillAll()) closeSheet();
       }, 'ghost'),
-       B(innSleepBtnLabel(60), () => {
-        if (S.gold < 60) { toast(T('금화가 부족합니다', 'Not enough gold')); return; }
-        S.gold -= 60; syncHUD(); closeSheet();
+       B(innSleepBtnLabel(_lc), () => {
+        if (S.gold < _lc) { toast(T('금화가 부족합니다', 'Not enough gold')); return; }
+        S.gold -= _lc; syncHUD(); closeSheet();
         if (typeof cutInnRest === 'function') {
           cutInnRest({ apply: () => { if (typeof cutInnSleepApply === 'function') cutInnSleepApply(); },
             onDone: () => { toast(T('푹 잤습니다 — 식량과 물이 가득 찼습니다', 'Well rested — stores and water are full'), 2200); } });

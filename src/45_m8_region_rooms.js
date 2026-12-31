@@ -83,7 +83,7 @@ const M8RR_SPEC = {
     solid: [[48, 300, 150, 235], [280, 250, 180, 55], [555, 285, 135, 280],
             [82, 560, 255, 195], [452, 638, 230, 210], [85, 478, 52, 68]],
     door: [350, 792, 96, 40], spawn: [392, 740],
-    npc: { spr: 'c.npr_ottoman', x: 370, y: 294, z: 1.35, bob: 1 },
+    npc: { spr: 'c.npr_ottoman', x: 370, y: 294, z: 1.44, bob: 1 },
     talk: { at: [370, 332], head: [370, 180], r: 230 },
     keeper: { ko: '아흐메트', en: 'Ahmet', role: '교역소 주인', roleEn: 'Trade broker',
       lines: [['{city}의 향신료와 비단은 유럽의 절반으로 갑니다. 골라 보세요.', 'Spice and silk of {city} travel to half of Europe. Choose well.'],
@@ -239,7 +239,7 @@ const M8RR_SPEC = {
             [285, 385, 220, 115], [340, 490, 80, 55], [290, 580, 140, 150], [500, 630, 145, 100],
             [520, 725, 70, 45], [610, 300, 95, 170], [560, 540, 90, 75], [622, 560, 70, 55], [640, 670, 70, 100]],
     door: [322, 790, 116, 40], spawn: [255, 738],
-    npc: { spr: 'c.npr_north', x: 230, y: 556, z: 1.35, bob: 1 },
+    npc: { spr: 'c.npr_north', x: 230, y: 556, z: 1.40, bob: 1 },
     talk: { at: [230, 594], head: [230, 442], r: 230 },
     keeper: { ko: '얀', en: 'Jan', role: '조선소 목수', roleEn: 'Shipwright',
       lines: [['참나무 골격에 타르를 세 번 입혔습니다. 북해도 끄떡없지요.', 'Oak ribs, three coats of tar. The North Sea will not shake her.'],
@@ -303,7 +303,7 @@ const M8RR_SPEC = {
             [637, 602, 46, 44], [483, 748, 110, 70], [498, 812, 84, 55], [483, 868, 110, 40],
             [628, 755, 64, 135]],
     door: [305, 795, 105, 40], spawn: [360, 742],
-    npc: { spr: 'c.afr_inn', x: 396, y: 604, z: 1.75, bob: 1 },   /* 2026-12-24(7차) — 발판(걸상) 위에 서 보이던 자리에서 바닥으로 */
+    npc: { spr: 'c.afr_inn', x: 396, y: 604, z: 1.42, bob: 1 },   /* 2026-12-24(7차) — 발판(걸상) 위에 서 보이던 자리에서 바닥으로 · 1.1.29(#56) z 1.75→1.42(주인공 1:1: 알파 75×1.42=106px) */
     talk: { at: [396, 642], head: [396, 490], r: 220 },
     keeper: { ko: '에시', en: 'Esi', role: '여관 주인', roleEn: 'Innkeeper',
       lines: [['{city} 여관에 오신 걸 환영해요. 향신료 차 한 잔 올릴까요?', 'Welcome to the {city} inn. Shall I bring a cup of spiced tea?'],
@@ -342,7 +342,7 @@ const M8RR_SPEC = {
     solid: [[270, 255, 175, 145], [185, 400, 345, 130], [148, 348, 60, 64], [522, 348, 60, 64],
             [48, 382, 64, 120], [612, 378, 60, 124], [28, 328, 46, 94], [645, 328, 48, 94]],
     door: [300, 792, 120, 40], spawn: [360, 738],
-    npc: { spr: 'c.afr_temple', x: 360, y: 445, z: 1.8, bob: 1 },
+    npc: { spr: 'c.afr_temple', x: 360, y: 445, z: 1.44, bob: 1 },   /* 1.1.29(#56) z 1.8→1.44 — 다른 권역 성전(z 1.35~1.9, 알파 103~106px)과 같은 키(알파 73×1.44=105px) */
     talk: { at: [360, 492], head: [360, 340], r: 240 },
     keeper: { ko: '무사', en: 'Musa', role: '성전 사제', roleEn: 'Priest',
       lines: [['별을 읽는 자는 길을 잃지 않습니다. 잠시 기도하고 가시지요.', 'Whoever reads the stars does not lose the way. Stay and pray a while.'],
@@ -380,7 +380,7 @@ const M8RR_SPEC = {
     walk: [[205, 250, 505, 935]],
     solid: [[45, 298, 177, 154], [45, 520, 177, 160], [45, 720, 177, 142], [498, 298, 177, 154], [498, 520, 177, 160], [498, 720, 177, 142], [0, 0, 720, 232], [0, 232, 208, 68], [500, 232, 220, 68]],
     door: [250, 940, 190, 20], spawn: [340, 730],
-    npc: { spr: 'c.in_inn', x: 392, y: 292, z: 1.35, bob: 1 },
+    npc: { spr: 'c.in_inn', x: 392, y: 292, z: 1.40, bob: 1 },
     talk: { at: [392, 346], head: [392, 174], r: 225 },
     keeper: { ko: '미라', en: 'Mira', role: '여관 주인', roleEn: 'Innkeeper',
       lines: [['{city} 여관에 오신 걸 환영해요. 야자숲 바람이 시원하지요?', 'Welcome to the {city} inn. The palm breeze is cool tonight, is it not?'],
@@ -444,7 +444,7 @@ const M8RR_SPEC = {
     solid: [[30, 170, 228, 178], [418, 188, 284, 218], [35, 405, 220, 61], [40, 480, 62, 162], [85, 494, 161, 132], [85, 694, 161, 132], [468, 494, 168, 132], [468, 694, 168, 132], [638, 410, 67, 312], [44, 644, 138, 58], [40, 838, 156, 74], [568, 828, 134, 84], [0, 140, 36, 790], [684, 140, 36, 790]],
     door: [285, 930, 150, 20], spawn: [360, 750],
     talk: { at: [490, 470], head: [490, 328], r: 226 },
-    npc: { spr: 'c.ea_inn', x: 490, y: 446, z: 1.35, bob: 1 },
+    npc: { spr: 'c.ea_inn', x: 490, y: 446, z: 1.40, bob: 1 },
     keeper: { ko: '춘', en: 'Chun', role: '여관 주인', roleEn: 'Innkeeper',
       lines: [['{city} 여관에 오신 걸 환영합니다. 백주 한 사발과 만두 올릴까요?', 'Welcome to the {city} inn. Shall I bring a bowl of rice liquor and steamed buns?'],
               ['아궁이 불은 밤새 꺼지지 않지요. 따뜻하게 쉬다 가세요.', 'The hearth fire never dies overnight. Rest warm here.']] }
@@ -507,7 +507,7 @@ const M8RR_SPEC = {
     solid: [[30, 170, 228, 178], [418, 188, 284, 218], [35, 405, 220, 61], [40, 480, 62, 162], [85, 494, 161, 132], [85, 694, 161, 132], [468, 494, 168, 132], [468, 694, 168, 132], [638, 410, 67, 312], [44, 644, 138, 58], [40, 838, 156, 74], [568, 828, 134, 84], [0, 140, 36, 790], [684, 140, 36, 790]],
     door: [285, 930, 150, 20], spawn: [360, 750],
     talk: { at: [490, 470], head: [490, 328], r: 226 },
-    npc: { spr: 'c.kr_inn', x: 490, y: 446, z: 1.35, bob: 1 },
+    npc: { spr: 'c.kr_inn', x: 490, y: 446, z: 1.40, bob: 1 },
     keeper: { ko: '순덕', en: 'Sundeok', role: '여관 주인', roleEn: 'Innkeeper',
       lines: [['{city} 여관에 오신 걸 환영해요. 막걸리 한 사발과 국물 떡국 올릴까요?', 'Welcome to the {city} inn. Shall I set out a bowl of rice wine and rice-cake soup?'],
               ['아궁이 불은 밤새 꺼지지 않지요. 따뜻하게 쉬다 가세요.', 'The hearth fire never dies overnight. Rest warm here.']] }
@@ -570,7 +570,7 @@ const M8RR_SPEC = {
     solid: [[30, 170, 228, 178], [418, 188, 284, 218], [35, 405, 220, 61], [40, 480, 62, 162], [85, 494, 161, 132], [85, 694, 161, 132], [468, 494, 168, 132], [468, 694, 168, 132], [638, 410, 67, 312], [44, 644, 138, 58], [40, 838, 156, 74], [568, 828, 134, 84], [0, 140, 36, 790], [684, 140, 36, 790]],
     door: [285, 930, 150, 20], spawn: [360, 750],
     talk: { at: [490, 470], head: [490, 328], r: 226 },
-    npc: { spr: 'c.jp_inn', x: 490, y: 446, z: 1.35, bob: 1 },
+    npc: { spr: 'c.jp_inn', x: 490, y: 446, z: 1.40, bob: 1 },
     keeper: { ko: '오키쿠', en: 'Okiku', role: '료칸 여주인', roleEn: 'Ryokan mistress',
       lines: [['{city} 료칸에 오신 걸 환영합니다. 따뜻한 차와 사케 한 잔 올릴까요?', 'Welcome to the {city} ryokan. Shall I bring warm tea and a cup of sake?'],
               ['욕탕 물은 밤새 데워 두지요. 푹 쉬다 가세요.', 'The bath stays hot all night. Rest well before you sail.']] }

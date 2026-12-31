@@ -443,7 +443,10 @@ function plyGoTo(tx, ty, label, done) {
 }
 
 /* 걷는 NPC 키 규격 — 보행 시트 정면 71px → 고정 NPC(75px)와 1:1 */
-const PLY_CS = 75 / 71;
+/* 1.1.29 (#56, 2027-01-01) — 항구 밖 NPC 를 주인공과 1:1 로(알파 90px) — 런던·플리머스 공통 기준.
+   기존 75px 는 주인공(90px)의 0.83배로 60개 m8 도시보다 작았다. */
+const PLY_NPC_SC = 90 / 75;
+const PLY_CS = (75 / 71) * PLY_NPC_SC;
 /* 보행 시트 side 행의 기본 방향 — 2026-12-17 시트 4컷을 확대해 직접 확인.
      navy·sailor·docker 모두 오른쪽(→)을 봄 → 왼쪽으로 갈 때만 뒤집으면 된다.
    (런던 5종 중 gentleman·woman·guard 처럼 왼쪽을 보는 시트를 쓰게 되면 여기에 추가) */
@@ -471,7 +474,7 @@ function drawPlyWalker(n, sx, sy, bobY) {
 }
 function plyNpcH(n) {
   if (n.walker && n.wt) return 72 * PLY_CS;
-  const m = MET['c.' + n.k]; return m ? m.h : 76;
+  const m = MET['c.' + n.k]; return (m ? m.h : 76) * PLY_NPC_SC;
 }
 /* 2026-12-23 — 문 앞(진입) 타일 금지 + 플레이어 접근 시 비켜주기 (선술집 문 막힘 방지) */
 function plyDoorFrontNear(x, y, rad) {
@@ -986,7 +989,8 @@ function plyDraw() {
             const flip = walker && n.face ? n.face === 'left' : PLY.player.x < nx;
             ctx.save();
             if (flip) { ctx.translate(nx - cam.x, 0); ctx.scale(-1, 1); }
-            ctx.drawImage(spr, flip ? -m.w / 2 : nx - cam.x - m.w / 2, ny - m.h - cam.y + bobY, m.w, m.h);
+            const _dw = m.w * PLY_NPC_SC, _dh = m.h * PLY_NPC_SC;
+            ctx.drawImage(spr, flip ? -_dw / 2 : nx - cam.x - _dw / 2, ny - _dh - cam.y + bobY, _dw, _dh);
             ctx.restore();
           }
         }

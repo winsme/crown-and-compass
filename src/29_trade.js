@@ -240,6 +240,8 @@ function trIsSpec(pid, gid) {
 function trFeeBuy(pid) {
   let f = 0.03 - 0.005 * (trLevel(pid) - 1);
   if (typeof m6TradeFeeCut === 'function') { try { f -= m6TradeFeeCut() + m6RelicBonus('trade'); } catch (e) { } }
+  /* 1.1.29 (#57) — 그 항구 주점 접객원이 단골(2단계)이면 매입 수수료 0.5%p 인하 */
+  try { if (typeof hostessFeeCut === 'function') f -= hostessFeeCut(pid); } catch (e) { }
   /* 2026-12-22 — 주인공 특기: 에블린 호크는 매입 관세 1% 절감 */
   try { if (typeof M9 !== 'undefined' && M9 && M9.hero === 'evelyn') f -= 0.01; } catch (e) { }
   return Math.max(0.004, f);
@@ -247,6 +249,8 @@ function trFeeBuy(pid) {
 function trFeeSell(pid) {
   let f = 0.07 - 0.005 * (trLevel(pid) - 1);
   if (typeof m6TradeFeeCut === 'function') { try { f -= m6TradeFeeCut(); } catch (e) { } }
+  /* 1.1.29 (#57) — 그 항구 주점 접객원이 단골(2단계)이면 매도 수수료 0.5%p 인하 */
+  try { if (typeof hostessFeeCut === 'function') f -= hostessFeeCut(pid); } catch (e) { }
   return Math.max(0.01, f);
 }
 function trLimit(pid) { return 20 + 10 * (trLevel(pid) - 1); }

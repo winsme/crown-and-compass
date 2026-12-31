@@ -3000,7 +3000,8 @@ const SEA_RESTOCK_FOOD_G = SUPPLY_FOOD_PRICE, SEA_RESTOCK_WATER_G = SUPPLY_WATER
 function seaRestockPrice(f, w) {
   f = Math.max(0, f); w = Math.max(0, w);
   if (f + w < 1) return 0;
-  return Math.round(f * SEA_RESTOCK_FOOD_G + w * SEA_RESTOCK_WATER_G);
+  const _hm = (typeof hostessSupplyMul === 'function') ? hostessSupplyMul() : 1;   /* 1.1.29 (#57) — 단골 접객원 항구 보급 5% 할인 */
+  return Math.round((f * SEA_RESTOCK_FOOD_G + w * SEA_RESTOCK_WATER_G) * _hm);
 }
 function seaTripSupplyNeed(tg) {
   const e = seaTripEstimate(tg);

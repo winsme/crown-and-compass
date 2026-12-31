@@ -86,7 +86,7 @@ const BANK_PORTS = {
     bank: { ko: '고아 향신료 금고', en: 'Goa Spice Vault' },
     name: { ko: '라젠', en: 'Rajan' },
     role: { ko: '향신료 환전 금고지기', en: 'Spice exchange vault keeper' },
-    pt: 'bank_rajan', dot: 'c.bankdot_ind', dotZ: 1.35, tint: 'rgba(255,178,84,.22)',
+    pt: 'bank_rajan', dot: 'c.bankdot_ind', dotZ: 1.40, tint: 'rgba(255,178,84,.22)',
     about: { ko: '후추와 정향을 사고파는 상인들의 환전과 금고를 맡습니다. 인도양의 향신료 값은 이 저울에서 시작되지요.',
       en: 'Exchange and vault for the merchants who trade in pepper and clove — the price of Indian Ocean spice begins at these scales.' },
     greet: [
@@ -101,7 +101,7 @@ const BANK_PORTS = {
     bank: { ko: '부산포 객주 환전소', en: 'Busanpo Gaekju Exchange' },
     name: { ko: '장만수', en: 'Jang Mansu' },
     role: { ko: '조선 객주 행수', en: 'Joseon merchant-house master' },
-    pt: 'bank_mansu', dot: 'c.bankdot_kor', dotZ: 1.35, tint: 'rgba(110,170,230,.20)',
+    pt: 'bank_mansu', dot: 'c.bankdot_kor', dotZ: 1.40, tint: 'rgba(110,170,230,.20)',
     about: { ko: '조선과 왜, 명의 화폐를 바꿔 주고 장삿배의 금고를 맡는 객주입니다. 큰 장은 신용에서 온다 — 행수의 입버릇이지요.',
       en: 'A gaekju house that changes Joseon, Japanese and Ming coin and keeps the strongbox for merchant ships. “Great trade grows from trust” — so says the house master.' },
     greet: [

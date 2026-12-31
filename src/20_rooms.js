@@ -232,6 +232,11 @@ function roomTick(k, dt) {
     p.near = dist(p.x, p.y, R.talk.at[0], R.talk.at[1]) < 255;
     p.nearTalk = p.near ? { id: 'main' } : null;
   }
+  /* 1.1.29 (#57) — 자유 항해 접객원: 그 앞에 다가서면 주인 대신 접객원과 대화한다 */
+  if (R.hostess) {
+    const hd = dist(p.x, p.y, R.hostess.at[0], R.hostess.at[1]);
+    if (hd < (R.hostess.r || 150)) { p.nearTalk = R.hostess.talk; p.near = true; }
+  }
   setActDisabled('act', !p.near);
   const D = R.door;
   if (p.y >= D[1] && p.x > D[0] - 10 && p.x < D[0] + D[2] + 10 && IN.down) {
@@ -303,7 +308,15 @@ function roomDraw(k, t) {
       const bob = n.bob ? Math.sin(t * 1.5 + n.x * .07) * 1.2 : 0;
       ctx.save(); ctx.globalAlpha = .34; ctx.fillStyle = '#000';
       ctx.beginPath(); ctx.ellipse(cx, cy - 1, w * .30, Math.max(4, 4.5 * z / 2), 0, 0, TAU); ctx.fill(); ctx.restore();
-      ctx.drawImage(ni, Math.round(cx - w / 2), Math.round(cy - h + bob), w, h);
+      ctx.drawImage(ni, Math.round(cx - w / 2), Math.round(cy - h + bob + (n.dy || 0)), w, h);
+      /* 1.1.29 (#57) — 접객원 반신 초상화 아래 잘린 자리를 가리는 작은 접객대 */
+      if (n.stand) {
+        const si = IMG[n.stand];
+        if (si && si.complete) {
+          const ss = n.standSc || 1, sw2 = si.width * ss, sh2 = si.height * ss;
+          ctx.drawImage(si, Math.round(cx - sw2 / 2), Math.round(cy - sh2 + (n.standDy != null ? n.standDy : 6)), Math.round(sw2), Math.round(sh2));
+        }
+      }
     } });
   }
   const wf = p.mv ? heroWalkKey((p.dir === 'left' || p.dir === 'right' ? 'side' : p.dir), Math.floor(p.ph))
@@ -372,6 +385,8 @@ SCENES.tavern = {
     if (typeof TAVX !== 'undefined') TAVX.where = 'london';
     S.mode = 'tavern';
     roomEnter('tavern', opts && opts.ret);
+    /* 1.1.29 (#57) — 자유 항해에서만 런던 「닻과 청어」 접객원(넬)이 주점 안에 선다 */
+    try { if (typeof hostessRoomEnsure === 'function') hostessRoomEnsure('tavern', 'tavern'); } catch (e) { }
     uiMode('tavern');
     $('#hud').classList.remove('slim');
     tavernSetActs();

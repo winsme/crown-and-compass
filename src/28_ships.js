@@ -182,7 +182,9 @@ function supplyFillCost() {
   /* 2026-12-25(10차) — 「채우고 출항」(seaRestockPrice)과 같은 계산으로 통일: HUD 에 보이는 반올림 수량(storeNum) 기준의
      정수 부족분. 12차 — 단가 3 G·2 G 는 supplyPrice() 한 곳에서 계산한다. */
   const missF = Math.max(0, Math.round(foodMax() - storeNum(S.food))), missW = Math.max(0, Math.round(waterMax() - storeNum(S.water)));
-  return supplyPrice(missF, missW);
+  /* 1.1.29 (#57) — 그 항구 접객원이 단골(2단계)이면 보급 5% 할인 */
+  const _hm = (typeof hostessSupplyMul === 'function') ? hostessSupplyMul() : 1;
+  return Math.round(supplyPrice(missF, missW) * _hm);
 }
 function supplyFillAll(opt) {
   const o = opt || {};
@@ -230,6 +232,8 @@ function shipSpeedFactor() {
   const c = SHIP_BY_KEY[shipClassNow()] || SHIP_BY_KEY.caravel;
   let extra = 0;
   if (typeof m6SpeedBonus === 'function') { try { extra += m6SpeedBonus() + m6BlessSpeedBonus() + m6RelicBonus('speed'); } catch (e) { } }
+  /* 1.1.29 (#57) — 항구의 벗(접객원 4단계)이 하나라도 있으면 항해 속도 +2% */
+  try { if (typeof hostessFriendSpeed === 'function') extra += hostessFriendSpeed(); } catch (e) { }
   return (c.speed || 1) * (1 + shipModBonus('sail') + extra);
 }
 function applyShipStats(key) {

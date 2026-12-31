@@ -671,6 +671,8 @@ function m6RepairCost(base) {
   const cut = clamp(m6CompBonus('repair'), 0, 0.5);
   let v = Math.round(base * (1 - cut));
   if ((S.titleIdx || 0) >= 1) v = Math.round(v * 0.9);   /* 종사 — 조선공 우대 */
+  /* 1.1.29 (#57) — 그 항구의 벗(접객원 4단계)이 있으면 수리비 10% 할인 */
+  try { if (typeof hostessRepairFactor === 'function') v = Math.round(v * hostessRepairFactor()); } catch (e) { }
   return Math.max(1, v);
 }
 function m6GunBonus() {
