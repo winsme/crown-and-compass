@@ -1582,10 +1582,14 @@ SCENES.port = {
 };
 
 function lonSetActs() {
+  /* 1.1.29 (#32) — 하단 버튼 목록·순서를 모든 항구와 통일: 대화하기 · 지도 · 메뉴 + 교역소 · 출항 (버튼 = 즉시 입장) */
   setActs([
     { id: 'act', kind: 'act', label: '대화하기', svg: SVG_TALK, fn: lonInteract },
     { id: 'map', kind: 'chip', label: '지도', icon: 'chart', fn: () => openPortMap('port') },
     { id: 'menu', kind: 'chip', label: '메뉴', icon: 'chest', fn: openMenu },
+    { id: 'trade', kind: 'chip', label: T('교역소', 'Trade'), icon: 'coin', fn: () => { const b = LON_BLDS.find(x => x.room === 'trade'); if (b) lonEnterDoor(b); else openTradeSheet('london', 'buy'); } },
+    { id: 'supply', kind: 'chip', label: T('보급·수리', 'Supply·Repair'), icon: 'meat', fn: () => { if (typeof openSupplyRepairSheet === 'function') openSupplyRepairSheet(); } },
+    { id: 'sail', kind: 'chip', label: T('출항', 'Set sail'), icon: 'compass', fn: openDepart }
   ]);
 }
 
@@ -1644,6 +1648,8 @@ function lonEnterDoor(b) {
   LON.enterT = performance.now();
   IN.up = 0;
   if (typeof sfx === 'function') sfx('door', .45);
+  /* 1.1.29 (#44) — 문 앞 안내 토스트(「…앞으로 걸어갑니다」)가 문 안까지 남지 않게 지운다 */
+  try { if (typeof toastClear === 'function') toastClear(); } catch (e) { }
   /* 개장 시간이 있는 건물 — 문 앞에서 막는다 (실내로 들어가기 전) */
   if (b.dayOnly && !lonZ4Open()) {
     say(T('근위병', 'Royal guard'), T('이 문은 낮에만 열립니다. 해가 뜨면 다시 오시오.', 'This door opens only by day. Come back after sunrise.'),
@@ -1658,6 +1664,11 @@ function lonEnterDoor(b) {
   }
   if (b.room) {
     const sc = SCENES[b.room];
+    /* 1.1.29 (#43) — 실내 배경이 아직 안 왔을 때 검은 화면이 길게 비지 않게: 배경이 올 때까지 「항해를 준비하는 중…」 */
+    try {
+      const R = (typeof ROOMS !== 'undefined') ? ROOMS[b.room] : null;
+      if (R && R.bg && typeof window.__whenVoyageReady === 'function') { window.__whenVoyageReady([R.bg], () => { fadeTo(() => sc.enter({ ret: b.id })); }); return; }
+    } catch (e) { }
     fadeTo(() => sc.enter({ ret: b.id }));
     return;
   }
@@ -2055,10 +2066,10 @@ const PMAP = { tab: 'port', cv: null, base: null, raf: 0, sel: null, view: null,
 function openPortMap(tab) {
   PMAP.tab = tab || 'port';
   PMAP.sel = null;
-  /* 2026-12-22 — 실내에서 지도를 열면 핀 비활성 + 「밖으로 나가기」 버튼 */
+  /* 2026-12-22 — 실내에서 지도를 열면 핀 비활성 + 「나가기」 버튼 */
   const indoor = (typeof isIndoorMode === 'function') && isIndoorMode();
   const btns = [[T('닫기', 'Close'), closeSheet, 'ghost']];
-  if (indoor) btns.unshift([T('🚪 밖으로 나가기', '🚪 Go outside'), () => { closeSheet(); if (typeof indoorExitNow === 'function') indoorExitNow(); }, 'primary']);
+  if (indoor) btns.unshift([T('🚪 나가기', '🚪 Leave'), () => { closeSheet(); if (typeof indoorExitNow === 'function') indoorExitNow(); }, 'primary']);
   openSheet(T('지도', 'Chart'), '<div id="mapTabs" style="display:flex;gap:calc(var(--u)*8)"></div>' +
     '<div id="mapBody" style="margin-top:calc(var(--u)*10)"></div>',
     btns);
@@ -2093,7 +2104,18 @@ function pmapBody() {
     '<div id="pmapZones" style="margin-top:calc(var(--u)*4);font-size:calc(var(--u)*16);color:#8d7f5e;line-height:1.4"></div>' +
     '<div id="pmapLegend" style="display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*3) calc(var(--u)*8);margin-top:calc(var(--u)*6)"></div>';
   const zbox = document.getElementById('pmapZones');
-  if (zbox) zbox.innerHTML = LON_ZONES.map(z => '<b style="color:#c3a86e">' + z.name + '</b>').join(' &nbsp;·&nbsp; ');
+  if (zbox) {
+    /* 1.1.29 (#39) — 항구 화면의 구역 버튼을 지도 안으로 합쳤다: 여기서 구역을 누르면 그 구역으로 바로 간다 */
+    if (typeof isIndoorMode === 'function' && isIndoorMode()) {
+      zbox.innerHTML = LON_ZONES.map(z => '<b style="color:#c3a86e">' + z.name + '</b>').join(' &nbsp;·&nbsp; ');
+    } else {
+      zbox.innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:calc(var(--u)*5);margin-top:calc(var(--u)*3)">' +
+        LON_ZONES.map(z => '<button type="button" class="trflt" data-zjump="' + z.id + '">' + T(z.name, z.en || z.name) + '</button>').join('') + '</div>';
+      zbox.querySelectorAll('[data-zjump]').forEach(bt => {
+        bt.onclick = () => { const zid = bt.getAttribute('data-zjump'); closeSheet(); setTimeout(() => { try { lonJumpTo(zid); } catch (e) { } }, 120); };
+      });
+    }
+  }
   pmapLegend();
   PMAP.cv = document.getElementById('pmapcv');
   PMAP.base = document.createElement('canvas');

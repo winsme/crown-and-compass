@@ -193,8 +193,8 @@ const M8_ROOMSET = {
   atlantic: { trade: 'ply_trade', inn: 'ply_tavern' }
 };
 const M8_ROOMNAME = {
-  trade: { ko: '교역소', en: 'Trade house', npc_ko: '교역 중개인', npc_en: 'Trade broker', label_ko: '교역하기', label_en: 'Trade' },
-  inn: { ko: '여관', en: 'Inn', npc_ko: '여관 주인', npc_en: 'Innkeeper', label_ko: '쉬어가기', label_en: 'Rest' }
+  trade: { ko: '교역소', en: 'Trade house', npc_ko: '교역 중개인', npc_en: 'Trade broker', label_ko: '대화하기', label_en: 'Talk' },
+  inn: { ko: '여관', en: 'Inn', npc_ko: '여관 주인', npc_en: 'Innkeeper', label_ko: '대화하기', label_en: 'Talk' }
 };
 /* 부두 사람 대사 — 항구마다 같은 결, 지역색은 항구 이름으로 갈린다 */
 const M8_LINES = [
@@ -781,6 +781,11 @@ function m8EnterDoor(d) {
   const key = 'm8r_' + M8.id + '_' + d.kind;
   m8MakeRoom(key, src, d.kind);
   M8.lastDoor = d;
+  try { if (typeof toastClear === 'function') toastClear(); } catch (e) { }
+  try {
+    const R = (typeof ROOMS !== 'undefined') ? ROOMS[key] : null;
+    if (R && R.bg && typeof window.__whenVoyageReady === 'function') { window.__whenVoyageReady([R.bg], () => { fadeTo(() => SCENES[key].enter()); }); return; }
+  } catch (e) { }
   fadeTo(() => SCENES[key].enter());
 }
 /* 실내 키 생성 — 권역 공용 세트의 배경·좌표를 그대로 쓰고 이름·출구만 항구에 맞춘다 */
@@ -818,6 +823,16 @@ function m8MakeRoom(key, srcKey, kind) {
       lines: (kp.lines || []).map(l => [sub(l[0], ck.ko), sub(l[1], cen)])
     };
   }
+  /* 1.1.29 (#46) — 초상·스프라이트·이름을 한 데이터로: 카파 「성벽 여관」 주인은 스토리 6-6 의 케말과 같은 인물(초상 yusuf_kaffa) */
+  try {
+    const _cid = (typeof M8 !== 'undefined' && M8 && M8.id) ? M8.id : '';
+    if (_cid === 'kaffa' && kind === 'inn') {
+      if (R.npcs && R.npcs[0]) R.npcs[0].spr = 'c.innkeeper';
+      R.keeper = { ko: '케말', en: 'Kemal', role: '성벽 여관 주인', roleEn: 'Wall Inn keeper',
+        lines: [['성벽 여관에 온 걸 환영하네. 카파의 밤은 성벽이 지켜 주지.', 'Welcome to the Wall Inn. The wall keeps Kaffa’s night.'],
+                ['밀수 부두 이야기는 조용히 해 두게. 벽에도 귀가 있으니까.', 'Keep talk of the smuggling quay quiet. Even the walls have ears.']] };
+    }
+  } catch (e) { }
   R.exit = () => m8BackToPort();
   ROOMS[key] = R;
   ROOMST[key] = { x: R.spawn[0], y: R.spawn[1], dir: 'up', ph: 0, mv: false, near: false, nearTalk: null };
@@ -840,11 +855,27 @@ function m8MakeRoom(key, srcKey, kind) {
         S.flags['m8r_' + key] = 1;
         toastRoomHint(T(R.name + ' — 안내인에게 다가가 대화하기', R.name + ' — walk up to the keeper'), 2200);
       }
+      /* 1.1.29 (#31) — 목표 NPC 의 방에 들어서면 자동으로 대화를 시작한다 */
+      if (window.__m8rGoalAuto === key) {
+        window.__m8rGoalAuto = 0;
+        setTimeout(() => { try { if (S.mode === key && typeof m8RoomAutoStart === 'function') m8RoomAutoStart(key, kind); } catch (e) { } }, 820);
+      }
     },
     tick(dt) { roomTick(key, dt); },
     draw() { roomDraw(key, performance.now() / 1000); }
   };
   return R;
+}
+/* 1.1.29 (#31) — 목표 NPC 방에 들어서면 입장과 함께 자동으로 대화(상대 시트)를 연다 */
+function m8RoomAutoStart(key, kind) {
+  if (S.mode !== key) return;
+  const cid = (typeof M8 !== 'undefined' && M8 && M8.id) ? M8.id : ((typeof M8C !== 'undefined' && M8C && M8C.id) ? M8C.id : '');
+  if (kind === 'trade') { try { openTradeSheet(cid, 'buy'); return; } catch (e) { } }
+  if (kind === 'ship' || kind === 'shipyard') { if (typeof m8ShipyardSheet === 'function') { m8ShipyardSheet(); return; } }
+  if (kind === 'guild') { if (typeof m6GuildOpen === 'function') { m6GuildOpen('crew'); return; } }
+  if (kind === 'temple') { if (typeof templeAltar === 'function') { templeAltar(); return; } }
+  if (kind === 'inn') { if (typeof m8RestSheet === 'function') { m8RestSheet(); return; } }
+  try { m8RoomTalk(key, kind); } catch (e) { }
 }
 function m8RoomTalk(key, kind) {
   const st = ROOMST[key];
@@ -933,10 +964,10 @@ function m8BackToPort() {
 function openM8Map() {
   if (typeof openSheet !== 'function') return;
   const P = M8.p;
-  /* 2026-12-22 — 실내에서 지도를 열면 안내 + 「밖으로 나가기」 버튼 */
+  /* 2026-12-22 — 실내에서 지도를 열면 안내 + 「나가기」 버튼 */
   const indoor = (typeof isIndoorMode === 'function') && isIndoorMode();
   const btns = [[T('닫기', 'Close'), closeSheet, 'ghost']];
-  if (indoor) btns.unshift([T('🚪 밖으로 나가기', '🚪 Go outside'), () => { closeSheet(); if (typeof indoorExitNow === 'function') indoorExitNow(); }, 'primary']);
+  if (indoor) btns.unshift([T('🚪 나가기', '🚪 Leave'), () => { closeSheet(); if (typeof indoorExitNow === 'function') indoorExitNow(); }, 'primary']);
   /* 2026-12-23 — 퀘스트 목표 건물(여관·교역소)을 지도 핀과 목록에 표시 */
   const _qk = (typeof m9QuestRoomKinds === 'function') ? m9QuestRoomKinds(M8.id) : null;
   const _goalDoor = (_qk === 'trade' || _qk === 'inn') ? ((P.doors || []).find(dd => dd.kind === _qk) || null) : null;
@@ -962,7 +993,7 @@ function openM8Map() {
   _dlist += '</div>';
   openSheet(T('지도 · ' + P.ko, 'Chart · ' + P.en),
     '<canvas id="m8mapcv" width="620" height="' + Math.round(620 * 761 / P.w + 150) + '" style="width:100%;height:auto;display:block"></canvas>' +
-    (indoor ? '<div class="indoor-note">🏠 ' + T('실내에서는 지도로 이동할 수 없습니다 — 「밖으로 나가기」로 나간 뒤 걸어가세요.', 'Indoors, the map cannot walk you there — tap “Go outside”, then walk with the D-pad.') + '</div>' : '') +
+    (indoor ? '<div class="indoor-note">🏠 ' + T('실내에서는 지도로 이동할 수 없습니다 — 「나가기」로 나간 뒤 걸어가세요.', 'Indoors, the map cannot walk you there — tap “Leave”, then walk with the D-pad.') + '</div>' : '') +
     _dlist +
     '<div id="m8mapInfo" style="margin-top:calc(var(--u)*8);font-size:calc(var(--u)*19);color:#a99a76;line-height:1.45;min-height:calc(var(--u)*46)">' +
     (indoor ? T('지금 실내입니다. 지도는 참고용이며, 밖으로 나가면 걸어 다닐 수 있습니다.', 'You are indoors. This chart is for reference only; go outside to walk.') :
@@ -1079,6 +1110,7 @@ function m8SetActs() {
         const d = (M8.p.doors || []).find(x => x.kind === 'trade');
         if (d) { M8.px = d.x; M8.py = Math.min(d.y + 46, M8.p.walk[0][1] + M8.p.walk[0][3]); m8EnterDoor(d); }
       } },
+    { id: 'supply', kind: 'chip', label: T('보급·수리', 'Supply·Repair'), icon: 'meat', fn: () => { if (typeof openSupplyRepairSheet === 'function') openSupplyRepairSheet(); } },
     { id: 'sail', kind: 'chip', label: T('출항', 'Set sail'), icon: 'compass', fn: openDepart }
   ]);
 }

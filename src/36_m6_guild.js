@@ -750,7 +750,6 @@ function m6GuildOpen(tab) {
       m6AboardCount() + '/' + m6AboardCap() + ' aboard · upkeep ' + num(m6AboardWage()) + ' G/day · growing the fleet adds berths (2 / 3 / 4 / 5)') + '</div>' +
     '<div class="m6btns" id="m6btns"></div>';
   const bb = $('#m6btns');
-  m6Btn(bb, T('닫기', 'Close'), () => { closeSheet(); tavernSetActs && (S.mode === 'tavern') && tavernSetActs(); if (S.mode === 'guild') guildActs(); }, 'ghost');
   wireTabs(id => m6GuildOpen(id));
   wireGuild();
   $('#modal').classList.remove('hidden');

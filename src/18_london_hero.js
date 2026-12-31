@@ -1033,7 +1033,8 @@ function lonZoneStrip() {
   /* 2026-12-23 — Z1~Z5 개발 코드 대신 실제 구역명(2줄까지) */
   const x = CW - 94, y0 = 208, w = 78, h = 66, gap = 10;
   ZBTN.hit.length = 0;
-  for (let i = 0; i < LON_ZONES.length; i++) {
+  /* 1.1.29 (#39) — 구역 버튼은 지도(항구 지도 시트) 안으로 합쳤다. 항구 화면에는 전체/1:1 퀵버튼만 남긴다 */
+  for (let i = 0; i < 0; i++) {
     const z = LON_ZONES[i], y = y0 + i * (h + gap);
     const on = LON.zone === z;
     const hov = ZBTN.hover === i;
@@ -1070,7 +1071,7 @@ function lonZoneStrip() {
   }
   /* 🔍 전체 / 1:1 — 도시 전체를 한눈에 보는 토글 */
   {
-    const y = y0 + LON_ZONES.length * (h + gap) + 6;
+    const y = y0;
     const fit = LON.zoom < lonFitZoom() + 0.06;
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,.45)';

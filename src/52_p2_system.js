@@ -624,11 +624,14 @@ function m9Journal() {
   let _jbody = h;
   if (_jt === 'cast' && typeof m9JournalCastHTML === 'function') _jbody = m9JournalCastHTML();
   else if (_jt === 'clue' && typeof m9JournalClueHTML === 'function') _jbody = m9JournalClueHTML();
+  /* 1.1.29 (#31) — 이름을 「해역 패권」 하나로 통일하면서 두 버튼(스토리 세력 지형 · 자유 항해 라이벌)이 같은 이름으로 나란히 보이지 않게 모드에 맞는 하나만 둔다 */
+  const _isFreeJ = (typeof freeOn === 'function') ? freeOn() : (S && S.gameMode === 'free');
+  const _domBtn = _isFreeJ
+    ? [T('🏴 해역 패권', '🏴 Sea dominance'), () => { closeSheet(); setTimeout(() => { try { if (typeof freeOpenRivalsSheet === 'function') freeOpenRivalsSheet(); } catch (e) { } }, 150); }, 'ghost']
+    : [T('⚖ 해역 패권', '⚖ Sea dominance'), () => { closeSheet(); setTimeout(p2OpenHegemony, 150); }, 'ghost'];
   openSheet(T('항해 일지', 'Ship’s log'), _jtabs + _jbody, [
     [T('📖 증언 장부', '📖 Testimony ledger'), () => { closeSheet(); setTimeout(() => p2OpenLedger('test'), 150); }, 'primary'],
-    [T('⚖ 패권 지도', '⚖ Balance of power'), () => { closeSheet(); setTimeout(p2OpenHegemony, 150); }, 'ghost'],
-    /* 1.1.0 — 해역 패권 지도 (자유 항해의 5해역 라이벌 상단 · 제압 현황) */
-    [T('🏴 해역 패권 지도', '🏴 Sea dominance chart'), () => { closeSheet(); setTimeout(() => { try { if (typeof freeOpenRivalsSheet === 'function') freeOpenRivalsSheet(); } catch (e) { } }, 150); }, 'ghost'],
+    _domBtn,
     /* 1.1.1 — 자유 항해 5대 세계 유적 · 발견 CG · 세계 발견록 도감 */
     [T('🏛 세계 발견록', '🏛 World wonders'), () => { closeSheet(); setTimeout(() => { try { if (typeof wonderOpenCodex === 'function') wonderOpenCodex(); } catch (e) { } }, 150); }, 'ghost'],
     [T('배 조종법 다시보기', 'Sailing guide again'), () => { closeSheet(); setTimeout(() => m9Tut('sea'), 240); }, 'ghost'],
@@ -763,7 +766,7 @@ function p2OpenLedger(tab, sel) {
       'Your deeds — port investment, broken League ships, published testimony, story choices — shift regional influence; crossing 50 or 75 brings word here.') + '</div>';
   }
   openSheet(T('증언 장부', 'Testimony Ledger'), h, [
-    [T('⚖ 패권 지도 보기', '⚖ Balance of power'), () => { closeSheet(); setTimeout(p2OpenHegemony, 120); }, 'primary'],
+    [T('⚖ 해역 패권 보기', '⚖ Sea dominance'), () => { closeSheet(); setTimeout(p2OpenHegemony, 120); }, 'primary'],
     [T('닫기', 'Close'), closeSheet, 'ghost']
   ]);
   document.querySelectorAll('#modalBody [data-p2tab]').forEach(b => {
@@ -832,7 +835,7 @@ function p2OpenHegemony() {
   }
   h += '<div class="p2hint">' + T('영향력은 항구 투자(왕실 +2 · 연맹 -2), 연맹선 격파(왕실 +2 · 연맹 -3 · 조우한 바다의 권역), 해적 소탕(왕실 +1 · 자유 -1), 증언 공표(연맹 -3 · 회색 +2), 이야기의 선택으로 바뀝니다. 함대 지령 — 기함 + 호위 4척(최대 5척).',
       'Influence moves with port investment (Crown +2 · Anchor -2), broken League ships (Crown +2 · Anchor -3, in the region where you met them), pirate sweeps (Crown +1 · Free -1), published testimony (Anchor -3 · Grey +2), and story choices. Fleet decree — flagship plus four escorts (five ships max).') + '</div>';
-  openSheet(T('패권 지도', 'Balance of Power'), h, [
+  openSheet(T('해역 패권', 'Sea dominance'), h, [
     [T('📖 증언 장부 보기', '📖 Testimony ledger'), () => { closeSheet(); setTimeout(() => p2OpenLedger('test'), 120); }, 'primary'],
     [T('닫기', 'Close'), closeSheet, 'ghost']
   ]);

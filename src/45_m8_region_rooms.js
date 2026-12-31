@@ -182,7 +182,8 @@ const M8RR_SPEC = {
             [45, 370, 82, 210], [45, 600, 82, 200], [638, 515, 82, 110], [638, 640, 82, 170],
             [140, 240, 120, 120], [510, 240, 110, 120]],
     door: [280, 862, 150, 40], spawn: [195, 726],
-    npc: { spr: 'c.bank_clerk', x: 386, y: 424, z: 1.95, bob: 1 },
+    /* 1.1.29 (#46) — 상회 서기 로드리고: 초상(rodrigo)과 맞는 서기 스프라이트(guild_clerk)로 통일 */
+    npc: { spr: 'c.guild_clerk', x: 386, y: 424, z: 1.95, bob: 1 },
     talk: { at: [386, 443], head: [386, 290], r: 300 },
     keeper: { ko: '로드리고', en: 'Rodrigo', role: '상회 서기', roleEn: 'Guild clerk',
       lines: [['{city} 콘술라도의 장부는 정확합니다. 계약서를 펼쳐 보시지요.', 'The Consulado of {city} keeps exact books. Let us open the contract.'],
@@ -807,9 +808,9 @@ function m8rrBuild() {
         /* 2026-12-25 — 카운터 건너편(앞)에 서 있을 때도 대화가 걸리도록 방마다 '카운터 앞 대화점'을 하나 더 둔다
            (M8RR_TALK2: 방별 추가 대화점 — 기존 안내인 발밑 대화점은 그대로 둔다) */
         talks: (function () {
-          const arr = [{ id: 'main', at: tk.at, head: tk.head, label_ko: KIND_META[kind].ko, label_en: KIND_META[kind].en }];
+          const arr = [{ id: 'main', at: tk.at, head: tk.head, label_ko: '대화하기', label_en: 'Talk' }];
           const t2 = (typeof M8RR_TALK2 !== 'undefined' && M8RR_TALK2[key]) ? M8RR_TALK2[key] : null;
-          if (t2) arr.push({ id: 'main', at: t2, head: tk.head, label_ko: KIND_META[kind].ko, label_en: KIND_META[kind].en });
+          if (t2) arr.push({ id: 'main', at: t2, head: tk.head, label_ko: '대화하기', label_en: 'Talk' });
           return arr;
         })(),
         talkR: tk.r || 230,
@@ -837,7 +838,7 @@ function m8rrStoryCue(sc) {
     if (typeof ROOMS === 'undefined') return;
     const R = ROOMS['m8rr_iberia_guild'];
     if (!R || !R.npcs || !R.npcs[0]) return;
-    const want = (sc && M8RR_STORY_NPC[sc.id]) ? M8RR_STORY_NPC[sc.id].spr : 'c.bank_clerk';
+    const want = (sc && M8RR_STORY_NPC[sc.id]) ? M8RR_STORY_NPC[sc.id].spr : 'c.guild_clerk';
     if (R.npcs[0].spr !== want) R.npcs[0].spr = want;
   } catch (e) { }
 }

@@ -1103,7 +1103,7 @@ function seaInitFloats() {
   SEA.floatT = 30;
 }
 function seaSalvage(f) {
-  if (!f || !f.alive) return;
+  if (!f || !f.alive) { SEA.nearFloat = null; SEA.actKey = null; try { seaSetActs(); } catch (e) { } try { toast(T('표류물이 이미 사라졌습니다', 'The flotsam has already drifted away'), 1700); } catch (e) { } return; }
   f.alive = false;
   SEA.nearFloat = null;
   const r = Math.random();
@@ -1814,7 +1814,7 @@ SCENES.sea = {
       else if (SEA.nearWonder) { setActLabel('act', T('🧭 상륙 조사', 'Land here')); setActDisabled('act', false); }
       else if (SEA.nearRuin) { setActLabel('act', T('유적 상륙', 'Land at the ruin')); setActDisabled('act', false); }
       else if (SEA.nearFloat) { setActLabel('act', T('건져 올리기', 'Salvage')); setActDisabled('act', false); }
-      else { setActDisabled('act', false); }
+      else { setActLabel('act', T('탐색', 'Look around')); setActDisabled('act', false); }
     }
     if (SEA.near && SEA.auto && (!SEA.target || SEA.near.id === SEA.target.id)) {
       /* 목적지 항구 정박지 260px 안에 들면 자동항해 종료 (마을 거리만으로 일찍 서지 않는다) */
@@ -2839,7 +2839,10 @@ function seaDoAct() {
   } else if (SEA.nearRuin && typeof m7FromSea === 'function') {
     m7FromSea();
   } else if (SEA.nearFloat) {
-    seaSalvage(SEA.nearFloat);
+    /* 1.1.29 (#48) — 표류물이 이미 사라졌는데 라벨만 남아 있으면 무반응으로 보였다: 반드시 반응을 준다 */
+    const f0 = SEA.nearFloat;
+    if (f0 && f0.alive) seaSalvage(f0);
+    else { SEA.nearFloat = null; SEA.actKey = null; seaSetActs(); toast(T('표류물이 이미 사라졌습니다 — 주변을 다시 살펴보세요', 'The flotsam has already drifted away — look around again'), 1900); }
   } else {
     /* 2026-12-23 — 항구에서 멀 때 눌러도 아무 반응 없던 것: 현재 거리와 필요 거리를 분명히 알려 준다 */
     const ni = seaNearInfo();
@@ -2858,7 +2861,8 @@ function seaDoAct() {
 }
 function seaSetActs() {
   setActs([
-    { id: 'act', kind: 'act', label: SEA.near ? T('입항', 'Enter port') : (SEA.nearWonder ? T('🧭 상륙 조사', 'Land here') : (SEA.nearRuin ? T('유적 상륙', 'Land') : T('건져 올리기', 'Salvage'))), icon: 'chest', fn: seaDoAct },
+    /* 1.1.29 (#48) — 기본 라벨은 「탐색」. 예전에는 아무것도 가까이 없을 때도 「건져 올리기」가 떠서 눌러도 무반응처럼 보였다 */
+    { id: 'act', kind: 'act', label: SEA.near ? T('입항', 'Enter port') : (SEA.nearWonder ? T('🧭 상륙 조사', 'Land here') : (SEA.nearRuin ? T('유적 상륙', 'Land') : (SEA.nearFloat ? T('건져 올리기', 'Salvage') : T('탐색', 'Look around')))), icon: 'chest', fn: seaDoAct },
     { id: 'auto', kind: 'act', label: SEA.auto ? T('자동항해 중', 'Auto-sailing') : T('자동항해', 'Auto-sail'), icon: 'compass', on: SEA.auto, brass: true, fn: () => {
         if (SEA.auto) {
           SEA.auto = false; SEA.target = null; NAV.path = null; SEA.via = null; SEA._viaTried = null;
@@ -3454,8 +3458,8 @@ function chartPortsList() {
   const you = (typeof chartYouPos === 'function') ? chartYouPos() : SEA.ship;
   ports.sort((a, b) => { const d = pr(a) - pr(b); if (d) return d; return seaDist(a.x, a.y, you.x, you.y) - seaDist(b.x, b.y, you.x, you.y); });
   let html = '<div style="font-size:calc(var(--u)*13.5);color:#a99a76;margin-bottom:calc(var(--u)*5)">' +
-    T((R.id === 'all' ? '전체' : R.ko + ' 권역') + ' · 발견한 항구 ' + ports.length + '곳 — 지도 위의 항구나 아래 항구 버튼을 누르면 그 항구로 자동항해 출발 (파란 표식 = 지금 있는 자리)',
-      (R.id === 'all' ? 'All' : R.en) + ' · ' + ports.length + ' discovered harbours — tap a port on the chart or a port button below to sail there (blue marker = where you are)') + '</div>';
+    T((R.id === 'all' ? '전체' : R.ko + ' 권역') + ' · 발견한 항구 ' + ports.length + '곳 — 아래 항구 버튼을 누르면 자동항해로 출발 (파란 표식 = 지금 있는 자리)',
+      (R.id === 'all' ? 'All' : R.en) + ' · ' + ports.length + ' discovered harbours — tap a port button below to sail there (blue marker = where you are)') + '</div>';
   /* 1.1.13 — 소문 들은 세계 유적의 🧭 수색 구역 안내 줄 (자동항해 목록에는 넣지 않는다) */
   try { if (typeof wonderChartZoneNote === 'function') html += wonderChartZoneNote(rid); } catch (e) { }
   if (!ports.length && !ruinSeen && !qp) {
@@ -3498,24 +3502,25 @@ function chartPortsList() {
   html += '</div>';
   box.innerHTML = html;
   CHART.lastButtons = ports.map(p => p.id).concat(ruinSeen ? ['serpent'] : []);
+  /* 1.1.29 (#34) — 자동항해 진입점 단일화: 세계 해도의 항구 선택도 자동항해 시트·바다 「자동항해」와 같은 관문(seaAutoSailAsk)을 탄다.
+     항구·실내에서 눌러도 「채우고 출항」 확인을 거쳐 곧장 출항·자동항해한다(예전엔 바다에서만 된다는 안내만 떴다) */
   box.querySelectorAll('[data-chartruin]').forEach(b => {
     b.onclick = () => {
       if (typeof M7_RUIN === 'undefined') return;
-      if (S.mode !== 'sea') { toast(T('지금은 항해 중이 아닙니다 — 바다에서만 자동항해를 시작할 수 있습니다. 먼저 출항하세요.', 'Not at sea — auto-sail works only while sailing. Set sail first.'), 2200); return; }
       CHART.sel = 'serpent';
-      seaAutoSailAsk(M7_RUIN);
-      drawChart(); chartPortsList();
-      if (S.mode === 'sea') closeSheet();
+      if (S.mode === 'sea') { seaAutoSailAsk(M7_RUIN); drawChart(); chartPortsList(); closeSheet(); }
+      else { closeSheet(); setTimeout(() => { try { seaAutoSailAsk(M7_RUIN); } catch (e) { } }, 160); }
     };
   });
   box.querySelectorAll('[data-chartport]').forEach(b => {
     b.onclick = () => {
       const p = SEA.ports.find(x => x.id === b.getAttribute('data-chartport')); if (!p) return;
-      if (S.mode !== 'sea') { toast(T('지금은 항해 중이 아닙니다 — 바다에서만 자동항해를 시작할 수 있습니다. 먼저 출항하세요.', 'Not at sea — auto-sail works only while sailing. Set sail first.'), 2200); return; }
+      const _here = (S.mode === 'sea') ? (SEA.near ? SEA.near.id : null) : (((typeof m9PortId === 'function') ? m9PortId() : '') || null);
+      if (_here && p.id === _here) { toast(T('지금 이 항구에 있습니다 — 다른 목적지를 고르세요', 'You are already at this harbour — pick another destination'), 1800); return; }
       CHART.sel = p.id;
-      seaAutoSailAsk(p);
-      drawChart(); chartPortsList();
-      if (S.mode === 'sea') closeSheet();
+      if (!p.seen) p.seen = true;
+      if (S.mode === 'sea') { seaAutoSailAsk(p); drawChart(); chartPortsList(); closeSheet(); }
+      else { closeSheet(); setTimeout(() => { try { seaAutoSailAsk(p); } catch (e) { } }, 160); }
     };
   });
 }

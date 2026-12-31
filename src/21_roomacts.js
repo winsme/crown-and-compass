@@ -98,6 +98,39 @@ function wellsSupplySheet() {
      [T('닫기', 'Close'), closeSheet, 'ghost']]);
 }
 
+/* ---------------- 1.1.29 (#35) 항구 화면 고정 「보급·수리」 시트 ----------------
+   식량·물·선체 상태를 한곳에서 보고 바로 채운다. 항구 화면 하단 버튼(교역소 옆)과 출항 시트의 부족 안내에서 연결된다. */
+function openSupplyRepairSheet() {
+  trInit();
+  const fc = supplyFillCost();
+  const hp = Math.round(S.hull / S.hullMax * 100);
+  const sp = Math.round((S.sailHp || 0) / (S.sailMax || 200) * 100);
+  const rc = (typeof m6RepairCost === 'function') ? m6RepairCost(300) : 300;
+  const needRepair = S.hull < S.hullMax - 0.5 || (S.sailHp || 0) < (S.sailMax || 200) - 0.5;
+  const fLow = S.food <= foodMax() * 0.2 + 0.001, wLow = S.water <= waterMax() * 0.2 + 0.001;
+  const line = (k, v, col) => '<div style="display:flex;justify-content:space-between;align-items:baseline;padding:calc(var(--u)*6) 0;border-bottom:calc(var(--u)*1) solid rgba(201,163,83,.18)">' +
+    '<span style="color:#b9a97f;font-size:calc(var(--u)*18)">' + k + '</span><span style="font-weight:800;color:' + (col || '#ffe6ab') + ';font-size:calc(var(--u)*20)">' + v + '</span></div>';
+  const html =
+    line(T('식량', 'Food'), ((typeof storeNum === 'function') ? storeNum(S.food) : Math.round(S.food || 0)) + ' / ' + Math.round(foodMax()) + ' · ' + T('남은 ', '') + daysTxt(foodDays()), fLow ? '#ff9d7a' : '#8ee39a') +
+    line(T('물', 'Water'), ((typeof storeNum === 'function') ? storeNum(S.water) : Math.round(S.water || 0)) + ' / ' + Math.round(waterMax()) + ' · ' + T('남은 ', '') + daysTxt(waterDays()), wLow ? '#ff9d7a' : '#8ee39a') +
+    line(T('선체·돛', 'Hull · sails'), T('선체 ' + hp + '% · 돛 ' + sp + '%', 'hull ' + hp + '% · sails ' + sp + '%'), (hp < 50 || sp < 50) ? '#ff9d7a' : '#8ee39a') +
+    line(T('예비 목재', 'Spare timber'), (S.planks || 0) + ' / ' + (S.planksMax || 5), (S.planks || 0) <= 0 ? '#ff9d7a' : '#ffe6ab') +
+    ((fLow || wLow) ? '<p style="color:#ff9d7a;font-weight:700;font-size:calc(var(--u)*17);margin-top:calc(var(--u)*6)">⚠ ' + T('식량·물이 20% 아래입니다 — 먼 바다로 나가기 전에 채우세요.', 'Food or water below 20% — fill up before heading out.') + '</p>' : '') +
+    '<p style="font-size:calc(var(--u)*16);color:#8d7f5e;margin-top:calc(var(--u)*6)">' + T('보급은 어느 항구에서나, 수리는 이 화면에서 바로 됩니다.', 'Supplies any harbour · repair right here.') + '</p>';
+  openSheet(T('보급 · 수리', 'Supplies & repair'), html, [
+    [fc ? T('🍗 1탭 가득 보급 (' + num(fc) + ' G)', '🍗 One-tap resupply (' + num(fc) + ' G)') : T('🍗 식량·물 가득', '🍗 Stores full'), () => { if (fc) { if (supplyFillAll()) openSupplyRepairSheet(); } else toast(T('식량과 물이 이미 가득 찼습니다', 'Stores and water are already full')); }, 'primary'],
+    [needRepair ? T('🔧 선체·돛 수리 (' + num(rc) + ' G)', '🔧 Repair hull & sails (' + num(rc) + ' G)') : T('🔧 수리 필요 없음', '🔧 Nothing to repair'), () => {
+      if (!needRepair) { toast(T('선체와 돛이 이미 온전합니다', 'Hull and sails are already sound')); return; }
+      if (S.gold < rc) { toast(T('금화가 부족합니다', 'Not enough gold')); return; }
+      S.gold -= rc; S.hull = S.hullMax; S.sailHp = S.sailMax || 200;
+      advanceTime(240); syncHUD();
+      toast(T('선체와 돛을 완전히 수리했습니다 — 선체 ' + Math.round(S.hull) + '/' + S.hullMax + ' (' + Math.round(S.hull / S.hullMax * 100) + '%)', 'Hull and sails fully repaired — hull ' + Math.round(S.hull) + '/' + S.hullMax + ' (' + Math.round(S.hull / S.hullMax * 100) + '%)'), 2400);
+      openSupplyRepairSheet();
+    }, 'ghost'],
+    [T('⛵ 출항 준비', '⛵ Departure'), () => { closeSheet(); setTimeout(openDepart, 140); }, 'ghost']
+  ]);
+  try { window.__reopenSheet = openSupplyRepairSheet; } catch (e) { }
+}
 /* ---------------- 출항 ---------------- */
 let DEPART_PORT = 'london';
 function openDepart() {
@@ -131,7 +164,8 @@ function openDepart() {
     line(T('예비 목재', 'Spare timber'), (S.planks || 0) + ' / ' + (S.planksMax || 5), (S.planks || 0) <= 0 ? '#ff9d7a' : '#ffe6ab') +
     line(T('적재', 'Cargo'), used + ' / ' + cmax + T('칸', ' load') + (bs ? ' · ' + T('예상 순익 ', 'Estimated profit ') + (bs.exp >= 0 ? '+' : '') + num(bs.exp) + ' G (' + trPortName(bs.pid) + ')' : '')) +
     line(T('풍향', 'Wind'), wind) +
-    (fLow || wLow ? '<div class="sep"></div><p style="color:#ff9d7a;font-weight:700;font-size:calc(var(--u)*17)">⚠ ' + T((fLow ? '식량' : '') + (fLow && wLow ? '·' : '') + (wLow ? '물' : '') + '이 20% 아래입니다 — 먼 바다로 나가기 전에 보급을 채우세요.', (fLow ? 'Food' : '') + (fLow && wLow ? ' and ' : '') + (wLow ? 'water' : '') + ' below 20% — resupply before heading out.') + '</p>' : '') +
+    (fLow || wLow ? '<div class="sep"></div><p style="color:#ff9d7a;font-weight:700;font-size:calc(var(--u)*17)">⚠ ' + T((fLow ? '식량' : '') + (fLow && wLow ? '·' : '') + (wLow ? '물' : '') + '이 20% 아래입니다 — 먼 바다로 나가기 전에 보급을 채우세요.', (fLow ? 'Food' : '') + (fLow && wLow ? ' and ' : '') + (wLow ? 'water' : '') + ' below 20% — resupply before heading out.') + '</p>' +
+      '<button type="button" class="trb" data-open-supply="1" style="width:100%;height:calc(var(--u)*50);font-size:calc(var(--u)*20);font-weight:800;margin-top:calc(var(--u)*5)">🛠 ' + T('보급·수리 열기', 'Open supply & repair') + '</button>' : '') +
     '<div class="sep"></div><p style="font-size:calc(var(--u)*16);color:#8d7f5e">' +
     /* 2026-12-24(6차) — 예비 목재가 5/5 인데도 '예비 목재가 없습니다'가 뜨던 문구 분리 */
     ((S.planks || 0) <= 0 ? T('예비 목재가 없습니다. 조선소에서 예비 목재를 채우고 떠나는 편이 좋습니다.', 'No spare timber. Restock at the shipyard before heading out.')
@@ -140,12 +174,15 @@ function openDepart() {
   openSheet(T('출항 준비 · 닻을 올리기 전', 'Departure — before weighing anchor'), html,
     [['⚓ 닻을 올리고 출항', departNow, 'primary'],
      /* 2026-12-24(9차) — 목적지를 고르면 예상 항해에 모자란 식량·물을 「채우고 출항」 1탭으로 채워 곧바로 자동항해 */
-     [T('🧭 목적지 골라 「채우고 출항」', '🧭 Pick a destination · Restock & Sail'), () => { closeSheet(); if (typeof openAutoSailSheet === 'function') openAutoSailSheet(); }, 'ghost'],
+     [T('🧭 자동항해 · 목적지 고르기', '🧭 Auto-sail · Pick a destination'), () => { closeSheet(); if (typeof openAutoSailSheet === 'function') openAutoSailSheet(); }, 'ghost'],
      [fc ? T('🍗 1탭 가득 보급 (' + fc + ' G)', '🍗 One-tap resupply (' + fc + ' G)') : T('🍗 식량·물 가득', '🍗 Stores full'), () => { if (fc) { if (supplyFillAll()) openDepart(); } else toast(T('식량과 물이 이미 가득 찼습니다', 'Stores and water are already full')); }, 'ghost'],
      /* 2026-12-24(6차) — 예전에는 항구 화면으로 돌아가기만 해 정비 시트가 열리지 않았다(도시 항구는 m8port 로 잘못 진입).
         이제 이 자리에서 조선소 정비 시트(수리·예비 목재·개조)를 바로 연다 — 금화 차감·선체 회복이 실제로 적용된다. */
      [T('조선소에서 정비하기', 'Refit at the shipyard'), () => { closeSheet(); if (typeof m8ShipyardSheet === 'function') { m8ShipyardSheet(); return; } try { (DEPART_PORT === 'plymouth' ? SCENES.ply_shipyard : SCENES.shipyard).enter(); } catch (e) { } }, 'ghost'],
      ['아직은 아니다', closeSheet, 'ghost']]);
+  /* 1.1.29 (#35) — 부족 안내에서 보급·수리로 바로 연결 */
+  const _sb = document.querySelector('#modalBody [data-open-supply]');
+  if (_sb) _sb.onclick = () => { closeSheet(); setTimeout(() => { try { openSupplyRepairSheet(); } catch (e) { } }, 140); };
 }
 function departNow() {
   closeSheet();

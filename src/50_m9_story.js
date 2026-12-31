@@ -1303,7 +1303,7 @@ function m9Journal() {
     [T('배 조종법 다시보기', 'Sailing guide again'), () => { closeSheet(); setTimeout(() => m9Tut('sea'), 260); }, 'ghost'],
     [T('걷기·문 안내 다시보기', 'Walking & doors again'), () => { closeSheet(); setTimeout(() => m9Tut('city'), 260); }, 'ghost'],
     /* 1.1.0 — 해역 패권 지도 (자유 항해의 5해역 라이벌 상단) 진입 버튼 */
-    [T('🏴 해역 패권 지도', '🏴 Sea dominance chart'), () => { closeSheet(); setTimeout(() => { try { if (typeof freeOpenRivalsSheet === 'function') freeOpenRivalsSheet(); } catch (e) { } }, 200); }, 'ghost'],
+    [T('🏴 해역 패권', '🏴 Sea dominance'), () => { closeSheet(); setTimeout(() => { try { if (typeof freeOpenRivalsSheet === 'function') freeOpenRivalsSheet(); } catch (e) { } }, 200); }, 'ghost'],
     [T('설정 · 저장', 'Settings & save'), () => { closeSheet(); setTimeout(m9Settings, 200); }, 'primary'],
     [T('닫기', 'Close'), closeSheet, 'ghost']
   ]);
@@ -1443,6 +1443,21 @@ function m9SaveSlot(n) {
 }
 function m9HasSaveSlot(n) { return !!m9SaveInfo(n); }
 function m9HasSave() { return !!m9SaveInfo(); }
+/* 1.1.29 (#42) — 세이브 표시를 내부 씬 번호('26씬') 대신 장면 이름으로: '2부 · 봉쇄의 바다' */
+function m9SaveSceneName(d) {
+  try {
+    const ALL = m9Scenes(); if (!ALL || !ALL.length || !d) return '';
+    const total = ALL.length;
+    const beat = clamp(d.beat | 0, 0, total);
+    if (beat >= total) return T('4부 완료', 'Part Four complete');
+    const sc = ALL[Math.min(beat, total - 1)] || {};
+    const P2S = window.P2_START || 25, P3S = window.P3_START || 55, P4S = window.P4_START || 95;
+    const part = beat >= P4S ? 4 : beat >= P3S ? 3 : beat >= P2S ? 2 : 1;
+    const pl = LANG === 'en' ? ['Part One', 'Part Two', 'Part Three', 'Part Four'][part - 1] : (part + '부');
+    const ti = sc.title ? (LANG === 'en' ? (sc.title.en || sc.title.ko) : sc.title.ko) : '';
+    return pl + (ti ? ' · ' + ti : '');
+  } catch (e) { return ''; }
+}
 function m9Continue(slot) {
   const info = m9SaveInfo(slot);
   if (!info) { toast(T('저장된 항해가 없습니다 — 새 항해를 시작합니다', 'No saved voyage — starting anew'), 2200); return m9NewGame(); }
@@ -1614,7 +1629,7 @@ function m9StartNew() {
   if (!info) return m9NewGame();
   const d = info.d || {};
   const when = info.when;
-  const where = d.beat != null ? T('스토리 진행 ' + ((d.beat | 0) + 1) + '씬', 'Story scene ' + ((d.beat | 0) + 1)) : '';
+  const where = d.beat != null ? m9SaveSceneName(d) : '';
   openSheet(T('새 항해', 'New voyage'),
     '<p>' + T('이미 항해가 저장되어 있습니다.', 'You already have a saved voyage.') + '</p>' +
     '<p style="font-size:calc(var(--u)*19);color:#c9b78f">' + T('저장 일시', 'Saved') + ': <b class="gold">' + when + '</b>' + (where ? ' · ' + where : '') + '</p>' +

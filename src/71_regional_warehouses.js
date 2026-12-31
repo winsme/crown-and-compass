@@ -836,11 +836,11 @@ function whRoomDef(pid) {
     solid: [[0, G.top, 720, G.counterH], [0, 0, 26, 960], [694, 0, 26, 960], G.cratesL.slice(), G.cratesR.slice()],
     door: [285, 812, 150, 60], spawn: [360, 845],
     npcs: [{ spr: B.dot, x: 360, y: G.top, z: B.dotZ, bob: true }],
-    talks: [{ id: 'wh', at: [360, 560], head: [360, G.top - 104], label: '창고 업무', label_ko: '창고 업무', label_en: 'Warehouse' }],
+    talks: [{ id: 'wh', at: [360, 560], head: [360, G.top - 104], label: '대화하기', label_ko: '대화하기', label_en: 'Talk' }],
     flick: G.flick, talkR: 250, kind: 'wh', port: pid
   };
 }
-const WH_TALK_EN = { '창고 업무': 'Warehouse', '대화하기': 'Talk' };
+const WH_TALK_EN = { '대화하기': 'Talk' };
 
 function whRoomActs() {
   setActs([
@@ -899,7 +899,7 @@ function whRoomsInit() {
     ROOMS[key] = whRoomDef(pid);
   }
   if (typeof M8_ROOMNAME !== 'undefined' && !M8_ROOMNAME.wh) {
-    M8_ROOMNAME.wh = { ko: '창고', en: 'Warehouse', npc_ko: '창고지기', npc_en: 'Warehouse keeper', label_ko: '창고 업무', label_en: 'Warehouse' };
+    M8_ROOMNAME.wh = { ko: '창고', en: 'Warehouse', npc_ko: '창고지기', npc_en: 'Warehouse keeper', label_ko: '대화하기', label_en: 'Talk' };
   }
 }
 

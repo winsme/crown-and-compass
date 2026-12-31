@@ -11,10 +11,10 @@ const M8C = { id: '', d: null, px: 0, py: 0, dir: 'down', bob: 0, mv: false, wal
 
 /* 실내 이름표 — 조선소·상회·명소 추가 (m8MakeRoom 이 읽는다) */
 if (typeof M8_ROOMNAME !== 'undefined') {
-  M8_ROOMNAME.ship = { ko: '조선소', en: 'Shipyard', npc_ko: '배 목수', npc_en: 'Shipwright', label_ko: '조선소 이야기', label_en: 'Shipyard' };
-  M8_ROOMNAME.guild = { ko: '상회', en: 'Guild hall', npc_ko: '상회 서기', npc_en: 'Guild clerk', label_ko: '상회 이야기', label_en: 'Guild' };
-  M8_ROOMNAME.temple = { ko: '성전', en: 'Basilica', npc_ko: '사제', npc_en: 'Priest', label_ko: '기도하기', label_en: 'Pray' };
-  M8_ROOMNAME.throne = { ko: '알현실', en: 'Presence chamber', npc_ko: '시종장', npc_en: 'Chamberlain', label_ko: '알현', label_en: 'Audience' };
+  M8_ROOMNAME.ship = { ko: '조선소', en: 'Shipyard', npc_ko: '배 목수', npc_en: 'Shipwright', label_ko: '대화하기', label_en: 'Talk' };
+  M8_ROOMNAME.guild = { ko: '상회', en: 'Guild hall', npc_ko: '상회 서기', npc_en: 'Guild clerk', label_ko: '대화하기', label_en: 'Talk' };
+  M8_ROOMNAME.temple = { ko: '성전', en: 'Basilica', npc_ko: '사제', npc_en: 'Priest', label_ko: '대화하기', label_en: 'Talk' };
+  M8_ROOMNAME.throne = { ko: '알현실', en: 'Presence chamber', npc_ko: '시종장', npc_en: 'Chamberlain', label_ko: '대화하기', label_en: 'Talk' };
 }
 /* 건물 안내인 대화 (m8RoomTalk 확장) — 권역·건물·도시별 이름·역할·대사 */
 /* 2026-12-20 — 남극 빙하 정박지(antarctica): 극지 발견물 기록(황제펭귄·대왕고래·남극광) + 오두막/창고 무료 빙하 식수 보충 */
@@ -62,7 +62,7 @@ if (typeof m8RoomTalk === 'function') {
     const polarOpt = (M8C.id === 'antarctica') ? [{ label: T('빙하 식수 가득 채우기 (무료)', 'Fill water from the glacier (free)'), fn: () => { closeDialog(); m8cGlacierWaterFill(); } }] : [];
     if (kind === 'trade') {
       say(nm, body, polarOpt.concat([
-        { label: T('교역하기 — 매입 · 매도', 'Trade — buy & sell'), icon: 'coin', fn: () => { closeDialog(); openTradeSheet(M8C.id, 'buy'); } },
+        { label: T('교역하기', 'Trade'), icon: 'coin', fn: () => { closeDialog(); openTradeSheet(M8C.id, 'buy'); } },
         { label: T('시세표 보기', 'Price board'), icon: 'chart', fn: () => { closeDialog(); openTradeSheet(M8C.id, 'prices'); } },
         { label: T('닫기', 'Close'), fn: closeDialog }
       ]), rl);
@@ -1275,11 +1275,13 @@ function m8cQuestHere() {
   } catch (e) { return null; }
 }
 function m8cEnterDoor(dd) {
+  try { if (typeof toastClear === 'function') toastClear(); } catch (e) { }
   /* 2026-12-23(4차) — 문에 들어가는 순간 자동이동 상태를 확실히 끝낸다(나와서 다시 이어 걸어 들어가는 루프 방지) */
   M8C._path = null; M8C._goto = null; M8C.mv = false; M8C._stallT = 0; M8C._bestD = 1e9; M8C._retry = 0;
   const srcKey = m8cRoomSrc(dd);
   const kind = dd.kind === 'landmark' ? dd.room : dd.kind;
   /* 1.1.29 (#19) — 이 도시에 목표 건물이 있는데 다른 건물에 들어가면 짧게 알린다 */
+  let _goalOk = false;
   try {
     const q = m8cQuestHere();
     if (q && q.city === M8C.id) {
@@ -1287,6 +1289,7 @@ function m8cEnterDoor(dd) {
       else {
         const want = q.roomKind;
         const ok = kind === want || dd.room === want || (want === 'shipyard' && dd.kind === 'ship');
+        _goalOk = ok;
         if (!ok) { const nm = m8cGoalKindName(want); toast(T('목표는 ' + nm.ko + '입니다 — 여기가 아닙니다.', 'Your goal is the ' + nm.en + ' — not here.'), 2500); }
       }
     }
@@ -1304,6 +1307,12 @@ function m8cEnterDoor(dd) {
       if (typeof ROOMST !== 'undefined' && ROOMST[key]) { ROOMST[key].x = R.spawn[0]; ROOMST[key].y = R.spawn[1]; }
       const _e0 = SCENES[key].enter;
       SCENES[key].enter = function () { _e0.call(this); if (typeof bgmFor === 'function') bgmFor(key); };
+      /* 1.1.29 (#31) — 목표 NPC 의 방에 들어서면 자동으로 대화(상대 시트)를 연다 */
+      if (_goalOk) window.__m8rGoalAuto = key;
+      /* 1.1.29 (#43) — 실내 배경이 올 때까지 기다렸다가 페이드(검은 화면 방지) */
+      try {
+        if (R.bg && typeof window.__whenVoyageReady === 'function') { window.__whenVoyageReady([R.bg], () => { fadeTo(() => SCENES[key].enter()); }); return; }
+      } catch (e) { }
       fadeTo(() => SCENES[key].enter());
       return;
     }
@@ -1397,30 +1406,31 @@ function openM8CityMap() {
   });
   listHtml += '</div>';
   if (d.dock) {
-    listHtml += '<button type="button" data-m8dock="1" style="width:100%;text-align:left;margin-top:calc(var(--u)*5);padding:calc(var(--u)*7) calc(var(--u)*9);border-radius:calc(var(--u)*7);border:calc(var(--u)*1.4) solid rgba(120,210,205,.75);background:rgba(18,54,58,.72);color:#d8fbf6;font-family:Hahmlet,serif;font-weight:700;font-size:calc(var(--u)*17);cursor:pointer">⚓ ' + T('출항 잔교로 걸어가기', 'Walk to the sail jetty') + '</button>';
+    listHtml += '<button type="button" data-m8dock="1" style="width:100%;text-align:left;margin-top:calc(var(--u)*5);padding:calc(var(--u)*7) calc(var(--u)*9);border-radius:calc(var(--u)*7);border:calc(var(--u)*1.4) solid rgba(120,210,205,.75);background:rgba(18,54,58,.72);color:#d8fbf6;font-family:Hahmlet,serif;font-weight:700;font-size:calc(var(--u)*17);cursor:pointer">⚓ ' + T('출항하기', 'Set sail') + '</button>';
   }
   const h = '<div class="m8cmap">' +
     (uri ? '<img class="m8cimg" src="' + uri + '" alt="">' : '<div class="m8cimg" style="background:#0c1727"></div>') +
     zones + pins + '</div>' +
-    (indoor ? '<div class="indoor-note">🏠 ' + T('실내에서는 지도로 이동할 수 없습니다 — 「밖으로 나가기」로 나간 뒤 다시 고르세요. (핀은 비활성)', 'Indoors, the map cannot walk you there — tap “Go outside”, then pick a destination. (Pins disabled)') + '</div>' : '') +
+    (indoor ? '<div class="indoor-note">🏠 ' + T('실내에서는 지도로 이동할 수 없습니다 — 「나가기」로 나간 뒤 다시 고르세요. (핀은 비활성)', 'Indoors, the map cannot walk you there — tap “Leave”, then pick a destination. (Pins disabled)') + '</div>' : '') +
     listHtml +
     '<div class="trnote">' + (indoor ? T('지금 실내입니다. 지도는 참고용입니다.', 'You are indoors. This chart is for reference only.') :
-      T('1:1 도시 지도 — 번호 핀 = 건물 문 · ⚓ = 출항 잔교 · ⦿ = 나의 위치 · 🎯 금빛 핀 = 퀘스트 목표. 핀을 누르면 걸어 갑니다(방향키를 누르면 멈춤).',
-      'City 1:1 chart — numbered pins are doors · ⚓ = sail jetty · ⦿ you · 🎯 gold pin = quest goal. Tap a pin to walk there (a direction key stops the walk).')) + '</div>';
+      T('1:1 도시 지도 — 번호 핀 = 건물 문 · ⚓ = 출항 · ⦿ = 나의 위치 · 🎯 금빛 핀 = 퀘스트 목표. 핀·목록을 누르면 바로 들어갑니다.',
+      'City 1:1 chart — numbered pins are doors · ⚓ = sail · ⦿ you · 🎯 gold pin = quest goal. Tap a pin or list item to enter at once.')) + '</div>';
   const btns = [[T('닫기', 'Close'), closeSheet, 'ghost']];
-  if (indoor) btns.unshift([T('🚪 밖으로 나가기', '🚪 Go outside'), () => { closeSheet(); if (typeof indoorExitNow === 'function') indoorExitNow(); }, 'primary']);
+  if (indoor) btns.unshift([T('🚪 나가기', '🚪 Leave'), () => { closeSheet(); if (typeof indoorExitNow === 'function') indoorExitNow(); }, 'primary']);
   openSheet(T(M8C.d.ko + ' 도시 지도', M8C.d.en + ' City Chart'), h, btns);
   setTimeout(() => {
     const sheet = document.querySelector('#modal .sheet');
     if (!sheet) return;
     const walkDoor = (dd) => {
-      if (indoor) { try { toast(T('실내에서는 지도로 이동할 수 없습니다 — 밖으로 나가세요', 'Indoors: the map cannot walk you — go outside first'), 2000); } catch (e) { } return; }
+      if (indoor) { try { toast(T('실내에서는 지도로 이동할 수 없습니다 — 「나가기」를 누르세요', 'Indoors: the map cannot walk you — tap “Leave” first'), 2000); } catch (e) { } return; }
+      /* 1.1.29 (#32) — 건물 버튼·핀은 즉시 입장한다(걸어가는 것을 강제하지 않는다 — 걷기는 분위기용) */
       closeSheet();
-      /* 2026-12-23(4차) — 토스트는 지금 누른 그 목적지를 그대로 보여 준다 */
       const _kk = dd.kind === 'landmark' ? (dd.room || 'temple') : dd.kind;
       const _nm = KNAME[_kk] || KNAME.landmark;
-      try { toast(T('「' + T(_nm.ko, _nm.en) + '」 앞으로 걸어갑니다', 'Walking to the ' + _nm.en), 1700); } catch (e) { }
-      m8cWalkTo(dd.x * d.w, (dd.ap != null ? dd.ap : dd.y * d.h + 34), () => m8cEnterDoor(dd));
+      try { toast(T('「' + T(_nm.ko, _nm.en) + '」로 들어갑니다', 'Entering the ' + _nm.en), 1400); } catch (e) { }
+      M8C.px = dd.x * d.w; M8C.py = (dd.ap != null ? dd.ap : dd.y * d.h + 34);
+      m8cEnterDoor(dd);
     };
     const els = sheet.querySelectorAll('.m8cp:not(.sp):not(.me)');
     els.forEach((el, i) => {
@@ -1432,10 +1442,11 @@ function openM8CityMap() {
     });
     const walkDock = () => {
       if (!d.dock) return;
-      if (indoor) { try { toast(T('실내에서는 지도로 이동할 수 없습니다 — 밖으로 나가세요', 'Indoors: the map cannot walk you — go outside first'), 2000); } catch (e) { } return; }
+      if (indoor) { try { toast(T('실내에서는 지도로 이동할 수 없습니다 — 「나가기」를 누르세요', 'Indoors: the map cannot walk you — tap “Leave” first'), 2000); } catch (e) { } return; }
       closeSheet();
-      try { toast(T('⚓ 출항 잔교로 걸어갑니다', 'Walking to the sail jetty'), 1700); } catch (e) { }
-      m8cWalkTo(d.dock[0] * d.w, d.dock[1] * d.h, () => { try { openDepart(); } catch (e) { } });
+      try { toast(T('⚓ 출항 준비', 'Ready to sail'), 1300); } catch (e) { }
+      M8C.px = d.dock[0] * d.w; M8C.py = d.dock[1] * d.h;
+      try { openDepart(); } catch (e) { }
     };
     const dp = sheet.querySelector('#m8cdockpin');
     if (dp) { if (indoor) dp.classList.add('dis'); dp.addEventListener('click', walkDock); }
@@ -1817,6 +1828,7 @@ SCENES.m8city = {
           const dd = M8C.d.doors.find(x => x.kind === 'trade');
           if (dd) { M8C.px = dd.x * M8C.d.w; M8C.py = dd.y * M8C.d.h + 40; m8cEnterDoor(dd); }
         } },
+      { id: 'supply', kind: 'chip', label: T('보급·수리', 'Supply·Repair'), icon: 'meat', fn: () => { if (typeof openSupplyRepairSheet === 'function') openSupplyRepairSheet(); } },
       { id: 'sail', kind: 'chip', label: T('출항', 'Set sail'), icon: 'compass', fn: openDepart }
     ]);
     if (typeof bgmFor === 'function') bgmFor('m8city');
@@ -1974,7 +1986,7 @@ function m8cDraw() {
     ctx.fillStyle = '#ffe6ab';
     ctx.font = '600 22px "Hahmlet",serif';
     ctx.textAlign = 'center';
-    ctx.fillText(T('도시를 불러오는 중…', 'Loading the city…'), CW / 2, band.top + band.h / 2);
+    ctx.fillText(T('항해를 준비하는 중…', 'Preparing the voyage…'), CW / 2, band.top + band.h / 2);
     ctx.textAlign = 'left';
   }
   /* 바닥 표시(문 발판·승선 지점·근접 링)는 인물보다 먼저 — 플레이어 머리 위에 겹치지 않게 */

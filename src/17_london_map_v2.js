@@ -171,15 +171,26 @@ function pmapBody() {
     '<div id="pmapScroll" style="max-height:calc(var(--u)*600);overflow:auto;-webkit-overflow-scrolling:touch;border-radius:calc(var(--u)*6);width:calc(var(--u)*' + PMAP_W + ');max-width:100%">' +
     '<div class="mpwrap" id="pmapWrap" style="width:100%;border:0;border-radius:0">' +
     '<canvas id="pmapcv" width="880" height="2073"></canvas></div></div></div>' +
-    ((typeof isIndoorMode === 'function' && isIndoorMode()) ? '<div class="indoor-note">🏠 ' + T('실내에서는 지도 핀으로 이동할 수 없습니다 — 「밖으로 나가기」로 나간 뒤 다시 고르세요. (핀은 비활성)', 'Indoors, map pins cannot walk you there — tap “Go outside”, then pick a destination. (Pins disabled)') + '</div>' : '') +
+    ((typeof isIndoorMode === 'function' && isIndoorMode()) ? '<div class="indoor-note">🏠 ' + T('실내에서는 지도 핀으로 이동할 수 없습니다 — 「나가기」로 나간 뒤 다시 고르세요. (핀은 비활성)', 'Indoors, map pins cannot walk you there — tap “Leave”, then pick a destination. (Pins disabled)') + '</div>' : '') +
     '<div class="trnote" style="text-align:center">' +
-    T('런던 1:1 항구 지도 — 번호 핀 = 건물 문 · ⚓ = 출항 · 금빛 = 나의 위치 · 🎯 = 퀘스트 목표 · 구역 이름(오른쪽 띠의 「현재」 = 지금 있는 구역). 핀을 누르면 걸어 갑니다. 위아래로 밀면 도시 전체가 보입니다.',
-      'London 1:1 chart — numbered pins are doors, ⚓ sets sail, golden marker = you, 🎯 = quest goal. Zone names show which ward you are in (“HERE” on the right strip). Tap a numbered pin or list item to walk there. Scroll to see all of London.') + '</div>' +
+    T('런던 1:1 항구 지도 — 번호 핀 = 건물 문 · ⚓ = 출항 · 금빛 = 나의 위치 · 🎯 = 퀘스트 목표. 핀·목록이나 아래 구역 버튼을 누르면 바로 들어가거나 그 구역으로 갑니다. 위아래로 밀면 도시 전체가 보입니다.',
+      'London 1:1 chart — numbered pins are doors, ⚓ sets sail, golden marker = you, 🎯 = quest goal. Tap a pin, a list item, or a ward button to enter at once or jump to that ward. Scroll to see all of London.') + '</div>' +
     '<div id="pmapInfo" style="margin-top:calc(var(--u)*2);font-size:calc(var(--u)*20);color:#e6d6b0;line-height:1.4;min-height:calc(var(--u)*44)"></div>' +
     '<div id="pmapZones" style="margin-top:calc(var(--u)*2);font-size:calc(var(--u)*18);color:#c3ab7c;line-height:1.45"></div>' +
     '<div id="pmapLegend" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*5) calc(var(--u)*6);margin-top:calc(var(--u)*6)"></div>';
+  /* 1.1.29 (#39) — 항구 화면의 구역 버튼을 지도 안으로 합쳤다(누르면 그 구역으로 바로 이동). 실내에서는 이름만 참고용 */
   const zbox = document.getElementById('pmapZones');
-  if (zbox) zbox.innerHTML = LON_ZONES.map(z => '<b style="color:#ffd98a">' + (LANG === 'en' ? z.en : z.name) + '</b>').join(' &nbsp;·&nbsp; ');
+  if (zbox) {
+    if (typeof isIndoorMode === 'function' && isIndoorMode()) {
+      zbox.innerHTML = LON_ZONES.map(z => '<b style="color:#ffd98a">' + (LANG === 'en' ? z.en : z.name) + '</b>').join(' &nbsp;·&nbsp; ');
+    } else {
+      zbox.innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:calc(var(--u)*5)">' +
+        LON_ZONES.map(z => '<button type="button" class="trflt" data-zjump="' + z.id + '">' + T(z.name, z.en || z.name) + '</button>').join('') + '</div>';
+      zbox.querySelectorAll('[data-zjump]').forEach(bt => {
+        bt.onclick = () => { const zid = bt.getAttribute('data-zjump'); closeSheet(); setTimeout(() => { try { lonJumpTo(zid); } catch (e) { } }, 120); };
+      });
+    }
+  }
   PMAP.cv = document.getElementById('pmapcv');
   PMAP.base = document.createElement('canvas');
   PMAP.base.width = PMAP.cv.width; PMAP.base.height = PMAP.cv.height;
@@ -282,7 +293,7 @@ function pmapInfo(sel) {
   const b = LON_BLDS.find(x => x.id === sel);
   if (!b) {
     if (typeof isIndoorMode === 'function' && isIndoorMode()) {
-      el.innerHTML = '<b style="color:#ffd980">' + T('실내입니다 — 지도로는 이동할 수 없습니다. 「밖으로 나가기」를 누르거나 문으로 걸어 나가세요.', 'You are indoors — the map cannot walk you. Tap “Go outside” or walk out the door.') + '</b>';
+      el.innerHTML = '<b style="color:#ffd980">' + T('실내입니다 — 지도로는 이동할 수 없습니다. 「나가기」를 누르거나 문으로 걸어 나가세요.', 'You are indoors — the map cannot walk you. Tap “Go outside” or walk out the door.') + '</b>';
       return;
     }
     el.innerHTML = '';
@@ -303,14 +314,20 @@ function pmapGo(kind, id) {
   /* 2026-12-22 — 실내에서 핀을 누르면 이동하지 않고 안내를 띄운다 */
   if (S.mode !== 'port') {
     const el = document.getElementById('pmapInfo');
-    if (el) el.innerHTML = '<b style="color:#ffd980">' + T('실내입니다 — 지도로는 이동할 수 없습니다. 「밖으로 나가기」를 누르거나 문으로 걸어 나가세요.', 'You are indoors — the map cannot walk you. Tap “Go outside” or walk out the door.') + '</b>';
-    try { toast(T('실내에서는 지도로 이동할 수 없습니다 — 밖으로 나가세요', 'Indoors: the map cannot walk you — go outside first'), 2000); } catch (e) { }
+    if (el) el.innerHTML = '<b style="color:#ffd980">' + T('실내입니다 — 지도로는 이동할 수 없습니다. 「나가기」를 누르거나 문으로 걸어 나가세요.', 'You are indoors — the map cannot walk you. Tap “Go outside” or walk out the door.') + '</b>';
+    try { toast(T('실내에서는 지도로 이동할 수 없습니다 — 「나가기」를 누르세요', 'Indoors: the map cannot walk you — tap “Leave” first'), 2000); } catch (e) { }
     return;
   }
   const b = (kind === 'door') ? LON_BLDS.find(x => x.id === id) : null;
   PMAP.sel = (kind === 'ship') ? 'ship' : (b ? b.id : null);
   pmapHighlight();
   closeSheet();
+  /* 1.1.29 (#32) — 건물 버튼·핀은 즉시 입장(걸어가는 것을 강제하지 않는다) */
+  if (kind === 'ship') { setTimeout(() => { if (S.mode === 'port' && typeof openDepart === 'function') openDepart(); }, 140); return; }
+  if (!b || b.noDoor) { setTimeout(() => { try { toast(T('들어갈 수 없는 건물입니다', 'This building has no entrance'), 1600); } catch (e) { } }, 140); return; }
+  if (b.dayOnly && !lonZ4Open()) { setTimeout(() => { toast('근위병이 길을 막습니다 — 「오늘 알현은 끝났다. 해가 뜨면 다시 오라.」', 2600); }, 140); return; }
+  setTimeout(() => { try { if (S.mode === 'port') lonEnterDoor(b); } catch (e) { } }, 140);
+  return;
   setTimeout(() => {
     if (S.mode !== 'port') return;
     if (kind === 'ship') {

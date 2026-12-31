@@ -89,6 +89,13 @@ addEventListener('click', e => {
   if (fresh) { e.preventDefault(); e.stopPropagation(); try { e.stopImmediatePropagation(); } catch (er) { } }
 }, true);
 function openSheet(title, html, buttons) {
+  /* 1.1.29 (#29) — 닫기는 우상단 × 하나로 통일한다. 아래 버튼 줄은 주요 행동에만 쓴다 */
+  buttons = (buttons || []).filter(bt => {
+    const lb = String(bt[0] == null ? '' : bt[0]).trim();
+    const isCloseFn = (bt[1] === closeSheet || bt[1] === closeDialog);
+    if (isCloseFn && /^(?:🚪\s*)?(닫기|Close|아직은 아니다|Not yet)$/.test(lb)) return false;
+    return true;
+  });
   const m = $('#modal'), b = $('#modalBody');
   /* 1.0.8 — 새 시트를 열 때 이전 시트의 전용 클래스가 남지 않게(여백·테마 통일) */
   b.classList.remove('shmod'); b.classList.remove('trsheet'); b.classList.remove('up-sheet'); b.classList.remove('up-en'); b.classList.remove('m7parch');
@@ -187,49 +194,69 @@ function openMenu() {
       (exp >= 0 ? '+' : '') + num(exp) + ' G</b> <span style="font-size:calc(var(--u)*14);color:#8d7f5e">(' + trPortName(bs.pid) + ' ' + T('시세 기준', 'prices') + ')</span></p>';
   }
   const heroNm = (typeof m9HeroName === 'function') ? m9HeroName() : T('에드워드 호크', 'Edward Hawk');
-  /* 2026-12-18 — 메뉴 맨 위에 현재 목표 한 줄 + 큰 「항해 일지」 열기 (일지가 메뉴 안에 있다는 걸 알 수 있게) */
-  /* 1.1.0 — 자유 항해 모드: 지금까지의 목표 줄·큰 버튼은 해역 패권 지도로 연결한다 */
   const goalTxt = _freeOn ? ((typeof freeGoalLine === 'function') ? freeGoalLine() : '')
     : ((typeof M9 !== 'undefined' && M9 && M9.started && typeof m9GoalLine === 'function') ? m9GoalLine() : '');
-  const goalBlock = goalTxt
-    ? '<div class="m9menugoal"><b>' + T('현재 할 일', 'Now') + '</b><span>' + goalTxt + '</span></div>'
-    : '';
-  const journalBtn = (typeof m9Journal === 'function')
-    ? '<button class="btn journalbig" id="m9openJournal">' + (_freeOn ? T('🏴 해역 패권 지도 열기', '🏴 Open sea dominance chart') : T('📜 항해 일지 열기', '📜 Open ship’s log')) + '</button><div class="sep"></div>'
-    : '';
-  /* 2026-12-26(1.0.5) — 취침은 여관에서만. 밤에는 안내 문구만 (1.0.9 — 상태창의 「한 시간 기다리기 · 아침까지 자기」 버튼은 여관 전용으로 빼고 제거) */
-  const collectLine = (_freeOn || typeof p4CollectionSummaryLine !== 'function') ? '' : '<div class="m9collectline">' + p4CollectionSummaryLine() + '</div>';
   const hereInn = (typeof canSleepHere === 'function') && canSleepHere();
   const menuNight = isNightNow() ? (hereInn
     ? '<div class="innNight">🌙 ' + T('지금은 밤입니다 (' + clockStr() + ') — 여관 안입니다. 여관의 잠자리에서 아침까지 잘 수 있습니다.', 'It is night (' + clockStr() + ') — you are at the inn; you can sleep until morning here.') + '</div>'
     : '<div class="innNight">🌙 ' + T('지금은 밤입니다 (' + clockStr() + ') — 잠은 여관에서만 잘 수 있습니다. 여관을 찾아가세요.', 'It is night (' + clockStr() + ') — you can only sleep at an inn. Find the inn to rest.') + '</div>') : '';
-  const menuBtns = [
-    [T('⛵ 선박 5클래스 · 구매·교체', '⛵ Ship classes · buy & board'), () => { openShipDock(); }, isNightNow() ? 'ghost' : 'primary'],
-    [T('⚓ 함대 편성 · 매도 — 최대 ' + fleetMax() + '척', '⚓ Fleet formation & sell — up to ' + fleetMax()), () => { openFleetSheet(); }, 'ghost'],
-    [T('📜 현상수배 수배서', '📜 Wanted posters'), () => { openBountyBoard(); }, 'ghost'],
-    [T('🛠 선박 개조 · 5슬롯', '🛠 Ship refit · 5 slots'), () => { openShipyardMod('mod'); }, 'ghost'],
-    [T('🎨 외형 커스텀', '🎨 Exterior look'), () => { openShipyardMod('look'); }, 'ghost'],
-    [T('화물 장부 보기', 'Cargo ledger'), () => { openCargoSheet(); }, 'ghost']];
-  /* 1.1.1 — 자유 항해: 이 항구의 유적 탐험 · 세계 발견록 버튼 */
-  try { if (typeof wonderMenuItems === 'function') { for (const it of wonderMenuItems()) menuBtns.push(it); } } catch (e) { }
-  menuBtns.push([T('닫기', 'Close'), closeSheet, 'ghost']);
-  openSheet(T('선장의 기록', 'Captain’s record'), goalBlock + journalBtn + collectLine + menuNight + '<p>' + T('이름 ', 'Name: ') + '<b class="gold">' + heroNm + '</b>' + T(' · 24세', ' · 24') + '</p><p>' + T('선박 ', 'Vessel: ') + (LANG === 'en' ? '' : '') + '<b class="gold">' +
-    cls + '</b>' + (LANG === 'en' ? '' : ' (호크 가문)') + ' · ' + T('화물칸 ', 'hold ') + trCargoMax() + '</p>' +
-    '<div class="sep"></div>' + cargoLine +
-    '<div class="sep"></div>' + (_freeOn && typeof freeMenuStatusLine === 'function' ? freeMenuStatusLine()
-      : ((typeof m9DebtPaid === 'function' && m9DebtPaid())
-        ? '<p>' + T('빚', 'Debt') + ' <b class="gold">' + T('청산 완료', 'settled') + '</b></p>'
-        : '<p>' + T('빚', 'Debt') + ' <b style="color:#ff9d7a">1,800 G</b> · ' + T('만기 30일', 'due in 30 days') + '</p>')) + '<p>' + crewLine + '</p>' +
-    '<div class="sep"></div><p>' + T('악명', 'Notoriety') + ' <b class="gold">' + Math.round(S.notoriety || 0) + ' / 100</b> · ' +
-    T('내 현상금', 'Your bounty') + ' <b class="gold">' + num(typeof m5OwnBounty === 'function' ? m5OwnBounty() : 0) + ' G</b> · ' +
-    T('명성', 'Fame') + ' <b class="gold">' + num(S.fame || 0) + '</b></p>' +
-    '<div class="sep"></div><p>' + T('풍향', 'Wind') + ' <b class="gold">' + windName() + '</b>' + (typeof seaWeatherName === 'function' ? T(' · 날씨', ' · Weather') + ' <b class="gold">' + seaWeatherName() + '</b>' : '') + '</p>',
-    menuBtns);
-  const jb = $('#m9openJournal');
-  if (jb) jb.onclick = () => {
+  const collectLine = (_freeOn || typeof p4CollectionSummaryLine !== 'function') ? '' : '<div class="m9collectline">' + p4CollectionSummaryLine() + '</div>';
+
+  /* 1.1.29 (#40) — 메뉴(선장의 기록)를 4그룹으로: 배 · 화물 · 목표 · 설정·저장.
+     🛠 = 시설(조선소·교역소 등)에서 정비하는 일 · ● = 어디서든 되는 일 */
+  const grp = (id, icon, title, body) => '<div class="mnu-grp" data-grp="' + id + '"><div class="mnu-gh"><span>' + icon + ' ' + title + '</span></div>' + body + '</div>';
+  const facTag = '<i class="mnu-tag fac">🛠 ' + T('시설', 'Facility') + '</i>';
+  const anyTag = '<i class="mnu-tag any">● ' + T('어디서든', 'Anywhere') + '</i>';
+  const btn = (act, label, fn, cls, tag) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn mnu-btn ' + (cls || ''); b.setAttribute('data-mact', act);
+    b.innerHTML = '<span class="lb">' + label + '</span>' + (tag || '');
+    b.onclick = fn;
+    return b;
+  };
+  const m = $('#modal'), mb = $('#modalBody');
+  const html =
+    '<div class="mnu-note">' + T('🛠 시설(조선소·교역소·여관)에서 하는 일 · ● 어디서든 되는 일', '🛠 Done at a facility (shipyard · trade house · inn) · ● Anywhere') + '</div>' +
+    grp('goal', '🎯', T('목표', 'Goal'),
+      (goalTxt ? '<div class="m9menugoal"><b>' + T('현재 할 일', 'Now') + '</b><span>' + goalTxt + '</span></div>' : '') +
+      collectLine + menuNight + '<div class="mnu-btns" data-g="goal"></div>') +
+    grp('ship', '⛵', T('배', 'Ship'),
+      '<p>' + T('선박 ', 'Vessel: ') + '<b class="gold">' + cls + '</b>' + (LANG === 'en' ? '' : ' (호크 가문)') + ' · ' + T('화물칸 ', 'hold ') + trCargoMax() + ' · ' + crewLine + '</p>' +
+      '<p style="font-size:calc(var(--u)*15.5);color:#b9a97f">' + T('선체 ', 'Hull ') + Math.round(S.hull || 0) + ' / ' + (S.hullMax || 0) + ' · ' + T('예비 목재 ', 'Timber ') + (S.planks || 0) + ' / ' + (S.planksMax || 5) + ' · ' + T('풍향 ', 'Wind ') + windName() + '</p>' +
+      '<div class="mnu-btns" data-g="ship"></div>') +
+    grp('cargo', '📦', T('화물', 'Cargo'), cargoLine + '<div class="mnu-btns" data-g="cargo"></div>') +
+    grp('sys', '⚙', T('설정·저장', 'Settings & save'),
+      '<p style="font-size:calc(var(--u)*16);color:#a99a76">' + T('악명 ', 'Notoriety ') + Math.round(S.notoriety || 0) + ' / 100 · ' + T('명성 ', 'Fame ') + num(S.fame || 0) + ' · ' +
+      T('내 현상금 ', 'Bounty ') + num(typeof m5OwnBounty === 'function' ? m5OwnBounty() : 0) + ' G</p>' +
+      '<div class="mnu-btns" data-g="sys"></div>');
+  openSheet(T('선장의 기록', 'Captain’s record'), html, []);
+  try { mb.classList.add('mnu-sheet'); } catch (e) { }
+  const put = (g, el) => { const box = mb.querySelector('.mnu-btns[data-g="' + g + '"]'); if (box) box.appendChild(el); };
+  /* 목표 */
+  put('goal', btn('journal', _freeOn ? '🏴 ' + T('해역 패권 열기', 'Open sea dominance') : '📜 ' + T('항해 일지 열기', 'Open ship’s log'), () => {
     closeSheet();
     setTimeout(() => { try { if (_freeOn && typeof freeOpenRivalsSheet === 'function') freeOpenRivalsSheet(); else m9Journal(); } catch (e) { } }, 160);
-  };
+  }, 'primary', anyTag));
+  /* 배 */
+  if (isNightNow()) put('ship', btn('dock', '⛵ ' + T('선박 5클래스 · 구매·교체', 'Ship classes · buy & board'), () => { openShipDock(); }, 'ghost', facTag));
+  else put('ship', btn('dock', '⛵ ' + T('선박 5클래스 · 구매·교체', 'Ship classes · buy & board'), () => { openShipDock(); }, 'ghost', facTag));
+  put('ship', btn('fleet', '⚓ ' + T('함대 편성 · 매도 — 최대 ' + fleetMax() + '척', 'Fleet formation & sell — up to ' + fleetMax()), () => { openFleetSheet(); }, 'ghost', anyTag));
+  put('ship', btn('mod', '🛠 ' + T('선박 개조 · 5슬롯', 'Ship refit · 5 slots'), () => { openShipyardMod('mod'); }, 'ghost', facTag));
+  put('ship', btn('look', '🎨 ' + T('외형 커스텀', 'Exterior look'), () => { openShipyardMod('look'); }, 'ghost', facTag));
+  put('ship', btn('bounty', '📜 ' + T('현상수배 수배서', 'Wanted posters'), () => { openBountyBoard(); }, 'ghost', anyTag));
+  /* 화물 */
+  put('cargo', btn('ledger', '📦 ' + T('화물 장부 보기', 'Cargo ledger'), () => { openCargoSheet(); }, 'ghost', anyTag));
+  if (typeof wonderMenuItems === 'function') { try { let wi = 0; for (const it of wonderMenuItems()) put('cargo', btn('wonder' + (wi++), it[0], it[1], it[2] || 'ghost', anyTag)); } catch (e) { } }
+  /* 설정·저장 */
+  put('sys', btn('settings', '⚙ ' + T('설정 · 저장', 'Settings & save'), () => { closeSheet(); setTimeout(() => { try { (typeof m9Settings === 'function' ? m9Settings : (typeof upM9Settings === 'function' ? upM9Settings : null)) && (m9Settings || upM9Settings)(); } catch (e) { } }, 180); }, 'primary', anyTag));
+  put('sys', btn('title', '🏠 ' + T('타이틀로', 'To title'), () => {
+    openSheet(T('타이틀로', 'To title'), '<p>' + T('지금 항해를 저장하고 타이틀로 돌아갑니다.', 'Saves the voyage and returns to the title.') + '</p>', [
+      [T('저장하고 타이틀로', 'Save & to title'), () => {
+        try { if (S.gameMode === 'free' && typeof freeSave === 'function') freeSave(); else if (typeof m9Save === 'function') m9Save(); } catch (e) { }
+        closeSheet(); setTimeout(() => { try { location.reload(); } catch (e) { } }, 120);
+      }, 'primary'],
+      [T('취소', 'Cancel'), () => { closeSheet(); setTimeout(openMenu, 120); }, 'ghost']]);
+  }, 'ghost', anyTag));
   try { window.__reopenSheet = openMenu; } catch (e) { }
 }
 /* 2026-12-26(1.0.5 · 사용자 지시) — 모든 모달 시트(#modal)에 스크롤과 무관하게 항상 보이는 우상단 황동 × 닫기 버튼 */
@@ -238,15 +265,27 @@ function openMenu() {
   if (!m) return;
   /* 1.1.10 — 시트 자체의 항상 보이는 하단 닫기(.trfoot · shmod #mbtns)가 있으면 우상단 X 는 띄우지 않는다
      (교역소·창고·은행·보험 = 하단 닫기 하나로 통일 · 폰 상태바 배지와 겹치던 X 제거) */
-  const hasOwnClose = () => {
-    const body = document.getElementById('modalBody'); if (!body) return false;
-    try { if (body.querySelector('.trfoot')) return true; } catch (e) { }
-    try { if (body.classList.contains('shmod') && body.querySelector('#mbtns .btn')) return true; } catch (e) { }
-    return false;
+  /* 1.1.29 (#29) — 닫기는 우상단 × 하나로 통일: 시트 자체의 하단 닫기 버튼(.trfoot 의 data-*close)을 걷어 내고,
+     남는 버튼이 없으면 합계 바(.trfoot)도 감춘다. × 는 모든 시트에 항상 보인다 */
+  const stripClose = () => {
+    try {
+      const body = document.getElementById('modalBody'); if (!body) return;
+      body.querySelectorAll('.trfoot [data-tclose],.trfoot [data-shyclose],.trfoot [data-bkclose],.trfoot [data-whclose],.trfoot [data-ins-close],.trfoot [data-tclosebtn]').forEach(el => el.remove());
+      body.querySelectorAll('.trfoot').forEach(f => {
+        const tf3 = f.querySelector('.tf3');
+        if (tf3 && !tf3.children.length) {
+          const gap = f.previousElementSibling;
+          if (gap && gap.classList && gap.classList.contains('trfootgap')) gap.remove();
+          f.remove();
+        }
+      });
+      const mbs = body.querySelector('#mbtns'); if (mbs && !mbs.children.length) mbs.style.display = 'none';
+    } catch (e) { }
   };
   const put = () => {
     try {
-      if (m.classList.contains('hidden') || hasOwnClose()) { const old = m.querySelector(':scope > .shx'); if (old) old.remove(); return; }
+      if (m.classList.contains('hidden')) { const old = m.querySelector(':scope > .shx'); if (old) old.remove(); return; }
+      stripClose();
       let b = m.querySelector(':scope > .shx');
       if (!b) {
         b = document.createElement('button');

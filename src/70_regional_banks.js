@@ -692,12 +692,12 @@ function bankRoomsInit() {
       name: '', bg: 'room.bank', map: { sx: 0, sy: 0, sc: 1, dx: 0, dy: 215 }, bgRect: [0, 0, 720, 960],
       walk: base.walk, solid: base.solid, door: base.door, spawn: base.spawn,
       npcs: [{ spr: B.dot, x: 330, y: 248, z: B.dotZ, bob: true }],
-      talks: [{ id: 'main', at: [330, 468], head: [330, 148], label_ko: '은행 업무', label_en: 'Banking' }],
+      talks: [{ id: 'main', at: [330, 468], head: [330, 148], label_ko: '대화하기', label_en: 'Talk' }],
       flick: base.flick, talkR: 230, keeper: null, kind: 'bank', region: B.reg
     };
   }
   if (typeof M8_ROOMNAME !== 'undefined' && !M8_ROOMNAME.bank) {
-    M8_ROOMNAME.bank = { ko: '은행', en: 'Bank', npc_ko: '은행장', npc_en: 'Bank president', label_ko: '은행 업무', label_en: 'Banking' };
+    M8_ROOMNAME.bank = { ko: '은행', en: 'Bank', npc_ko: '은행장', npc_en: 'Bank president', label_ko: '대화하기', label_en: 'Talk' };
   }
 }
 bankRoomsInit();

@@ -159,7 +159,7 @@ function bmBuildRooms() {
       walk: sp.walk, solid: sp.solid,
       door: sp.door, spawn: sp.spawn,
       npcs: [{ spr: c.npc.spr, x: c.npc.x, y: c.npc.y, z: c.npc.z, bob: c.npc.bob }],
-      talks: [{ id: 'main', at: c.talk.at, head: c.talk.head, label_ko: '암시장', label_en: 'Black market' }],
+      talks: [{ id: 'main', at: c.talk.at, head: c.talk.head, label_ko: '대화하기', label_en: 'Talk' }],
       talkR: c.talk.r,
       keeper: c.keeper,
       kind: 'bm', region: c.region, bmCity: cid
@@ -182,7 +182,7 @@ try { bmBuildRooms(); } catch (e) { }
 /* 도시 문 이름표 — M8_ROOMNAME['bm'] */
 (function bmRoomName() {
   if (typeof M8_ROOMNAME !== 'undefined') {
-    M8_ROOMNAME.bm = { ko: '암시장', en: 'Black market', npc_ko: '암시장 주인', npc_en: 'Black-market broker', label_ko: '암시장', label_en: 'Black market' };
+    M8_ROOMNAME.bm = { ko: '암시장', en: 'Black market', npc_ko: '암시장 주인', npc_en: 'Black-market broker', label_ko: '대화하기', label_en: 'Talk' };
   }
 })();
 

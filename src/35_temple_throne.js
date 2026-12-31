@@ -224,7 +224,6 @@ function templeAltar() {
     templeAltar();
   }, 'ghost');
   m6Btn(bb, T('유물 감정', 'Appraise relics'), () => templeRelics(), 'ghost');
-  m6Btn(bb, T('나가기', 'Close'), () => { closeSheet(); templeActs(); }, 'ghost');
   $('#modal').classList.remove('hidden');
 }
 function templeRelics() {
@@ -261,7 +260,6 @@ function templeRelics() {
   $('#modalBody').innerHTML = h;
   const bb = $('#m6btns');
   m6Btn(bb, T('제단으로', 'To the altar'), () => templeAltar(), 'ghost');
-  m6Btn(bb, T('나가기', 'Close'), () => { closeSheet(); templeActs(); }, 'ghost');
   document.querySelectorAll('#modalBody [data-appraise]').forEach(el => el.onclick = () => {
     const d = M6_RELIC_BY_ID[el.dataset.appraise];
     if (!d) return;

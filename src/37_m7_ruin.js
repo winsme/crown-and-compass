@@ -710,7 +710,6 @@ function m7MapSheet(showFloor) {
   $('#modalBody').classList.add('m7parch');
   $('#modalBody').innerHTML = h;
   const bb = $('#m7btns');
-  m6Btn(bb, T('닫기', 'Close'), () => { closeSheet(); m7Acts(); }, 'ghost');
   document.querySelectorAll('#modalBody .m7tab').forEach(el => {
     el.onclick = () => m7MapSheet(+el.dataset.f);
   });

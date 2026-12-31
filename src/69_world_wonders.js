@@ -1046,7 +1046,7 @@ SCENES.wonder = {
     } else {
       ctx.fillStyle = '#123252'; ctx.fillRect(0, band.top, CW, band.h);
       ctx.fillStyle = '#ffe6ab'; ctx.font = '600 22px "Hahmlet",serif'; ctx.textAlign = 'center';
-      ctx.fillText(T('유적을 불러오는 중…', 'Loading the site…'), CW / 2, band.top + band.h / 2);
+      ctx.fillText(T('항해를 준비하는 중…', 'Preparing the voyage…'), CW / 2, band.top + band.h / 2);
       ctx.textAlign = 'left';
     }
     /* walk/block 디버그 오버레이 (검수용 · 기본은 꺼짐) */

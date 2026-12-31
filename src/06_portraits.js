@@ -43,7 +43,14 @@ function ptLookup(name) {
   for (const a in F) {
     if (a.length > bl && k.indexOf(a) >= 0) { best = F[a]; bl = a.length; }
   }
-  return best;
+  if (best) return best;
+  /* 1.1.29 (#46) — 「리스본 로드리고」·「카파 케말」처럼 도시·직함 접두가 붙은 이름도
+     이름 끝(로드리고·케말)으로 같은 초상을 찾도록 끝맞춤(가장 긴 별칭 우선) */
+  let bs = null, bsl = 0;
+  for (const a in A) {
+    if (a.length >= 3 && a.length > bsl && k.length > a.length && k.slice(-a.length) === a) { bs = A[a]; bsl = a.length; }
+  }
+  return bs;
 }
 function ptResolve(name, role) {
   const raw = String(name == null ? '' : name).trim();
@@ -215,8 +222,26 @@ function ptCutBanner(sc) {
   if (part === 2 && sc.ch >= 7) ch = { ko: '후일담 · 같은 바다', en: 'Afterword · The Same Sea' };
   if (part === 3 && sc.ch >= 11) ch = { ko: '후일담 · 일곱 번째 증언', en: 'Afterword · The Seventh Testimony' };
   if (part === 4 && sc.ch >= 13) ch = { ko: '후일담 · 모두의 바다', en: 'Afterword · The Common Sea' };
-  if (a) a.textContent = (typeof LANG !== 'undefined' && LANG === 'en') ? PT_PART[part].en : PT_PART[part].ko;
-  if (b) b.textContent = ch ? ((typeof LANG !== 'undefined' && LANG === 'en') ? ch.en : ch.ko) : '';
+  /* 1.1.29 (#43) — 장 제목 중복 표시 수정: 「4부 · 닻의 계절」 아래에 「Ch11 · 닻의 계절」이 겹쳐 나오던 것.
+     내부 번호(Ch11)를 숨기고, 장 이름이 부 제목과 같으면 장 번호만 보여 준다 (예: 4부 · 닻의 계절 / 1장 · 크라운 & 컴퍼스) */
+  const isEn = (typeof LANG !== 'undefined' && LANG === 'en');
+  const partTxt = isEn ? PT_PART[part].en : PT_PART[part].ko;
+  if (a) a.textContent = partTxt;
+  let bTxt = '';
+  try {
+    const full = (typeof m9ChapterTitle === 'function' && sc.ch != null) ? m9ChapterTitle(part, sc.ch) : '';
+    if (full) {
+      const ix = full.indexOf(' · ');
+      const head = ix >= 0 ? full.slice(0, ix) : full;
+      const nm = ix >= 0 ? full.slice(ix + 3) : '';
+      const h2 = head.replace(/^\d+부\s*/, '').trim();
+      const psub = partTxt.indexOf(' · ') >= 0 ? partTxt.slice(partTxt.indexOf(' · ') + 3) : '';
+      bTxt = (nm && nm !== psub) ? (h2 ? h2 + ' · ' + nm : nm) : h2;
+    } else if (ch) {
+      bTxt = (isEn ? ch.en : ch.ko).replace(/^Ch\s*\d+\s*[·:：-]?\s*/i, '');
+    }
+  } catch (e) { bTxt = ch ? ((isEn ? ch.en : ch.ko).replace(/^Ch\s*\d+\s*[·:：-]?\s*/i, '')) : ''; }
+  if (b) b.textContent = bTxt;
 }
 /* 2026-12-26(1.0.5) — 컷씬 반신: 액자 없는 거대 반신 → 대화창과 같은 금장 액자(도트 정수배)로 통일 */
 function ptBustSize() {

@@ -473,6 +473,7 @@ function batSetFireMode(m) {
 }
 function batChoose(action) {
   if (!BAT.P || BAT.over || BAT.state !== 'choose') return false;
+  BAT.ammoOpen = false;   /* 1.1.29 (#37) — 명령을 실행하면 탄종 줄은 접는다 */
   /* 2026-12-20 — 첫 해전 한 줄 가이드 확인 기록 */
   if (typeof p4BattleGuideMark === 'function') { try { p4BattleGuideMark(); } catch (e) { } }
   if (action === 'fire') return batPlayerFire();
@@ -750,8 +751,9 @@ function batPlayerBoard() {
   /* M6 — 사거리 밖이면 이번 턴은 전속 접근 기동 */
   if (BAT.dist > 470 && !E.surrendered) {
     batSetCourse('close');
-    bLog('전속으로 접근합니다 — 거리 ' + batDistTxt(BAT.dist) + ' · 접현하면 다음 턴 백병전이 가능합니다',
-         'Closing fast — ' + batDistTxt(BAT.dist) + ' · boarding opens once alongside');
+    /* 1.1.29 (#45) — 로그의 거리 숫자가 상단 배지(실시간 거리)와 어긋나 보이던 것: 로그에는 거리 숫자를 쓰지 않는다(거리는 항상 화면 위 배지·정보 줄) */
+    bLog('전속으로 접근합니다 — 접현하면 다음 턴 백병전이 가능합니다',
+         'Closing fast — boarding opens once alongside');
     BAT.lastBoard = { win: false, approach: false, closing: true, dist: Math.round(BAT.dist) };
     batFxText(T('접근 기동', 'Closing'), P.x, P.y - 92, '#8cc8ff');
     batSchedule('enemy', 0.85);
@@ -1415,18 +1417,22 @@ function batUpdateCmd() {
     /* 2026-12-20 — 첫 해전 한 줄 가이드 (「배 옆면 맞출 때 포격 · 위험할 때 수리」) */
     if (typeof p4BattleGuideHTML === 'function') { try { const gh = p4BattleGuideHTML(); if (gh) logEl.innerHTML += gh; } catch (e) { } }
   }
+  /* 1.1.29 (#37) — 기본은 포격·접근·수리·도주 4개. 탄종·사격 모드 줄은 「포격」을 골랐을 때만 연다 */
+  const ammoOpen = !!BAT.ammoOpen;
   const ammoEl = document.getElementById('bcAmmo');
   if (ammoEl) {
-    ammoEl.innerHTML = BAT_AMMO.map(a => {
+    ammoEl.style.display = ammoOpen ? '' : 'none';
+    ammoEl.innerHTML = '<div class="binfo" style="flex:0 0 auto;font-size:calc(var(--u)*14);color:#ffd980;font-weight:800">' + T('탄종', 'Shot') + '</div>' + BAT_AMMO.map(a => {
       const n = BAT.ammoN[a.id] || 0;
-      return '<button class="bchip' + (BAT.ammo === a.id ? ' on' : '') + (n <= 0 ? ' dis' : '') + '" data-ammo="' + a.id + '" title="' + T('사격 명령 1회 = 탄약 1발 소모', 'One fire order uses 1 shot') + '">' +
+      return '<button class="bchip' + (BAT.ammo === a.id ? ' on' : '') + (n <= 0 ? ' dis' : '') + '" data-ammo="' + a.id + '" title="' + T('포격 명령 1회 = 탄약 1발 소모 (일제사격 6발 · 집중포화 3발 발사)', 'One fire order uses 1 shot (broadside fires 6, focus 3)') + '">' +
         (LANG === 'en' ? a.en : a.ko) + '<span class="n">×' + n + '</span></button>';
-    }).join('') + '<div class="binfo" style="flex:1.05 1 0;font-size:calc(var(--u)*12);line-height:1.15">' +
-      T('사격 1회 = 탄약 1발', '1 fire = 1 shot') + '</div>';
+    }).join('') + '<div class="binfo" style="flex:1 1 0;font-size:calc(var(--u)*12);line-height:1.15">' +
+      T('포격 1회 = 탄약 1발', '1 fire = 1 shot') + '</div>';
     ammoEl.querySelectorAll('[data-ammo]').forEach(b => { b.onclick = () => batSetAmmo(b.getAttribute('data-ammo')); });
   }
   const modeEl = document.getElementById('bcMode');
   if (modeEl) {
+    modeEl.style.display = ammoOpen ? '' : 'none';
     const cls = shipClassName(P.cls);
     const info = T('화력 +' + Math.round(P.gunsMod * 100) + '% · 장전 ' + P.reloadMax + '턴' +
       ((BAT.escorts && BAT.escorts.length) ? ' · 호위 ' + BAT.escorts.length + '척' : ''),
@@ -1485,16 +1491,19 @@ function batUpdateCmd() {
     const rGainFull = (typeof p4BattleRepairGain === 'function') ? p4BattleRepairGain() : Math.round(P.hullMax * 0.30);
     const rGain = Math.min(rGainFull, Math.max(0, Math.round(P.hullMax - P.hull)));
     const far = BAT.dist > 470;
+    /* 1.1.29 (#37·#45·#49) — 기본 행동 4개(포격·접근·수리·도주)로 줄이고,
+       탄종은 「포격」을 누르면 나타난다. 회피 기동은 별도 행(#bcExtra)으로 분리한다. */
+    const evadeRw = _intent === 'fire' ? ('🛡 ' + T('피해 -50% · 반격 기회 ×1.30', 'dmg −50% · counter ×1.30')) : ('🛡 ' + T('다음 피격 -50% · 도주 +12%', 'next hit −50% · flee +12%'));
     const btns = [
-      { a: 'fire', img: iconURI('ball'), label: T('포격', 'Fire!'), small: fireSmall2, primary: true, dis: !can || reloading || (BAT.ammoN[BAT.ammo] || 0) <= 0,
+      { a: 'fire', img: iconURI('ball'), label: ammoOpen ? T('발사!', 'Fire!') : T('포격', 'Fire!'),
+        small: reloading ? T('재장전 ' + P.reload + '턴', 'Reload ' + P.reload + ' turn')
+          : (ammoOpen ? fireSmall2 : (T('누르면 탄종 선택', 'Pick shot') + ' · ' + amName)),
+        primary: true, dis: !can || reloading || (BAT.ammoN[BAT.ammo] || 0) <= 0,
         rw: '💰 ' + num(lootLo) + '–' + num(lootHi) + ' G',
         rk: '⚠ ' + T('반격 · 재장전 ' + P.reloadMax + '턴', 'return fire · reload ' + P.reloadMax) + notoAdd(notoFire) },
-      { a: 'board', img: iconURI('swords'), label: T('백병전', 'Board!'), small: far ? T('접근 기동', 'Close in') : T('갈고리 나포', 'Grapple & take'), dis: !can,
+      { a: 'board', img: iconURI('swords'), label: T('접근', 'Close in'), small: far ? T('접근 기동', 'Close the range') : T('갈고리 나포', 'Grapple & take'), dis: !can,
         rw: far ? ('➤ ' + T('다음 턴 접현', 'Grapple next turn')) : ('💰 ' + T('약탈 ', 'loot ') + num(capLo) + '–' + num(capHi) + ' G' + (_intent === 'evade' ? ' · ' + T('회피 무효 +25%', 'evade foiled +25%') : '')),
         rk: far ? ('⚠ ' + T('접근 중 적 포격', 'hit while closing')) : ('⚠ ' + T('선체·선원 손실', 'hull & crew loss') + notoAdd(notoBoard)) },
-      { a: 'evade', img: iconURI('compass'), label: T('회피 기동', 'Evade'), small: T('바람 타기', 'Catch the wind'), dis: !can,
-        rw: _intent === 'fire' ? ('🛡 ' + T('피해 -50% · 반격 기회 ×1.30', 'dmg −50% · counter ×1.30')) : ('🛡 ' + T('다음 피격 -50% · 도주 +12%', 'next hit −50% · flee +12%')),
-        rk: '⚠ ' + T('이번 턴 공격 없음', 'no attack this turn') },
       { a: 'repair', img: iconURI('chest'), label: T('수리', 'Repair'), small: T('긴급 수리', 'Emergency repair'), dis: !can || (S.planks || 0) <= 0 || P.hull >= P.hullMax,
         rw: (() => { const _pn = Math.max(0, Math.floor(S.planks || 0)); return '🛠 ' + T('선체 +' + rGain + ' · 목재 ' + _pn + '/1' + (_pn <= 0 ? ' (부족)' : ''), 'hull +' + rGain + ' · timber ' + _pn + '/1' + (_pn <= 0 ? ' (none)' : '')); })(),
         rk: '⚠ ' + T('이번 턴 공격 없음', 'no attack this turn') },
@@ -1511,8 +1520,39 @@ function batUpdateCmd() {
       '<img src="' + b.img + '" alt=""><b class="t">' + b.label + '</b><small>' + b.small + '</small>' +
       (b.rw ? '<span class="rw">' + b.rw + '</span>' : '') + (b.rk ? '<span class="rk">' + b.rk + '</span>' : '') + '</button>').join('');
     cmdEl.querySelectorAll('[data-bact]').forEach(b => {
-      b.onclick = () => { if (!b.disabled) batChoose(b.getAttribute('data-bact')); };
+      b.onclick = () => {
+        if (b.disabled) return;
+        const act = b.getAttribute('data-bact');
+        /* 포격: 아직 탄종 줄이 닫혀 있으면 먼저 탄종을 고르게 열고, 다시 누르면 발사한다 */
+        if (act === 'fire' && !BAT.ammoOpen) { BAT.ammoOpen = true; try { sfx('click', .25); } catch (e) { } batUpdateCmd(); return; }
+        batChoose(act);
+      };
     });
+    /* 회피 기동 — 별도 행 (기본 4행동에서 분리) */
+    let exEl = document.getElementById('bcExtra');
+    if (!exEl) { exEl = document.createElement('div'); exEl.id = 'bcExtra'; exEl.className = 'bcrow'; box.insertBefore(exEl, cmdEl); }
+    exEl.innerHTML = '<button class="bchip bevade' + (!can ? ' dis' : '') + '" data-beva="1" type="button"' + (!can ? ' disabled' : '') + '>' +
+      T('🛡 회피 기동', '🛡 Evade') + '<span class="n" style="font-size:calc(var(--u)*12);color:#d8c79c">' + evadeRw + '</span></button>' +
+      '<div class="binfo" style="flex:1 1 0;font-size:calc(var(--u)*12);line-height:1.15">' + T('이번 턴 공격 없음', 'no attack this turn') + '</div>';
+    const evb = exEl.querySelector('[data-beva]'); if (evb) evb.onclick = () => { if (can) batChoose('evade'); };
+    /* 거리·명중률·예상 피해 — 포격 버튼 바로 위에 항상 표시 (#45) */
+    let fiEl = document.getElementById('bcFireInfo');
+    if (!fiEl) { fiEl = document.createElement('div'); fiEl.id = 'bcFireInfo'; fiEl.className = 'bfireinfo'; box.insertBefore(fiEl, cmdEl); }
+    try {
+      const sp0 = batFireSpec(BAT.fireMode, BAT.ammo);
+      const rg0 = (typeof batRangeInfo === 'function') ? batRangeInfo() : { ko: '', en: '' };
+      const rgnT = LANG === 'en' ? (rg0.en || '') : (rg0.ko || '');
+      let line = '📏 ' + T('거리 ' + batDistTxt(BAT.dist) + (rgnT ? ' (' + rgnT + ')' : ''), 'Range ' + batDistTxt(BAT.dist) + (rgnT ? ' (' + rgnT + ')' : ''));
+      if (sp0) {
+        const hc = Math.round(sp0.hitChance * 100);
+        const exp = Math.max(0, sp0.expectedHull || 0);
+        const lo = Math.max(1, Math.round(exp * 0.62)), hi = Math.max(lo + 1, Math.round(exp * 1.38));
+        line += ' · 🎯 ' + T('명중률 ' + hc + '%', 'Hit ' + hc + '%') + ' (' + sp0.shots + T('발', ' shots') + ')' +
+          ' · 💥 ' + T('예상 피해 ' + lo + '–' + num(hi), 'Est. dmg ' + lo + '–' + num(hi));
+      }
+      if (reloading) line += ' · ⏳ ' + T('재장전 ' + P.reload + '턴', 'Reload ' + P.reload);
+      fiEl.innerHTML = line;
+    } catch (e) { }
   }
   /* 2026-12-21 — 권역 전용 4척 기함 특수기 행 (지휘 패널의 사격 모드 행과 지휘 5버튼 사이) */
   if (typeof regUpdateSkillRow === 'function') { try { regUpdateSkillRow(); } catch (e) { } }

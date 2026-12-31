@@ -70,7 +70,7 @@ function assetLoaderUI() {
   /* 2026-12-25(10차) — 「에셋 불러오는 중…」 배지가 해도 HUD·보스 HUD와 겹치지 않게 화면 모드별 자리로(B: 조타륜 위 / 전투: 지휘 패널 위) */
   try {
     const _m = (typeof S !== 'undefined' && S) ? (S.mode || '') : '';
-    let _tp = 214;
+    let _tp = 252;   /* 1.1.29 (#43) — 목표 배너(#m9goal, 203~247u)를 가리지 않게 그 아래에 */
     if (_m === 'sea' || _m === 'battle') {
       if (_m === 'sea') _tp = Math.max(470, Math.round(CH - 404 - 54));
       else {
@@ -82,10 +82,11 @@ function assetLoaderUI() {
   } catch (e) { }
   if (LAZY_PENDING > 0) {
     _assetEl.className = 'on';
-    _assetEl.textContent = (typeof T === 'function' ? T('에셋 불러오는 중… ', 'Loading assets… ') : 'Loading… ') + LAZY_PENDING;
+    /* 1.1.29 (#43) — 로딩 문구를 하나로 통일: 어디서나 「항해를 준비하는 중…」 */
+    _assetEl.textContent = (typeof T === 'function' ? T('항해를 준비하는 중… ', 'Preparing the voyage… ') : 'Preparing… ') + LAZY_PENDING;
   } else if (LAZY_FAIL > 0) {
     _assetEl.className = 'on fail';
-    _assetEl.textContent = (typeof T === 'function' ? T('에셋 ' + LAZY_FAIL + '개 불러오기 실패 — 눌러서 다시 시도', LAZY_FAIL + ' asset(s) failed — tap to retry') : 'retry ' + LAZY_FAIL);
+    _assetEl.textContent = (typeof T === 'function' ? T('항해를 준비하는 중… ' + LAZY_FAIL + '개 실패 — 눌러서 다시 시도', 'Preparing the voyage… ' + LAZY_FAIL + ' failed — tap to retry') : 'retry ' + LAZY_FAIL);
   } else { _assetEl.className = ''; _assetEl.textContent = ''; }
 }
 function lazyRequest(key, quiet) {
@@ -1507,6 +1508,8 @@ function voyageLoadUI(on, txt) {
   if (!el) return;
   if (txt) { const tx = el.querySelector('.tx'); if (tx) tx.textContent = txt; }
   el.classList.toggle('on', !!on);
+  /* 1.1.29 (#43) — 두 로딩 배지가 겹쳐 오래 뜨지 않게: 항해 로딩 중에는 에셋 배지를 감춘다 */
+  try { if (_assetEl) _assetEl.style.display = on ? 'none' : ''; } catch (e) { }
 }
 
 /* 씬 진입 전 — 남은 모듈과 첫 화면 이미지(keys)가 올 때까지 기다렸다가 cb().

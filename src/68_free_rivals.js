@@ -1093,7 +1093,7 @@ function freePortAfterOwnChange(tid, beforeOwn) {
     if (beforeOwn <= 0 && own >= 1) { try { freeBranchOpened(tid); } catch (e) { } }
     if (own >= maj && beforeOwn < maj) {
       const rv = FREE_RIVALS[tid];
-      try { toast(T('⚔ ' + freeTerrName(tid, false) + ' 과반 장악 (' + own + ' / ' + tot + '곳) — ' + rv.hubName.ko + '의 ' + rv.name.ko + '에게 결전을 걸 수 있습니다 (해역 패권 지도)', '⚔ ' + freeTerrName(tid, true) + ' majority (' + own + ' / ' + tot + ') — you can call out ' + rv.name.en + ' at ' + rv.hubName.en + ' (Sea dominance chart)'), 3600); sfx('coin', .4); } catch (e) { }
+      try { toast(T('⚔ ' + freeTerrName(tid, false) + ' 과반 장악 (' + own + ' / ' + tot + '곳) — ' + rv.hubName.ko + '의 ' + rv.name.ko + '에게 결전을 걸 수 있습니다 (해역 패권)', '⚔ ' + freeTerrName(tid, true) + ' majority (' + own + ' / ' + tot + ') — you can call out ' + rv.name.en + ' at ' + rv.hubName.en + ' (Sea dominance chart)'), 3600); sfx('coin', .4); } catch (e) { }
       try { freeAdvisorMoment('duel70', { tid: tid }); } catch (e) { }
     } else {
       try { sfx('coin', .3); } catch (e) { }
@@ -2284,7 +2284,7 @@ function freeOpenRivalsSheet() {
     h += freeTycoonBlockHTML();
     h += '<div class="frv-note">' + T('깃발 꽂는 법 — 중소항: 발전도 Lv.2 투자(2,000 G) · 누적 교역 3,000 G · 길드 의뢰 1건 중 하나. 대도시: Lv.3 투자(누적 10,000 G) 또는 Lv.2 투자 + 교역·의뢰 1회.<br>내 깃발 항구 혜택: 관세 0% · 매도 +3% · 보급 할인(중소 10% · 대도시 15%).<br>방어: 라이벌이 남은 해역에서 30일 넘게 발길이 끊기거나 결전에 지면 내 깃발 1곳이 15일 동안 흔들립니다(⚠ D-N). 기한 안에 방문·교역·투자하면 방어, 넘기면 빼앗깁니다. 제압한 해역은 영구히 안전합니다.',
       'Planting a flag — small ports: Lv.2 investment (2,000 G) · G 3,000 cumulative trade · one guild contract. Major ports: Lv.3 investment (G 10,000 total), or Lv.2 plus one trade or contract.<br>Your flag gives tariff 0% · sales +3% · supply discount (10% small · 15% major).<br>Defence: neglect a living rival’s sea for 30 days, or lose a duel, and one of your flags wavers for 15 days (⚠ D-N). Visit, trade or invest in time to hold it; otherwise it is lost. A sea you have taken is safe for good.') + '</div>';
-    openSheet(T('해역 패권 지도', 'Sea dominance chart'), h, [
+    openSheet(T('해역 패권', 'Sea dominance'), h, [
       [T('🏛 세계 발견록', '🏛 World wonders'), () => { closeSheet(); setTimeout(() => { try { if (typeof wonderOpenCodex === 'function') wonderOpenCodex(); } catch (e) { } }, 150); }, 'ghost'],
       [T('닫기', 'Close'), closeSheet, 'ghost']]);
     const mb = document.querySelector('#modalBody'); if (mb) { mb.classList.add('up-sheet'); mb.classList.add('shmod'); }   /* 1.1.18 — 하단 고정 닫기 하나(우상단 X 중복 제거) */
@@ -2496,8 +2496,12 @@ function freePortBadgeTick() {
       const gb = document.getElementById('m9goal');
       if (gb && !gb.classList.contains('hidden')) {
         const r = gb.getBoundingClientRect();
-        el.style.left = Math.max(4, Math.round(r.left)) + 'px';
-        el.style.top = Math.round(r.bottom + 7) + 'px';
+        /* 1.1.29 (#41) — 요소는 #stage 기준 절대 위치다. 데스크톱에서 게임이 가운데 정렬되면
+           뷰포트 좌표를 그대로 넣어 화면 밖으로 밀리던 것(「라이벌 영향권」 잘림) 수정 */
+        const st = (typeof stageEl !== 'undefined' && stageEl) ? stageEl.getBoundingClientRect() : { left: 0, top: 0 };
+        const uu = parseFloat(st.width) / 720 || 0.55;
+        el.style.left = Math.max(4, Math.round(r.left - st.left)) + 'px';
+        el.style.top = Math.round(r.bottom - st.top + uu * 7) + 'px';
       } else { el.style.left = ''; el.style.top = ''; }
     } catch (e) { }
   } catch (e) { }
@@ -2745,7 +2749,7 @@ function freeTitleStart() {
 function freeModeCardsHTML() {
   const si = (typeof m9SaveInfo === 'function') ? m9SaveInfo() : null;
   const fi = freeSaveInfo();
-  const stTxt = si ? T('저장 <b>' + ((si.d.beat | 0) + 1) + '씬</b> · ' + si.when + ' — 시작하면 이 스토리 저장만 새로 씁니다.', 'Saved <b>scene ' + ((si.d.beat | 0) + 1) + '</b> · ' + si.when + ' — starting overwrites this story save only.') : T('저장된 스토리 없음 — 시작해도 자유 항해 저장은 그대로입니다.', 'No story save — your free voyage save stays untouched.');
+  const stTxt = si ? T('저장 <b>' + m9SaveSceneName(si.d) + '</b> · ' + si.when + ' — 시작하면 이 스토리 저장만 새로 씁니다.', 'Saved <b>' + m9SaveSceneName(si.d) + '</b> · ' + si.when + ' — starting overwrites this story save only.') : T('저장된 스토리 없음 — 시작해도 자유 항해 저장은 그대로입니다.', 'No story save — your free voyage save stays untouched.');
   const frTxt = fi ? T('저장 <b>' + freeWhereTxt(fi.d) + '</b> · ' + fi.when + ' — 시작하면 이 자유 항해 저장만 새로 씁니다.', 'Saved <b>' + freeWhereTxt(fi.d) + '</b> · ' + fi.when + ' — starting overwrites this free voyage save only.') : T('저장된 자유 항해 없음 — 시작해도 스토리 저장은 그대로입니다.', 'No free voyage — your story save stays untouched.');
   return '<div class="frm-pick">' +
     '<button type="button" class="frm-mode" data-frmmode="story">' +
@@ -2827,7 +2831,7 @@ function freeOpenContinuePicker() {
   const si = m9SaveInfo(), fi = freeSaveInfo();
   const html = '<div class="frm-pick">' +
     (si ? '<button type="button" class="frm-mode" data-frcont="story"><span class="hd"><span class="ic">📖</span><span class="tt">' + T('스토리 저장', 'Story save') + '</span><span class="tag">' + T('스토리 모드', 'Story') + '</span></span>' +
-      '<span class="sb">' + T('스토리 진행 ' + ((si.d.beat | 0) + 1) + '씬 · ' + si.when, 'Story scene ' + ((si.d.beat | 0) + 1) + ' · ' + si.when) + '</span></button>' : '') +
+      '<span class="sb">' + T(m9SaveSceneName(si.d) + ' · ' + si.when, m9SaveSceneName(si.d) + ' · ' + si.when) + '</span></button>' : '') +
     (fi ? '<button type="button" class="frm-mode free" data-frcont="free"><span class="hd"><span class="ic">🏴</span><span class="tt">' + T('자유 항해 저장', 'Free voyage save') + '</span><span class="tag">' + T('자유 항해 모드', 'Free Sail') + '</span></span>' +
       '<span class="sb">' + T(freeWhereTxt(fi.d) + ' · ' + fi.when + ' · 해역 제압 ' + freeConqueredCountIn(fi.d) + ' / 5', freeWhereTxt(fi.d) + ' · ' + fi.when + ' · seas held ' + freeConqueredCountIn(fi.d) + ' / 5') + '</span></button>' : '') +
     '</div><div class="frm-note">' + T('어느 저장을 이어서 할지 고르세요. 두 저장은 따로 보관됩니다.', 'Pick which save to continue. The two saves are kept apart.') + '</div>';
@@ -2848,7 +2852,11 @@ function freeTitleContinue() {
   const si = (typeof m9SaveInfo === 'function') ? m9SaveInfo() : null;
   const fi = freeSaveInfo();
   if (!si && !fi) { toast(T('저장된 항해가 없습니다 — 새 항해를 시작합니다', 'No saved voyage — starting anew'), 2200); return; }
-  if (si && fi) { freeOpenContinuePicker(); return; }
+  /* 1.1.29 (#38) — 중복 선택 창 없이 가장 최근 저장을 원탭으로 이어한다(다른 저장은 타이틀의 저장 카드를 누르면 된다) */
+  if (si && fi) {
+    if ((fi.d.t || 0) > (si.d.t || 0)) { freeContinue(); return; }
+    m9Continue(); return;
+  }
   if (fi) { freeContinue(); return; }
   m9Continue();
 }
@@ -2858,10 +2866,16 @@ function freeUpdateTitleSaveStat() {
     const tt = document.getElementById('title'); if (tt && tt.classList.contains('hidden')) return;
     const si = (typeof m9SaveInfo === 'function') ? m9SaveInfo() : null;
     const fi = freeSaveInfo();
+    /* 1.1.29 (#38·#42) — 타이틀에 저장 슬롯 카드를 바로 보여 주고, 카드를 누르면 원탭으로 이어한다(중복 선택 창 없음) */
+    const card = (kind, icon, name, sub, when) =>
+      '<button type="button" class="tsvcard ' + kind + '" data-tsave="' + kind + '">' +
+      '<span class="ic">' + icon + '</span><span class="tx"><b>' + name + '</b><small>' + sub + '</small><i>' + when + '</i></span>' +
+      '<span class="go">' + T('이어하기 ›', 'Resume ›') + '</span></button>';
     let h = '';
-    if (si) h += '📖 ' + T('스토리 <b>' + ((si.d.beat | 0) + 1) + '씬</b> · ' + si.when, 'Story <b>scene ' + ((si.d.beat | 0) + 1) + '</b> · ' + si.when);
-    if (fi) h += (h ? '<br>' : '') + '🏴 ' + T('자유 항해 <b>' + freeWhereTxt(fi.d) + '</b> · ' + fi.when, 'Free sail <b>' + freeWhereTxt(fi.d) + '</b> · ' + fi.when);
-    el.innerHTML = h ? (T('이어서 할 저장', 'Continue a save') + '<br>' + h) : '';
+    if (si) h += card('story', '📖', T('스토리', 'Story'), m9SaveSceneName(si.d), si.when);
+    if (fi) h += card('free', '🏴', T('자유 항해', 'Free sail'), T(freeWhereTxt(fi.d) + ' · 해역 제압 ' + freeConqueredCountIn(fi.d) + ' / 5', freeWhereTxt(fi.d) + ' · seas held ' + freeConqueredCountIn(fi.d) + ' / 5'), fi.when);
+    if (el._h !== h) { el._h = h; el.innerHTML = h; el.classList.toggle('has', !!h); }
+    const bc = document.getElementById('btnCont'); if (bc) bc.style.display = (si || fi) ? '' : 'none';
   } catch (e) { }
 }
 setInterval(freeUpdateTitleSaveStat, 900);
@@ -2870,6 +2884,18 @@ function freeBindTitle() {
   try {
     const bs = document.getElementById('btnStart'); if (bs) bs.onclick = freeTitleStart;
     const bc = document.getElementById('btnCont'); if (bc) bc.onclick = freeTitleContinue;
+    const el = document.getElementById('tSaveStat');
+    if (el && !el._bound) {
+      el._bound = 1;
+      el.addEventListener('click', (ev) => {
+        const b = ev.target && ev.target.closest ? ev.target.closest('[data-tsave]') : null;
+        if (!b) return;
+        ev.stopPropagation();
+        const k = b.getAttribute('data-tsave');
+        try { sfx('click', .3); } catch (e) { }
+        if (k === 'story') m9Continue(); else if (k === 'free') freeContinue();
+      });
+    }
   } catch (e) { }
   freeUpdateTitleSaveStat();
 }
