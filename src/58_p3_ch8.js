@@ -96,7 +96,7 @@ window.M9_SCENES.push(
     obj: { ko: '이자벨라의 원본 약관을 끝까지 읽자', en: 'Read Isabela’s original clause to the end' },
     steps: [
       { t: 'ti', ko: '8-5 · 거울 주형', en: '8-5 · The Mirror Mould' },
-      { t: 'n', ko: '「소금그릇」 뒤방. 이자벨라가 기름 먹인 보자기를 풀어 무거운 청동 주형 하나를 탁자에 올린다. 일곱 개의 거울은 모두 이 하나의 틀에서 주조되었다.',
+      { t: 'n', ko: '「소금그릇」 뒤방. 이자벨라가 기름 먹인 천에 싼 보따리를 풀어 무거운 청동 주형 하나를 탁자에 올린다. 일곱 개의 거울은 모두 이 하나의 틀에서 주조되었다.',
         en: 'The back room of the Salt Bowl. Isabela unfolds an oilskin cloth and sets a heavy bronze mould on the table. All seven mirrors were cast from this single frame.' },
       { t: 's', w: '이자벨라 코스타', we: 'Isabela Costa', r: '거울공의 딸 · 리스본', re: 'Mirror-maker’s daughter',
         ko: '아버지는 거울 뒤판에 약관을 새기고, 가문마다 한 조각씩 나눠 주었단다. 조각이 모이면 약관이 완성되고, 원본은 이 주형 속에 숨어 있지.',
@@ -147,7 +147,7 @@ window.M9_SCENES.push(
         { ko: '이자벨라를 내 배에 태워 피신시킨다', en: 'Take Isabela aboard and shelter her', fx: 'flag:p3_guard_isabela|flag:p3_guard_ship|fame:5' },
         { ko: '골목 앞을 정면으로 막아선다', en: 'Stand straight across the alley mouth', fx: 'flag:p3_guard_isabela|flag:p3_guard_stand|royal:5' }
       ] },
-      { t: 'n', ko: '증인 사냥꾼의 배가 부두에 접근한다. 검은 돛에는 저울 없는 닻 — 이자벨라를 빼앗기려는 연맹의 배다.',
+      { t: 'n', ko: '증인 사냥꾼의 배가 부두에 접근한다. 검은 돛에는 저울 없는 닻이 그려져 있다 — 이자벨라를 빼앗기려는 연맹의 배다.',
         en: 'The witness-hunters’ ship closes on the quay. On her black canvas a scale-less anchor — a League ship come to take Isabela.' },
       { t: 'fx', fx: 'flag:p3_raider_comes|heg:iberia:anchor:+2' }
     ]

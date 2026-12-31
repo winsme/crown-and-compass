@@ -146,7 +146,7 @@ window.M9_SCENES.push(
         ko: '호크. 나는 코르넬리스 비트, 청산소의 집행관이다. 마르턴은 계산을 그르친 사내였지. 나는 다르다 — 이 바다의 모든 계약은 결국 내 원장에 적힌다.',
         en: 'Hawk. I am Cornelis Witt, enforcer of the clearing house. Maarten was a man who got his arithmetic wrong. I am not — every contract on this sea is written in my ledger in the end.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
-        ko: '원장은 오늘 바다에 떠 있을 뿐입니다. 포문을 열어라.',
+        ko: '원장은 오늘 바다에 떠 있을 뿐입니다. 포문을 여십시오.',
         en: 'Today your ledger floats on the water. Open the gun ports.' },
       { t: 's', if: 'p4_polar_evidence', w: '코르넬리스 비트', we: 'Cornelis Witt', r: '검은 닻 연맹 청산소 집행관', re: 'Clearing-house enforcer',
         ko: '…그 나침반! 남극에서 1571년의 항해 일지를 꺼내 왔다는 말인가? 장갑 배치까지 적힌 그 일지를… 태워 버렸어야 했군.',

@@ -490,6 +490,26 @@ function clockStr() {
   const h = Math.floor(S.min / 60), m = Math.floor(S.min % 60);
   return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
 }
+/* 1.1.29 (#24) — 받침 유무에 따른 조사 자동 선택. josaKo('프리깃','을') → '을', josaKo('바르크','을') → '를'.
+   한글 음절 받침 · 숫자(읽는 소리) · 영문 이름 끝소리를 처리. (으)로 는 ㄹ 받침·받침 없음일 때 '로'.
+   base 에는 받침이 있을 때의 형태('을'·'이'·'은'·'과'·'으로')를 넘긴다. */
+function josaKo(word, base) {
+  const pair = { '을': ['을', '를'], '를': ['을', '를'], '이': ['이', '가'], '가': ['이', '가'], '은': ['은', '는'], '는': ['은', '는'], '과': ['과', '와'], '와': ['과', '와'], '으로': ['으로', '로'], '로': ['으로', '로'], '이란': ['이란', '란'], '이랑': ['이랑', '랑'] }[base];
+  const withB = pair ? pair[0] : base, noB = pair ? pair[1] : base;
+  const t = String(word == null ? '' : word).replace(/[\s"'”’」』)\]}.,!?]+$/g, '');
+  const ch = t.slice(-1);
+  if (!ch) return noB;
+  const DIG = '영일이삼사오육칠팔구';
+  let c = ch.charCodeAt(0);
+  if (c >= 48 && c <= 57) c = DIG.charCodeAt(c - 48);   /* 숫자는 읽는 소리 첫 음절의 받침으로 본다 (1=일→을, 2=이→를) */
+  if (c >= 0xAC00 && c <= 0xD7A3) {
+    const fin = (c - 0xAC00) % 28;
+    if (base === '으로' || base === '로') return fin === 8 ? '로' : (fin > 0 ? '으로' : '로');
+    return fin > 0 ? withB : noB;
+  }
+  if (/[A-Za-z]/.test(ch)) return /[aeiouAEIOUwy]/.test(ch) ? noB : withB;
+  return noB;
+}
 /* =========================================================================
    2026-12-23 — 구역 표시(개발용 Z1~Z5 코드 없이 실제 구역명만) · 밤 시간대 「아침까지 자기」 배너
    ========================================================================= */

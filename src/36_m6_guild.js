@@ -201,7 +201,7 @@ function m6OnDayChange() {
   if (worst) {
     S.crewAboard[worst.id] = false;
     try {
-      toast(T('유지비를 주지 못해 ' + worst.name + '이(가) 배를 떠났습니다', worst.en + ' left: upkeep unpaid'), 3200);
+      toast(T('유지비를 주지 못해 ' + worst.name + josaKo(worst.name, '이') + ' 배를 떠났습니다', worst.en + ' left: upkeep unpaid'), 3200);
     } catch (e) { }
   }
 }

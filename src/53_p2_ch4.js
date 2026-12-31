@@ -25,9 +25,9 @@ window.M9_SCENES.push(
         ko: '막혔다고요? 누가, 무슨 권한으로 말입니까?',
         en: 'Closed? By whom — and on whose authority?' },
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
-        ko: '권한이 아니라 보험입니다. 곡물 선단이 붙잡혀 있고, 값을 매기는 쪽에서 타구스 강 어귀를 막아 섰다고 합니다. 왕실도 손을 쓰지 못하고요.',
+        ko: '권한이 아니라 보험입니다. 곡물 선단이 붙잡혀 있고, 값을 매기는 쪽에서 타구스 강 어귀를 막아섰다고 합니다. 왕실도 손을 쓰지 못하고요.',
         en: 'Not authority — insurance. The grain convoys are held, and the men who set the price have sealed the mouth of the Tagus. Even the Crown does nothing.' },
-      { t: 'n', ko: '지중해 서쪽, 물빛이 검다. 서쪽 하늘에는 항구 쪽으로 한 줄기 회색 연기가 서 있다.',
+      { t: 'n', ko: '지중해 서쪽, 물빛이 검다. 서쪽 하늘에는 항구 쪽으로 한 줄기 회색 연기가 희미하게 걸려 있다.',
         en: 'The western Mediterranean lies dark. Far to the west, a single grey thread of smoke hangs over the harbour.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '아버지의 거울은 하나였습니다. 나머지 여섯이 어디에 있든 — 그 전에 이 봉쇄를 직접 봐야 합니다.',
@@ -104,7 +104,7 @@ window.M9_SCENES.push(
         ko: '인부가 아니라 사람입니다.',
         en: 'Not labourers. People.' },
       { t: 's', w: '누녜스', we: 'Nunes', r: '리스본 교역소 서기', re: 'Clerk, Lisbon trade house',
-        ko: '그 종이를 센 사람은 아무도 없습니다. 보험 증서에는 「화물」이라고만 적혀 있으니까요. …그런데 이달에 상회 창고가 헐값에 풀린 증권을 사들이고 있습니다.',
+        ko: '그 종이를 센 사람은 아무도 없습니다. 보험 증서에는 「화물」이라고만 적혀 있으니까요. …그런데 이달에 상회 창고 쪽에서 헐값에 풀린 증권을 사들이고 있습니다.',
         en: 'Nobody has ever counted them. On the insurance papers they’re only “cargo”. …Yet this month the guild’s warehouses have been buying up policies sold off dirt-cheap.' },
       { t: 'c', ko: '명세서를 어떻게 할까?', en: 'What will you do with the manifest?', o: [
         { ko: '사본을 몰래 베낀다', en: 'Copy it by stealth', fx: 'clue:e1_manifest|clue:e1_anchor|test:E1-helena:part|flag:p2_copy' },
@@ -136,7 +136,7 @@ window.M9_SCENES.push(
         ko: '바다가 아니라 위험은 우리 것이지. 오늘 이 해협을 지나려면 선택은 둘뿐이다 — 보험을 사거나, 뚫거나.',
         en: 'Not the sea — the risk is ours. To pass this strait tonight you have two choices: buy the policy, or break through.' },
       { t: 'c', ko: '어떻게 할까?', en: 'What will you do?', o: [
-        { ko: '봉쇄선을 뚫는다 — 현측을 열어라!', en: 'Break the blockade — open the gunports!', fx: 'flag:p2_break' },
+        { ko: '봉쇄선을 뚫는다 — 현측 일제사격!', en: 'Break the blockade — open the gunports!', fx: 'flag:p2_break' },
         { ko: '보험 증권을 산다 (700 G)', en: 'Buy the policy (700 G)', fx: 'gold:-700|flag:p2_insure|clue:e1_anchor' }
       ] },
       { t: 's', if: 'p2_break', w: '루카스 브란트', we: 'Lucas Brandt', r: '연맹 봉쇄선 사령', re: 'League blockade commander',
@@ -172,7 +172,7 @@ window.M9_SCENES.push(
         ko: '무슨 뜻입니까?',
         en: 'What do you mean?' },
       { t: 's', w: '로렌초 모로시니', we: 'Lorenzo Morosini', r: '베네치아 곡물 중개인', re: 'Venetian grain broker',
-        ko: '곡물 중계를 살리려고 봉쇄선과 마주 앉았지. 그런데 그들이 원한 건 곡물값이 아니라 「인부」 목록이었어. 사람을 실어 나르는 장사가 곡물보다 남으니까. 나는 봉쇄를 이용했고, 그들은 나를 이용했지.',
+        ko: '곡물 중계를 살리려고 봉쇄선 쪽과 마주 앉았지. 그런데 그들이 원한 건 곡물값이 아니라 「인부」 목록이었어. 사람을 실어 나르는 장사가 곡물보다 남으니까. 나는 봉쇄를 이용했고, 그들은 나를 이용했지.',
         en: 'I sat down with the blockade to save my brokerage. What they wanted wasn’t the price of grain but a list of “labourers”. Shipping people pays better than grain. I used the blockade — and they used me.' },
       { t: 'c', ko: '로렌초를 어떻게 할까?', en: 'How do you answer Lorenzo?', o: [
         { ko: '증언을 달라고 요구한다', en: 'Demand his testimony', fx: 'test:E1-lorenzo:part|flag:p2_lorenzo_demand' },

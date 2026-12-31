@@ -339,7 +339,7 @@ function openFleetSheet() {
     b.onclick = () => {
       const r = fleetSwapFlagship(parseInt(b.getAttribute('data-flag'), 10));
       if (!r.ok) toast(r.why === 'cargo' ? T('화물이 너무 많아 기함을 바꿀 수 없습니다 (화물칸 ' + r.cap + '칸)', 'Too much cargo to change flagship (hold ' + r.cap + ')') : T('기함을 바꿀 수 없습니다', 'Cannot change flagship'), 2200);
-      else toast(T(shipClassName(r.cls) + ' — 새 기함 · ' + shipClassName(r.old) + ' 은(는) 호위선으로', shipClassName(r.cls) + ' — new flagship · ' + shipClassName(r.old) + ' now escort'), 2400);
+      else toast(T(shipClassName(r.cls) + ' — 새 기함 · ' + shipClassName(r.old) + josaKo(shipClassName(r.old), '은') + ' 호위선으로', shipClassName(r.cls) + ' — new flagship · ' + shipClassName(r.old) + ' now escort'), 2400);
       openFleetSheet();
     };
   });

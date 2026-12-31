@@ -52,7 +52,10 @@ function m9Tokens(s) {
   .replace(/「([^」]{1,24})」가/g, (m0, nm) => '「' + nm + '」' + m9JosaEun(nm, '가'))
   .replace(/「([^」]{1,24})」이/g, (m0, nm) => '「' + nm + '」' + m9JosaEun(nm, '이'))
   .replace(/「([^」]{1,24})」를/g, (m0, nm) => '「' + nm + '」' + m9JosaEun(nm, '를'))
-  .replace(/「([^」]{1,24})」을/g, (m0, nm) => '「' + nm + '」' + m9JosaEun(nm, '을'));
+  .replace(/「([^」]{1,24})」을/g, (m0, nm) => '「' + nm + '」' + m9JosaEun(nm, '을'))
+  /* 1.1.29 (#23) — 짧은 고유명사 따옴표(「검은 닻」·「잿빛 바다매」 등 12자 이하) 안의 공백은
+     줄바꿈·페이지 경계로 쓰지 않는다(NBSP). 「검은 / 닻」처럼 이름이 쪼개지지 않는다. */
+  .replace(/「([^」]{1,12})」/g, (m0, nm) => '「' + nm.replace(/ /g, '\u00a0') + '」');
 }
 function m9JosaEun(nm, base) {
   /* base: '은'|'이'|'을' (받침 있을 때) / '는'|'가'|'를' (받침 없을 때) → 받침에 맞는 쪽 */
@@ -646,15 +649,14 @@ function m9TextSpd() {
   try { return clamp(parseInt(localStorage.getItem('cac.m9spd') || '1', 10) || 1, 1, 3); } catch (e) { return 1; }
 }
 /* 2026-12-26(1.0.5) — 긴 대사를 3~4줄 단위 페이지로 나눈다 (대사창이 화면 절반을 먹지 않게).
-   한글은 문장 끝(. ! ? … ” 」) 우선, 한 문장이 길면 쉼표/공백에서 자른다. 영문은 단어 경계. */
+   1.1.29 (#23) — 페이지 분할을 어절(공백) 경계에서만 한다: 단어(어절) 중간을 절대 자르지 않는다.
+   우선순위: 따옴표·괄호 바깥의 문장 끝(. ! ? …)이 SOFTMIN 이상이면 그곳에서, 아니면 마지막 공백(어절) 경계에서
+   자른다. 한 어절은 정해진 폭을 조금 넘겨도(최대 MAX+10자) 통째로 둔다. 영문도 단어 경계. */
 function m9Paginate(text) {
   const s = String(text == null ? '' : text);
   const en = (typeof LANG !== 'undefined' && LANG === 'en');
-  const MAX = en ? 104 : 54, SOFTMIN = en ? 46 : 22;
-  if (s.length <= MAX + 10) return [s];
-  /* 2026-12-26 (1.0.7) — 페이지 분할: 쉼표(,) 절단 금지 + 「…」·“…”·(…) 안에서는 절대 자르지 않는다.
-     예전: 「두껍고 묵직하며,」처럼 쉼표에서 뚝 끊기거나 「 … 」 괄호 안에서 페이지가 쪼개졌다.
-     이제 문장 끝(. ! ? …)에서만 자르고, 없으면 괄호·따옴표 바깥의 공백에서 자른다. */
+  const MAX = en ? 104 : 54, SOFTMIN = en ? 46 : 22, SLACK = en ? 14 : 10;
+  if (s.length <= MAX + SLACK) return [s];
   const out = [];
   let rest = s.trim();
   const depthAt = (str, idx) => {
@@ -668,26 +670,33 @@ function m9Paginate(text) {
     }
     return d + dq;
   };
+  const isWs = (c) => c === ' ' || c === '\n' || c === '\t';
+  /* str[i-1] 이 공백일 때, 그 공백 바로 앞까지가 문장 끝(. ! ? … + 닫는 따옴표)인지 */
+  const isSentEnd = (str, i) => {
+    let k = i - 2;
+    while (k >= 0 && /[”’」』"')\]]/.test(str[k])) k--;
+    return k >= 0 && /[.!?…。！？]/.test(str[k]);
+  };
+  /* 어절 경계(공백 바로 뒤 위치)만 후보로 삼아 자를 위치를 고른다. 반환값은 다음 페이지 시작 위치. */
   const cutAt = (str, lim) => {
-    const head = str.slice(0, lim + 1);
-    let idx = -1;
-    const re = /[.!?…。！？]+[”’」』"')]*\s/g; let m;
-    while ((m = re.exec(head))) { const e = m.index + m[0].length; if (e <= lim && depthAt(str, e) === 0) idx = e; }
-    if (idx < SOFTMIN) {
-      let sp = head.lastIndexOf(' ');
-      while (sp >= SOFTMIN && depthAt(str, sp) !== 0) sp = head.lastIndexOf(' ', sp - 1);
-      if (sp >= SOFTMIN) idx = sp + 1;
+    const hard = Math.min(str.length - 1, lim + SLACK);   /* 한 어절은 이만큼 넘겨서라도 통째로 */
+    let sent = -1, sp = -1;
+    for (let i = 1; i <= hard; i++) {
+      if (!isWs(str[i - 1])) continue;
+      if (depthAt(str, i) !== 0) continue;                 /* 「…」·“…”·(…) 안에서는 끊지 않는다 */
+      sp = i;
+      if (isSentEnd(str, i)) sent = i;
     }
-    if (idx < SOFTMIN) {
-      let k = lim + 1;
-      while (k < str.length && depthAt(str, k) !== 0 && k < lim + 60) k++;
-      const sp = str.indexOf(' ', k);
-      idx = (sp >= 0 && sp < lim + 80) ? sp + 1 : Math.min(str.length, Math.max(lim, k));
-    }
-    return idx;
+    if (sent >= SOFTMIN) return sent;
+    if (sp >= SOFTMIN) return sp;
+    /* lim 근처에 마땅한 경계가 없으면 lim 이후 첫 공백까지 한 어절만 넘긴다(그것도 없으면 어쩔 수 없이 lim) */
+    let k = -1;
+    for (let j = lim + 1; j < str.length && j <= lim + 40; j++) { if (isWs(str[j])) { k = j; break; } }
+    if (k > 0) return k;
+    return Math.min(str.length, lim);
   };
   let guard = 0;
-  while (rest.length > MAX + 10 && guard++ < 40) {
+  while (rest.length > MAX + SLACK && guard++ < 40) {
     let n = cutAt(rest, MAX);
     if (n <= 0) break;
     out.push(rest.slice(0, n).trim());
@@ -711,7 +720,10 @@ function m9Type(text, done) {
   let i = 0;
   t.textContent = '';
   clearInterval(M9.ty);
-  const finish = () => { clearInterval(M9.ty); M9.typing = false; if (isLast) { const d = M9.tyDone; M9.tyDone = null; if (d) d(); } else if (M9.types) { M9.types(); } };
+  /* 1.1.29 (#28) — 타이핑 중에는 ▼를 흐리게(typing), 타이핑이 끝나면 밝게 보여 준다 */
+  const nx = $('#m9cNx');
+  if (nx) { nx.classList.remove('off'); nx.classList.add('typing'); nx.textContent = T('탭해서 계속 ▼', 'Tap to continue ▼'); }
+  const finish = () => { clearInterval(M9.ty); M9.typing = false; if (nx) nx.classList.remove('typing'); if (isLast) { const d = M9.tyDone; M9.tyDone = null; if (d) d(); } else if (M9.types) { M9.types(); } };
   const spd = m9TextSpd();
   if (spd >= 3) { t.innerHTML = brHtml(pg); finish(); return; }
   const stepN = spd === 2 ? 4 : 2, iv = spd === 2 ? 10 : 14;
@@ -756,6 +768,7 @@ function m9Tap() {
   if (M9.typing) {                       /* 타이핑 중이면 먼저 다 보여준다 */
     clearInterval(M9.ty); M9.typing = false;
     $('#m9cTx').innerHTML = brHtml(M9.full);
+    const nx = $('#m9cNx'); if (nx) nx.classList.remove('typing');   /* 다 보여 준 순간 ▼를 밝게 */
     if (M9.tyDone || M9.types) {          /* 마지막 페이지가 아니면 콜백은 아직 */
       const isLastP = !M9.pages || M9.pi >= M9.pages.length - 1;
       if (!isLastP) { if (M9.types) M9.types(); return; }
@@ -917,6 +930,7 @@ function m9Step() {
 function m9Mark(noTap) {
   const nx = $('#m9cNx'); if (!nx) return;
   nx.textContent = T('탭해서 계속 ▼', 'Tap to continue ▼');
+  nx.classList.remove('typing');
   nx.classList.toggle('off', !!noTap);
 }
 function m9Finish() {

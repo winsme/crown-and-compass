@@ -83,7 +83,7 @@ window.M9_SCENES.push(
         ko: '봐, 그날 밤 풍속은 0이었어. 바람 한 점 없었지. 그런데 다른 어부는 그날 밤 희망봉 쪽에서 구조 신호를 봤다고 하더군.',
         en: 'Look. That night the wind was nothing — not a breath. Yet another fisherman swore he saw a distress flare towards the Cape.' },
       { t: 's', w: '마르타', we: 'Marta', r: '주인 노파 · 「폭풍의 정박」', re: 'Old proprietress · Storm’s Anchorage',
-        ko: '어부가 달려가 보니 사람은 없고 배 한 척만 타고 있었대. 연기는 선창에서부터 피어올랐다고 — 누가 창고에 불을 질러 놓은 거야. 그건 구조하러 간 게 아니라, 보험을 태우러 간 거였어.',
+        ko: '어부가 달려가 보니 사람은 없고, 배 한 척이 불길에 휩싸여 있었대. 연기는 선창에서부터 피어올랐다고 — 누가 창고에 불을 질러 놓은 거야. 그건 구조하러 간 게 아니라, 보험을 태우러 간 거였어.',
         en: 'He rowed out and found no one — only a ship burning, smoke rising from her hold. Someone had set her alight. They didn’t go out to rescue an insured ship; they went out to burn one.' },
       { t: 'c', ko: '어떻게 할까?', en: 'What will you do?', o: [
         { ko: '관측소 기록의 사본을 받는다', en: 'Take a copy of the observatory record', fx: 'clue:e2_storm|test:E2-reed:part|flag:p2_ledger_copy' },
@@ -123,10 +123,10 @@ window.M9_SCENES.push(
     obj: { ko: '세인트헬레나로 항해하자 — 절벽 여관의 항해사', en: 'Sail for St Helena — the navigator at the cliff inn' },
     steps: [
       { t: 'ti', ko: '5-6 · 인양꾼의 배', en: '5-6 · The Salvagers’ Ship' },
-      { t: 'n', ko: '희망봉 앞바다. 부서진 선체 네 척이 검은 바위처럼 물에 걸려 있다. 그 사이를 큰 갤리온 한 척이 천천히 누비며 밧줄로 나뭇조각을 끌어 올린다. 돛에는 저울 없는 닻.',
+      { t: 'n', ko: '희망봉 앞바다. 부서진 선체 네 척이 검은 바위처럼 물에 걸려 있다. 그 사이를 큰 갤리온 한 척이 천천히 누비며 밧줄로 나뭇조각을 끌어 올린다. 돛에는 저울 없는 닻이 크게 그려져 있다.',
         en: 'Off the Cape. Four broken hulls hang in the water like black reefs. Between them a great galleon moves slowly, dragging timbers up on lines. On her canvas, a scale-less anchor.' },
       { t: 's', w: '인양선 선장', we: 'Salvage captain', r: '연맹 인양선', re: 'League salvage ship',
-        ko: '호크 가문의 배? 여기는 우리 일터다. 물러서라. 이 난파선에 남은 건 전부 우리 것이오.',
+        ko: '호크 가문의 배? 여기는 우리 일터다. 물러서라. 이 난파선에 남은 건 전부 우리 것이다.',
         en: 'A Hawk ship? This is our workplace. Stand off. All that lies in this wreck is already ours.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '무엇을 찾아왔습니까? 곡물입니까, 아니면 서류입니까?',
@@ -135,7 +135,7 @@ window.M9_SCENES.push(
         ko: '…네가 무엇을 보았든, 그걸 나눌 수 있는 건 이 배의 포문뿐이다.',
         en: '…Whatever you’ve seen, the only thing aboard that will share it is my guns.' },
       { t: 'b', kind: 'anchor_galleon' },
-      { t: 'n', ko: '인양선의 돛이 물속으로 가라앉는다. 선창에서 기름 먹인 보자기 하나를 건져 올린다. 안에는 선장의 일지와 — 낯익은 필체의 쪽지 한 장이 들었다.',
+      { t: 'n', ko: '인양선의 돛이 물속으로 가라앉는다. 선창에서 기름 먹인 천에 싼 보따리 하나를 건져 올린다. 안에는 선장의 일지와 — 낯익은 필체의 쪽지 한 장이 들었다.',
         en: 'The salvage ship’s canvas sinks beneath the water. From her hold you lift an oilskin packet: a captain’s log — and a single note in a hand you know.' },
       { t: 'fx', fx: 'clue:e2_blackbox|clue:e2_log|test:E2-hawk:owned|heg:africa:crown:+4|heg:africa:anchor:-4' },
       { t: 's', w: '마틴 홀', we: 'Martin Hall', r: '항해사', re: 'Navigator',
@@ -154,13 +154,13 @@ window.M9_SCENES.push(
       { t: 'n', ko: '세인트헬레나. 바다 위에 홀로 솟은 화산섬의 절벽 아래, 절벽 여관의 등불이 저녁 안개에 떠 있다. 창가에 앉은 사내가 별자리 표를 펼쳐 놓고 있다.',
         en: 'St Helena. Beneath the cliffs of a volcanic isle alone in the sea, a lantern at the cliff inn floats in the evening haze. At the window a man sits over a star chart.' },
       { t: 's', w: '음바레', we: 'Mbare', r: '항해사 · 몸바사', re: 'Navigator · Mombasa',
-        ko: '당신이 희망봉의 난파선을 뒤진 선장이오? 나는 음바레. 그날 밤 그 선단의 키를 잡고 있던 배가 바로 나였소.',
+        ko: '당신이 희망봉의 난파선을 뒤진 선장이오? 나는 음바레. 그날 밤 그 선단에서 키를 잡았던 사람이 바로 나였소.',
         en: 'You’re the captain who searched the wreck at the Cape. I am Mbare. I was at the helm of that convoy that night.' },
       { t: 's', w: '{hero}', we: '{hero}', r: '호크 가문의 선장', re: 'Captain of the Hawk line',
         ko: '당신이 키를 잡고 있었는데 폭풍이었단 말입니까?',
         en: 'You had the helm, and they call it a storm?' },
       { t: 's', w: '음바레', we: 'Mbare', r: '항해사 · 몸바사', re: 'Navigator · Mombasa',
-        ko: '폭풍은 없었소. 그날 밤 조류는 북쪽으로 흘렀고, 남십자성은 제자리에 있었지. 파도 한 점 없었소. 이틀 뒤 나는 다른 배로 옮겨 탔고 — 그 밤에 배 네 척이 물속으로 들어갔소.',
+        ko: '폭풍은 없었소. 그날 밤 조류는 북쪽으로 흘렀고, 남십자성은 제자리에 그대로 있었소. 파도 한 점 일지 않았소. 이틀 뒤 나는 다른 배로 옮겨 탔고 — 그 밤에 배 네 척이 물속으로 들어갔소.',
         en: 'There was no storm. That night the current ran north and the Southern Cross held its place. Not a ripple. Two days later I was put aboard another ship — and that night four went under.' },
       { t: 'c', ko: '어떻게 할까?', en: 'What will you do?', o: [
         { ko: '음바레의 증언을 기록한다', en: 'Record Mbare’s testimony', fx: 'clue:e2_tide|test:E2-toure:part|flag:p2_mbare' },
@@ -187,7 +187,7 @@ window.M9_SCENES.push(
         ko: '왜 우리를 도와주는 겁니까?',
         en: 'Why help us?' },
       { t: 's', w: '네피사', we: 'Nepisa', r: '통역 · 정향 건조장 여관', re: 'Interpreter · Clove-drying inn',
-        ko: '이 섬에서 정향을 사 가는 상대는 정해져 있어요. 연맹이 값을 쥐게 되면 우리는 향료를 팔 곳도 잃습니다. …여관으로 오세요. 거기서 보여 드리지요.',
+        ko: '이 섬에서 정향을 사 가는 상대는 정해져 있어요. 연맹이 정향 값을 마음대로 매기게 되면 우리는 향료를 팔 곳도 잃습니다. …여관으로 오세요. 거기서 보여 드리지요.',
         en: 'The men who come to buy cloves on this island are a fixed few. If the League masters the price, we’ll have no one left to sell our spice to. …Come to the inn. I’ll show you there.' }
     ]
   },
@@ -197,7 +197,7 @@ window.M9_SCENES.push(
     obj: { ko: '카파로 항해하자 — 흑해의 성벽 항구', en: 'Sail for Kaffa — the walled port on the Black Sea' },
     steps: [
       { t: 'ti', ko: '5-9 · 사본 장부', en: '5-9 · The Copy Ledger' },
-      { t: 'n', ko: '정향 건조장 여관. 네피사가 기름 먹인 보자기를 펼친다. 안에서 장부 한 권과 봉인된 편지 한 통이 나온다.',
+      { t: 'n', ko: '정향 건조장 여관. 네피사가 기름 먹인 천에 싼 보따리를 펼친다. 안에서 장부 한 권과 봉인된 편지 한 통이 나온다.',
         en: 'The clove-drying inn. Nepisa unrolls an oilskin packet: out come a ledger and a sealed letter.' },
       { t: 's', w: '네피사', we: 'Nepisa', r: '통역 · 정향 건조장 여관', re: 'Interpreter · Clove-drying inn',
         ko: '사본 장부입니다. 보세요 — 선단 네 척은 가라앉기 한 달 전에 이미 「손실」로 적혀 있어요. 침몰은 손실이 아니라 청구서였던 거죠. 그리고 이 유언장 — 서명자는 베네치아 모로시니 가문의 이름입니다.',
@@ -206,7 +206,7 @@ window.M9_SCENES.push(
         ko: '선단에 화약을 싣고 있던 배도 있었습니까?',
         en: 'Was there a ship carrying powder in the convoy?' },
       { t: 's', w: '네피사', we: 'Nepisa', r: '통역 · 정향 건조장 여관', re: 'Interpreter · Clove-drying inn',
-        ko: '한 척요. 화물 명세에 「조선행 화약 — 상관 성명」이라고 적혀 있더군요. 그리고 장부 끝에는… 이상한 항로 표시가 하나 있었어요. 흑해의 카파 — 「성벽 밀수 부두」.',
+        ko: '한 척요. 화물 명세에 「조선행 화약 — 책임자 성명」이라고 적혀 있더군요. 그리고 장부 끝에는… 이상한 항로 표시가 하나 있었어요. 흑해의 카파 — 「성벽 밀수 부두」.',
         en: 'One. The manifest reads “Powder bound for Joseon — the officer’s name.” And at the end of the ledger is… an odd course mark. Kaffa, on the Black Sea — “the walled smuggling quay”.' },
       { t: 'c', ko: '어떻게 할까?', en: 'What will you do?', o: [
         { ko: '장부와 유언장을 모두 챙긴다', en: 'Take both the ledger and the will', fx: 'clue:e2_envelope|clue:e2_ledger|test:E2-helena:part|test:E2-lorenzo:part|test:E2-doyun:part|flag:p2_copy_ledger' },
@@ -224,7 +224,7 @@ window.M9_SCENES.push(
     obj: { ko: '카파로 항해하자 — 흑해의 성벽 항구', en: 'Sail for Kaffa — the walled port on the Black Sea' },
     steps: [
       { t: 'ti', ko: '5-10 · 봉쇄의 추격', en: '5-10 · The Blockade’s Pursuit' },
-      { t: 'n', ko: '잔지바르를 떠난 지 반나절. 뒤에서 검은 돛 하나가 빠르게 따라온다. 돛에는 저울 없는 닻 — 연맹 추격선이다.',
+      { t: 'n', ko: '잔지바르를 떠난 지 반나절. 뒤에서 검은 돛 하나가 빠르게 따라온다. 돛에는 저울 없는 닻이 그려져 있다 — 연맹 추격선이다.',
         en: 'Half a day out of Zanzibar, a black sail comes up fast astern. A scale-less anchor on her canvas — a League chaser.' },
       { t: 's', w: '추격선 선장', we: 'Chaser captain', r: '연맹 추격선', re: 'League chaser',
         ko: '호크 선장. 장부를 내려놓고 가라. 그건 네가 읽을 종이가 아니다.',

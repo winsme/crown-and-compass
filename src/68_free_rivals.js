@@ -816,6 +816,7 @@ const FREE = { battleFrom: null, cardOpen: null, afterCard: null, badgeLast: 0, 
     '#frvdNote:empty{display:none}',
     '#frvdNx{display:block;text-align:right;margin-top:calc(var(--u)*3);padding-right:calc(var(--u)*4);font-size:calc(var(--u)*21.5);line-height:1.45;color:#e2c07a;animation:m9bob 1.1s ease-in-out infinite}',
     '#frvdNx.off{display:none}',
+    '#frvdNx.typing{opacity:.2;animation:none}',   /* 1.1.29 (#28) 타이핑 중 ▼는 흐리게, 완료 뒤 밝게 */
     '#frvdOpts{display:flex;flex-direction:column;gap:calc(var(--u)*7);margin-top:calc(var(--u)*9)}',
     '#frvdOpts:empty{display:none}',
     '#frvdOpts .opt{display:flex;align-items:center;gap:calc(var(--u)*8);width:100%;text-align:left;cursor:pointer;padding:calc(var(--u)*8) calc(var(--u)*11);border-radius:calc(var(--u)*7);border:calc(var(--u)*1.2) solid rgba(201,162,75,.55);background:rgba(255,240,200,.05);color:#f6ebce;font-family:\"Hahmlet\",serif;font-size:calc(var(--u)*23);font-weight:500;min-height:calc(var(--u)*56)}',
@@ -3234,7 +3235,7 @@ function frvShowStep() {
   const note = document.getElementById('frvdNote'), cap = document.getElementById('frvdCap'), bx = document.getElementById('frvdBd'), frame = document.getElementById('frvdFrame');
   if (opts) opts.innerHTML = '';
   if (note) { note.textContent = ''; }
-  if (nx) { nx.classList.add('off'); nx.textContent = T('탭해서 계속 ▼', 'Tap to continue ▼'); nx.style.display = ''; }
+  if (nx) { nx.classList.remove('off'); nx.classList.add('typing'); nx.textContent = T('탭해서 계속 ▼', 'Tap to continue ▼'); nx.style.display = ''; }
   RVT.ended = false;
   frvSizePortrait();
   if (sp) {
@@ -3256,6 +3257,7 @@ function frvShowStep() {
   const finish = () => {
     RVT.typing = null;
     if (tx) tx.innerHTML = (typeof brHtml === 'function') ? brHtml(text) : text;
+    if (nx) nx.classList.remove('typing');
     if (RVT.i >= RVT.steps.length - 1) frvEnd();
     else if (nx) nx.classList.remove('off');
   };
@@ -3273,6 +3275,7 @@ function frvTap() {
   if (RVT.typing) {
     clearInterval(RVT.typing); RVT.typing = null;
     if (tx) tx.innerHTML = (typeof brHtml === 'function') ? brHtml(RVT.full) : RVT.full;
+    if (nx) nx.classList.remove('typing');
     if (RVT.i >= RVT.steps.length - 1) frvEnd(); else if (nx) nx.classList.remove('off');
     return;
   }
@@ -3308,6 +3311,7 @@ function frvEnd() {
   }
   /* 1.1.10 — 버튼이 없으면 마지막 줄 「닫기 ▾」만 조용히 남긴다(탭하면 닫힘) · 버튼이 있으면 접기 안내 숨김 */
   if (nx) {
+    nx.classList.remove('typing');
     if (!btns.length) { nx.textContent = T('닫기 ▾', 'Close ▾'); nx.classList.remove('off'); }
     else nx.classList.add('off');
   }

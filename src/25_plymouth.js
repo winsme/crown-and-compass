@@ -1544,7 +1544,7 @@ function plyCustomsSheet() {
   const clear = S.customsStamp === trDayOrd();
   const cont = plyCustomsContraband();
   const contTxt = cont.length
-    ? T('밀수품 ' + cont.map(gid => trGoodName(trGood(gid))).join(' · ') + ' 이(가) 적발될 수 있습니다',
+    ? T('밀수품 ' + cont.map(gid => trGoodName(trGood(gid))).join(' · ') + josaKo(cont[cont.length - 1] ? trGoodName(trGood(cont[cont.length - 1])) : '', '이') + ' 적발될 수 있습니다',
       'Contraband aboard: ' + cont.map(gid => trGoodName(trGood(gid))).join(' · '))
     : T('선고할 밀수품은 없습니다', 'Nothing to declare');
   let h = '<div class="trcard" style="display:block">' +

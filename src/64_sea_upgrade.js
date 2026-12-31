@@ -1504,7 +1504,7 @@ function upSlotConfirmSave(n) {
   const h = '<p>' + upT('슬롯 ' + n + '에 이미 저장된 항해가 있습니다.', 'Slot ' + n + ' already holds a voyage.') + '</p>' +
     '<p style="font-size:calc(var(--u)*19);color:#c9b78f">' + upT('저장 일시', 'Saved') + ': <b class="gold">' + info.when + '</b>' + (pr ? ' · ' + upT(pr.mainKo, pr.mainEn) : '') + '</p>' +
     '<div class="sep"></div>' +
-    '<p>' + upT('지금 항해로 슬롯 ' + n + '을(를) <b class="bad">덮어씁니다</b>. 되돌릴 수 없습니다.', 'This overwrites slot ' + n + ' with the current voyage. This cannot be undone.') + '</p>';
+    '<p>' + upT('지금 항해로 슬롯 ' + n + '번을 <b class="bad">덮어씁니다</b>. 되돌릴 수 없습니다.', 'This overwrites slot ' + n + ' with the current voyage. This cannot be undone.') + '</p>';
   openSheet(upT('슬롯 ' + n + ' 덮어쓰기 확인', 'Overwrite slot ' + n + '?'), h, [
     [upT('덮어쓰기 저장', 'Overwrite'), () => { upSlotSaveNow(n); }, 'primary'],
     [upT('취소', 'Cancel'), () => { closeSheet(); setTimeout(upM9Settings, 120); }, 'ghost']

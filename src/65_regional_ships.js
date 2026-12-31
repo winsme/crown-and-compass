@@ -920,7 +920,7 @@ function regShipyardHTML(key) {
       '<div class="regsy-cap">' + T(meta.capKo, meta.capEn) + '</div>' +
     '</div>' +
     /* 고향 조선소가 아닌 항구에서 열었을 때의 안내 */
-    (homeHere ? '' : '<div class="regsy-sechead"><span class="no regsy-note">' + T('※ ' + meta.ko + '은(는) ' + meta.shortKo + ' 조선소에서만 건조할 수 있습니다 — 여기서는 조건과 도면만 살펴봅니다.', '※ The ' + meta.en + ' can be built only at the ' + meta.shortEn + ' shipyard — here you can only inspect her plans and requirements.') + '</span></div>') +
+    (homeHere ? '' : '<div class="regsy-sechead"><span class="no regsy-note">' + T('※ ' + meta.ko + josaKo(meta.ko, '은') + ' ' + meta.shortKo + ' 조선소에서만 건조할 수 있습니다 — 여기서는 조건과 도면만 살펴봅니다.', '※ The ' + meta.en + ' can be built only at the ' + meta.shortEn + ' shipyard — here you can only inspect her plans and requirements.') + '</span></div>') +
     /* 특별 건조 조건 */
     '<div class="regsy-sechead"><b>' + T('특별 건조 조건', 'Special build requirements') + '</b>' +
       '<span class="' + (st.allOk ? 'ok' : 'no') + '">' + (st.allOk ? T('모두 충족 — 건조 가능 ✓', 'All met — ready to build ✓') : T('조건 미충족', 'Requirements not met')) + '</span></div>' +
@@ -934,7 +934,7 @@ function regShipyardHTML(key) {
     '</div>' +
     /* 기함 전용 특수기 */
     '<div class="regsy-sechead"><b>' + T('기함 전용 특수기', 'Flagship skill') + '</b>' +
-      '<span>' + T(meta.ko + '을(를) 기함으로 편성하면 해전에서 사용', 'Used in battle when the ' + meta.en + ' is your flagship') + '</span></div>' +
+      '<span>' + T(meta.ko + josaKo(meta.ko, '을') + ' 기함으로 편성하면 해전에서 사용', 'Used in battle when the ' + meta.en + ' is your flagship') + '</span></div>' +
     '<div class="regsy-skill">' +
       '<div class="ic"><img src="' + regSkillIconURL(key, skill) + '" alt=""></div>' +
       '<div class="tx"><div class="tt"><b>' + T(skill.ko, skill.en) + '</b><span class="tag">' + T('기함 전용', 'Flagship only') + '</span></div>' +

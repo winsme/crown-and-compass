@@ -1172,10 +1172,10 @@ function batCaptureChoose(mode) {
     if (shipClassNow() === cls) switched = true;
     else switched = setShipClass(cls, true);
     if (switched) {
-      h += '<p>' + T('나포선 <b class="gold">' + shipClassName(cls) + '</b> 을(를) 선박 슬롯에 등록하고 갈아탔습니다.',
+      h += '<p>' + T('나포선 <b class="gold">' + shipClassName(cls) + '</b>' + josaKo(shipClassName(cls), '을') + ' 선박 슬롯에 등록하고 갈아탔습니다.',
         'Registered the prize <b class="gold">' + shipClassName(cls) + '</b> and took her helm.') + '</p>';
     } else {
-      h += '<p>' + T('나포선 <b class="gold">' + shipClassName(cls) + '</b> 을(를) 보유 함선으로 등록했습니다. 화물이 많아 지금은 기존 배를 유지합니다.',
+      h += '<p>' + T('나포선 <b class="gold">' + shipClassName(cls) + '</b>' + josaKo(shipClassName(cls), '을') + ' 보유 함선으로 등록했습니다. 화물이 많아 지금은 기존 배를 유지합니다.',
         'Registered the prize <b class="gold">' + shipClassName(cls) + '</b> in your fleet. Too much cargo to board her now, so you keep your ship.') + '</p>';
     }
     if (wasOwned) h += '<p style="font-size:calc(var(--u)*15);color:#a99a76">' + T('이미 보유한 선종입니다.', 'You already owned this class.') + '</p>';
@@ -1602,16 +1602,13 @@ function batDrawAimBar(sf) {
     ctx.fillStyle = '#8ea3bb'; ctx.font = '700 12px "Hahmlet","Noto Serif KR",serif';
     ctx.fillText('GRAZE', bx + bw * 0.10, by + bh / 2 + 1); ctx.fillText('GRAZE', bx + bw * 0.90, by + bh / 2 + 1);
   } else {
-    ctx.fillStyle = '#3a2408'; ctx.font = '800 11px "Hahmlet","Noto Serif KR",serif'; ctx.fillText('PERFECT', cx, by + 12);
-    ctx.font = '800 20px "Hahmlet","Noto Serif KR",serif'; ctx.fillText('일제 정타!', cx, by + 32);
-    ctx.fillStyle = '#ffe3a8'; ctx.font = '700 10px "Hahmlet","Noto Serif KR",serif';
-    ctx.fillText('GOOD', bx + bw * 0.30, by + 12); ctx.fillText('GOOD', bx + bw * 0.70, by + 12);
-    ctx.font = '700 15px "Hahmlet","Noto Serif KR",serif';
-    ctx.fillText('유효타', bx + bw * 0.30, by + 32); ctx.fillText('유효타', bx + bw * 0.70, by + 32);
-    ctx.fillStyle = '#8ea3bb'; ctx.font = '700 9px "Hahmlet","Noto Serif KR",serif';
-    ctx.fillText('GRAZE', bx + bw * 0.10, by + 12); ctx.fillText('GRAZE', bx + bw * 0.90, by + 12);
-    ctx.font = '700 13px "Hahmlet","Noto Serif KR",serif';
-    ctx.fillText('스침', bx + bw * 0.10, by + 32); ctx.fillText('스침', bx + bw * 0.90, by + 32);
+    /* 1.1.29 (#47) — 한국어 모드 조준 바: 영문(GRAZE/GOOD/PERFECT) 잔재를 없애고 게임 안에서 쓰는 한국어 판정명만 한 줄로 */
+    ctx.fillStyle = '#3a2408'; ctx.font = '800 20px "Hahmlet","Noto Serif KR",serif';
+    ctx.fillText('일제 정타!', cx, by + bh / 2 + 1);
+    ctx.fillStyle = '#ffe3a8'; ctx.font = '700 15px "Hahmlet","Noto Serif KR",serif';
+    ctx.fillText('유효타', bx + bw * 0.30, by + bh / 2 + 1); ctx.fillText('유효타', bx + bw * 0.70, by + bh / 2 + 1);
+    ctx.fillStyle = '#8ea3bb'; ctx.font = '700 13px "Hahmlet","Noto Serif KR",serif';
+    ctx.fillText('스침', bx + bw * 0.10, by + bh / 2 + 1); ctx.fillText('스침', bx + bw * 0.90, by + bh / 2 + 1);
   }
   /* 황동 테두리 */
   const fr = ctx.createLinearGradient(0, y0, 0, y0 + fh);
