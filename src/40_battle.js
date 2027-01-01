@@ -1241,18 +1241,41 @@ function batCaptureChoose(mode) {
     if (!S.shipOwned) S.shipOwned = {};
     const wasOwned = !!S.shipOwned[cls];
     S.shipOwned[cls] = true;
-    shipM4Save();
-    let switched = false;
-    if (shipClassNow() === cls) switched = true;
-    else switched = setShipClass(cls, true);
-    if (switched) {
-      h += '<p>' + T('나포선 <b class="gold">' + shipClassName(cls) + '</b>' + josaKo(shipClassName(cls), '을') + ' 선박 슬롯에 등록하고 갈아탔습니다.',
-        'Registered the prize <b class="gold">' + shipClassName(cls) + '</b> and took her helm.') + '</p>';
-    } else {
-      h += '<p>' + T('나포선 <b class="gold">' + shipClassName(cls) + '</b>' + josaKo(shipClassName(cls), '을') + ' 보유 함선으로 등록했습니다. 화물이 많아 지금은 기존 배를 유지합니다.',
-        'Registered the prize <b class="gold">' + shipClassName(cls) + '</b> in your fleet. Too much cargo to board her now, so you keep your ship.') + '</p>';
+    /* 2027-01-01 — 나포 등록: 함대에 빈 자리(최대 5척)가 있으면 같은 선종이든 다른 선종이든
+       그 자리(호위·나포선)에 바로 편성한다. 예전에는 shipOwned 만 켜서, 기함과 같은 선종을
+       나포하면 「함대 편성」이 기함(k !== flag)을 걸러 내어 나포선이 사라진 것처럼 보였다.
+       식량·물·선원은 기존 함대 공동 운용(S.food·S.water·S.crew · fleetSupplyMult) 그대로다. */
+    let fleetAdded = false;
+    if (typeof fleetAdd === 'function' && typeof fleetFree === 'function' && fleetFree() > 0) {
+      const fr = fleetAdd(cls, 'prize');
+      fleetAdded = !!(fr && fr.ok);
     }
-    if (wasOwned) h += '<p style="font-size:calc(var(--u)*15);color:#a99a76">' + T('이미 보유한 선종입니다.', 'You already owned this class.') + '</p>';
+    if (fleetAdded) {
+      try { if (typeof fleetPersist === 'function') fleetPersist(); } catch (e) { }
+      try { shipM4Save(); } catch (e) { }
+      const fTxt = fleetSize() + '/' + fleetMax() + T('척', '');
+      h += '<p>' + T('나포선 <b class="gold">' + shipClassName(cls) + '</b>' + josaKo(shipClassName(cls), '을') + ' 호위·나포선으로 함대에 편성했습니다. <span style="color:#c9bb99">(함대 ' + fTxt + ')</span>',
+        'Took the prize <b class="gold">' + shipClassName(cls) + '</b> into your fleet as an escort/prize ship. <span style="color:#c9bb99">(Fleet ' + fleetSize() + '/' + fleetMax() + ')</span>') + '</p>';
+    } else {
+      /* 함대가 가득 찼거나(=fleetFree 0) 편성할 수 없을 때 — 기존처럼 보유 함선 등록 */
+      shipM4Save();
+      let switched = false;
+      const sameClass = (shipClassNow() === cls);
+      if (!sameClass) switched = setShipClass(cls, true);
+      if (switched) {
+        h += '<p>' + T('나포선 <b class="gold">' + shipClassName(cls) + '</b>' + josaKo(shipClassName(cls), '을') + ' 선박 슬롯에 등록하고 갈아탔습니다.',
+          'Registered the prize <b class="gold">' + shipClassName(cls) + '</b> and took her helm.') + '</p>';
+      } else if (sameClass) {
+        h += '<p>' + T('나포선 <b class="gold">' + shipClassName(cls) + '</b>' + josaKo(shipClassName(cls), '을') + ' 보유 함선으로 등록했습니다. 지금 타고 있는 기함과 같은 선종입니다.',
+          'Registered the prize <b class="gold">' + shipClassName(cls) + '</b> among the ships you own. She is the same class as your flagship.') + '</p>';
+      } else {
+        h += '<p>' + T('나포선 <b class="gold">' + shipClassName(cls) + '</b>' + josaKo(shipClassName(cls), '을') + ' 보유 함선으로 등록했습니다. 화물이 많아 지금은 기존 배를 유지합니다.',
+          'Registered the prize <b class="gold">' + shipClassName(cls) + '</b> in your fleet. Too much cargo to board her now, so you keep your ship.') + '</p>';
+      }
+      h += '<p style="font-size:calc(var(--u)*15);color:#a99a76">' + T('함대가 가득 차 있습니다 (함대 ' + fleetSize() + '/' + fleetMax() + '척). 「함대 편성」에서 자리를 비우면 호위·나포선으로 편성할 수 있습니다.',
+        'Your fleet is full (' + fleetSize() + '/' + fleetMax() + '). Free a berth in Fleet formation to add her as an escort or prize ship.') + '</p>';
+      if (wasOwned) h += '<p style="font-size:calc(var(--u)*15);color:#a99a76">' + T('이미 보유한 선종입니다.', 'You already owned this class.') + '</p>';
+    }
   }
   let bounty = null;
   if (def.bountyId && typeof m5GrantBountyReward === 'function') bounty = m5GrantBountyReward(def.bountyId);
