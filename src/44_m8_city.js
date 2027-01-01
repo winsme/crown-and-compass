@@ -1447,7 +1447,7 @@ function openM8CityMap() {
       if (!d.dock) return;
       if (indoor) { try { toast(T('실내에서는 지도로 이동할 수 없습니다 — 「나가기」를 누르세요', 'Indoors: the map cannot walk you — tap “Leave” first'), 2000); } catch (e) { } return; }
       closeSheet();
-      try { toast(T('⚓ 출항 준비', 'Ready to sail'), 1300); } catch (e) { }
+      /* 1.1.29 — 출항 시트가 바로 열리므로 하단 '⚓ 출항 준비' 토스트는 띄우지 않는다(중복) */
       M8C.px = d.dock[0] * d.w; M8C.py = d.dock[1] * d.h;
       try { openDepart(); } catch (e) { }
     };

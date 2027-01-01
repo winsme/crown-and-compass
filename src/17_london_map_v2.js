@@ -326,7 +326,7 @@ function pmapGo(kind, id) {
   if (kind === 'ship') {
     setTimeout(() => {
       if (S.mode !== 'port') return;
-      try { toast(T('⚓ 출항 준비', 'Ready to sail'), 1300); } catch (e) { }
+      /* 1.1.29 — 출항 시트가 바로 열리므로 하단 '⚓ 출항 준비' 토스트는 띄우지 않는다(중복) */
       if (typeof openDepart === 'function') openDepart();
     }, 140);
     return;

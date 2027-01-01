@@ -1915,7 +1915,7 @@ function plyMapGo(kind, i) {
     p.x = s.x; p.y = s.y + 24; p.dir = 'down'; p.bob = 0; p.walkT = 0; p.mv = false;
     PLY.zone = plyZoneAt(p.y);
     plyCamUpdate();
-    try { toast(T('⚓ 출항 준비', 'Ready to sail'), 1300); } catch (e) { }
+    /* 1.1.29 — 출항 시트가 바로 열리므로 하단 '⚓ 출항 준비' 토스트는 띄우지 않는다(중복) */
     if (typeof openDepart === 'function') openDepart();
   } else if (b) {
     const t = plyDoorStand(b);

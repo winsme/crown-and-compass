@@ -573,6 +573,7 @@ function hsdOpen(pid) {
   e.role.textContent = hostessRole(pid, hostessLv(pid));
   try { if (typeof m9FitName === 'function') m9FitName(); } catch (x) { }
   try { requestAnimationFrame(() => { try { if (typeof m9FitName === 'function') m9FitName(); } catch (x2) { } }); } catch (x) { }
+  try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try { if (typeof m9FitName === 'function' && HSD.open) m9FitName(); } catch (x3) { } }); } catch (x) { }
   const ptid = 'hostess_' + pid;
   try { if (typeof ptScale === 'function') ptScale(); } catch (x) { }
   try { if (typeof ptImg === 'function') ptImg(ptid); } catch (x) { }

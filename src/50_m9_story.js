@@ -742,7 +742,8 @@ function m9PageNext() {
   m9Type(full, done);
   return true;
 }
-/* 화자 이름·직함 한 줄 고정 — 넘치면 글자 크기를 살짝 줄이고, 직함은 말줄임 */
+/* 화자 이름·직함 한 줄 고정 — 넘치면 글자 크기를 살짝 줄이고(0.9배까지), 그보다 작아야 하면
+   1.1.29부터는 부제(.nm)가 다음 줄로 내려가 말줄임 없이 온전히 보인다 */
 function m9FitName() {
   try {
     const who = document.getElementById('m9cWho'), role = document.getElementById('m9cRole'), main = document.getElementById('m9cMain');
@@ -752,7 +753,8 @@ function m9FitName() {
     const ww = who.scrollWidth, rw = role.scrollWidth;
     const gap = 8;
     if (ww + gap + rw > avail) {
-      const k = Math.max(0.62, (avail - gap) / Math.max(1, ww + rw));
+      const k = (avail - gap - 3) / Math.max(1, ww + rw);   /* 3px 여유 — 정수 반올림 오차로 다시 넘치지 않게 */
+      if (k < 0.9) return;   /* 조금 줄여서 겨우 맞는 정도가 아니면 줄이지 않고 부제 줄바꿈에 맡긴다(9~15px 글씨가 작아지지 않게) */
       const fw = parseFloat(getComputedStyle(who).fontSize) || 16, fr = parseFloat(getComputedStyle(role).fontSize) || 10;
       who.style.fontSize = (fw * k).toFixed(1) + 'px';
       role.style.fontSize = (fr * k).toFixed(1) + 'px';

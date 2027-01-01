@@ -1622,7 +1622,7 @@ function batUpdateCmd() {
     const far = BAT.dist > 470;
     /* 1.1.29 (#37·#45·#49) — 기본 행동 4개(포격·접근·수리·도주)로 줄이고,
        탄종은 「포격」을 누르면 나타난다. 회피 기동은 별도 행(#bcExtra)으로 분리한다. */
-    const evadeRw = _intent === 'fire' ? ('🛡 ' + T('피해 -50% · 반격 기회 ×1.30', 'dmg −50% · counter ×1.30')) : ('🛡 ' + T('다음 피격 -50% · 도주 +12%', 'next hit −50% · flee +12%'));
+    const evadeRw = _intent === 'fire' ? T('피해 -50% · 반격 기회 ×1.30', 'dmg −50% · counter ×1.30') : T('다음 피격 -50% · 도주 +12%', 'next hit −50% · flee +12%');
     const btns = [
       { a: 'fire', img: iconURI('ball'), label: ammoOpen ? T('발사!', 'Fire!') : T('포격', 'Fire!'),
         small: reloading ? T('재장전 ' + P.reload + '턴', 'Reload ' + P.reload + ' turn')
@@ -1666,8 +1666,8 @@ function batUpdateCmd() {
     let exEl = document.getElementById('bcExtra');
     if (!exEl) { exEl = document.createElement('div'); exEl.id = 'bcExtra'; exEl.className = 'bcrow'; box.insertBefore(exEl, cmdEl); }
     exEl.innerHTML = '<button class="bchip bevade' + (!can ? ' dis' : '') + '" data-beva="1" type="button"' + (!can ? ' disabled' : '') + '>' +
-      T('🛡 회피 기동', '🛡 Evade') + '<span class="n" style="font-size:calc(var(--u)*12);color:#d8c79c">' + evadeRw + '</span></button>' +
-      '<div class="binfo" style="flex:1 1 0;font-size:calc(var(--u)*12);line-height:1.15">' + T('이번 턴 공격 없음', 'no attack this turn') + '</div>';
+      T('🛡 회피 기동', '🛡 Evade') + '<span class="n" style="font-size:calc(var(--u)*13.5);color:#d8c79c;line-height:1.25">' + evadeRw + '</span></button>' +
+      '<div class="binfo" style="flex:1 1 0;font-size:calc(var(--u)*13);line-height:1.25">' + T('이번 턴 공격 없음', 'no attack this turn') + '</div>';
     const evb = exEl.querySelector('[data-beva]'); if (evb) evb.onclick = () => { if (can) batChoose('evade'); };
     /* 거리·명중률·예상 피해 — 포격 버튼 바로 위에 항상 표시 (#45) */
     let fiEl = document.getElementById('bcFireInfo');
@@ -1676,22 +1676,24 @@ function batUpdateCmd() {
       const sp0 = batFireSpec(BAT.fireMode, BAT.ammo);
       const rg0 = (typeof batRangeInfo === 'function') ? batRangeInfo() : { ko: '', en: '' };
       const rgnT = LANG === 'en' ? (rg0.en || '') : (rg0.ko || '');
-      let line = '📏 ' + T('거리 ' + batDistTxt(BAT.dist) + (rgnT ? ' (' + rgnT + ')' : ''), 'Range ' + batDistTxt(BAT.dist) + (rgnT ? ' (' + rgnT + ')' : ''));
+      /* 1.1.29 — 한 줄에 넘치면 항목 단위로 줄을 바꾼다(아이콘만 외톨이로 남지 않게 항목마다 nowrap) */
+      const fiParts = [];
+      fiParts.push('📏 ' + T('거리 ' + batDistTxt(BAT.dist) + (rgnT ? ' (' + rgnT + ')' : ''), 'Range ' + batDistTxt(BAT.dist) + (rgnT ? ' (' + rgnT + ')' : '')));
       if (sp0) {
         const hc = Math.round(sp0.hitChance * 100);
         const exp = Math.max(0, sp0.expectedHull || 0);
         const lo = Math.max(sp0.shots >= 3 ? 1 : 0, Math.round(exp * 0.62)), hi = Math.max(lo + 1, Math.round(exp * 1.38));
-        line += ' · 🎯 ' + T('명중률 ' + hc + '%', 'Hit ' + hc + '%') + ' (' + sp0.shots + T('발', ' shots') + ')' +
-          ' · 💥 ' + T('예상 피해 ' + lo + '–' + num(hi), 'Est. dmg ' + lo + '–' + num(hi));
+        fiParts.push('🎯 ' + T('명중률 ' + hc + '%', 'Hit ' + hc + '%') + ' (' + sp0.shots + T('발', ' shots') + ')');
+        fiParts.push('💥 ' + T('예상 피해 ' + lo + '–' + num(hi), 'Est. dmg ' + lo + '–' + num(hi)));
       }
       /* 1.1.29 Phase5 (#50) — 이번 턴 적이 예고한 반격의 예상 피해도 함께 보여 준다 */
       if (inc) {
-        if (incTxt) line += ' · 🛡 ' + T('적 반격 ' + incTxt, 'Incoming ' + incTxt);
-        else if (inc.kind === 'evade') line += ' · 🛡 ' + T('적 회피 기동', 'enemy evading');
-        else if (inc.kind === 'reload') line += ' · 🛡 ' + T('적 재장전', 'enemy reloading');
+        if (incTxt) fiParts.push('🛡 ' + T('적 반격 ' + incTxt, 'Incoming ' + incTxt));
+        else if (inc.kind === 'evade') fiParts.push('🛡 ' + T('적 회피 기동', 'enemy evading'));
+        else if (inc.kind === 'reload') fiParts.push('🛡 ' + T('적 재장전', 'enemy reloading'));
       }
-      if (reloading) line += ' · ⏳ ' + T('재장전 ' + P.reload + '턴', 'Reload ' + P.reload);
-      fiEl.innerHTML = line;
+      if (reloading) fiParts.push('⏳ ' + T('재장전 ' + P.reload + '턴', 'Reload ' + P.reload));
+      fiEl.innerHTML = fiParts.map(p => '<span class="fip">' + p + '</span>').join('');
     } catch (e) { }
   }
   /* 2026-12-21 — 권역 전용 4척 기함 특수기 행 (지휘 패널의 사격 모드 행과 지휘 5버튼 사이) */

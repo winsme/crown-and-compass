@@ -246,19 +246,21 @@ html[lang="en"] #hud .hudline{gap:calc(var(--u)*6)}
 .bchip.bauto.on{border-color:#9ae8a8;color:#f2fff2;background:linear-gradient(180deg,rgba(46,102,64,.95),rgba(18,44,28,.96));box-shadow:0 0 calc(var(--u)*8) rgba(142,227,154,.4)}
 .binfo{flex:1.3 1 0;min-width:0;display:flex;align-items:center;justify-content:center;text-align:center;
   font-size:calc(var(--u)*12.5);line-height:1.2;color:#c9b98f;font-weight:500;padding:0 calc(var(--u)*3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bcmds{display:flex;gap:calc(var(--u)*5)}
-.bcmd{flex:1 1 0;min-width:0;min-height:calc(var(--u)*146);height:auto;margin:0;padding:calc(var(--u)*3) calc(var(--u)*2);border-radius:calc(var(--u)*7);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*1);
+/* 1.1.29 — 모바일(393×852)에서 4개를 한 줄에 밀어 넣으면 6px 안팎 글씨가 줄바꿈과 겹쳤다(EN 'Close in'·'Fire' 등).
+   명령 4개를 2×2 칸으로 넓혀 글씨를 키우고(제목 21u · 설명 14u · 수치 13.2u) 줄간격을 넉넉히 준다 — 높이는 내용만큼 자란다 */
+.bcmds{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*5)}
+.bcmd{flex:1 1 0;min-width:0;min-height:calc(var(--u)*88);height:auto;margin:0;padding:calc(var(--u)*5) calc(var(--u)*8);border-radius:calc(var(--u)*7);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*1.2);
   border:calc(var(--u)*1.5) solid #d8b268;background:linear-gradient(180deg,#6b5426,#3d2f13 55%,#1a1408);
-  color:#ffe6b0;font-family:inherit;font-weight:700;font-size:calc(var(--u)*19);line-height:1.05;white-space:normal;overflow:visible;
+  color:#ffe6b0;font-family:inherit;font-weight:700;font-size:calc(var(--u)*21);line-height:1.15;white-space:normal;overflow:visible;
   box-shadow:inset 0 calc(var(--u)*1.4) 0 rgba(255,236,190,.20),0 calc(var(--u)*2) calc(var(--u)*6) rgba(0,0,0,.55)}
 .bcmd.primary{background:linear-gradient(180deg,#8d1f24,#59100f 55%,#2a0705);border-color:#e8b060}
-.bcmd img{width:calc(var(--u)*23);height:calc(var(--u)*23);image-rendering:pixelated}
-.bcmd .t{font-size:calc(var(--u)*17);font-weight:700;line-height:1.02;text-align:center;white-space:normal;word-break:break-word}
-.bcmd small{font-size:calc(var(--u)*11.4);font-weight:500;color:#d8c79c;line-height:1.02;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:center;max-width:100%;letter-spacing:calc(var(--u)*-.15)}
+.bcmd img{width:calc(var(--u)*27);height:calc(var(--u)*27);image-rendering:pixelated}
+.bcmd .t{font-size:calc(var(--u)*21);font-weight:700;line-height:1.15;text-align:center;white-space:normal;word-break:break-word}
+.bcmd small{font-size:calc(var(--u)*14);font-weight:500;color:#d8c79c;line-height:1.3;white-space:normal;word-break:keep-all;overflow-wrap:break-word;text-align:center;max-width:100%;letter-spacing:0}
 /* 2026-12-24(7차) — 해전 수치(보상·위험·탄약) 글자가 카드 밖으로 넘쳐 화면 아래에서 잘리던 것: 카드는 내용만큼 자라고(하단 고정 패널이 위로 자람) 글씨는 줄바꿈 허용 */
-/* 2026-12-23 — 선택지별 보상(rw)·위험(rk) 한 줄씩 */
-.bcmd .rw,.bcmd .rk{display:block;width:100%;text-align:center;font-size:calc(var(--u)*10.6);font-weight:700;line-height:1.06;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+/* 2026-12-23 — 선택지별 보상(rw)·위험(rk) 한 줄씩 (1.1.29 — 줄간격 1.32로 줄바꿈 줄이 겹치지 않는다) */
+.bcmd .rw,.bcmd .rk{display:block;width:100%;text-align:center;font-size:calc(var(--u)*13.2);font-weight:700;line-height:1.32;white-space:normal;word-break:keep-all;overflow-wrap:break-word}
 .bcmd .rw{color:#ffe08a}
 .bcmd .rk{color:#ffb07a}
 .bcmd:active{background:linear-gradient(180deg,#a3853c,#6b5426 52%,#2c2310)}
@@ -1142,10 +1144,11 @@ body.desk #desk .dk{position:static}
   box-shadow:0 calc(var(--u)*8) calc(var(--u)*26) rgba(0,0,0,.7),inset 0 0 calc(var(--u)*30) rgba(201,163,83,.07);
   color:#f2e6c8}
 #m9cBox.hidden{display:none}
-#m9cBox .nm{display:flex;align-items:baseline;gap:calc(var(--u)*8);margin-bottom:calc(var(--u)*7);flex-wrap:nowrap;min-width:0;
+#m9cBox .nm{display:flex;align-items:baseline;gap:calc(var(--u)*8);row-gap:calc(var(--u)*1);margin-bottom:calc(var(--u)*7);flex-wrap:wrap;min-width:0;
   padding-bottom:calc(var(--u)*6);border-bottom:calc(var(--u)*1) solid rgba(201,163,83,.28)}
-#m9cBox .nm span{font-family:'Hahmlet',serif;font-weight:700;font-size:calc(var(--u)*30);color:#ffdf9d;letter-spacing:calc(var(--u)*.2);white-space:nowrap;flex:0 0 auto}
-#m9cBox .nm i{font-style:normal;font-size:calc(var(--u)*18);color:#c8b58b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;margin-left:auto;text-align:right}
+#m9cBox .nm span{font-family:'Hahmlet',serif;font-weight:700;font-size:calc(var(--u)*30);color:#ffdf9d;letter-spacing:calc(var(--u)*.2);white-space:nowrap;flex:0 0 auto;max-width:100%}
+/* 1.1.29 — 부제는 말줄임(…)으로 자르지 않는다: 한 줄에 들어가면 이름 옆 오른쪽, 안 들어가면 다음 줄에 온전히 (EN 'Attendant · ♥♡♡♡ 0/4') */
+#m9cBox .nm i{font-style:normal;font-size:calc(var(--u)*18);color:#c8b58b;white-space:nowrap;overflow:visible;text-overflow:clip;min-width:0;max-width:100%;margin-left:auto;text-align:right;flex:0 1 auto}
 #m9cBox .nm:empty{display:none}
 /* 2026-12-18 — 나레이션·대사가 폰에서 잘 안 들어온다 → 25u→30u(약 16px), 줄간 1.7, 나레이션 색도 밝게 */
 #m9cTx{font-family:'Hahmlet',serif;font-weight:500;font-size:calc(var(--u)*30);line-height:1.7;color:#f8efd8;word-break:keep-all;overflow-wrap:break-word;
@@ -1548,7 +1551,9 @@ body.desk #desk .dk{position:static}
 .mnu-tag.fac{color:#ffcf8a;border:calc(var(--u)*1) solid rgba(255,180,110,.6);background:rgba(90,52,16,.55)}
 .mnu-tag.any{color:#a9d9c2;border:calc(var(--u)*1) solid rgba(140,210,180,.45);background:rgba(16,48,44,.5)}
 /* 1.1.29 (#37·#45) — 해전: 거리·명중률·예상 피해 상시 줄, 회피 기동 별도 행 */
-.bfireinfo{display:block;text-align:center;padding:calc(var(--u)*3.5) calc(var(--u)*8);border-radius:calc(var(--u)*6);background:rgba(10,18,30,.78);border:calc(var(--u)*1) solid rgba(214,180,116,.62);font-size:calc(var(--u)*15.5);color:#ffe8b6;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bfireinfo{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;row-gap:0;padding:calc(var(--u)*3.5) calc(var(--u)*8);border-radius:calc(var(--u)*6);background:rgba(10,18,30,.78);border:calc(var(--u)*1) solid rgba(214,180,116,.62);font-size:calc(var(--u)*15.5);color:#ffe8b6;font-weight:700;line-height:1.35}
+.bfireinfo .fip{display:inline-block;white-space:nowrap;max-width:100%}
+.bfireinfo .fip:not(:last-child)::after{content:'·';margin:0 calc(var(--u)*5);color:#b79a62}
 #bcExtra .bchip.bevade{flex:0 0 auto;white-space:nowrap}
 #bcExtra .binfo{align-self:center;color:#cdb98c;padding-left:calc(var(--u)*6)}
 
