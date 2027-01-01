@@ -147,11 +147,16 @@
   };
   const RA_ENC = { open: false, card: 'rival', tid: '', page: null, mode: 'choice', busy: false, key: 0, rollOverride: null, failTimer: 0, last: null, resultTag: null, merCid: '', tip: null };
 
-  const RA = { perf: { ticks: 0, days: 0, totalMs: 0, lastMs: 0, maxMsPerDay: 0 }, lastDraw: { mini: 0, sea: 0, chart: 0, panel: 0 }, panelOpen: true, timer: 0 };
+  const RA = { perf: { ticks: 0, days: 0, totalMs: 0, lastMs: 0, maxMsPerDay: 0 }, lastDraw: { mini: 0, sea: 0, chart: 0, panel: 0, seaList: [] }, panelOpen: true, timer: 0 };
+
+  /* 1.2 수정 — 교전 승리 뒤 상단 후퇴·정비(3~5게임일) · 바다 화면 범선 표시를 위한 해로(항구↔항구) 보간 캐시 */
+  const RA_RETREAT = { MIN: 3, MAX: 5 };
+  const RA_ROUTE = { cache: new Map(), dock: {}, max: 48, lastMs: 0 };
 
   /* ---------------- 공통 유틸 ---------------- */
   function raIsEn() { try { return LANG === 'en'; } catch (e) { return false; } }
   function raT(ko, en) { try { return T(ko, en); } catch (e) { return raIsEn() ? en : ko; } }
+  function raJosa(word, base) { try { return (typeof josaKo === 'function') ? josaKo(word, base) : base; } catch (e) { return base; } }
   function raNum(n) { try { return num(n); } catch (e) { return String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); } }
   function raToday() { try { return (typeof freeDay === 'function') ? freeDay() : 0; } catch (e) { return 0; } }
   function raDayFrac() {
@@ -287,7 +292,8 @@
       gold: c.gold0, port: c.home, dest: null, departDay: today, eta: today, totalDays: 0,
       cargo: null, action: 'idle', lastActionDay: today, lastLog: lg, history: [lg],
       stats: { trades: 0, profit: 0, invests: 0, raids: 0 },
-      raidPid: null, raidKind: null, purpose: null
+      raidPid: null, raidKind: null, purpose: null,
+      retreatUntil: 0, retreatPort: null, retreatDays: 0
     };
   }
   function raRepairRival(tid, st, today) {
@@ -307,6 +313,11 @@
     for (const k of ['trades', 'profit', 'invests', 'raids']) if (typeof st.stats[k] !== 'number') st.stats[k] = 0;
     if (!Array.isArray(st.history)) st.history = [];
     if (!st.lastLog || typeof st.lastLog !== 'object') st.lastLog = raInitialLog(tid, today);
+    /* 1.2 수정 — 교전 패배 뒤 정비 상태(3~5일) */
+    if (typeof st.retreatUntil !== 'number' || !isFinite(st.retreatUntil) || st.retreatUntil < 0) st.retreatUntil = 0;
+    if (typeof st.retreatDays !== 'number' || !isFinite(st.retreatDays)) st.retreatDays = 0;
+    if (st.retreatPort && !raPortInfo(st.retreatPort).terr) st.retreatPort = null;
+    if (st.retreatUntil > 0 && !st.retreatPort) st.retreatPort = c.home;
     return st;
   }
   function raEnsureIn(F) {
@@ -505,6 +516,18 @@
         const cfg = RA_CFG[tid], r = FREE_RIVALS[tid];
         const nmK = r.name.ko, nmE = r.name.en;
 
+        /* 1.2 수정 — 교전 패배 뒤 정비(3~5게임일): 그동안 모항에 머물며 하루 동작을 하지 않는다 */
+        if (st.retreatUntil && day < st.retreatUntil - 1e-6) {
+          st.dest = null; st.action = 'idle';
+          continue;
+        }
+        if (st.retreatUntil) {
+          const rp = raPortName(st.retreatPort || cfg.home);
+          st.retreatUntil = 0; st.retreatDays = 0; st.retreatPort = null;
+          raLog(st, nmK + ', ' + rp.ko + '에서 정비를 마치고 다시 돛을 올릴 채비를 한다',
+            nmE + ' finishes repairs at ' + rp.en + ' and prepares to sail again', day);
+        }
+
         /* 1) 항해 중 — 도착일이면 도착 처리 */
         if (st.dest) {
           if (day < st.eta) continue;
@@ -667,27 +690,173 @@
     try { if (typeof freeOn !== 'function' || !freeOn()) return false; const F = (typeof freeSt === 'function') ? freeSt() : null; return !!raEnsureIn(F); } catch (e) { return false; }
   };
 
+  /* ---------------- 1.2 수정 — 교전 패배 뒤 후퇴·정비 · 해상 좌표(정박지) · 해로 보간 ---------------- */
+  function raRetreatDaysFor(tid) {
+    const r = FREE_RIVALS[tid], stars = (r && r.stars) || 1;
+    /* 3~5게임일 — 입문 3 · 중급 3 · 중상급 4 · 상급 4 · 최종 5 */
+    return Math.max(RA_RETREAT.MIN, Math.min(RA_RETREAT.MAX, 3 + (stars >= 3 ? 1 : 0) + (stars >= 5 ? 1 : 0)));
+  }
+  function raRetreatLeft(st) {
+    try { if (!st || !(st.retreatUntil > 0)) return 0; const left = st.retreatUntil - raDayFrac(); return left > 0 ? left : 0; } catch (e) { return 0; }
+  }
+  /* 교전 승리 직후 — 해당 상단을 모항(해당 권역 본거지)으로 즉시 후퇴시키고 retreatDays 동안 정비 상태로 둔다 */
+  function raStartRetreat(ai, tid, day) {
+    const cfg = RA_CFG[tid], r = FREE_RIVALS[tid];
+    const st = ai && ai[tid]; if (!st || !cfg || !r) return null;
+    const d = (day == null) ? raToday() : day;
+    const home = cfg.home, days = raRetreatDaysFor(tid), until = raDayFrac() + days;
+    st.retreatUntil = until; st.retreatDays = days; st.retreatPort = home;
+    st.port = home; st.dest = null; st.cargo = null; st.action = 'idle'; st.purpose = null; st.raidPid = null; st.raidKind = null;
+    st.departDay = d; st.eta = d; st.totalDays = 0;
+    if (st._qaPos) delete st._qaPos;
+    const pn = raPortName(home);
+    raLog(st, r.name.ko + ', 교전에서 패해 ' + pn.ko + raJosa(pn.ko, '로') + ' 후퇴 — 정비 중 (' + days + '일)',
+      r.name.en + ' withdraws to ' + pn.en + ' after defeat — repairing (' + days + 'd)', d);
+    return { port: home, portKo: pn.ko, portEn: pn.en, days: days, until: until };
+  }
+  /* 항구 정박지(바다 위 좌표) — 자동항해 격자가 준비돼 있을 때만 정박지를 쓴다(해도·약도만 열 때 무거운 격자를 새로 만들지 않는다) */
+  function raDockPt(pid) {
+    if (RA_ROUTE.dock[pid]) return RA_ROUTE.dock[pid];
+    const info = raPortInfo(pid);
+    let out = { x: info.x, y: info.y, a: -Math.PI / 2 };
+    try {
+      let p = null;
+      if (typeof SEA !== 'undefined' && SEA && SEA.ports) p = SEA.ports.find(q => q.id === pid) || null;
+      if (p) {
+        if (typeof seaDockPoint === 'function' && typeof NAV !== 'undefined' && NAV && NAV.ready) { try { seaDockPoint(p); } catch (e) { } }
+        if (isFinite(p.dx) && isFinite(p.dy)) {
+          let a = Math.atan2(p.dy - p.y, p.dx - p.x); if (!isFinite(a)) a = -Math.PI / 2;
+          out = { x: p.dx, y: p.dy, a: a };
+        }
+      }
+    } catch (e) { }
+    if (typeof NAV !== 'undefined' && NAV && NAV.ready) RA_ROUTE.dock[pid] = out;
+    return out;
+  }
+  /* 항구→항구 실제 뱃길(A*) — 육지를 뚫지 않게 해로를 따라간다. 항구 쌍으로 캐시하고 한 번에 하나씩만 계산한다 */
+  function raSeaRoute(a, b) {
+    if (typeof navFind !== 'function' || typeof NAV === 'undefined' || !NAV || !NAV.ready) return null;
+    if (typeof SEA === 'undefined' || !SEA) return null;
+    const key = a + '|' + b;
+    if (RA_ROUTE.cache.has(key)) return RA_ROUTE.cache.get(key);
+    const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    if (now - (RA_ROUTE.lastMs || 0) < 40) return null;
+    RA_ROUTE.lastMs = now;
+    const A = raDockPt(a), B = raDockPt(b), W = SEA.W || 1;
+    let pts = null;
+    try { pts = navFind(A.x, A.y, B.x, B.y); } catch (e) { pts = null; }
+    const line = [{ x: A.x, y: A.y }];
+    let cx = A.x;
+    if (pts && pts.length) {
+      for (let i = 0; i < pts.length; i++) {
+        const w = pts[i]; if (!w || !isFinite(w.x) || !isFinite(w.y)) continue;
+        let dx = w.x - cx; if (dx > W / 2) dx -= W; else if (dx < -W / 2) dx += W;
+        cx += dx; line.push({ x: cx, y: w.y });
+      }
+    }
+    let dxb = B.x - cx; if (dxb > W / 2) dxb -= W; else if (dxb < -W / 2) dxb += W;
+    line.push({ x: cx + dxb, y: B.y });
+    /* 1.2 수정 — 스무딩이 26px 간격으로 건넌 얇은 해안선(마분 몇 px)을 없앤다: 구간이 땅에 닿으면 수직으로 밀어 돌아간다 */
+    const strictClear = (ax, ay, bx, by) => {
+      const dd = Math.hypot(bx - ax, by - ay), nn = Math.max(2, Math.ceil(dd / 14));
+      for (let k = 1; k < nn; k++) {
+        const t = k / nn, x = (typeof seaWx === 'function') ? seaWx(ax + (bx - ax) * t) : (ax + (bx - ax) * t), y = ay + (by - ay) * t;
+        if (typeof shipBlockedAt === 'function') { if (shipBlockedAt(x, y, 22)) return false; }
+        else if (typeof seaIsLand === 'function' && seaIsLand(x, y)) return false;
+      }
+      return true;
+    };
+    const safeLine = [line[0]];
+    const Hh = SEA.H || 36750;
+    for (let i = 1; i < line.length; i++) {
+      const a = safeLine[safeLine.length - 1], b = line[i];
+      if (strictClear(a.x, a.y, b.x, b.y)) { safeLine.push(b); continue; }
+      const dxl = b.x - a.x, dyl = b.y - a.y, Ll = Math.hypot(dxl, dyl) || 1;
+      const nx = -dyl / Ll, ny = dxl / Ll;
+      let pushed = false;
+      for (const off of [24, -24, 48, -48, 80, -80, 120, -120, 170, -170]) {
+        const mx = (a.x + b.x) / 2 + nx * off, my = (a.y + b.y) / 2 + ny * off;
+        if (my < 24 || my > Hh - 24) continue;
+        if (!strictClear(a.x, a.y, mx, my) || !strictClear(mx, my, b.x, b.y)) continue;
+        safeLine.push({ x: mx, y: my }, b); pushed = true; break;
+      }
+      if (!pushed) safeLine.push(b);
+    }
+    line.length = 0; for (let i = 0; i < safeLine.length; i++) line.push(safeLine[i]);
+    let total = 0, prev = line[0]; const cum = [0];
+    for (let i = 1; i < line.length; i++) { total += Math.hypot(line[i].x - prev.x, line[i].y - prev.y); cum.push(total); prev = line[i]; }
+    const rt = total > 0 ? { line: line, cum: cum, total: total } : null;
+    RA_ROUTE.cache.set(key, rt);
+    if (RA_ROUTE.cache.size > RA_ROUTE.max) RA_ROUTE.cache.delete(RA_ROUTE.cache.keys().next().value);
+    return rt;
+  }
+  function raAlongRoute(rt, k) {
+    if (!rt || !rt.line || rt.line.length < 2 || !(rt.total > 0)) return null;
+    const d = Math.max(0, Math.min(1, k)) * rt.total;
+    let i = 0;
+    while (i < rt.cum.length - 2 && rt.cum[i + 1] < d) i++;
+    const p0 = rt.line[i], p1 = rt.line[i + 1];
+    const seg = rt.cum[i + 1] - rt.cum[i] || 1;
+    const t = Math.max(0, Math.min(1, (d - rt.cum[i]) / seg));
+    let x = p0.x + (p1.x - p0.x) * t; const y = p0.y + (p1.y - p0.y) * t;
+    if (typeof seaWx === 'function') x = seaWx(x);
+    return { x: x, y: y, a: Math.atan2(p1.y - p0.y, p1.x - p0.x) };
+  }
+  /* 바다 화면에 범선을 그릴 수 있는 자리인가 — 정비 중·정박 중·육지·항구 경비 구역 안에는 그리지 않는다 */
+  function raSeaView(tid, st, pos) {
+    if (raRetreatLeft(st) > 0) return { ok: false, why: 'retreat' };
+    if (!pos || !pos.sailing) return { ok: false, why: (pos && pos.retreat) ? 'retreat' : 'docked' };
+    try {
+      if (typeof seaIsLand === 'function' && seaIsLand(pos.x, pos.y)) return { ok: false, why: 'land' };
+      if (typeof shipBlockedAt === 'function' && shipBlockedAt(pos.x, pos.y, 16)) return { ok: false, why: 'land' };
+      if (typeof seaSafeZone === 'function' && seaSafeZone(pos.x, pos.y)) return { ok: false, why: 'safezone' };
+    } catch (e) { }
+    return { ok: true, why: '' };
+  }
+
   /* ---------------- 위치 보간 (항구 ↔ 목적지, 세계 좌표) ---------------- */
   function raPos(tid, st, frac) {
     /* 검수용 — 테스트가 상단 위치를 잠시 지정할 때만(_qaPos) */
-    if (st && st._qaPos && isFinite(st._qaPos.x) && isFinite(st._qaPos.y)) return { x: st._qaPos.x, y: st._qaPos.y, k: 0.5, sailing: true };
-    const W = (typeof SEA !== 'undefined' && SEA.W) || 1;
-    const A = raPortInfo(st.port);
-    if (!st.dest) return { x: A.x, y: A.y, k: 0, sailing: false };
-    const B = raPortInfo(st.dest);
+    if (st && st._qaPos && isFinite(st._qaPos.x) && isFinite(st._qaPos.y)) {
+      const q = { x: st._qaPos.x, y: st._qaPos.y, k: 0.5, sailing: true, qa: true, a: -Math.PI / 2 };
+      try { if (st.dest) { const B = raDockPt(st.dest); q.a = Math.atan2(B.y - q.y, B.x - q.x); } } catch (e) { }
+      return q;
+    }
+    const cfg = RA_CFG[tid] || {};
+    /* 교전 패배 뒤 정비 중 — 모항 정박지에 머문다(바다 화면에는 그리지 않음) */
+    if (st && st.retreatUntil && st.retreatUntil > raDayFrac()) {
+      const d = raDockPt(st.retreatPort || cfg.home);
+      return { x: d.x, y: d.y, k: 0, sailing: false, a: d.a, retreat: true };
+    }
+    const A = raDockPt(st.port);
+    if (!st.dest) return { x: A.x, y: A.y, k: 0, sailing: false, a: A.a };
+    const B = raDockPt(st.dest);
     if (frac == null) frac = raDayFrac();
     const span = Math.max(1, st.totalDays || 1);
     let k = (frac - st.departDay) / span; k = k < 0 ? 0 : (k > 1 ? 1 : k);
+    /* 1.2 수정 — 실제 뱃길(해로)을 따라간다. 해로가 아직 없으면 직선 보간(그리기 쪽에서 육지 판정으로 차단) */
+    try {
+      const rt = raSeaRoute(st.port, st.dest);
+      const q = rt ? raAlongRoute(rt, k) : null;
+      if (q) return { x: q.x, y: q.y, k: k, sailing: true, a: q.a, routed: true };
+    } catch (e) { }
+    const W = (typeof SEA !== 'undefined' && SEA.W) || 1;
     let dx = B.x - A.x;
     if (dx > W / 2) dx -= W; else if (dx < -W / 2) dx += W;
     let x = A.x + dx * k;
     if (x < 0) x += W; else if (x >= W) x -= W;
-    return { x: x, y: A.y + (B.y - A.y) * k, k: k, sailing: true };
+    return { x: x, y: A.y + (B.y - A.y) * k, k: k, sailing: true, a: Math.atan2(B.y - A.y, dx) };
   }
 
   /* ---------------- 표시 문구 ---------------- */
   function raStatus(tid, st) {
     if (typeof freeRivalOut === 'function' && freeRivalOut(tid)) return { ko: '은퇴 — 상단 해산', en: 'Retired — company disbanded', cls: 'ret', ic: '🕊' };
+    const rl = raRetreatLeft(st);
+    if (rl > 0) {
+      const pn = raPortName(st.retreatPort || (RA_CFG[tid] && RA_CFG[tid].home));
+      const left = Math.max(1, Math.round(rl));
+      return { ko: '교전 패배 후 ' + pn.ko + '에서 정비 중 (' + left + '일)', en: 'Repairing at ' + pn.en + ' after defeat (' + left + 'd)', cls: 'rep', ic: '🔧' };
+    }
     if (st.dest) {
       const left = Math.max(0, Math.ceil(st.eta - raDayFrac()));
       const dn = raPortName(st.dest);
@@ -889,7 +1058,7 @@
       const tid = pl.it.tid, st = pl.it.st, pos = pl.it.pos, cfg = RA_CFG[tid];
       const ox = pl.it.x, oy = pl.it.y, x = pl.x, y = pl.y;
       if (pos.sailing) {
-        const B = raPortInfo(st.dest);
+        const B = raDockPt(st.dest);
         g.save(); g.setLineDash([5, 4]); g.lineWidth = 2; g.strokeStyle = cfg.color; g.globalAlpha = .78;
         g.beginPath(); g.moveTo(x, y); g.lineTo(P.X(B.x), P.Y(B.y)); g.stroke(); g.restore();
       }
@@ -1015,33 +1184,82 @@
     try { raP3DrawMiniExtras(g, sc, ox, oy); } catch (e) { }
     RA.lastDraw.mini = n;
   }
+  /* 1.2 수정 — 바다 화면 상단 표시: 지도용 ①~⑤ 번호 핀을 없애고 실제 범선 스프라이트 + 고유색 깃발 이름표로 그린다 */
+  function raDrawRivalNameplate(tid, x, yTop) {
+    const r = FREE_RIVALS[tid], cfg = RA_CFG[tid]; if (!r || !cfg) return;
+    const lbl = raT(r.name.ko, r.name.en);
+    ctx.save();
+    ctx.font = '800 19px "Hahmlet","Noto Serif KR",serif';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    const tw = Math.ceil(ctx.measureText(lbl).width);
+    const bh = 30, flagW = 20, padL = 8, gap = 5, padR = 10;
+    const bw = padL + flagW + gap + tw + padR;
+    let bx = Math.round(x - bw / 2), by = Math.round(yTop - bh);
+    if (bx < 4) bx = 4; else if (bx + bw > CW - 4) bx = CW - 4 - bw;
+    if (by < 4) by = 4; else if (by + bh > CH - 4) by = CH - 4 - bh;
+    /* 어두운 남빛 판 + 상단 고유색 테두리 (항구 이름표와 같은 재질) */
+    const g = ctx.createLinearGradient(0, by, 0, by + bh);
+    g.addColorStop(0, '#1a2946'); g.addColorStop(.5, '#0d1730'); g.addColorStop(1, '#070d1a');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.fill();
+    ctx.lineWidth = 2.4; ctx.strokeStyle = cfg.color; ctx.stroke();
+    /* 상단 고유색 페넌트 깃발 */
+    const fx = bx + padL, fy = by + Math.round(bh / 2);
+    ctx.fillStyle = 'rgba(250,240,214,.95)';
+    ctx.fillRect(fx, fy - 10, 2.4, 20);
+    ctx.beginPath();
+    ctx.moveTo(fx + 2.4, fy - 10); ctx.lineTo(fx + flagW, fy - 5); ctx.lineTo(fx + 2.4, fy + 0.5); ctx.closePath();
+    ctx.fillStyle = cfg.color; ctx.fill();
+    ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(8,12,20,.85)'; ctx.stroke();
+    /* 깔끔한 이름표 */
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(lbl, bx + padL + flagW + gap + 1.2, by + bh / 2 + 1.2);
+    ctx.fillStyle = '#fff1cf'; ctx.fillText(lbl, bx + padL + flagW + gap, by + bh / 2);
+    ctx.restore();
+  }
+  function raDrawRivalShipSea(tid, x, y, a, t) {
+    const bat = (typeof FREE_RIVAL_BAT !== 'undefined') ? FREE_RIVAL_BAT[tid] : null;
+    const cls = (bat && bat.capClass) || 'frigate';
+    const look = (bat && bat.look) || { paint: 'orig', sail: 'none', figure: 'none', flag: 'royal' };
+    const ang = isFinite(a) ? a : -Math.PI / 2;
+    const idx = Math.max(0, RA_ORDER.indexOf(tid));
+    const bob = Math.sin((t || 0) * 1.7 + idx * 1.3) * 1.2;
+    ctx.save();
+    try {
+      if (typeof drawSeaClassShipAt === 'function') drawSeaClassShipAt(cls, look, x, y + bob, ang, 128);
+      else if (typeof drawShipSprite === 'function') drawShipSprite('s.enemy', x, y + bob, 118, 100, Math.cos(ang) < 0);
+    } catch (e) { }
+    ctx.restore();
+    let topY = y - 76;
+    try { if (typeof seaShipLabelY === 'function') topY = seaShipLabelY(cls, ang, y + bob); } catch (e) { }
+    raDrawRivalNameplate(tid, x, topY - 6);
+  }
   function raDrawSeaMarkers() {
     RA.lastDraw.sea = 0;
+    RA.lastDraw.seaList = [];
     if (typeof freeOn !== 'function' || !freeOn()) return;
     if (typeof SEA === 'undefined' || typeof ctx === 'undefined') return;
     const ai = raStateRO(); if (!ai) return;
     const cam = SEA.cam, W = SEA.W, H = SEA.H, frac = raDayFrac();
+    const t = (typeof performance !== 'undefined' && performance.now) ? performance.now() / 1000 : 0;
     let n = 0;
     for (const tid of RA_ORDER) {
       const st = ai[tid]; if (!st) continue;
       if (typeof freeRivalOut === 'function' && freeRivalOut(tid)) continue;
-      const pos = raPos(tid, st, frac), cfg = RA_CFG[tid];
+      const rec = { tid: tid, drawn: false, why: '', x: 0, y: 0 };
+      { const rr = FREE_RIVALS[tid], cc = RA_CFG[tid]; if (rr && cc) { rec.label = raT(rr.name.ko, rr.name.en); rec.color = cc.color; } }
+      RA.lastDraw.seaList.push(rec);
+      const pos = raPos(tid, st, frac);
+      /* 육지·항구 경비 구역·정비 중·정박 중에는 그리지 않는다 */
+      const view = raSeaView(tid, st, pos);
+      if (!view.ok) { rec.why = view.why; continue; }
       let x = pos.x - cam.x; const y = pos.y - cam.y;
       if (x > W / 2) x -= W; else if (x < -W / 2) x += W;
-      if (x < -90 || x > CW + 90 || y < -90 || y > CH + 90) continue;
-      const num = FREE_TERR_BY_ID[tid] ? FREE_TERR_BY_ID[tid].n : '';
-      ctx.save();
-      ctx.beginPath(); ctx.arc(x, y, 25, 0, Math.PI * 2); ctx.fillStyle = 'rgba(7,10,16,.85)'; ctx.fill();
-      ctx.beginPath(); ctx.arc(x, y, 21, 0, Math.PI * 2); ctx.fillStyle = cfg.color; ctx.fill();
-      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,246,214,.95)'; ctx.stroke();
-      ctx.fillStyle = '#0d1119'; ctx.font = '900 24px "Hahmlet","Noto Serif KR",serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(num), x, y + 1);
-      const r = FREE_RIVALS[tid], lbl = raT(r.name.ko, r.name.en);
-      ctx.font = '800 22px "Hahmlet","Noto Serif KR",serif';
-      ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(6,10,18,.92)'; ctx.strokeText(lbl, x, y + 46);
-      ctx.fillStyle = '#fff1cf'; ctx.fillText(lbl, x, y + 46);
-      ctx.restore();
-      n++;
+      if (x < -150 || x > CW + 150 || y < -180 || y > CH + 150) { rec.why = 'offscreen'; continue; }
+      rec.x = Math.round(x); rec.y = Math.round(y); rec.pos = [Math.round(pos.x), Math.round(pos.y)];
+      try {
+        raDrawRivalShipSea(tid, x, y, pos.a, t);
+        rec.drawn = true; n++;
+      } catch (e) { rec.why = 'err'; }
     }
     try { raP3DrawSeaExtras(cam); } catch (e) { }
     RA.lastDraw.sea = n;
@@ -1068,7 +1286,7 @@
       const tid = pl.it.tid, st = pl.it.st, pos = pl.it.pos, cfg = RA_CFG[tid];
       const oxp = pl.it.x, oyp = pl.it.y, x = pl.x, y = pl.y;
       if (pos.sailing) {
-        const B = raPortInfo(st.dest), bx = V.X(B.x), by = V.Y(B.y);
+        const B = raDockPt(st.dest), bx = V.X(B.x), by = V.Y(B.y);
         g.save(); g.setLineDash([6, 5]); g.lineWidth = 2.2; g.strokeStyle = cfg.color; g.globalAlpha = .8;
         g.beginPath(); g.moveTo(x, y); g.lineTo(bx, by); g.stroke(); g.restore();
       }
@@ -1322,6 +1540,8 @@
   function raEncCanMeet(ai, tid) {
     try {
       const now = Date.now();
+      /* 1.2 수정 — 교전 패배 뒤 정비 중인 상단은 다시 만나지 않는다 */
+      if (ai && ai[tid] && raRetreatLeft(ai[tid]) > 0) return false;
       if (now < (ai._enc.lastAny || 0)) return false;
       const rec = ai._enc.map && ai._enc.map[tid];
       if (rec) {
@@ -1348,6 +1568,8 @@
       raEnsureP2(ai);
       if (tid) delete ai._enc.map[tid]; else ai._enc.map = {};
       ai._enc.lastAny = 0;
+      /* 검수용 초기화 — 정비(후퇴) 상태도 함께 풀어 준다 */
+      try { const ids = tid ? [tid] : RA_ORDER; for (const k of ids) { const st = ai[k]; if (st) { st.retreatUntil = 0; st.retreatPort = null; st.retreatDays = 0; } } } catch (e) { }
       return true;
     } catch (e) { return false; }
   }
@@ -1695,8 +1917,16 @@
       const ai = raStateRO(); raEnsureP2(ai);
       raEncSetCool(ai, tid);
       raPushRumor(ai, 'encounter', tid,
-        r.name.ko + '와의 교전에서 이겨 ' + (out.cargoQty ? g.ko + ' ' + out.cargoQty + '개' : raNum(out.goldAlt) + ' G') + '를 챙겼다',
+        r.name.ko + raJosa(r.name.ko, '와') + '의 교전에서 이겨 ' + (out.cargoQty ? g.ko + ' ' + out.cargoQty + '개' : raNum(out.goldAlt) + ' G') + '를 챙겼다',
         'Beat ' + r.name.en + ' in a sea skirmish and seized ' + (out.cargoQty ? out.cargoQty + ' ' + g.en : raNum(out.goldAlt) + ' G'), raToday());
+      /* 1.2 수정 — 이긴 상단은 모항으로 즉시 후퇴해 3~5게임일 정비한다(바다 화면에서 즉시 사라짐 · 재조우 쿨타임 유지) */
+      const rt = raStartRetreat(ai, tid);
+      if (rt) {
+        out.retreat = rt;
+        raPushRumor(ai, 'retreat', tid,
+          r.name.ko + ', 교전 패배 후 ' + rt.portKo + '에서 정비 중 (' + rt.days + '일)',
+          r.name.en + ' repairing at ' + rt.portEn + ' after defeat (' + rt.days + 'd)', raToday());
+      }
       try { syncHUD(); } catch (e) { }
     } catch (e) { }
     return out;
@@ -1709,6 +1939,11 @@
       let line = '';
       if (extra.cargoQty) line += '📦 ' + raT('전리품 화물 — ' + extra.cargo.ko + ' ' + extra.cargoQty + '개', 'Prize cargo — ' + extra.cargo.en + ' ×' + extra.cargoQty);
       if (extra.goldAlt) line += (line ? ' · ' : '') + '🪙 ' + raT('금화 +' + raNum(extra.goldAlt) + ' G', 'Gold +' + raNum(extra.goldAlt) + ' G');
+      if (extra.retreat) {
+        const rr = FREE_RIVALS[extra.tid] || { name: { ko: '', en: '' } };
+        line += (line ? ' · ' : '') + '🏳 ' + raT(rr.name.ko + ' — ' + extra.retreat.portKo + raJosa(extra.retreat.portKo, '로') + ' 후퇴해 정비 중 (' + extra.retreat.days + '일)',
+          rr.name.en + ' withdraws to ' + extra.retreat.portEn + ' — repairing (' + extra.retreat.days + 'd)');
+      }
       if (!line) return;
       const old = mb.querySelector('[data-raenc-extra]'); if (old) old.remove();
       const p = document.createElement('p');
@@ -1750,6 +1985,8 @@
         if (typeof freeRivalOut === 'function' && freeRivalOut(tid)) continue;
         if (!raEncCanMeet(ai, tid)) continue;
         const pos = raPos(tid, st, frac);
+        /* 1.2 수정 — 바다 화면에 보이는(항해 중·바다 위·경비 구역 밖) 상단과만 조우한다 */
+        if (!raSeaView(tid, st, pos).ok) continue;
         const d = raDist(SEA.ship, pos);
         if (d < bd) { bd = d; best = tid; }
       }
@@ -1823,10 +2060,10 @@
     if (typeof batWinSunk === 'function' && !batWinSunk._raiEncWrapped) {
       const _bw = batWinSunk;
       batWinSunk = function () {
-        let tid = '', navy = null;
-        try { if (typeof BAT !== 'undefined' && BAT && BAT.E && BAT.E.def) { tid = raEncKindTid(BAT.E.def.kind); navy = raP3NavyBattleInfo(); } } catch (e) { }
+        let tid = '', navy = null, fresh = true;
+        try { if (typeof BAT !== 'undefined' && BAT && BAT.E && BAT.E.def) { tid = raEncKindTid(BAT.E.def.kind); navy = raP3NavyBattleInfo(); } if (BAT && BAT.over) fresh = false; } catch (e) { }
         let extra = null;
-        if (tid) { try { extra = raEncVictoryReward(tid); } catch (e) { } }
+        if (tid && fresh) { try { extra = raEncVictoryReward(tid); } catch (e) { } }
         const r = _bw.apply(this, arguments);
         try { if (extra) raEncAppendVictoryLine(extra); } catch (e) { }
         try { if (navy) { const ne = raP3NavyBattleWon(navy); if (ne) raP3AppendSheetExtra(ne.line); } } catch (e) { }
@@ -1835,14 +2072,30 @@
       batWinSunk._raiEncWrapped = true;
     }
   } catch (e) { }
+  /* 1.2 수정 — 적선 항복(나포)으로 이긴 경우에도 상단 후퇴·정비가 적용되게 batCapturePrompt 도 갈고리 걸기 */
+  try {
+    if (typeof batCapturePrompt === 'function' && !batCapturePrompt._raiEncWrapped) {
+      const _bcp = batCapturePrompt;
+      batCapturePrompt = function () {
+        let tid = '', fresh = true;
+        try { if (typeof BAT !== 'undefined' && BAT && BAT.E && BAT.E.def) tid = raEncKindTid(BAT.E.def.kind); if (BAT && BAT.over) fresh = false; } catch (e) { }
+        let extra = null;
+        if (tid && fresh) { try { extra = raEncVictoryReward(tid); } catch (e) { } }
+        const r = _bcp.apply(this, arguments);
+        try { if (extra) raEncAppendVictoryLine(extra); } catch (e) { }
+        return r;
+      };
+      batCapturePrompt._raiEncWrapped = true;
+    }
+  } catch (e) { }
   try {
     if (typeof batDefeat === 'function' && !batDefeat._raiEncWrapped) {
       const _bd = batDefeat;
       batDefeat = function () {
-        let tid = '', navy = null;
-        try { if (typeof BAT !== 'undefined' && BAT && BAT.E && BAT.E.def) { tid = raEncKindTid(BAT.E.def.kind); navy = raP3NavyBattleInfo(); } } catch (e) { }
+        let tid = '', navy = null, fresh = true;
+        try { if (typeof BAT !== 'undefined' && BAT && BAT.E && BAT.E.def) { tid = raEncKindTid(BAT.E.def.kind); navy = raP3NavyBattleInfo(); } if (BAT && BAT.over) fresh = false; } catch (e) { }
         const r = _bd.apply(this, arguments);
-        try { if (tid) raEncAfterDefeat(tid); } catch (e) { }
+        try { if (tid && fresh) raEncAfterDefeat(tid); } catch (e) { }
         try { if (navy) { const ne = raP3NavyBattleLost(navy); if (ne) raP3AppendSheetExtra(ne.line); } } catch (e) { }
         return r;
       };
@@ -2797,7 +3050,8 @@
         history: (st.history || []).slice(0, 5).map(e => ({ ko: e.ko, en: e.en, day: e.day })),
         stats: { trades: st.stats.trades, profit: st.stats.profit, invests: st.stats.invests, raids: st.stats.raids },
         out: (typeof freeRivalOut === 'function') ? freeRivalOut(tid) : false,
-        status: raStatus(tid, st), pos: raPos(tid, st, frac)
+        status: raStatus(tid, st), pos: raPos(tid, st, frac),
+        retreat: { until: st.retreatUntil || 0, port: st.retreatPort || '', days: st.retreatDays || 0, left: +raRetreatLeft(st).toFixed(2) }
       };
     }
     return { active: true, initialized: true, lastDay: ai._lastDay, today: today, dayFrac: frac,
@@ -2853,6 +3107,25 @@
       } catch (e) { return false; }
     },
     clearRivalNear(tid) { try { const ai = raStateRO(); if (ai && ai[tid]) delete ai[tid]._qaPos; return true; } catch (e) { return false; } },
+    seaList() { try { return (RA.lastDraw.seaList || []).map(e => Object.assign({}, e)); } catch (e) { return []; } },
+    posAt(tid, frac) {
+      try { const ai = raStateRO(); if (!ai || !ai[tid]) return null; return raPos(tid, ai[tid], frac == null ? raDayFrac() : +frac); } catch (e) { return null; }
+    },
+    seaPos(tid) {
+      try {
+        const ai = raStateRO(); if (!ai || !ai[tid]) return null;
+        const st = ai[tid], pos = raPos(tid, st, raDayFrac()), v = raSeaView(tid, st, pos);
+        return Object.assign({ view: v }, pos);
+      } catch (e) { return null; }
+    },
+    resetRetreat(tid) {
+      try {
+        const ai = raStateRO(); if (!ai) return false;
+        const ids = tid ? [tid] : RA_ORDER;
+        for (const k of ids) { const st = ai[k]; if (st) { st.retreatUntil = 0; st.retreatPort = null; st.retreatDays = 0; } }
+        return true;
+      } catch (e) { return false; }
+    },
     encounterTick() { return raEncounterTick(); },
     encounter() {
       const ov = document.getElementById('raEnc'), box = document.getElementById('raEncBox'), tx = document.getElementById('raEncTx'), cv = document.getElementById('raEncPt');

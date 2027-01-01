@@ -1917,8 +1917,22 @@ SCENES.sea = {
         .filter(o => o.p.x - cam.x > -400 && o.p.x - cam.x < CW + 400 && o.p.y - cam.y > -400 && o.p.y - cam.y < CH + 400)
         .sort((a, b) => a.d - b.d);
       const boxes = [];
+      const _lab = []; try { SEA._lblBoxes = _lab; } catch (e) { }
       /* 2026-12-25(11차) — 이름표가 상단 HUD·나침반·미니맵 밑에 깔려 가리는 문제: 그 자리는 비워 두고 다른 방향을 고른다 */
       const hudBoxes = [[0, 0, CW, 200], [0, 198, 200, 200], [556, 198, 164, 190]];
+      /* 1.2 수정 — 자유 항해 목표 배지(#m9goal.sea, 패왕의 길·루트 목표)도 HUD 상자로 쳐서 항구 이름표가 그 밑에 깔리지 않게 한다 */
+      try {
+        const gb = document.getElementById('m9goal');
+        if (gb && !gb.classList.contains('hidden') && gb.classList.contains('sea')) {
+          const stEl = document.getElementById('stage');
+          const sr = stEl ? stEl.getBoundingClientRect() : null;
+          if (sr && sr.width > 0) {
+            const uu = sr.width / CW, r = gb.getBoundingClientRect();
+            const gw = Math.ceil(r.width / uu) + 10, gh = Math.ceil(r.height / uu) + 10;
+            if (gw > 20 && gh > 10) hudBoxes.push([Math.floor((r.left - sr.left) / uu) - 5, Math.floor((r.top - sr.top) / uu) - 5, gw, gh]);
+          }
+        }
+      } catch (e) { }
       for (const o of near) {
         const p = o.p;
         const px = p.x - cam.x, py = p.y - cam.y;
@@ -1948,6 +1962,7 @@ SCENES.sea = {
         }
         if (bx != null) {
           boxes.push([bx, by, bw, bh]);
+          try { _lab.push({ id: p.id, x: Math.round(bx), y: Math.round(by), w: Math.round(bw), h: Math.round(bh) }); } catch (e) { }
           panelRect(bx, by, bw, bh);
           if (p.home) {
             ctx.save(); ctx.globalAlpha = .95;
