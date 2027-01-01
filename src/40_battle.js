@@ -1261,9 +1261,10 @@ function batCaptureChoose(mode) {
   if (bounty && bounty.gear && typeof upBountyGearLineHTML === 'function') h += upBountyGearLineHTML(bounty.gear);
   const noto = (typeof m5CombatNotoriety === 'function') ? m5CombatNotoriety(def, mode) : 0;
   if (noto) h += '<p>' + T('악명', 'Notoriety') + ' <b style="color:' + (noto > 0 ? '#ff9d7a' : '#8ee39a') + '">' + (noto > 0 ? '+' : '') + noto + '</b></p>';
-  if (_cfame) h += '<p>' + T('명성', 'Fame') + ' <b style="color:#ffd980">+' + _cfame + '</b></p>';
+  /* 1.1.29 final — `if (_cfame)` 가 `const _cfame` 보다 먼저라 나포 선택 직후 ReferenceError(TDZ)로 명성 지급·결과 시트가 통째로 중단되던 것: 명성 지급을 먼저 계산하고 표시한다 */
   if (BAT.pirate && BAT.pirate.alive != null) BAT.pirate.alive = false;
   const _cfame = batAddFame(def, mode === 'loot' ? 'sunk' : mode);   /* 비금전 보상 — 명성 */
+  if (_cfame) h += '<p>' + T('명성', 'Fame') + ' <b style="color:#ffd980">+' + _cfame + '</b></p>';
   BAT.lastReward = { gold: (mode === 'loot' ? ci.lootGold : mode === 'sell' ? ci.sellGold : 0), bounty: bounty, noto: noto, fame: _cfame, mode: mode };
   syncHUD();
   openSheet(T('나포 완료', 'Prize taken'), h,
