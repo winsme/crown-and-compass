@@ -1122,6 +1122,9 @@ function m8SetActs() {
    M8 — 19항구 교역소 등록 (35종 교역품 · 권역별 로컬 품목)
    · PORTSV3 의 특산(specialty)·수요(demand)·권역을 그대로 옮긴다
    · 35종에 없는 품목(마데이라 포도주·카나리아 새)은 2단계 신규 품목이라 제외
+   · 1.2 4단계 (2027-01-02) — 이 권역 풀(local)이 그 항구가 실제로 파는 기본 목록이 된다.
+     항구는 자기 권역 산지(local) + 대표 특산(spec) + 숨은 특산(hidden)만 취급하고(29_trade.js trSoldHere),
+     다른 권역의 물건은 산지까지 가야 산다. 가격은 매입·매도 모두 같은 시장가치를 쓴다.
    ========================================================================= */
 const M8_TRADE_LOCAL = {
   west_eu: ['wheat', 'pickled_herring', 'dried_cod', 'wool_cloth', 'linen', 'hemp_cloth', 'iron', 'tin',

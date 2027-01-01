@@ -1783,6 +1783,8 @@
         return base;
       };
       trSellPrice._raiMktWrapped = true;
+      /* 1.2 4단계 — 매도가 최외곽 래퍼(매입가 - 1 G 상한). 자유 모드 훅(68)이 나중에 덮으면 68 이 다시 불러 준다 */
+      if (typeof trSellGuardInstall === 'function') trSellGuardInstall();
     }
   } catch (e) { }
   try {

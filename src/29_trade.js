@@ -1,7 +1,10 @@
 /* =========================================================================
    29 — M3 교역 : 교역품 47종 · 항구별 시세(평상/호황/폭등/폭락) · 적재/손익 · 항구 투자(발전도)
    · 데이터 원본: data/ports_v3.json (1단계 35교역품) + data/goods.json (무게·변동성) + PHASE1_PLAN 5.1
-   · 항구별 특산품 -22%(발전도 해금 특산 포함) / 수요품 매입 +12% / 타 권역 수입품 매도 +35%
+   · 1.2 4단계 (2027-01-02) 경제 논리 정상화 — 지역 계수(특산 산지 -22% · 수요 +12% · 타 권역 희소 +35% · 번영 +2%/Lv)를
+     매입가·매도가 양쪽에 똑같이 반영한다. 매입가 = 시장가치 × (1+매입수수료) × 매입 우대, 매도가 = 시장가치 × (1-매도수수료) × 매도 우대.
+     → 어느 항구에서도 매도가 < 매입가(최소 1 G 차이). 우대가 겹쳐도 trSellOrderGuard(최외곽 래퍼)가 매입가 - 1 G 에서 멈춘다.
+   · 권역 특산 차별화 — 각 항구는 그 권역 산지(local) · 대표 특산(spec) · 숨은 특산(hidden)만 취급한다(trSoldHere / trBuyRows).
    · 세율: 매입 3% → 1%(발전도 5), 매도 7% → 5%(발전도 5)
    · 투자 5등급: 2,000 / 8,000 / 25,000 / 60,000 / 150,000 G (PHASE1_PLAN 5.1)
    © 2026 흑풍동자(wins1983). All rights reserved.
@@ -79,9 +82,9 @@ function trGoodName(g) { return LANG === 'en' ? g.en : g.ko; }
 function trCatName(cat) { const c = TR_CATS[cat]; return c ? (LANG === 'en' ? c.en : c.ko) : cat; }
 
 /* ---------------- 항구 3곳 (런던 · 플리머스 · 리스본) ----------------
-   region: west_eu / iberia — 타 권역 수입품은 매도 +35%(먼 권역 수요지)
-   local : 그 권역에서 나는 물건 — 같은 권역이면 수입 프리미엄 없음
-   hidden: 발전도로 열리는 숨겨진 특산품(해금 후 특산 -22% 할인 적용) */
+   region: west_eu / iberia — 타 권역 희소품은 매입·매도 모두 +35%(먼 권역 수요지)
+   local : 그 권역에서 나는 물건 — 그 항구가 실제로 파는 기본 목록(같은 권역이면 희소 프리미엄 없음)
+   hidden: 발전도로 열리는 숨겨진 특산품(해금 후 매입·매도 모두 특산 -22% 적용) */
 const TR_PORTS = {
   london: {
     id: 'london', ko: '런던', en: 'London', region: 'west_eu',
@@ -142,6 +145,34 @@ function trBaseS(pid, gid) {
   if (p.spec.indexOf(gid) >= 0) return 0.86;
   if (p.dem.indexOf(gid) >= 0) return 1.10;
   return 1.0;
+}
+/* ---------------- 1.2 4단계 — 경제 논리 정상화: 매입·매도 공통 가격 구조 ----------------
+   예전에는 타 권역 수입 +35%를 매도가에만 얹어서, 같은 항구에서 '매입 17 G / 매도 21 G' 같은
+   역전(사면 싸고 바로 팔면 비싼)이 생겼다. 이제 산지·수요·희소성 계수는 시장가치 하나로 묶어
+   매입가 = 시장가치 × (1+매입수수료) × 매입 우대, 매도가 = 시장가치 × (1-매도수수료) × 매도 우대
+   로 계산한다. 두 가격이 같은 시장가치를 쓰므로 수수료·우대가 없으면 항상 매도가 < 매입가다. */
+const TR_SPEC_MULT = 0.78, TR_DEM_MULT = 1.12, TR_FOREIGN_MULT = 1.35, TR_LV_STEP = 0.02;
+function trIsForeign(pid, gid) {
+  const p = TR_PORTS[pid]; if (!p) return false;
+  if (trIsSpec(pid, gid)) return false;            /* 특산·숨은 특산은 그 항구 고유 산지 */
+  return p.local.indexOf(gid) < 0;
+}
+function trPortFactor(pid, gid) {
+  const p = TR_PORTS[pid]; if (!p) return 1;
+  let f = 1;
+  if (trIsSpec(pid, gid)) f *= TR_SPEC_MULT;       /* 산지 특산 -22% */
+  if (p.dem.indexOf(gid) >= 0) f *= TR_DEM_MULT;   /* 지역 수요 +12% */
+  if (trIsForeign(pid, gid)) f *= TR_FOREIGN_MULT; /* 타 권역 희소 +35% */
+  return f;
+}
+/* 오늘 이 항구·이 물건의 시장 가치 배수(수수료·흥정·매매 우대 전) — 매입가·매도가가 같은 값을 쓴다 */
+function trMarketMult(pid, gid, svOv) {
+  const g = TR_GOOD_BY_ID[gid]; if (!g) return 0;
+  const m = trPortMkt(pid);
+  const sv = svOv != null ? svOv : (m.s[gid] == null ? trBaseS(pid, gid) : m.s[gid]);
+  let mult = sv * trCatMult(pid, g.cat) * trSeasonMult(g.cat) * trPortFactor(pid, gid);
+  mult *= 1 + TR_LV_STEP * (trLevel(pid) - 1);     /* 번영도 — 매입·매도 공통(+2%/Lv) */
+  return mult;
 }
 /* 2026-12-21 — 시세 파동: 대량 매매 10개마다 ±6%(1개당 ±0.006) · 기준가 대비 최대 ±30% */
 const TR_MKT_STEP = 0.006, TR_MKT_CAP = 0.30;
@@ -238,7 +269,14 @@ function trUnlockLv(pid, gid) {
   if (p.hidden[3] === gid) need = 3;                 /* 숨겨진 특산품 — 발전도 3 */
   return need;
 }
-function trUnlocked(pid, gid) { return trLevel(pid) >= trUnlockLv(pid, gid); }
+/* 1.2 4단계 — 권역 특산 차별화: 항구는 그 권역 산지(local)·대표 특산(spec)·숨은 특산(hidden)만 취급한다.
+   다른 권역의 사치품·특산품은 그 산지까지 가야 싸게 살 수 있다. */
+function trSoldHere(pid, gid) {
+  const p = TR_PORTS[pid]; if (!p) return false;
+  if (trIsSpec(pid, gid)) return true;
+  return p.local.indexOf(gid) >= 0;
+}
+function trUnlocked(pid, gid) { return trSoldHere(pid, gid) && trLevel(pid) >= trUnlockLv(pid, gid); }
 function trIsSpec(pid, gid) {
   const p = TR_PORTS[pid];
   return p.spec.indexOf(gid) >= 0 || p.hidden[2] === gid || p.hidden[3] === gid;
@@ -270,11 +308,7 @@ function trStockLeft(pid, gid) {
 function trBuyPrice(pid, gid, svOv) {
   trInit();
   const g = TR_GOOD_BY_ID[gid]; if (!g) return 0;
-  const p = TR_PORTS[pid], m = trPortMkt(pid);
-  const sv = svOv != null ? svOv : (m.s[gid] == null ? trBaseS(pid, gid) : m.s[gid]);
-  let mult = sv * trCatMult(pid, g.cat) * trSeasonMult(g.cat);
-  if (trIsSpec(pid, gid)) mult *= 0.78;
-  if (p.dem.indexOf(gid) >= 0) mult *= 1.12;
+  let mult = trMarketMult(pid, gid, svOv);
   /* 1.1.29 Phase5 (#51) — 오늘 이 항구 흥정 성공 시 매입가 -4% */
   const _bg = trBargainState(pid); if (_bg && _bg.ok) mult *= (1 - (_bg.buy || 0));
   return Math.max(1, Math.round(g.base * mult * (1 + trFeeBuy(pid))));
@@ -351,14 +385,17 @@ function trBargainTry(pid) {
 }
 /* 1.1.29 (#6) — 같은 항구에서 사서 그 자리에서 되파는 '무한 돈벌이' 차단.
    화물마다 어느 항구에서 샀는지(c.by = { 항구: 수량 })를 기록해 두고, 같은 항구에서 팔면
-   ① 타 권역 수입품 매도 우대(+35%)를 주지 않고 ② 재판매 수수료 20%를 뗀다.
-   → 같은 항구 매입→즉시 매도는 항상 손해가 된다(도버 유리그릇 매입 93 G → 재판매 약 67 G). */
+   ① 재판매 수수료 20%를 떼고 ② 재판매 상한(매입가의 88%)을 씌운다.
+   1.2 4단계 — 매입가·매도가가 같은 시장가치를 쓰게 되면서 같은 항구 매입→매도는 그 자체로 이미 손해다
+   (매입가 ×1.03 vs 매도가 ×0.95 → 약 -8%, 여기에 재판매 수수료 20%가 더 붙는다).
+   → 같은 항구 매입→즉시 매도는 어떤 우대가 겹쳐도 항상 손해다. */
 const TR_RESALE_FEE = 0.20;
 /* 1.1.29 (#6) — 같은 항구 재판매가는 그 항구 매입가의 88%를 넘지 못한다(상한).
    번영도·특산 할인·루트·깃발 보너스가 겹쳐도 같은 항구 사서 되팔기는 항상 손해. */
 const TR_RESALE_CAP = 0.88;
 let TR_SP_LOCAL = 0;
 let TR_FAC_LOCAL = -1;
+let TR_ORDER_GUARD_OFF = 0;
 function trSamePortQty(pid, gid, qty) {
   try {
     const c = S.cargo && S.cargo[gid];
@@ -369,21 +406,42 @@ function trSamePortQty(pid, gid, qty) {
 function trSellPrice(pid, gid, svOv) {
   trInit();
   const g = TR_GOOD_BY_ID[gid]; if (!g) return 0;
-  const p = TR_PORTS[pid], m = trPortMkt(pid);
-  const sv = svOv != null ? svOv : (m.s[gid] == null ? trBaseS(pid, gid) : m.s[gid]);
   /* 1.1.29 (#6) — 같은 항구 재판매 물량인가. trSellPrice 를 감싸는 래퍼들(36·61·66·68)이
      인자를 줄여 넘겨도 유지되도록 4번째 인자 대신 전역 표시를 읽는다. */
   const samePort = !!TR_SP_LOCAL;
-  let mult = sv * trCatMult(pid, g.cat) * trSeasonMult(g.cat);
-  if (p.dem.indexOf(gid) >= 0) mult *= 1.12;
-  /* 타 권역 수입품 매도 우대 — 같은 항구에서 산 물량을 그 자리에서 되팔 때는 주지 않는다 */
-  if (!samePort && p.local.indexOf(gid) < 0) mult *= 1.35;
-  if (trIsSpec(pid, gid)) mult *= 0.85;                /* 특산품을 원산지에 되팔면 값이 눌린다 */
-  mult *= 1 + 0.02 * (trLevel(pid) - 1);               /* 번영도 */
+  /* 1.2 4단계 — 매입가와 똑같은 시장가치를 쓴다(지역 수요·희소성·산지·번영 계수의 좌우 대칭) */
+  let mult = trMarketMult(pid, gid, svOv);
   if (samePort) mult *= (1 - TR_RESALE_FEE);           /* 같은 항구 재판매 수수료 20% */
   let sellBonus = 0;
   if (typeof m6SellBonus === 'function') { try { sellBonus = m6SellBonus(); } catch (e) { } }
   return Math.max(1, Math.round(g.base * mult * (1 - trFeeSell(pid)) * (1 + sellBonus)));
+}
+/* 1.2 4단계 — 경제 논리 불변 조건: 어느 항구에서도 표시·체결되는 매도가는 매입가보다 항상 낮다(최소 1 G 차이).
+   매도 우대(거상의 길·깃발·장교·계승 등)가 겹쳐 매도가가 매입가를 넘으려 하면 매입가 − 1 G 에서 멈춘다.
+   힘은 trSellGuardInstall 이 지금의 trSellPrice(모든 래퍼 바깥)을 한 겹 더 감싸고, 블랙마켓 물품(암시장 전용 시세)은 건너뛴다. */
+function trSellOrderGuard(pid, gid, p, svOv) {
+  if (TR_ORDER_GUARD_OFF) return p;
+  try {
+    const g = TR_GOOD_BY_ID[gid]; if (!g || g.bm) return p;
+    if (!TR_PORTS[pid]) return p;
+    let bp = 0; try { bp = trBuyPrice(pid, gid, svOv); } catch (e) { bp = 0; }
+    if (bp > 1 && p > bp - 1) p = bp - 1;
+  } catch (e) { }
+  return p;
+}
+/* 매도가 래퍼들을 모두 씌운 뒤, 가장 바깥에 상한을 다시 덮어쓴다(73 로드 직후·68 자유 모드 훅 설치 직후에 부른다).
+   나중에 추가되는 래퍼(68 루트·깃발 배율)까지 적용된 최종값이 항상 매입가 - 1 G 아래에 오도록. */
+function trSellGuardInstall() {
+  try {
+    if (typeof trSellPrice !== 'function' || trSellPrice._orderGuarded) return;
+    const _s = trSellPrice;
+    trSellPrice = function (pid, gid) {
+      let p = _s.apply(this, arguments);
+      try { if (p > 0) p = trSellOrderGuard(pid, gid, p, arguments[2]); } catch (e) { }
+      return p;
+    };
+    trSellPrice._orderGuarded = true;
+  } catch (e) { }
 }
 /* 수량 전량을 팔 때의 실수령 합계 — 매도할수록 시세(S)가 내려가는 것을 그대로 계산.
    같은 항구에서 산 물량(c.by[pid])부터 먼저 팔리며 재판매 수수료·상한이 붙는다. */
@@ -442,10 +500,13 @@ function trPriceFactors(pid, gid, side) {
     if (!isFinite(mult) || Math.abs(mult - 1) < 0.005) return;
     out.push({ k: key || txt, txt: txt, pct: Math.round((mult - 1) * 100), tone: tone || (mult >= 1 ? 'up' : 'dn') });
   };
-  const isSpec = trIsSpec(pid, gid), isDem = p.dem.indexOf(gid) >= 0;
-  if (isSpec) push(side === 'buy' ? T('특산 원산지', 'Local origin') : T('특산 재판매', 'Local resale'), baseS * (side === 'buy' ? 0.78 : 0.85), 'dn', 'base');
-  else if (isDem) push(T('수요 높음', 'High demand'), baseS * 1.12, 'up', 'base');
+  const isSpec = trIsSpec(pid, gid), isDem = p.dem.indexOf(gid) >= 0, isFor = trIsForeign(pid, gid);
+  /* 1.2 4단계 — 구조 요인은 매입·매도 공통: 산지 특산 -22% · 지역 수요 +12% · 타 권역 희소 +35% */
+  if (isSpec) push(T('특산 산지', 'Local origin'), baseS * TR_SPEC_MULT, 'dn', 'base');
+  else if (isDem) push(T('수요 높음', 'High demand'), baseS * TR_DEM_MULT, 'up', 'base');
   else if (Math.abs(baseS - 1) >= 0.005) push(baseS > 1 ? T('수요 높음', 'High demand') : T('특산', 'Local'), baseS, baseS > 1 ? 'up' : 'dn', 'base');
+  if (isSpec && isDem) push(T('수요 높음', 'High demand'), TR_DEM_MULT, 'up', 'dem');
+  if (isFor) push(T('타 권역 희소', 'Scarce outside its region'), TR_FOREIGN_MULT, 'up', 'import');
   /* 수급 압력 — 내 매입/매도로 기준가에서 벗어난 폭 (최대 ±30%) */
   const press = sv / baseS;
   if (Math.abs(press - 1) >= 0.005) push(press > 1 ? T('수요 높음', 'Demand high') : T('공급 과잉', 'Supply glut'), press, press > 1 ? 'up' : 'dn', 'press');
@@ -453,8 +514,10 @@ function trPriceFactors(pid, gid, side) {
   if (cs.st !== 'calm') push(T('시세 ', 'Market ') + trStateLabel(cs.st), si.mult, si.mult >= 1 ? 'up' : 'dn', 'cat');
   const sm = trSeasonMult(g.cat);
   push(T('계절', 'Season'), sm, sm >= 1 ? 'up' : 'dn', 'season');
+  const lv = trLevel(pid);
+  if (lv > 1) push(side === 'buy' ? T('번영 시세', 'Prosperous market') : T('번영 우대', 'Prosperity'), 1 + TR_LV_STEP * (lv - 1), 'up', 'lv');
   if (side === 'sell') {
-    /* 1.1.29 (#6) — 같은 항구에서 산 화물을 그 자리에서 되팔 때: 수입 우대 없음 + 재판매 수수료 */
+    /* 1.1.29 (#6) — 같은 항구에서 산 화물을 그 자리에서 되팔 때: 재판매 수수료 20% + 상한(매입가의 88%) */
     const localResale = (TR_FAC_LOCAL >= 0) ? !!TR_FAC_LOCAL : (trSamePortQty(pid, gid, 1) > 0);
     if (localResale) {
       /* 상한(매입가의 88%)까지 포함한 실제 같은 항구 재판매 하락률을 그대로 보여 준다 */
@@ -462,18 +525,39 @@ function trPriceFactors(pid, gid, side) {
       try { const no = trSellPriceCtx(pid, gid, null, 0), sp = trSellPriceCtx(pid, gid, null, 1); if (no > 0 && sp > 0) rm = sp / no; } catch (e) { }
       push(T('같은 항구 재판매', 'Same-port resale'), rm, 'dn', 'resale');
     }
-    else if (p.local.indexOf(gid) < 0) push(T('타 권역 수입품', 'Foreign import'), 1.35, 'up', 'import');
-    const lv = trLevel(pid);
-    if (lv > 1) push(T('번영 우대', 'Prosperity'), 1 + 0.02 * (lv - 1), 'up', 'lv');
     let sb = 0;
     try { if (typeof m6SellBonus === 'function') sb = m6SellBonus(); } catch (e) { }
     if (sb) push(T('장교·유물', 'Officers & relics'), 1 + sb, 'up', 'crew');
+    /* 1.2 4단계 — 린웨이: 동아시아에서 은·청화백자 매도가 +8% (36_m6_guild 래퍼와 같은 조건) */
+    try {
+      if (typeof m6CompBonus === 'function' && typeof m6IsEaSilverGood === 'function' && m6IsEaSilverGood(gid)) {
+        const b = m6CompBonus('sellEa');
+        if (b > 0 && typeof p2RegionOfPort === 'function' && p2RegionOfPort(pid) === 'east_asia') push(T('동아시아 은·도자기 우대', 'East Asia silver & porcelain'), 1 + b, 'up', 'ea');
+      }
+    } catch (e) { }
     try { if (typeof p4NgActive === 'function' && p4NgActive('merchant')) push(T('계승: 내 상회', 'Legacy: My House'), 1.03, 'up', 'legacy'); } catch (e) { }
     /* 1.1.29 (#7) — 자유 모드 루트·깃발 보너스도 항목별로 분리 표시 (실제 매도가에 곱해지는 것과 같은 조건) */
     try { if (typeof freeRouteIs === 'function' && freeRouteIs('merchant')) push(T('거상의 길 매도 우대', 'Merchant path sell bonus'), 1.05, 'up', 'froute'); } catch (e) { }
     try { if (typeof freeOn === 'function' && freeOn() && typeof freePortOwned === 'function' && freePortOwned(pid)) push(T('내 깃발 항구 우대', 'Own-flag port bonus'), 1.03, 'up', 'fflag'); } catch (e) { }
     push(T('매도 수수료', 'Sell fee'), 1 - trFeeSell(pid), 'dn', 'fee');
+    /* 1.2 4단계 — 우대가 겹쳐도 매도가는 매입가 - 1 G 를 넘지 못한다: 실제로 잘린 비율을 그대로 칩으로 보여 준다 */
+    try {
+      const actual = trSellPrice(pid, gid);
+      TR_ORDER_GUARD_OFF++;
+      let raw = actual; try { raw = trSellPrice(pid, gid); } finally { TR_ORDER_GUARD_OFF--; }
+      if (raw > 0 && actual > 0 && actual < raw) push(T('매입가 상한(차익 방지)', 'Capped below buy price'), actual / raw, 'dn', 'ordcap');
+    } catch (e) { }
   } else {
+    /* 매입 우대 — 실제 매입가 래퍼(36·64·68)가 곱하는 것과 같은 조건 */
+    const _bg = trBargainState(pid);
+    if (_bg && _bg.ok) push(T('흥정', 'Haggled'), 1 - (_bg.buy || 0.04), 'dn', 'bargain');
+    try {
+      if (typeof m6CompBonus === 'function' && typeof m6IsSpiceGood === 'function' && m6IsSpiceGood(gid)) {
+        const c = m6CompBonus('spice'); if (c > 0) push(T('장교: 향신료 매입', 'Officer: spice purchase'), 1 - c, 'dn', 'spice');
+      }
+    } catch (e) { }
+    try { if (typeof upRareGoodDisc === 'function' && upRareGoodDisc(pid, gid)) push(T('희귀품 번영 할인', 'Rare good discount'), 0.80, 'dn', 'rare'); } catch (e) { }
+    try { if (typeof freeOn === 'function' && freeOn() && typeof freeRivalOut === 'function' && typeof freeTerrOfPort === 'function' && freeRivalOut(freeTerrOfPort(pid)) && trIsSpec(pid, gid)) push(T('해역 제압 특산 할인', 'Sea held: local goods'), 0.90, 'dn', 'fsea'); } catch (e) { }
     push(T('매입 수수료', 'Buy fee'), 1 + trFeeBuy(pid), 'dn', 'fee');
   }
   return out;
@@ -1236,7 +1320,9 @@ function trBuyRows(pid) {
      예전에는 47품목 × 62항구의 항차 계산(해로 A* 포함)을 매입 탭을 열 때마다 전부 돌려
      폰에서 몇 초씩 멈췄다(매입 탭 터치가 먹통처럼 보임). 기본 목록에서는 계산하지 않는다. */
   const needGain = (flt === 'profit');
-  const rows = TR_GOODS.map(g => {
+  /* 1.2 4단계 — 이 항구가 취급하는 품목만 보여 준다(권역 산지 local + 대표·숨은 특산 spec/hidden).
+     다른 권역의 사치품·특산품은 산지까지 가야 산다. */
+  const rows = TR_GOODS.filter(g => !g.bm && trSoldHere(pid, g.id)).map(g => {
     const un = trUnlocked(pid, g.id);
     const isSpec = un && (p.spec.indexOf(g.id) >= 0 || p.hidden[2] === g.id || p.hidden[3] === g.id);
     const gain = (un && needGain) ? trBuyGainOf(pid, g.id) : null;
@@ -1429,9 +1515,9 @@ function trPricesHTML(pid) {
   const p = TR_PORTS[pid];
   let h = '<div class="trcard" style="display:block;padding:calc(var(--u)*9) calc(var(--u)*10)">' +
     '<div class="trlegend">' +
-    '<b style="color:#ffe08a">' + T('특산', 'Local') + '</b> ' + p.spec.map(id => trGoodName(trGood(id))).join(' · ') + ' — ' + T('매입 -22%', 'buy -22%') + '<br>' +
-    '<b style="color:#ffe08a">' + T('수요', 'Wanted') + '</b> ' + p.dem.map(id => trGoodName(trGood(id))).join(' · ') + ' — ' + T('매도 +12%', 'sell +12%') + '<br>' +
-    '<b style="color:#ffe08a">' + T('타 권역 수입품', 'Foreign imports') + '</b> — ' + T('매도 +35%', 'sell +35%') +
+    '<b style="color:#ffe08a">' + T('특산', 'Local') + '</b> ' + p.spec.map(id => trGoodName(trGood(id))).join(' · ') + ' — ' + T('매입·매도 -22%', 'buy & sell -22%') + '<br>' +
+    '<b style="color:#ffe08a">' + T('수요', 'Wanted') + '</b> ' + p.dem.map(id => trGoodName(trGood(id))).join(' · ') + ' — ' + T('매입·매도 +12%', 'buy & sell +12%') + '<br>' +
+    '<b style="color:#ffe08a">' + T('타 권역 희소품', 'Scarce foreign goods') + '</b> — ' + T('매입·매도 +35% (산지에서 사야 싸다)', 'buy & sell +35% (buy at the source)') +
     '</div></div>';
   const rum = trMarketRumor();
   h += '<div class="trrumor">' + (rum ? '📣 ' + rum : T('오늘 항구 시세는 대체로 평온합니다.', 'The markets are calm today.')) + '</div>';
@@ -1441,18 +1527,24 @@ function trPricesHTML(pid) {
     const leftDays = Math.max(0, cs.until - S.mkt.day);
     const goods = TR_GOODS.filter(g => g.cat === cat && trUnlocked(pid, g.id));
     /* 1.1.29 Phase5 (#51, 사용자 확정) — 시세표의 각 물건에 높음/보통/낮음 작은 태그(평온일에도 실제 가격 기준) */
-    const sample = goods.map(g => trGoodName(g) + ' <b>' + num(trBuyPrice(pid, g.id)) + '</b>/' + num(trSellPrice(pid, g.id)) + ' ' + trGradeTag(pid, g.id)).join(' · ');
+    let sample = goods.map(g => trGoodName(g) + ' <b>' + num(trBuyPrice(pid, g.id)) + '</b>/' + num(trSellPrice(pid, g.id)) + ' ' + trGradeTag(pid, g.id)).join(' · ');
+    /* 1.2 4단계 — 이 항구가 취급하지 않는 분류는 "여기서 팔면 받는 값(수입 매도가)" 표본을 보여 준다 */
+    let impNote = '';
+    if (!goods.length) {
+      const imp = TR_GOODS.filter(g => g.cat === cat && !g.bm && !trSoldHere(pid, g.id)).sort((a, b) => b.base - a.base).slice(0, 3);
+      if (imp.length) { sample = imp.map(g => trGoodName(g) + ' <b>' + num(trSellPrice(pid, g.id)) + '</b>').join(' · '); impNote = ' <span class="trlegend">' + T('수입 매도', 'import sell') + '</span>'; }
+    }
     h += '<div class="trrow2" style="padding:calc(var(--u)*7) 0">' +
       '<div class="tn"><div class="trname">' + trCatName(cat) +
         (cs.st === 'calm' ? trTagHTML(trStateLabel(cs.st), si.color)
           : trTagHTML(trStateLabel(cs.st) + ' ' + (si.mult >= 1 ? '+' : '') + Math.round((si.mult - 1) * 100) + '% · ' + T(leftDays + '일', leftDays + 'd'), si.color)) +
       '</div></div>' +
-      '<div class="ts" style="white-space:normal">' + (sample || T('표본 없음', 'No sample')) + '</div>' +
+      '<div class="ts" style="white-space:normal">' + ((sample + impNote) || T('표본 없음', 'No sample')) + '</div>' +
       '</div>';
   }
   h += '<div class="trnote">' +
-    T('표본 값은 매입/매도 가격입니다 · 등급(높음/보통/낮음)은 기준가 대비 오늘 이 항구의 매입가 수준입니다 · 시세는 날마다 바뀌며 소문으로 먼저 흘러나옵니다.',
-      'Shown prices are buy/sell · the grade (High / Mid / Low) compares today’s buy price here with the base price · Prices shift daily, and rumours reach you first.') + '</div>';
+    T('표본 값은 이 항구의 매입가/매도가입니다(취급하지 않는 분류는 이 항구에 가져다 팔 때 받는 수입 매도가) · 등급(높음/보통/낮음)은 기준가 대비 오늘 이 항구의 매입가 수준입니다 · 시세는 날마다 바뀌며 소문으로 먼저 흘러나옵니다.',
+      'Shown prices are this port’s buy/sell (an untraded category shows the import sale price you would get here) · the grade (High / Mid / Low) compares today’s buy price here with the base price · Prices shift daily, and rumours reach you first.') + '</div>';
   h += trContractHTML(pid);
   return h;
 }
@@ -1471,10 +1563,10 @@ function trInvestHTML(pid) {
       '<span>' + T('매입 수수료', 'Buy fee') + ' <b class="gold">' + (trFeeBuy(pid) * 100).toFixed(1) + '%</b></span>' +
       '<span>' + T('매도 수수료', 'Sell fee') + ' <b class="gold">' + (trFeeSell(pid) * 100).toFixed(1) + '%</b></span>' +
       '<span>' + T('품목당 교역 한도', 'Limit per good') + ' <b class="gold">' + trLimit(pid) + T('개', '') + '</b></span>' +
-      '<span>' + T('번영 판매 우대', 'Prosperity bonus') + ' <b class="gold">+' + ((lv - 1) * 2) + '%</b></span>' +
+      '<span>' + T('번영 시세 우대', 'Prosperity market bonus') + ' <b class="gold">+' + ((lv - 1) * 2) + '%</b></span>' +
     '</div></div>';
   h += '<div class="trsec">' + T('현재 혜택 · 해금', 'Current benefits & unlocks') + '</div>';
-  h += '<div class="trpair"><span>' + T('특산품', 'Local specialty') + '</span><b>' + p.spec.map(id => trGoodName(trGood(id))).join(' · ') + ' (' + T('매입 -22%', 'buy -22%') + ')</b></div>';
+  h += '<div class="trpair"><span>' + T('특산품', 'Local specialty') + '</span><b>' + p.spec.map(id => trGoodName(trGood(id))).join(' · ') + ' (' + T('매입·매도 -22%', 'buy & sell -22%') + ')</b></div>';
   h += '<div class="trpair"><span>' + T('숨은 특산품', 'Rare local') + '</span><b>' +
     (lv >= 2 ? trGoodName(trGood(p.hidden[2])) + ' ✓' : T('Lv.2 해금', 'Lv.2 unlock')) + ' · ' +
     (lv >= 3 ? trGoodName(trGood(p.hidden[3])) + ' ✓' : T('Lv.3 해금', 'Lv.3 unlock')) + '</b></div>';
@@ -1487,7 +1579,7 @@ function trInvestHTML(pid) {
       '· ' + T('수수료 매입 ' + ((0.03 - 0.005 * lv) * 100).toFixed(1) + '% / 매도 ' + ((0.07 - 0.005 * lv) * 100).toFixed(1) + '%',
         'Fees buy ' + ((0.03 - 0.005 * lv) * 100).toFixed(1) + '% / sell ' + ((0.07 - 0.005 * lv) * 100).toFixed(1) + '%') + '<br>' +
       '· ' + T('품목당 교역 한도 ' + (20 + 10 * lv) + '개 (현재 ' + trLimit(pid) + '개)', 'Limit ' + (20 + 10 * lv) + ' per good (now ' + trLimit(pid) + ')') + '<br>' +
-      '· ' + T('번영 판매 우대 +' + lv * 2 + '%', 'Prosperity bonus +' + lv * 2 + '%') +
+      '· ' + T('번영 시세 우대 +' + lv * 2 + '% (매입·매도 공통)', 'Prosperity market bonus +' + lv * 2 + '% (buy & sell)') +
       (nxtHidden ? '<br>· ' + T('숨은 특산품 「' + trGoodName(trGood(nxtHidden)) + '」 해금', 'Rare local “' + trGoodName(trGood(nxtHidden)) + '” unlocked') : '') +
       (lv + 1 === 2 ? '<br>· ' + T('상위 교역품 (호박·비단·산호·시계·은괴) 해금', 'Premium goods (amber, silk, coral, clock, silver) unlocked') : '') +
       (lv + 1 === 3 ? '<br>· ' + T('상위 교역품 (사프란·해도) 해금', 'Premium goods (saffron, sea chart) unlocked') : '') +

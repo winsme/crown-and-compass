@@ -236,7 +236,7 @@ const M6_REGION_PORTS = {
 const M6_REGION_GOODS = {
   west_eu: ['wool_cloth', 'pickled_herring', 'iron'],
   iberia: ['salt', 'sugar', 'silver_ingot'],
-  north_eu: ['pickled_herring', 'timber', 'oak'],
+  north_eu: ['pickled_herring', 'tar', 'oak'],   /* 1.2 4단계 — 북해 항구들이 취급하지 않는 timber 대신 tar/oak(지역 취급 품목) */
   med: ['olive_oil', 'glassware', 'silk', 'wheat'],
   africa: ['gold_dust', 'ivory', 'clove'],
   india_sea: ['pepper', 'cinnamon', 'cotton_cloth', 'clove'],

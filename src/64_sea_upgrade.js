@@ -545,7 +545,7 @@ function upInvestHTML(pid) {
       '<div><small>' + upT('매입 수수료', 'Buy fee') + '</small><b>' + (trFeeBuy(pid) * 100).toFixed(1) + '%</b></div>' +
       '<div><small>' + upT('매도 수수료', 'Sell fee') + '</small><b>' + (trFeeSell(pid) * 100).toFixed(1) + '%</b></div>' +
       '<div><small>' + upT('품목 교역 한도', 'Trade limit') + '</small><b>' + trLimit(pid) + upT('개', '') + '</b></div>' +
-      '<div><small>' + upT('번영 판매 우대', 'Prosperity bonus') + '</small><b>+' + ((lv - 1) * 2) + '%</b></div>' +
+      '<div><small>' + upT('번영 시세 우대', 'Prosperity market bonus') + '</small><b>+' + ((lv - 1) * 2) + '%</b></div>' +
     '</div>';
   if (cost) {
     h += '<button class="mk-bigbtn gold' + (can ? '' : ' dis') + '" data-invest="' + pid + '">' +

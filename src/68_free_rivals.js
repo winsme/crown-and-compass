@@ -1510,6 +1510,8 @@ function freeBindHooks() {
   try { freeHookRoutePerks(); } catch (e) { }
   try { freeHookPortBenefits(); } catch (e) { }   /* 1.1.18 — 내 깃발 항구 보급 할인(중소 10% · 대도시 15%) */
   try { freeHookDayChange(); } catch (e) { }      /* 1.1.18 — 하루가 지날 때 방어 유예/30일 방치 판정 */
+  /* 1.2 4단계 — 자유 모드 래퍼(루트·깃발 배율)까지 다 씌운 뒤 매도가 최외곽 상한(매입가 - 1 G)을 다시 덮는다 */
+  try { if (typeof trSellGuardInstall === 'function') trSellGuardInstall(); } catch (e) { }
   /* 상단 목표 배지 — 자유 항해에서는 스토리 목표(1-1 …) 대신 자유 목표 배지를 그리게 갈아끼운다 */
   try {
     if (typeof m9GoalBadge === 'function' && !m9GoalBadge._freeWrapped) {
