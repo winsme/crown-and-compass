@@ -521,6 +521,14 @@ html[lang="en"] #hud .hudline{gap:calc(var(--u)*6)}
 #modalBody.shmod #mbtns{position:sticky;bottom:0;z-index:7;margin:calc(var(--u)*10) calc(var(--u)*-18) 0;padding:calc(var(--u)*12) calc(var(--u)*18) calc(var(--u)*18);
   background:linear-gradient(180deg,rgba(10,12,20,0),rgba(10,12,20,.9) 34%,rgba(10,12,20,.98) 100%)}
 #modalBody.shmod #mbtns .btn{margin-top:0}
+/* 2027-01-01 — 사용자 확정(하단 닫기 + 우상단 ×): 모든 시트의 하단 버튼 바(#mbtns)를 시트 스크롤과 무관하게 화면 아래에 고정(sticky).
+   자동항해 목적지 긴 목록·메뉴처럼 스크롤이 긴 시트에서도 닫기 버튼이 항상 엄지 닿는 곳에 보인다.
+   교역소·조선소·은행·창고·보험은 .trfoot 자체 하단 고정 바 안에 닫기 버튼이 있어 #mbtns 가 비고(has-mbtns 없음) 겹치지 않는다. */
+#modalBody.has-mbtns{padding-bottom:0!important}
+#modalBody #mbtns{position:sticky;bottom:0;z-index:7;margin:calc(var(--u)*10) calc(var(--u)*-18) 0;padding:calc(var(--u)*10) calc(var(--u)*18) calc(var(--u)*18);
+  background:linear-gradient(180deg,rgba(23,17,10,0),rgba(23,17,10,.94) 22%,#17110a 46%,#17110a 100%)}
+#modalBody #mbtns .btn{margin-top:calc(var(--u)*8)}
+#modalBody #mbtns .btn:first-child{margin-top:0}
 /* 함대 편성 · 역할 칩 · 매도 */
 .flshared{grid-column:1/-1;border-top:calc(var(--u)*1) solid rgba(201,163,83,.3);padding-top:calc(var(--u)*7);margin-top:calc(var(--u)*2)}
 .flshared b{white-space:normal;font-size:calc(var(--u)*24);line-height:1.35}

@@ -93,19 +93,23 @@ addEventListener('click', e => {
   if (fresh) { e.preventDefault(); e.stopPropagation(); try { e.stopImmediatePropagation(); } catch (er) { } }
 }, true);
 function openSheet(title, html, buttons) {
-  /* 1.1.29 (#29) — 닫기는 우상단 × 하나로 통일한다. 아래 버튼 줄은 주요 행동에만 쓴다 */
-  buttons = (buttons || []).filter(bt => {
-    const lb = String(bt[0] == null ? '' : bt[0]).trim();
-    const isCloseFn = (bt[1] === closeSheet || bt[1] === closeDialog);
-    if (isCloseFn && /^(?:🚪\s*)?(닫기|Close|아직은 아니다|Not yet)$/.test(lb)) return false;
-    return true;
-  });
+  /* 2027-01-01 — 사용자 확정(하단 닫기 + 우상단 × 둘 다): 1.1.29 (#29) 의 '닫기는 우상단 × 하나' 되돌림.
+     넘겨받은 닫기 버튼을 그대로 그린다. #mbtns 는 시트 스크롤과 무관하게 화면 하단에 sticky 로 고정되고(CSS),
+     닫기 버튼이 하나도 없으면 맨 아래에  닫기/Close 를 붙인다(시트 자체 하단 바 .trfoot 이 있는 교역소·은행·창고·조선소·보험은
+     .trfoot 안의 닫기 버튼을 쓰므로 여기서는 붙이지 않는다 — 두 바가 겹치지 않게). */
   const m = $('#modal'), b = $('#modalBody');
   /* 1.0.8 — 새 시트를 열 때 이전 시트의 전용 클래스가 남지 않게(여백·테마 통일) */
-  b.classList.remove('shmod'); b.classList.remove('trsheet'); b.classList.remove('up-sheet'); b.classList.remove('up-en'); b.classList.remove('m7parch');
-  b.innerHTML = '<h3>' + tr(title) + '</h3><div class="sep"></div>' + html + '<div id="mbtns" style="margin-top:calc(var(--u)*14)"></div>';
+  b.classList.remove('shmod'); b.classList.remove('trsheet'); b.classList.remove('up-sheet'); b.classList.remove('up-en'); b.classList.remove('m7parch'); b.classList.remove('has-mbtns'); b.classList.remove('mnu-sheet');
+  b.innerHTML = '<h3>' + tr(title) + '</h3><div class="sep"></div>' + html + '<div id="mbtns"></div>';
   const bb = b.querySelector('#mbtns');
-  for (const [label, fn, cls] of buttons) {
+  const list = (buttons || []).filter(Boolean).slice();
+  const isCloseFn = fn => (fn === closeSheet || fn === closeDialog);
+  const hasOwnFoot = !!b.querySelector('.trfoot');
+  if (!hasOwnFoot) {
+    const hasClose = list.some(bt => isCloseFn(bt[1]) || /^(?:🚪\s*)?(닫기|Close)$/.test(String(bt[0] == null ? '' : bt[0]).trim()));
+    if (!hasClose) list.push([T('닫기', 'Close'), closeSheet, 'ghost']);
+  }
+  for (const [label, fn, cls] of list) {
     const el = document.createElement('button');
     el.className = 'btn ' + (cls || '');
     el.type = 'button';
@@ -134,6 +138,7 @@ function openSheet(title, html, buttons) {
     }, { passive: true });
     bb.appendChild(el);
   }
+  if (bb.children.length) b.classList.add('has-mbtns');
   m.classList.remove('hidden');
   try { b.scrollTop = 0; } catch (e) { }   /* 1.0.8 — 새 시트는 항상 맨 위부터(이전 시트의 스크롤 위치가 남지 않게 · display:none 해제 뒤에 설정해야 반영) */
   window.__reopenSheet = null;
@@ -149,7 +154,7 @@ function sheetScrollCue(b) {
   /* 1.1.11 — 하단 페이드 띠(.more::after) 제거에 따라 스크롤 안내 클래스 토글도 없앤다(함수 호출 호환만 유지) */
   try { if (b) b.classList.remove('more'); } catch (e) { }
 }
-function closeSheet() { $('#modal').classList.add('hidden'); const b = $('#modalBody'); if (b) { b.classList.remove('m7parch'); b.classList.remove('shmod'); b.classList.remove('trsheet'); b.classList.remove('more'); b.classList.remove('up-sheet'); b.classList.remove('up-en'); } try { const stg = $('#stage'); if (stg) stg.classList.remove('sheetopen'); const tt = $('#toast'); if (tt) { tt.classList.remove('overmodal'); if (tt.classList.contains('show')) { tt.style.top = ''; try { if (typeof seaBannerLayout === 'function') seaBannerLayout(); } catch (e2) { } } } } catch (e) { } }
+function closeSheet() { $('#modal').classList.add('hidden'); const b = $('#modalBody'); if (b) { b.classList.remove('m7parch'); b.classList.remove('shmod'); b.classList.remove('trsheet'); b.classList.remove('more'); b.classList.remove('up-sheet'); b.classList.remove('up-en'); b.classList.remove('has-mbtns'); b.classList.remove('mnu-sheet'); } try { const stg = $('#stage'); if (stg) stg.classList.remove('sheetopen'); const tt = $('#toast'); if (tt) { tt.classList.remove('overmodal'); if (tt.classList.contains('show')) { tt.style.top = ''; try { if (typeof seaBannerLayout === 'function') seaBannerLayout(); } catch (e2) { } } } } catch (e) { } }
 
 function openMap() {
   const rows = [
@@ -267,22 +272,12 @@ function openMenu() {
 (function sheetCloseX() {
   const m = document.getElementById('modal');
   if (!m) return;
-  /* 1.1.10 — 시트 자체의 항상 보이는 하단 닫기(.trfoot · shmod #mbtns)가 있으면 우상단 X 는 띄우지 않는다
-     (교역소·창고·은행·보험 = 하단 닫기 하나로 통일 · 폰 상태바 배지와 겹치던 X 제거) */
-  /* 1.1.29 (#29) — 닫기는 우상단 × 하나로 통일: 시트 자체의 하단 닫기 버튼(.trfoot 의 data-*close)을 걷어 내고,
-     남는 버튼이 없으면 합계 바(.trfoot)도 감춘다. × 는 모든 시트에 항상 보인다 */
+  /* 2027-01-01 — 사용자 확정(하단 닫기 + 우상단 × 둘 다): #29 가 .trfoot 의 하단 닫기(data-*close)를 걷어 내던 것을 되돌림.
+     교역소·조선소·은행·창고·보험은 .trfoot 안의 닫기 버튼이 그대로 보이고, 나머지 시트는 #mbtns 하단 고정 바에 닫기가 있다.
+     우상단 ×(.shx) 는 모든 시트에 그대로 둔다 — 둘 다 눌러 닫을 수 있다. */
   const stripClose = () => {
     try {
       const body = document.getElementById('modalBody'); if (!body) return;
-      body.querySelectorAll('.trfoot [data-tclose],.trfoot [data-shyclose],.trfoot [data-bkclose],.trfoot [data-whclose],.trfoot [data-ins-close],.trfoot [data-tclosebtn]').forEach(el => el.remove());
-      body.querySelectorAll('.trfoot').forEach(f => {
-        const tf3 = f.querySelector('.tf3');
-        if (tf3 && !tf3.children.length) {
-          const gap = f.previousElementSibling;
-          if (gap && gap.classList && gap.classList.contains('trfootgap')) gap.remove();
-          f.remove();
-        }
-      });
       const mbs = body.querySelector('#mbtns'); if (mbs && !mbs.children.length) mbs.style.display = 'none';
     } catch (e) { }
   };

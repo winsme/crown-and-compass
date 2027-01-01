@@ -1388,6 +1388,8 @@ function trFootHTML(pid, tab) {
     '<div class="tf3">' +
       '<button class="trb" data-treset="1">' + T('초기화', 'Clear') + '</button>' +
       '<button class="trb go" id="tfConfirm" data-tconfirm="1">' + (tab === 'buy' ? T('매입 확정', 'Buy now') : T('매도 확정', 'Sell now')) + '</button>' +
+      /* 2027-01-01 — 사용자 확정(하단 닫기 + 우상단 ×): 교역소 하단 바에 닫기 버튼 복원(#36 에서 뺐던 것) — 초기화·확정과 같은 바 안이라 겹치지 않는다 */
+      '<button class="trb" data-tclose="1">' + T('닫기', 'Close') + '</button>' +
     '</div></div>';
 }
 function trContractHTML(pid) {
