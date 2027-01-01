@@ -162,7 +162,13 @@ function trInit() {
   if (!S.invest) S.invest = { london: 1, plymouth: 1, lisbon: 1 };
   if (S.lastVoyage === undefined) S.lastVoyage = null;
   if (!S.mkt) S.mkt = { seed: 15880412, day: trDayOrd(), p: {} };
+  if (!S.mkt.p) S.mkt.p = {};
+  /* 1.1.29 (2027-01-01) — 성능: trBuyPrice·trStockLeft·trCargoUsed 등이 매번 trInit() 을 부르는데
+     예전에는 그때마다 62개 항구 × 47품목 시세표를 전부 순회했다(교역 매입 탭 한 번에 51만 회 호출 → 10초 멈춤).
+     이미 이 항구 목록으로 시세표를 만들어 두었으면 O(1) 로 빠져나온다. */
+  if (S.mkt._initRef === TR_PORT_IDS && S.mkt._initN === TR_PORT_IDS.length && S.mkt._initOk) return;
   for (const pid of TR_PORT_IDS) trPortMkt(pid);
+  S.mkt._initRef = TR_PORT_IDS; S.mkt._initN = TR_PORT_IDS.length; S.mkt._initOk = 1;
 }
 function trRollState() {
   const r = trRng();
@@ -796,7 +802,16 @@ function tradeSell(pid, gid, qty) {
 
 /* ---------------- 항차 비용 (식량 · 물 · 수리비) ---------------- */
 const TR_ROUTE_DIST = {};
+const TR_PAIR_DIST = {};   /* 2027-01-01 — 항구 쌍별 해로 거리 메모(같은 쌍을 수천 번 다시 재지 않게) */
 function trRouteDist(a, b) {
+  if (a === b) return 0;
+  const _pk = a + '|' + b;
+  if (TR_PAIR_DIST[_pk] != null) return TR_PAIR_DIST[_pk];
+  const _d = trRouteDistRaw(a, b);
+  TR_PAIR_DIST[_pk] = _d; TR_PAIR_DIST[b + '|' + a] = _d;
+  return _d;
+}
+function trRouteDistRaw(a, b) {
   if (a === b) return 0;
   /* 2026-12-23 — 바다 해도·자동항해와 같은 단일 계산(실제 해로 길이 ÷ 6 = 해리)으로 통일 */
   if (typeof seaLegLeagues === 'function' && typeof SEA !== 'undefined' && SEA.ports) {
@@ -1217,10 +1232,14 @@ function trBuyGainOf(pid, gid) {
 function trBuyRows(pid) {
   const p = TR_PORTS[pid];
   const flt = TR_CART.flt.buy || 'all';
+  /* 2027-01-01 — 성능: 유망 항로(gain)는 「이득순」 정렬에만 쓴다(전체·특산 탭 표시에는 안 쓴다).
+     예전에는 47품목 × 62항구의 항차 계산(해로 A* 포함)을 매입 탭을 열 때마다 전부 돌려
+     폰에서 몇 초씩 멈췄다(매입 탭 터치가 먹통처럼 보임). 기본 목록에서는 계산하지 않는다. */
+  const needGain = (flt === 'profit');
   const rows = TR_GOODS.map(g => {
     const un = trUnlocked(pid, g.id);
     const isSpec = un && (p.spec.indexOf(g.id) >= 0 || p.hidden[2] === g.id || p.hidden[3] === g.id);
-    const gain = un ? trBuyGainOf(pid, g.id) : null;
+    const gain = (un && needGain) ? trBuyGainOf(pid, g.id) : null;
     let p4rec = null;
     try { if (un && typeof p4EarlyRec === 'function') { const r0 = p4EarlyRec(pid, g.id); if (r0 && r0.profit > 0) p4rec = r0; } } catch (e) { }
     const isDem = un && p.dem.indexOf(g.id) >= 0;
@@ -1297,8 +1316,9 @@ function trBuyRowHTML(pid, g) {
       '<span class="trcb dim" style="font-size:calc(var(--u)*15.5)" title="' + T('재고 ', 'Stock ') + left + '/' + trLimit(pid) + '">' + left + '/' + trLimit(pid) + ' · ' + g.vol + T('칸', 'u') + '</span></div>' +
     '</div>';
   if (open) {
-    const badge = trRouteBadgeHTML(pid, g.id, 0, 'buy');
-    h += '<div class="trcd">' + (badge ? '<div class="trrbwrap">' + badge + '</div>' : '') +
+    /* 2027-01-01 — 유망 항로 배지(다른 항구 61곳과의 항차 비교 + 해로 A*)는 행을 눌러 펼치는 순간 바로 뜨도록
+       자리만 만들어 두고 렌더 뒤 trBuyBadgeFill 이 비동기로 채운다. */
+    h += '<div class="trcd"><div class="trrbwrap" data-trb="' + g.id + '"></div>' +
       (fac_html(trPriceFactors(pid, g.id, 'buy'))) +
       '<div class="tc">' +
         '<button type="button" class="trs' + (max < 10 ? ' dim' : '') + '" data-tb="' + g.id + '" data-d="-10">−10</button>' +
@@ -1311,6 +1331,19 @@ function trBuyRowHTML(pid, g) {
       '<div class="trbnote">' + T('💠 같은 물건 ' + TR_BULK_MIN + '개 이상 한 번에 매입하면 총액 -' + Math.round(TR_BULK_DISC * 100) + '% 대량 할인', '💠 Buy ' + TR_BULK_MIN + '+ of one good at once for a ' + Math.round(TR_BULK_DISC * 100) + '% bulk discount') + '</div></div>';
   }
   return h + '</div>';
+}
+function trBuyBadgeFill(pid) {
+  const gid = TR_CART.open; if (!gid) return;
+  setTimeout(() => {
+    try {
+      const mb = document.getElementById('modalBody'); if (!mb) return;
+      const host = mb.querySelector('.trrbwrap[data-trb="' + gid + '"]');
+      if (!host || !host.isConnected || TR_CART.tab !== 'buy') return;
+      const badge = trRouteBadgeHTML(pid, gid, 0, 'buy');
+      host.innerHTML = badge || '';
+      if (!badge) host.style.display = 'none';
+    } catch (e) { }
+  }, 60);
 }
 function fac_html(factors) {
   return (typeof trFactorChipsHTML === 'function') ? (trFactorChipsHTML(factors) || '') : '';
@@ -1628,6 +1661,7 @@ function openTradeSheet(pid, tab) {
   if (mb0) mb0.classList.add('trsheet');
   bind();
   if (tab === 'buy' || tab === 'sell') trCartPaint(pid, tab);
+  if (tab === 'buy' && TR_CART.open) trBuyBadgeFill(pid);
   if (keepScroll) requestAnimationFrame(() => { const el = $('#modalBody'); if (el) el.scrollTop = keepScroll; });
 }
 function openInvestSheet(pid) { openTradeSheet(pid || 'london', 'invest'); }

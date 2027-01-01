@@ -1378,7 +1378,9 @@ SCENES.sea = {
     /* 2026-12-19 — 화면을 살짝 눌러도(TOUCH.on) 자동항해가 풀려 목적지 시트를 닫거나 배속을 누를 때마다
        수동 조타로 떨어지던 문제. 조타륜·D패드·키보드 조타 입력(IN.*)에서만 수동으로 돌아간다. */
     if (SEA.auto && (IN.left || IN.right || IN.up || IN.down)) seaAutoOff(T('수동 조타로 복귀', 'Back to manual steering'));
-    const mul = SEA.auto ? SEA.mul : 1;
+    /* 2027-01-01 — 배속(×2/×3/×4)은 자동항해 중에만 적용되고 수동 조타에서는 1로 돌아가던 것을 고친다.
+       (칩에는 ×3 이라고 표시되는데 수동 항해·출항 직후에는 속도가 ×1 로 풀려 보였다) */
+    const mul = SEA.mul || 1;
     const step = dt * mul;
     SEA.tNow = (SEA.tNow || 0) + step;   /* 11차 — 게임 틱 시간(해안 회피 유지 시간 등에 사용) */
     advanceTime(step * 4);
@@ -2223,6 +2225,14 @@ function navStepOK(cx, cy, dx, dy) {
   const bi = (gy * W + gx) * 8 + k;
   const v = NAV.edge[bi];
   if (v) return v > 0;
+  /* 2027-01-01 — 성능: 두 칸 모두 해안 근처(NAV.rough)가 아니면 넓은 열린 바다 한가운데라
+     선체 검사 없이 통과로 기록한다(첫 도달 격자·A* 수 초 멈춤 원인 제거). */
+  if (NAV.rough && !NAV.rough[gy * W + gx]) {
+    const ny0 = gy + dy; if (ny0 >= 0 && ny0 < NAV.gh) {
+      const nx0 = ((gx + dx) % W + W) % W;
+      if (!NAV.rough[ny0 * W + nx0]) { NAV.edge[bi] = 1; return true; }
+    }
+  }
   const x1 = gx * cs + cs / 2, y1 = gy * cs + cs / 2;
   const x2 = (gx + dx) * cs + cs / 2, y2 = (gy + dy) * cs + cs / 2;
   const n = (dx && dy) ? 6 : 4;
@@ -3225,19 +3235,41 @@ function asSupplyBadge(tg) {
   return short ? '<span class="as-badge low">' + T('식량·물 부족', 'Stores low') + '</span>'
                : '<span class="as-badge ok">' + T('식량·물 OK', 'Stores OK') + '</span>';
 }
-function asCompactCard(p, here) {
-  const e = seaTripEstimate(p);
+function asCompactCard(p, here, defer) {
   const isHere = !!(here && p.id === here);
   const sailing = !!(SEA.auto && SEA.target && SEA.target.id === p.id);
+  /* 2027-01-01 — 성능: 62항구 해로 A*(항구마다 10~30ms, 폰에선 더 느림)를 시트 여는 순간 전부 돌면
+     몇 초 멈춰 터치가 먹힌 것처럼 보인다. defer 면 거리·보급 배지를 빈칸으로 먼저 그리고,
+     asFillCardsAsync() 가 시트가 뜬 뒤 조금씩 채운다. */
+  if (defer) {
+    return '<button type="button" class="as-card' + (isHere ? ' here' : '') + (sailing ? ' sail' : '') + '" data-asp="' + p.id + '">' +
+      '<span class="as-cl"><span class="as-c1"><span class="as-nm">' + T(p.name, p.en || p.name) + '</span>' +
+      '<span class="as-sub">' + T(p.sub || '', p.subEn || p.sub || '') + '</span></span>' +
+      '<span class="as-tags">' + asPortTags(p, here) + '</span></span>' +
+      '<span class="as-cr"><span class="as-dist">' + (isHere ? T('지금 있는 자리', 'You are here') : '…') + '</span><span class="as-badge ph" data-asbadge="1"></span></span></button>';
+  }
+  const e = seaTripEstimate(p);
   return '<button type="button" class="as-card' + (isHere ? ' here' : '') + (sailing ? ' sail' : '') + '" data-asp="' + p.id + '">' +
     '<span class="as-cl"><span class="as-c1"><span class="as-nm">' + T(p.name, p.en || p.name) + '</span>' +
     '<span class="as-sub">' + T(p.sub || '', p.subEn || p.sub || '') + '</span></span>' +
     '<span class="as-tags">' + asPortTags(p, here) + '</span></span>' +
     '<span class="as-cr"><span class="as-dist">' + (isHere ? T('지금 있는 자리', 'You are here') : (seaNmTxt(e.leagues) + ' · ' + seaTripEtaTxt(e))) + '</span>' + asSupplyBadge(p) + '</span></button>';
 }
-function asQuestCard(questP) {
-  const e = seaTripEstimate(questP);
+function asQuestCard(questP, defer) {
   const sailing = !!(SEA.auto && SEA.target && SEA.target.id === questP.id);
+  if (defer) {
+    return '<button type="button" class="as-quest" data-asp="' + questP.id + '">' +
+      '<span class="asq-top"><span class="asq-k">🎯 ' + T('현재 퀘스트 목표 항구', 'Current quest target port') + '</span>' +
+      '<span class="as-tag q" style="flex:0 0 auto">' + T('🏷 퀘스트', '🏷 Quest') + '</span>' +
+      '<span class="asq-go">' + (sailing ? T('🧭 자동항해 중', '🧭 Sailing') : T('1탭 출항 ▶', 'Sail in 1 tap ▶')) + '</span></span>' +
+      '<span class="asq-mid"><span class="asq-nl"><span class="asq-nm">' + T(questP.name, questP.en || questP.name) + '</span>' +
+      '<span class="asq-sub">' + T(questP.sub || '', questP.subEn || questP.sub || '') + '</span></span>' +
+      '<span class="asq-dist">…</span></span>' +
+      '<span class="asq-bot"><span class="as-badge ph" data-asbadge="1"></span>' +
+      '<span class="asq-note"></span>' +
+      '</span></button>';
+  }
+  const e = seaTripEstimate(questP);
   const short = (() => { try { return !!seaTripSupplyNeed(questP).short; } catch (e2) { return false; } })();
   return '<button type="button" class="as-quest" data-asp="' + questP.id + '">' +
     '<span class="asq-top"><span class="asq-k">🎯 ' + T('현재 퀘스트 목표 항구', 'Current quest target port') + '</span>' +
@@ -3249,6 +3281,44 @@ function asQuestCard(questP) {
     '<span class="asq-bot">' + asSupplyBadge(questP) +
     '<span class="asq-note">' + (short ? T('누르면 「채우고 출항」 확인', 'Tap to restock & sail') : T('눌러서 바로 출항합니다', 'Tap to set sail at once')) + '</span>' +
     '</span></button>';
+}
+/* 목적지 카드 한 장의 거리·보급 배지를 계산해 채운다 */
+function asFillCard(card) {
+  try {
+    const id = card.getAttribute('data-asp'); if (!id) return;
+    const tg = (id === 'serpent' && typeof M7_RUIN !== 'undefined') ? M7_RUIN : SEA.ports.find(q => q.id === id);
+    if (!tg) return;
+    const here = card.classList.contains('here');
+    const e = seaTripEstimate(tg);
+    const dEl = card.querySelector('.as-dist, .asq-dist');
+    if (dEl && !here) dEl.textContent = seaNmTxt(e.leagues) + ' · ' + seaTripEtaTxt(e);
+    const bEl = card.querySelector('[data-asbadge]');
+    let short = false; try { short = !!seaTripSupplyNeed(tg).short; } catch (e2) { }
+    if (bEl) {
+      const sp = document.createElement('span');
+      sp.className = 'as-badge ' + (short ? 'low' : 'ok');
+      sp.textContent = short ? T('식량·물 부족', 'Stores low') : T('식량·물 OK', 'Stores OK');
+      bEl.replaceWith(sp);
+    }
+    const nEl = card.querySelector('.asq-note');
+    if (nEl) nEl.textContent = short ? T('누르면 「채우고 출항」 확인', 'Tap to restock & sail') : T('눌러서 바로 출항합니다', 'Tap to set sail at once');
+  } catch (e) { }
+}
+/* 카드들을 한 프레임에 몇 장씩만 계산해 채운다(시트는 이미 떠 있으므로 바로 터치 가능) */
+function asFillCardsAsync(mb) {
+  if (!mb) return;
+  const cards = Array.from(mb.querySelectorAll('[data-asp]'));
+  let i = 0;
+  const step = () => {
+    const t0 = performance.now();
+    while (i < cards.length) {
+      if (!cards[i].isConnected) return;               /* 시트가 다른 내용으로 바뀌었으면 중단 */
+      asFillCard(cards[i++]);
+      if (performance.now() - t0 > 7) break;
+    }
+    if (i < cards.length) setTimeout(step, 0);
+  };
+  setTimeout(step, 0);
 }
 function openAutoSailSheet() {
   /* 2026-12-23(4차) — 해전 중에는 자동항해 창을 열 수 없다 */
@@ -3267,7 +3337,7 @@ function openAutoSailSheet() {
   const pool = SEA.ports.filter(p => p.seen && (!questP || p.id !== questP.id));
   const cntOf = rid => pool.filter(p => asPortInRegion(p, rid)).length;
   let h = '';
-  if (questP) h += asQuestCard(questP);
+  if (questP) h += asQuestCard(questP, true);
   /* 해역 필터 칩 — 1줄 가로 스크롤 (줄바꿈 금지) */
   h += '<div class="as-chips" id="asChips">';
   for (const R of AS_REGIONS) {
@@ -3279,27 +3349,30 @@ function openAutoSailSheet() {
       'Tap a discovered harbour to set sail · if stores are short you will see the “Restock & Sail” check first.') +
     (S.mode !== 'sea' ? T(' 지금은 항구 — 고르면 출항과 함께 그 항구로 자동항해합니다.', ' In port — pick a harbour and sail out straight to her.') : '') +
     '</div>';
-  /* 필터된 항구 — 현재 위치 → 자동항해 중 → 가까운 순 */
+  /* 필터된 항구 — 현재 위치 → 자동항해 중 → 가까운 순 (정렬은 비용 없는 직선거리 기준) */
   let rows = pool.filter(p => asPortInRegion(p, AS_REGION));
-  const dOf = p => { try { return seaTripEstimate(p).leagues; } catch (e) { return 99999; } };
+  /* 정렬용 기준점 — seaOrigin()/seaDockPoint() 는 처음 부를 때 육지·도달 격자 계산으로 몇 초가 걸리므로
+     여기서는 좌표만 바로 읽는다(실제 거리·일수는 카드가 뜬 뒤 asFillCardsAsync 가 채운다). */
+  let _ox = SEA.ship.x, _oy = SEA.ship.y;
+  if (S.mode !== 'sea') {
+    const _hp = SEA.ports.find(q => q.id === (here || SEA.lastPort || 'london'));
+    if (_hp) { _ox = _hp.dx != null ? _hp.dx : _hp.x; _oy = _hp.dy != null ? _hp.dy : _hp.y; }
+  }
+  const dOf = p => seaDist(_ox, _oy, p.dx != null ? p.dx : p.x, p.dy != null ? p.dy : p.y + 120);
   rows.sort((a, b) => {
     if (a.id === here) return -1; if (b.id === here) return 1;
     const aS = (SEA.auto && SEA.target && SEA.target.id === a.id) ? 0 : 1, bS = (SEA.auto && SEA.target && SEA.target.id === b.id) ? 0 : 1;
     if (aS !== bS) return aS - bS;
     return dOf(a) - dOf(b);
   });
-  let cards = rows.map(p => asCompactCard(p, here)).join('');
+  let cards = rows.map(p => asCompactCard(p, here, true)).join('');
   if (ruinOn && (AS_REGION === 'all' || AS_REGION === 'med')) {
-    const rq = { id: 'serpent', dx: M7_RUIN.x, dy: M7_RUIN.y, x: M7_RUIN.x, y: M7_RUIN.y };
-    const e = seaTripEstimate(rq);
     const sailing = SEA.auto && SEA.target === M7_RUIN;
-    let short = false; try { short = !!seaTripSupplyNeed(rq).short; } catch (er) { }
     cards += '<button type="button" class="as-card' + (sailing ? ' sail' : '') + '" data-asp="serpent">' +
       '<span class="as-cl"><span class="as-c1"><span class="as-nm">' + T(M7_RUIN.ko, M7_RUIN.en) + '</span>' +
       '<span class="as-sub">' + T(M7_RUIN.subKo + ' · 유적', M7_RUIN.subEn + ' · ruin') + '</span></span>' +
       '<span class="as-tags"><span class="as-tag">' + T('🏛 유적', '🏛 Ruin') + '</span>' + (sailing ? '<span class="as-tag sail">' + T('🧭 자동항해 중', '🧭 Now sailing') + '</span>' : '') + '</span></span>' +
-      '<span class="as-cr"><span class="as-dist">' + seaNmTxt(e.leagues) + ' · ' + seaTripEtaTxt(e) + '</span>' +
-      (short ? '<span class="as-badge low">' + T('식량·물 부족', 'Stores low') + '</span>' : '<span class="as-badge ok">' + T('식량·물 OK', 'Stores OK') + '</span>') + '</span></button>';
+      '<span class="as-cr"><span class="as-dist">…</span><span class="as-badge ph" data-asbadge="1"></span></span></button>';
   }
   const body = cards ? '<div class="as-list">' + cards + '</div>'
     : '<div class="as-empty">' + T('이 해역에는 발견한 항구가 없습니다. 다른 해역을 골라 보세요.', 'No discovered harbours in this water. Pick another region.') + '</div>';
@@ -3323,6 +3396,7 @@ function openAutoSailSheet() {
         seaAutoSailAsk(tg);                 /* 9차 — 보급이 모자라면 출발 확인 시트(「채우고 출항」)를 거친다 */
       };
     });
+    asFillCardsAsync(mb);
   }
 }
 let CHART = { sel: null, cv: null, region: 'all', lastLabels: [], lastDots: 0, lastOverlaps: 0, lastRegionRects: [], lastButtons: [], lastWonders: [], lastFlags: [] };

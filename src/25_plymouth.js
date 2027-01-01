@@ -1529,7 +1529,6 @@ function plyRoomTalk(k) {
     say('교역 상관', '교역소 창고는 늘 열려 있지요. 식량과 물, 필요한 것을 챙겨 가십시오.', [
       { label: T('시세표 보기', 'Price board'), icon: 'chart', fn: () => { closeDialog(); openTradeSheet('plymouth', 'prices'); } },
       { label: T('항구 투자 — 발전도 Lv.' + trLevel('plymouth'), 'Port investment — Lv.' + trLevel('plymouth')), icon: 'chest', fn: () => { closeDialog(); openTradeSheet('plymouth', 'invest'); } },
-      { label: T('보급 받기', 'Take supplies'), icon: 'meat', fn: () => { closeDialog(); plySupplySheet(); } },
       { label: T('닫기', 'Close'), fn: closeDialog }
     ], '교역소 · 교역 상관');
   }

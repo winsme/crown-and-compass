@@ -13,7 +13,6 @@ function tradeActs() {
   setActs([
     { id: 'act', kind: 'act', label: '대화하기', icon: 'compass', fn: () => { if (ROOMST.trade.near) wellsTalk(); else toast(T('상인 웰스에게 가까이 가세요', 'Step closer to Wesley Wells')); } },
     { id: 'trade', kind: 'act', label: T('교역하기', 'Trade'), icon: 'coin', fn: () => openTradeSheet('london', 'buy') },
-    { id: 'buy', kind: 'chip', label: T('보급', 'Supplies'), icon: 'meat', fn: () => wellsSupplySheet() },
     { id: 'out', kind: 'chip', label: T('나가기', 'Leave'), icon: 'chest', brass: true, fn: () => fadeTo(() => SCENES.port.enter({ at: portDoor('warehouse') })) },
     { id: 'menu', kind: 'chip', label: '메뉴', icon: 'chest', fn: openMenu },
   ]);
@@ -65,9 +64,6 @@ function wellsTalk() {
   say(T('상인 웨슬리 웰스', 'Wesley Wells, merchant'), T('런던 교역소에 온 걸 환영하네, 호크 선장. 식량과 물, 향신료까지 — 배에 실을 만한 건 다 있지.', 'Welcome to the London trade house, Captain Hawk. Food and water, spice — whatever a ship can carry, I have it.'), [
     { label: T('시세표 보기', 'Price board'), icon: 'chart', fn: () => { closeDialog(); openTradeSheet('london', 'prices'); } },
     { label: T('항구 투자 — 발전도 Lv.' + trLevel('london'), 'Port investment — Lv.' + trLevel('london')), icon: 'chest', fn: () => { closeDialog(); openTradeSheet('london', 'invest'); } },
-    { label: T('🍗 1탭 가득 보급 (' + supplyFillCost() + ' G)', '🍗 One-tap resupply (' + supplyFillCost() + ' G)'), icon: 'meat', fn: () => { if (supplyFillAll()) wellsSupplySheet(); } },
-    { label: T('식량 보급 +20 (' + supplyPrice(20, 0) + ' G)', 'Food +20 (' + supplyPrice(20, 0) + ' G)'), icon: 'meat', fn: () => wellsBuy('food', supplyPrice(20, 0), 20) },
-    { label: T('물 보급 +20 (' + supplyPrice(0, 20) + ' G)', 'Water +20 (' + supplyPrice(0, 20) + ' G)'), icon: 'water', fn: () => wellsBuy('water', supplyPrice(0, 20), 20) },
     { label: T('닫기', 'Close'), fn: closeDialog },
   ], T('교역소 주인 · 웰스', 'Trade house owner · Wells'));
 }

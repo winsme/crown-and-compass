@@ -2383,6 +2383,9 @@ function freeChallengeSheet(tid) {
 function freeStartRivalBattle(tid) {
   const r = FREE_RIVALS[tid]; if (!r) return;
   try {
+    /* 2027-01-01 — 바다에서 자동항해 중 결전을 걸어도, 전투를 마치고 바다로 돌아오면
+       자동항해 목적지와 배속이 그대로 이어지게 목적지를 기억해 둔다. */
+    if (S.mode === 'sea' && typeof seaBattleKeepAuto === 'function') { try { seaBattleKeepAuto(); } catch (e0) { } }
     FREE.battleFrom = { tid: tid, sea: (S.mode === 'sea'), port: (typeof m9PortId === 'function') ? (m9PortId() || null) : null, mode: S.mode };
     FREE._rivalDone = null;
     fadeTo(() => {

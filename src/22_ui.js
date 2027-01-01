@@ -82,9 +82,13 @@ function closeDialog() {
    (그 click 은 시트가 이미 닫힌 뒤의 화면 — 예: 바로 밑에 드러난 「대화하기/출항하기」 메달리온 — 으로 가서
     시트를 곧바로 다시 여는 사고가 있었다.) */
 let SHEET_PTR_SUPPRESS = 0;
+/* 2027-01-01 — 시트 버튼을 pointerup 으로 실행했을 때 뒤따라오는 합성 click 은 시간이 아무리 늦어도
+   (예: 버튼을 누른 뒤 새 시트를 그리는 동안 메인 스레드가 잠시 멈춰 click 이 몇 초 뒤에 도착) 한 번 삼킨다.
+   다음 손가락(pointerdown)이 시작되면 보류 중인 억제는 해제되어, 정상적인 다음 탭을 막지 않는다. */
+addEventListener('pointerdown', () => { SHEET_PTR_SUPPRESS = 0; }, true);
 addEventListener('click', e => {
   if (!SHEET_PTR_SUPPRESS) return;
-  const fresh = (performance.now() - SHEET_PTR_SUPPRESS) < 300;
+  const fresh = (performance.now() - SHEET_PTR_SUPPRESS) < 8000;
   SHEET_PTR_SUPPRESS = 0;
   if (fresh) { e.preventDefault(); e.stopPropagation(); try { e.stopImmediatePropagation(); } catch (er) { } }
 }, true);
