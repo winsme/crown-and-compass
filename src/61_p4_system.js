@@ -64,7 +64,7 @@ const P4_BOSS_PHASES = [
     ko: '연맹 최종 기함 「검은 닻」 — 코르넬리스 비트', en: 'League final flagship “Black Anchor” — Cornelis Witt',
     /* 2026-12-25(10차) — 전투 HUD 이름표는 한 줄에 들어가는 짧은 이름(잘림 방지) */
     short: { ko: '「검은 닻」 코르넬리스 비트', en: '“Black Anchor” · Cornelis Witt' },
-    /* 1.1.29 Phase5 (#50·#53) — 긴급 수리 2회×18%(옛 5회×30%)로 너프된 만큼 최종전 포문·명중을 소폭 낮춰 완주 가능선 유지: gun 1.44→1.34 · acc 0.61→0.59 */
+    /* 1.1.29 Phase5 (#50·#53) — 긴급 수리 1회×30%(옛 5회×30%)로 조정한 만큼 최종전 포문·명중을 소폭 낮춰 완주 가능선 유지: gun 1.44→1.34 · acc 0.61→0.59 */
     hull: 900, crew: 140, gun: 1.34, speed: 0.92, evade: 0.08, acc: 0.59, shots: 6, reload: 2, sailHp: 270,
     prize: 5200, loot: [2000, 3100], board: 1.24, capClass: 'ship_of_line', p4boss: true,
     look: { paint: 'black', sail: 'anchor', figure: 'sea_god', flag: 'royal' } };
@@ -80,7 +80,7 @@ const P4_BOSS_TUNE = {
   allyHeal: 0.28,                        /* 페이즈 전환 시 아군 선체 회복 = 최대치 × 비율 (25%→28%) */
   allyPlank: 1,                          /* 페이즈 전환 시 예비 목재 +1 (최대치까지) */
   pm: { 1: { gun: 1.00, acc: 1.00, shots: 0, reload: 0 },
-        2: { gun: 0.86, acc: 0.93, shots: -1, reload: 0 },   /* Phase5: 긴급 수리 2회·60% 너프에 맞춰 2페이즈 0.88/0.95→0.86/0.93 */
+        2: { gun: 0.86, acc: 0.93, shots: -1, reload: 0 },   /* Phase5: 긴급 수리 1회·30%에 맞춰 2페이즈 0.88/0.95→0.86/0.93 */
         3: { gun: 0.92, acc: 0.98, shots: 0, reload: 0 } }    /* Phase5: 3페이즈 0.95/1.00→0.92/0.98 */
 };
 /* 최종전 패배 — 대본 재도전 루프를 끊고 항구 귀환·재출항으로 (10차 P0) */
@@ -100,7 +100,7 @@ function p4BossOnDefeat() {
 }
 /* ---------------- 1.1.29 Phase5 (#53) — 최종전 「검은 닻」 시작 전 예상 승률 브리핑 ----------------
    실제 전투 수식(일제 6발·중거리 · 적 2턴 장전 · 페이즈별 1.44→.88→.95 포문 · 아군 페이즈 회복 25% +
-   긴급 수리 2회×18% · 결산 ①②③ · 남극 증거 완화)을 그대로 옮긴 500판 몬테카를로. */
+   긴급 수리 1회×30% · 결산 ①②③ · 남극 증거 완화)을 그대로 옮긴 500판 몬테카를로. */
 function p4BossEstStats() {
   try {
     const def = (typeof BAT_ENEMY_TYPES !== 'undefined' && BAT_ENEMY_TYPES.black_anchor_final) ? Object.assign({}, BAT_ENEMY_TYPES.black_anchor_final) : null;
@@ -129,7 +129,7 @@ function p4BossWinEstimate(trials) {
   const N = Math.max(60, trials || 500);
   const TN = (typeof P4_BOSS_TUNE !== 'undefined') ? P4_BOSS_TUNE : { phaseFrac: { 2: 0.36, 3: 0.28 }, allyHeal: 0.25, allyPlank: 1, pm: { 1: {}, 2: { gun: 0.88, acc: 0.95, shots: -1, reload: 0 }, 3: { gun: 0.95, acc: 1.0, shots: 0, reload: 0 } } };
   const rnd = Math.random;
-  const CFG = Object.assign({ repairs: 2, repairRate: 0.18, allyHeal: null }, (typeof window !== 'undefined' && window.__p4EstCfg) || {});
+  const CFG = Object.assign({ repairs: 1, repairRate: 0.30, allyHeal: null }, (typeof window !== 'undefined' && window.__p4EstCfg) || {});
   const _heal = (CFG.allyHeal != null) ? CFG.allyHeal : TN.allyHeal;
   let wins = 0, turnsSum = 0;
   for (let ti = 0; ti < N; ti++) {
@@ -1208,8 +1208,8 @@ function p4EarlyTradeHint(pid) {
 function p4RepairTurnCost() { return 1; }
 function p4BattleRepairGain() {
   const P = BAT.P; if (!P) return 0;
-  /* 1.1.29 Phase5 (#50 · 사용자 확정) — 긴급 수리 회복량을 기존(30%)의 60% = 18% 로 낮춘다(전투당 2회 한도) */
-  const rate = (typeof BAT_REPAIR_RATE === 'number') ? BAT_REPAIR_RATE : 0.18;
+  /* 1.1.29 final (#50 · 사용자 확정) — 긴급 수리는 전투당 1회 · 선체 30% 회복(BAT_REPAIR_RATE 와 동기화) */
+  const rate = (typeof BAT_REPAIR_RATE === 'number') ? BAT_REPAIR_RATE : 0.30;
   return Math.max(1, Math.round(P.hullMax * rate));
 }
 function p4BattleGuideHTML() {

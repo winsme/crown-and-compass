@@ -16,10 +16,10 @@ const BAT = {
   lastFlee: null, lastFire: null, lastBoard: null, captureInfo: null, test: null,
   /* 1.0.9 — 해전 손맛 개편: 적 행동 예고 · 조준 타이밍 1탭 · 자동 토글 · 히트스톱 */
   enemyIntent: null, intentBlocked: false, timing: null, hitstop: 0, auto: false, lastTiming: null,
-  /* 1.1.29 Phase5 (#50 · 사용자 확정) — 긴급 수리: 전투당 최대 2회 · 회복량 기존의 60% */
-  repairLeft: 2,
+  /* 1.1.29 final (#50 · 사용자 확정) — 긴급 수리: 전투당 최대 1회 · 선체 30% 회복 */
+  repairLeft: 1,
 };
-const BAT_REPAIR_MAX = 2, BAT_REPAIR_RATE = 0.18;   /* 0.30 × 0.60 = 0.18 (hullMax 대비) */
+const BAT_REPAIR_MAX = 1, BAT_REPAIR_RATE = 0.30;   /* 1회 · hullMax 대비 30% 회복 */
 const BAT_AUTO_KEY = 'cac.batAuto';
 function batAutoLoad() {
   try { return localStorage.getItem(BAT_AUTO_KEY) === '1'; } catch (e) { return false; }
@@ -911,7 +911,7 @@ function batPlayerEvade() {
 function batPlayerRepair() {
   const P = BAT.P, E = BAT.E;
   if (!P || !E || BAT.over || BAT.state !== 'choose') return false;
-  /* 1.1.29 Phase5 (#50 · 사용자 확정) — 긴급 수리는 전투당 최대 2회 */
+  /* 1.1.29 final (#50 · 사용자 확정) — 긴급 수리는 전투당 최대 1회 */
   if ((BAT.repairLeft == null ? BAT_REPAIR_MAX : BAT.repairLeft) <= 0) { toast(T('긴급 수리 한도(' + BAT_REPAIR_MAX + '회)를 다 썼습니다 — 이 싸움에서는 더 고칠 수 없습니다', 'Emergency repairs used up (' + BAT_REPAIR_MAX + ' this battle)'), 2200); return false; }
   if ((S.planks || 0) <= 0) { toast(T('예비 목재가 없습니다 — 항구 조선소에서 채우세요', 'No spare timber — refill at a shipyard')); return false; }
   if (P.hull >= P.hullMax) { toast(T('선체가 이미 성합니다', 'The hull is already sound')); return false; }
