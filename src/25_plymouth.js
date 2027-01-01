@@ -1108,7 +1108,6 @@ function plySetActs() {
     { id: 'map', kind: 'chip', label: '지도', icon: 'chart', fn: () => openPlyMap('port') },
     { id: 'menu', kind: 'chip', label: '메뉴', icon: 'chest', fn: openMenu },
     { id: 'trade', kind: 'chip', label: T('교역소', 'Trade'), icon: 'coin', fn: () => { const b = PLY_DOORS.find(x => x.room === 'ply_trade1') || PLY_DOORS.find(x => x.room && x.room.indexOf('ply_trade') === 0); if (b) plyEnterDoor(b); else openTradeSheet('plymouth', 'buy'); } },
-    { id: 'supply', kind: 'chip', label: T('보급·수리', 'Supply·Repair'), icon: 'meat', fn: () => { if (typeof openSupplyRepairSheet === 'function') openSupplyRepairSheet(); } },
     { id: 'sail', kind: 'chip', label: T('출항', 'Set sail'), icon: 'compass', fn: openDepart }
   ]);
 }

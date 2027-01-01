@@ -1831,7 +1831,6 @@ SCENES.m8city = {
           const dd = M8C.d.doors.find(x => x.kind === 'trade');
           if (dd) { M8C.px = dd.x * M8C.d.w; M8C.py = dd.y * M8C.d.h + 40; m8cEnterDoor(dd); }
         } },
-      { id: 'supply', kind: 'chip', label: T('보급·수리', 'Supply·Repair'), icon: 'meat', fn: () => { if (typeof openSupplyRepairSheet === 'function') openSupplyRepairSheet(); } },
       { id: 'sail', kind: 'chip', label: T('출항', 'Set sail'), icon: 'compass', fn: openDepart }
     ]);
     if (typeof bgmFor === 'function') bgmFor('m8city');

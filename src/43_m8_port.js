@@ -1114,7 +1114,6 @@ function m8SetActs() {
         const d = (M8.p.doors || []).find(x => x.kind === 'trade');
         if (d) { M8.px = d.x; M8.py = Math.min(d.y + 46, M8.p.walk[0][1] + M8.p.walk[0][3]); m8EnterDoor(d); }
       } },
-    { id: 'supply', kind: 'chip', label: T('보급·수리', 'Supply·Repair'), icon: 'meat', fn: () => { if (typeof openSupplyRepairSheet === 'function') openSupplyRepairSheet(); } },
     { id: 'sail', kind: 'chip', label: T('출항', 'Set sail'), icon: 'compass', fn: openDepart }
   ]);
 }

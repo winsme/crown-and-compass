@@ -1588,7 +1588,6 @@ function lonSetActs() {
     { id: 'map', kind: 'chip', label: '지도', icon: 'chart', fn: () => openPortMap('port') },
     { id: 'menu', kind: 'chip', label: '메뉴', icon: 'chest', fn: openMenu },
     { id: 'trade', kind: 'chip', label: T('교역소', 'Trade'), icon: 'coin', fn: () => { const b = LON_BLDS.find(x => x.room === 'trade'); if (b) lonEnterDoor(b); else openTradeSheet('london', 'buy'); } },
-    { id: 'supply', kind: 'chip', label: T('보급·수리', 'Supply·Repair'), icon: 'meat', fn: () => { if (typeof openSupplyRepairSheet === 'function') openSupplyRepairSheet(); } },
     { id: 'sail', kind: 'chip', label: T('출항', 'Set sail'), icon: 'compass', fn: openDepart }
   ]);
 }
