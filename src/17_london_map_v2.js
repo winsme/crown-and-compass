@@ -3,7 +3,7 @@
    · 5구역 일체형 아트(1281 × 4223px) 비율 그대로 — 세로로 긴 도시 지도
    · Z1~Z5 띠 · 건물 핀 · 현재 위치 반짝임 마커 · 나침반 · 축척
    · 2026-12-19 — 44_m8_city.js(도시 지도)와 같은 색 번호 핀(DOM)·범례 칩으로 정비.
-     번호 핀·출항 핀을 누르면 시트를 닫고 그 문 앞/출항 잔교까지 실제로 걸어간다.
+     번호 핀·출항 핀을 누르면 시트를 닫고 바로 입장 / 출항 준비를 연다(다른 항구와 통일, 걷기 강제 없음).
    © 2026 흑풍동자(wins1983). All rights reserved.
    ========================================================================= */
 'use strict';
@@ -287,7 +287,7 @@ function pmapInfo(sel) {
   if (sel === 'ship') {
     const d = Math.hypot(LON.player.x - LON_PIERHEAD.x, LON.player.y - (LON_PIERHEAD.y + 54));
     el.innerHTML = '<b style="color:#ffdf9d">' + T('출항 (배 타기)', 'Sail (board ship)') + '</b>' +
-      '<br>' + T('지금 자리에서 ' + Math.round(d / LT * 4) + ' 걸음 · 누르면 출항 잔교까지 걸어가 출항 준비를 엽니다', Math.round(d / LT * 4) + ' steps · tap to walk to the departure pier');
+      '<br>' + T('지금 자리에서 ' + Math.round(d / LT * 4) + ' 걸음 · 누르면 바로 출항 준비를 엽니다', Math.round(d / LT * 4) + ' steps away · tap to open departure at once');
     return;
   }
   const b = LON_BLDS.find(x => x.id === sel);
@@ -306,10 +306,10 @@ function pmapInfo(sel) {
     ((typeof lonQuestGoalId === 'function' && lonQuestGoalId() === b.id) ? ' <span style="color:#ffe08a">🎯</span>' : '') +
     '<br>' + (LANG === 'en' ? z.en : z.name) + ' · ' +
     T('지금 자리에서 ' + Math.round(d / LT * 4) + ' 걸음', Math.round(d / LT * 4) + ' steps away') +
-    (b.noDoor ? T(' · 들어갈 수 없는 건물', ' · no entrance') : T(' · 누르면 문 앞까지 걸어가 입장합니다', ' · tap to walk there and enter'));
+    (b.noDoor ? T(' · 들어갈 수 없는 건물', ' · no entrance') : T(' · 누르면 바로 입장합니다', ' · tap to enter at once'));
 }
 
-/* 핀·범례 클릭 → 시트를 닫고 문 앞/출항 잔교까지 자동 도보, 도착하면 입장·출항 시트 */
+/* 핀·범례 클릭 → 시트를 닫고 바로 입장 / 출항 준비 (1.1.29 — 다른 항구와 통일, 걷기 강제 없음) */
 function pmapGo(kind, id) {
   /* 2026-12-22 — 실내에서 핀을 누르면 이동하지 않고 안내를 띄운다 */
   if (S.mode !== 'port') {
@@ -323,28 +323,15 @@ function pmapGo(kind, id) {
   pmapHighlight();
   closeSheet();
   /* 1.1.29 (#32) — 건물 버튼·핀은 즉시 입장(걸어가는 것을 강제하지 않는다) */
-  if (kind === 'ship') { setTimeout(() => { if (S.mode === 'port' && typeof openDepart === 'function') openDepart(); }, 140); return; }
+  if (kind === 'ship') {
+    setTimeout(() => {
+      if (S.mode !== 'port') return;
+      try { toast(T('⚓ 출항 준비', 'Ready to sail'), 1300); } catch (e) { }
+      if (typeof openDepart === 'function') openDepart();
+    }, 140);
+    return;
+  }
   if (!b || b.noDoor) { setTimeout(() => { try { toast(T('들어갈 수 없는 건물입니다', 'This building has no entrance'), 1600); } catch (e) { } }, 140); return; }
   if (b.dayOnly && !lonZ4Open()) { setTimeout(() => { toast('근위병이 길을 막습니다 — 「오늘 알현은 끝났다. 해가 뜨면 다시 오라.」', 2600); }, 140); return; }
   setTimeout(() => { try { if (S.mode === 'port') lonEnterDoor(b); } catch (e) { } }, 140);
-  return;
-  setTimeout(() => {
-    if (S.mode !== 'port') return;
-    if (kind === 'ship') {
-      lonGoTo(LON_PIERHEAD.x, LON_PIERHEAD.y + 54, T('출항 잔교로 걸어갑니다', 'Walking to the departure pier'), () => {
-        if (S.mode === 'port' && typeof openDepart === 'function') openDepart();
-      });
-      return;
-    }
-    if (!b) return;
-    const t = lonDoorStand(b);
-    /* 밤에는 화이트홀(Z4) 성문이 닫혀 Z4·Z5 안으로 걸어 들어갈 수 없다 — 근위병 안내를 먼저 띄운다 */
-    if (t.y > LON_Z4Y0 * LT && LON.player.y < LON_Z4Y0 * LT && typeof lonZ4Open === 'function' && !lonZ4Open()) {
-      toast('근위병이 길을 막습니다 — 「오늘 알현은 끝났다. 해가 뜨면 다시 오라.」', 3000);
-      return;
-    }
-    lonGoTo(t.x, t.y, T('「' + b.name + '」 앞으로 걸어갑니다', 'Walking to ' + bName(b)), () => {
-      if (S.mode === 'port') lonEnterDoor(b);
-    });
-  }, 180);
 }

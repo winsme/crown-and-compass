@@ -363,8 +363,8 @@ function plyWalkP(x, y) {
   return !plyNpcHit(x, y);
 }
 
-/* ---------------- 지도 핀 자동 도보 (BFS) ----------------
-   지도에서 「출항」 핀을 누르면 계단·통로를 피해 배 앞까지 걸어간다. */
+/* ---------------- 거리 탭 자동 도보 (BFS) ----------------
+   플리머스 거리(길)를 탭하면 계단·통로를 피해 그 자리까지 걸어간다. (지도 핀은 즉시 입장·출항) */
 function plyLineFree(a, b) {
   const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 12));
   for (let i = 1; i <= n; i++) {
@@ -1609,7 +1609,7 @@ function plyKeeperRumor() {
 /* =========================================================================
    플리머스 1:1 항구 지도 (Z1~Z3 아트를 그대로 세로로 이은 핀 지도)
    2026-12-19 — 44_m8_city.js(도시 지도)와 같은 색 번호 핀(DOM)·범례 칩으로 정비.
-   번호 핀·출항 핀을 누르면 시트를 닫고 그 문 앞/배 앞까지 실제로 걸어간다.
+   번호 핀·출항 핀을 누르면 시트를 닫고 바로 입장 / 출항 준비를 연다(다른 60개 항구와 통일).
    ========================================================================= */
 const PLY_MAP = { tab: 'port', cv: null, base: null, raf: 0, sel: null, view: null, t0: 0 };
 /* 지도 표시 폭(u). 핀 30u 와의 비율을 고정해 화면 폭이 달라도 핀 겹침 계산이 같다 */
@@ -1873,7 +1873,7 @@ function plyMapInfo(sel) {
     const s = plyMapSailPos();
     const d = Math.hypot(PLY.player.x - s.x, PLY.player.y - s.y);
     el.innerHTML = '<b style="color:#ffdf9d">' + T('출항 (배 타기)', 'Sail (board ship)') + '</b>' +
-      '<br>' + T('지금 자리에서 ' + Math.round(d / 48 * 4) + ' 걸음 · 누르면 배 앞까지 걸어가 출항 준비를 엽니다', Math.round(d / 48 * 4) + ' steps · tap to walk to the ship');
+      '<br>' + T('지금 자리에서 ' + Math.round(d / 48 * 4) + ' 걸음 · 누르면 바로 출항 준비를 엽니다', Math.round(d / 48 * 4) + ' steps away · tap to open departure at once');
     return;
   }
   const b = PLY_DOORS.find(x => x.id === sel);
@@ -1892,9 +1892,9 @@ function plyMapInfo(sel) {
     ((typeof plyQuestGoalId === 'function' && plyQuestGoalId() === b.id) ? ' <span style="color:#ffe08a">🎯</span>' : '') +
     '<br>' + (LANG === 'en' ? (z.en + (z.subEn ? ' · ' + z.subEn : '')) : (z.name + (z.sub ? ' · ' + z.sub : ''))) + ' · ' +
     T('지금 자리에서 ' + Math.round(d / 48 * 4) + ' 걸음', Math.round(d / 48 * 4) + ' steps away') +
-    (S.mode === 'plymouth' ? T(' · 누르면 문 앞까지 걸어가 입장합니다', ' · tap to walk there and enter') : '');
+    (S.mode === 'plymouth' ? T(' · 누르면 바로 입장합니다', ' · tap to enter at once') : '');
 }
-/* 핀·범례 클릭 → 시트를 닫고 문 앞/배 앞까지 자동 도보, 도착하면 입장·출항 시트 */
+/* 핀·범례 클릭 → 시트를 닫고 바로 입장 / 출항 준비 (1.1.29 — 다른 60개 항구와 통일, 걷기 강제 없음) */
 function plyMapGo(kind, i) {
   /* 2026-12-22 — 실내에서 핀을 누르면 이동하지 않고 안내를 띄운다 */
   if (S.mode !== 'plymouth') {
@@ -1907,18 +1907,21 @@ function plyMapGo(kind, i) {
   PLY_MAP.sel = (kind === 'ship') ? 'ship' : (b ? b.id : null);
   plyMapHighlight();
   closeSheet();
-  setTimeout(() => {
-    if (S.mode !== 'plymouth') return;
-    if (kind === 'ship') {
-      const s = plyMapSailPos();
-      plyGoTo(s.x, s.y + 24, T('배 앞으로 걸어갑니다', 'Walking to the ship'), () => {
-        if (S.mode === 'plymouth' && typeof openDepart === 'function') openDepart();
-      });
-    } else if (b) {
-      const t = plyDoorStand(b);
-      plyGoTo(t.x, t.y, T('「' + b.name + '」 앞으로 걸어갑니다', 'Walking to ' + bName(b)), () => {
-        if (S.mode === 'plymouth') plyEnterDoor(b);
-      });
-    }
-  }, 180);
+  /* 남아 있던 자동 도보 상태를 끝내고, 좌표를 문 앞/배 앞으로 바로 옮긴다 */
+  PLY.path = null; PLY.autoDir = null; PLY._goto = null; PLY.stallT = 0;
+  const p = PLY.player;
+  if (kind === 'ship') {
+    const s = plyMapSailPos();
+    p.x = s.x; p.y = s.y + 24; p.dir = 'down'; p.bob = 0; p.walkT = 0; p.mv = false;
+    PLY.zone = plyZoneAt(p.y);
+    plyCamUpdate();
+    try { toast(T('⚓ 출항 준비', 'Ready to sail'), 1300); } catch (e) { }
+    if (typeof openDepart === 'function') openDepart();
+  } else if (b) {
+    const t = plyDoorStand(b);
+    p.x = t.x; p.y = t.y; p.dir = 'up'; p.bob = 0; p.walkT = 0; p.mv = false;
+    PLY.zone = plyZoneAt(p.y);
+    plyCamUpdate();
+    plyEnterDoor(b);
+  }
 }
