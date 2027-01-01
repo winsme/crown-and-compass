@@ -413,7 +413,10 @@ const HOSTESS_DEF = {
   nagasaki: {
     pid: 'nagasaki', ko: '오치요', en: 'O-Chiyo', sko: '오치요', sen: 'O-Chiyo',
     house: { ko: '마치야 여관', en: 'Machiya Inn' },
-    room: { kind: 'inn', x: 350, y: 760, z: 1.96, atx: 266, aty: 794 },
+    /* 1.1.29 final — 자리 재배치: 옛 x·y(350·760)는 여관 입장 spawn(360·750)과 14px 차이라 들어오자마자 주인공과 겹쳤고,
+       옛 atx·aty(266·794)는 왼쪽 아래 탁자·벤치 옆이라 발이 가구에 걸쳤다.
+       → 같은 실내(마카오와 같은 배경)의 중앙 빈 통로(350·620)에 세우고, 주인공 대화 자리는 바로 아래 빈 바닥(350·716) */
+    room: { kind: 'inn', x: 350, y: 620, z: 1.96, atx: 350, aty: 716 },
     l1: [
       ['데지마 쪽에서 바람이 불어오네요. 먼 바다에서 오신 손님께는 갓 구운 카스테라를 먼저 내드려요.',
        'The wind is blowing in from Dejima. For guests from far seas, the freshly baked castella comes first.'],

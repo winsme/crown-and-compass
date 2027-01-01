@@ -213,9 +213,11 @@ function p4BossBriefOpen(kind) {
     '<div style="font-size:calc(var(--u)*17);color:#c98cff;letter-spacing:calc(var(--u)*1);font-weight:700">' + T('예상 승률 (500판 모의)', 'Estimated win chance (500 runs)') + '</div>' +
     '<div style="font-size:calc(var(--u)*54);font-weight:900;color:' + col + ';line-height:1.1">' + est.pct + '%</div>' +
     '<div style="font-size:calc(var(--u)*19);color:#ffe6ab">' + lvl + (est.turns ? T(' · 이길 때 평균 ' + est.turns + '턴', ' · avg ' + est.turns + ' turns to win') : '') + '</div></div>';
-  h += '<div class="trsec">' + T('출전 구성', 'Your line-up') + '</div><div class="trcard">' +
+  /* 1.1.29 final — 2열 그리드에서 긴 값이 옆 열과 겹치고 우측이 잘리던 것: 전용 1열(.p4brief)로 세로 행 배치 + 값 줄바꿈 허용, 함급은 언어에 맞는 이름(shipClassName)으로 */
+  const clsName = (typeof shipClassName === 'function') ? shipClassName(I.cls) : I.cls;
+  h += '<div class="trsec">' + T('출전 구성', 'Your line-up') + '</div><div class="trcard p4brief">' +
     kv(T('내 선체', 'Hull'), I.hull + ' / ' + I.hullMax) +
-    kv(T('함급 · 포문', 'Ship · guns'), I.cls + ' · ×' + (Math.round(I.gun * 100) / 100) + ' · ' + T('장전 ' + (I.reloadMax + 1) + '턴', 'reload ' + (I.reloadMax + 1) + 't')) +
+    kv(T('함급 · 포문', 'Ship · guns'), clsName + ' · ×' + (Math.round(I.gun * 100) / 100) + ' · ' + T('장전 ' + (I.reloadMax + 1) + '턴', 'reload ' + (I.reloadMax + 1) + 't')) +
     kv(T('동료 · 개조 보너스', 'Bonuses'), T('포문 개조 +' + Math.round(I.gunsMod * 100) + '% · 회피 ' + Math.round(I.evade * 100) + '%', 'gun mod +' + Math.round(I.gunsMod * 100) + '% · evade ' + Math.round(I.evade * 100) + '%')) +
     kv(T('예비 목재 · 긴급 수리', 'Timber · repairs'), T('목재 ' + I.planks + ' · 수리 ' + BAT_REPAIR_MAX + '회 × 선체 ' + Math.round(I.hullMax * BAT_REPAIR_RATE), 'timber ' + I.planks + ' · ' + BAT_REPAIR_MAX + ' repairs × hull ' + Math.round(I.hullMax * BAT_REPAIR_RATE))) +
     kv(T('결산', 'Reckonings'), [I.fin.testimony ? '①' : null, I.fin.charter ? '②' : null, I.fin.compass ? '③' : null].filter(Boolean).join(' ') || T('없음', 'none'), I.fin.testimony || I.fin.charter || I.fin.compass ? '#ffd980' : '#ff9d7a') +

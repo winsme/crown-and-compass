@@ -396,6 +396,12 @@ html[lang="en"] #hud .hudline{gap:calc(var(--u)*6)}
 .trkv{display:block;min-width:0}
 .trkv span{display:block;font-size:calc(var(--u)*25);line-height:1.25;color:#c3b491;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .trkv b{display:block;margin-top:calc(var(--u)*1);color:#ffe6ab;font-size:calc(var(--u)*27);line-height:1.2;white-space:nowrap}
+/* 1.1.29 final — 최종전 브리핑 「출전 구성」: 2열에서 긴 값이 겹치고 잘리던 것을 1열 세로 행으로 */
+.trcard.p4brief{grid-template-columns:1fr;gap:calc(var(--u)*4);text-align:left}
+.p4brief .trkv{padding:calc(var(--u)*3) 0;border-bottom:calc(var(--u)*1) solid rgba(201,163,83,.16)}
+.p4brief .trkv:last-child{border-bottom:0}
+.p4brief .trkv span{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.22}
+.p4brief .trkv b{white-space:normal;overflow-wrap:anywhere}
 .trkv2{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*5) calc(var(--u)*10);font-size:calc(var(--u)*24);color:#dbcdad;margin-top:calc(var(--u)*7)}
 .trkv2 b{color:#ffe6ab}
 .trsec{font-size:calc(var(--u)*28);font-weight:800;color:#e9cd93;letter-spacing:calc(var(--u)*.3);margin:calc(var(--u)*12) 0 calc(var(--u)*5);padding-bottom:calc(var(--u)*3);border-bottom:calc(var(--u)*1) solid rgba(201,163,83,.35)}
