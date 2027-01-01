@@ -5,11 +5,12 @@
    · 12인: 런던 넬 · 리스본 호아나 · 베네치아 피오렐라 · 고아 메나카 · 말라카 사리나 ·
      부산포 연이 · 케이프타운 안네케 · 아바나 마리솔 · 알렉산드리아 야스민 ·
      이스탄불 페리데 · 마카오 메이린 · 나가사키 오치요 (work/sea_tavern_hostess_concept 승인 시안)
-   · 초상화 = assets/img/portraits/hostess_<항구>.webp (120×160 무손실 webp, manifest img.char
-     에도 같은 파일을 c.hostess_<항구> 로 등록해 실내 NPC 스프라이트로 함께 쓴다)
-   · 실내 표현: 초상화(반신)를 주인공과 같은 키(z 0.65 → 화면 높이 ≈104px)로 세우고,
-     반신 아래 잘린 자리는 작은 나무 접객대(c.hostess_stand)로 가린다(카운터 뒤에 서는
-     방은 접객대 없이 카운터가 그 자리를 가린다).
+   · 대화창 초상화 = assets/img/portraits/hostess_<항구>.webp (120×160 무손실 webp, 그대로 유지)
+   · 실내 표현(1.1.29 Phase5 재작업) = 전신 16비트 도트 assets/img/char/hsp_<항구>.webp (24~31×54) 를
+     주인공·여관 주인과 같은 배율(z 1.96 → 화면 높이 ≈106px)로 빈 바닥에 세운다.
+     반신 초상화+접객대(c.hostess_stand) 방식은 제거했다.
+   · 대화창 = 스토리(#m9cBox)와 같은 하단 남색·금테 카드(좌측 금장 초상화 액자 · 한 줄 부제 ·
+     어절 단위 2~4줄 페이지 · 탭해서 계속 ▼ · 선택지)
    · 4단계 친밀도 (S.free.host[항구].lv)
        1 안면 — 첫인사 + 항구 소문 · 시세/특산품 힌트
        2 단골 — 술 한 잔 대접(60 G) → 그 항구 여관 숙박 25% · 보급 5% · 매입/매도 수수료 0.5%p 할인
@@ -42,7 +43,7 @@ const HOSTESS_DEF = {
   london: {
     pid: 'london', ko: '넬 하로게이트', en: 'Nell Harrogate', sko: '넬', sen: 'Nell',
     house: { ko: '닻과 청어', en: 'The Anchor & Herring' },
-    room: { kind: 'tavern', x: 400, y: 620, z: 0.65, stand: true, standSc: 0.62, aty: 670 },
+    room: { kind: 'tavern', x: 400, y: 620, z: 1.96, atx: 316, aty: 654 },
     r: 150,
     l1: [
       ['어서 오세요, 선장님! 닻 내리자마자 문부터 여시는 걸 보니, 오늘 바람이 참 좋으셨나 봐요.',
@@ -76,7 +77,7 @@ const HOSTESS_DEF = {
   lisbon: {
     pid: 'lisbon', ko: '호아나 파셰쿠', en: 'Joana Pacheco', sko: '호아나', sen: 'Joana',
     house: { ko: '소금그릇', en: 'The Salt Bowl' },
-    room: { kind: 'inn', x: 390, y: 430, z: 0.65, stand: true, aty: 530 },
+    room: { kind: 'inn', x: 390, y: 430, z: 1.96, atx: 390, aty: 526 },
     r: 150,
     l1: [
       ['소금은 바람을 타고 오지요. 선장님, 오늘은 어떤 짠맛을 찾으시오?',
@@ -110,7 +111,7 @@ const HOSTESS_DEF = {
   venice: {
     pid: 'venice', ko: '피오렐라 갈리', en: 'Fiorella Galli', sko: '피오렐라', sen: 'Fiorella',
     house: { ko: '물 위의 등불', en: 'Lantern on the Water' },
-    room: { kind: 'inn', x: 385, y: 465, z: 0.65, stand: true, aty: 565 },
+    room: { kind: 'inn', x: 385, y: 465, z: 1.96, atx: 289, aty: 473 },
     r: 150,
     l1: [
       ['물 위의 등불이 꺼지기 전에 오셨네요. 한 잔 드시면, 오늘 베네치아의 이야기도 한 잔 드리지요.',
@@ -144,7 +145,7 @@ const HOSTESS_DEF = {
   goa: {
     pid: 'goa', ko: '메나카 나이크', en: 'Menaka Naik', sko: '메나카', sen: 'Menaka',
     house: { ko: '후추 그늘 주점', en: 'The Pepper Shade' },
-    room: { kind: 'inn', x: 400, y: 600, z: 0.65, stand: true, aty: 700 },
+    room: { kind: 'inn', x: 400, y: 600, z: 1.96, atx: 316, aty: 634 },
     l1: [
       ['후추 향에 코가 마비될 땐, 이 집에서 물 한 사발부터 드세요. 이야기는 그다음이에요.',
        'When the pepper smell numbs your nose, start with a bowl of water at this house. The talk comes after.'],
@@ -177,7 +178,7 @@ const HOSTESS_DEF = {
   malacca: {
     pid: 'malacca', ko: '사리나 푸테리', en: 'Sarina Puteri', sko: '사리나', sen: 'Sarina',
     house: { ko: '홍등 주막', en: 'Red Lantern Inn' },
-    room: { kind: 'inn', x: 400, y: 700, z: 0.65, stand: true, aty: 800 },
+    room: { kind: 'inn', x: 400, y: 700, z: 1.96, atx: 316, aty: 734 },
     l1: [
       ['홍등이 켜지면 이 해협의 소문도 따라 켜지는 법이지요. 어느 나라 말로 들어 보시겠어요?',
        'When the red lanterns light up, the gossip of the strait lights up with them. Which language would you like it in?'],
@@ -210,7 +211,7 @@ const HOSTESS_DEF = {
   busanpo: {
     pid: 'busanpo', ko: '연이', en: 'Yeoni', sko: '연이', sen: 'Yeoni',
     house: { ko: '객잔 한지등', en: 'Hanji Lantern Inn' },
-    room: { kind: 'inn', x: 300, y: 700, z: 0.65, stand: true, aty: 800 },
+    room: { kind: 'inn', x: 300, y: 700, z: 1.96, atx: 384, aty: 734 },
     l1: [
       ['한지등 불빛이 흔들리면, 먼 바다에서 오신 손님이라는 뜻이지요. 따뜻한 국물부터 올리겠습니다.',
        'When the hanji lantern flickers, it means a guest from a far sea has arrived. I’ll bring the warm soup first.'],
@@ -243,7 +244,7 @@ const HOSTESS_DEF = {
   capetown: {
     pid: 'capetown', ko: '안네케 스트로먼', en: 'Anneke Stuurman', sko: '안네케', sen: 'Anneke',
     house: { ko: '폭풍의 정박', en: 'The Storm’s Berth' },
-    room: { kind: 'inn', x: 330, y: 700, z: 0.65, stand: true, aty: 800 },
+    room: { kind: 'inn', x: 330, y: 700, z: 1.96, atx: 414, aty: 734 },
     r: 160,
     l1: [
       ['폭풍이 몰아치기 전에 들어오셨네요. 이 집 불은 꺼지지 않으니, 젖은 외투부터 벗으세요.',
@@ -277,7 +278,7 @@ const HOSTESS_DEF = {
   havana: {
     pid: 'havana', ko: '마리솔 솔라노', en: 'Marisol Solano', sko: '마리솔', sen: 'Marisol',
     house: { ko: '럼 주점 여관', en: 'Rum Tavern Inn' },
-    room: { kind: 'inn', x: 350, y: 660, z: 0.65, stand: true, aty: 760 },
+    room: { kind: 'inn', x: 350, y: 660, z: 1.96, atx: 266, aty: 694 },
     r: 170,
     l1: [
       ['보물선단이 들어오는 날엔 럼부터 따라 드려요. 선장님, 오늘은 단맛으로 가실까요, 독한 걸로 가실까요?',
@@ -311,7 +312,8 @@ const HOSTESS_DEF = {
   alexandria: {
     pid: 'alexandria', ko: '야스민 아바스', en: 'Yasmine Abbas', sko: '야스민', sen: 'Yasmine',
     house: { ko: '나일의 잔', en: 'The Cup of the Nile' },
-    room: { kind: 'inn', x: 390, y: 760, z: 0.65, stand: true, aty: 840 },
+    /* Phase5 — 여관 주인과 겹치던 자리에서 빈 바닥(300·655)으로 이동 */
+    room: { kind: 'inn', x: 300, y: 655, z: 1.96, atx: 384, aty: 689 },
     l1: [
       ['나일이 불어나면 곡물 값이 먼저 내려가요. 선장님, 오늘 실을 곡식은 제가 귀띔해 드릴까요?',
        'When the Nile rises, the price of grain falls first. Captain, shall I whisper what grain to load today?'],
@@ -344,7 +346,8 @@ const HOSTESS_DEF = {
   istanbul: {
     pid: 'istanbul', ko: '페리데 알틴', en: 'Feride Altın', sko: '페리데', sen: 'Feride',
     house: { ko: '세 개의 등불', en: 'Three Lanterns' },
-    room: { kind: 'inn', x: 390, y: 690, z: 0.65, stand: true, aty: 780 },
+    /* Phase5 — 여관 주인(z 1.42, 420·684)과 겹치던 자리에서 광장 쪽 빈 바닥(300·655)으로 이동 */
+    room: { kind: 'inn', x: 300, y: 655, z: 1.96, atx: 384, aty: 689 },
     l1: [
       ['세 개의 등불 중 어느 자리에 앉으시겠어요? 유럽 쪽, 아시아 쪽, 아니면 흑해 쪽 — 이야기가 다 달라요.',
        'Which of the three lanterns will you sit by? The European side, the Asian side, or the Black Sea side — the talk is different at each.'],
@@ -377,7 +380,7 @@ const HOSTESS_DEF = {
   macau: {
     pid: 'macau', ko: '메이린 피멘텔', en: 'Mei-Lin Pimentel', sko: '메이린', sen: 'Mei-Lin',
     house: { ko: '홍등 여관', en: 'Red Lantern Inn' },
-    room: { kind: 'inn', x: 350, y: 620, z: 0.65, stand: true, aty: 720 },
+    room: { kind: 'inn', x: 350, y: 620, z: 1.96, atx: 266, aty: 654 },
     l1: [
       ['홍등이 하나 켜지면 배가 들어오고, 둘이 켜지면 소문이 들어와요. 선장님은 어느 쪽을 들으러 오셨어요?',
        'One red lantern lit means a ship has come in. Two lit means a rumor has. Which brought you here, Captain?'],
@@ -410,7 +413,7 @@ const HOSTESS_DEF = {
   nagasaki: {
     pid: 'nagasaki', ko: '오치요', en: 'O-Chiyo', sko: '오치요', sen: 'O-Chiyo',
     house: { ko: '마치야 여관', en: 'Machiya Inn' },
-    room: { kind: 'inn', x: 350, y: 760, z: 0.65, stand: true, aty: 850 },
+    room: { kind: 'inn', x: 350, y: 760, z: 1.96, atx: 266, aty: 794 },
     l1: [
       ['데지마 쪽에서 바람이 불어오네요. 먼 바다에서 오신 손님께는 갓 구운 카스테라를 먼저 내드려요.',
        'The wind is blowing in from Dejima. For guests from far seas, the freshly baked castella comes first.'],
@@ -522,14 +525,14 @@ function hostessRoomEnsure(key, kind) {
     if (Array.isArray(R.npcs)) R.npcs = R.npcs.filter(n => !n || !n._hostess);
     if (!ok) { if (R.hostess) { delete R.hostess; } return; }
     const rm = D.room;
-    const z = rm.z || 0.65;
+    /* 1.1.29 Phase5(사용자 지적) — 반신 초상화+접객대를 없애고, 주인공(36×54×1.96)·여관 주인과 같은 전신 도트(54px)를 z 1.96 으로 세운다 */
+    const z = 1.96;
     const p0 = hostessArtToRoom(R, rm.x, rm.y);
     const p1 = hostessArtToRoom(R, rm.atx != null ? rm.atx : rm.x, rm.aty != null ? rm.aty : rm.y + 90);
     const npc = { spr: 'c.hostess_' + pid, x: p0[0], y: p0[1], z: z, bob: 1, _hostess: pid };
-    if (rm.stand) { npc.stand = 'c.hostess_stand'; npc.standSc = rm.standSc || 0.62; }
     R.npcs = (R.npcs || []).concat([npc]);
     R.hostess = { at: p1, r: D.r || 150, pid: pid, talk: { id: 'hostess', pid: pid } };
-    try { if (typeof warm === 'function') warm(['c.hostess_' + pid, 'c.hostess_stand']); } catch (e) { }
+    try { if (typeof warm === 'function') warm(['c.hostess_' + pid]); } catch (e) { }
   } catch (e) { }
 }
 window.hostessRoomEnsure = hostessRoomEnsure;
@@ -538,13 +541,122 @@ function hostessHearts(lv) { return '♥'.repeat(Math.max(0, lv)) + '♡'.repeat
 function hostessRole(pid, lv) {
   const D = HOSTESS_DEF[pid];
   const st = HOSTESS_STAGE[lv] || HOSTESS_STAGE[0];
-  return T('「' + D.house.ko + '」 접객원 · ', '“' + D.house.en + '” hostess · ') + hostessHearts(lv) + ' ' + T(st.ko, st.en) + ' (' + lv + '/4)';
+  /* 1.1.29 Phase5 — 부제는 한 줄에: 접객원 · ♥♥♥♡ 신뢰 3/4 (줄바꿈·말줄임 없음) */
+  return T('접객원 · ', 'Attendant · ') + hostessHearts(lv) + (st.ko ? ' ' + T(st.ko, st.en) : '') + ' ' + lv + '/4';
 }
 function hostessName(pid) { const D = HOSTESS_DEF[pid]; return T(D.ko, D.en); }
-function hostessSay(pid, body, btns) {
-  const lv = hostessLv(pid);
-  say(hostessName(pid), body, btns, hostessRole(pid, lv));
+/* ── 1.1.29 Phase5(사용자 지적) — 접객원 대화창을 스토리·라이벌과 같은 하단 남색·금테 카드(#m9cBox)로 통일 ──
+   · 좌측 금장 액자에 초상화(assets/img/portraits/hostess_<pid>.webp) · 이름/부제 한 줄
+   · 대사는 m9Paginate 와 같은 어절 단위로 2~4줄씩 페이지 분할 · 타이핑 중 흐린 ▼ → 완료 뒤 밝은 ▼
+   · 마지막 페이지가 끝나면 선택지(#m9cOpts)가 카드 안에 뜬다. 실내는 잠시 멈추고(스토리와 같은 m9cut) 닫으면 되돌린다. */
+const HSD = { open: false, pid: '', pages: [], pi: 0, typing: false, ty: null, full: '', btns: [], text: '' };
+function hsd$() {
+  return { ov: document.getElementById('m9c'), box: document.getElementById('m9cBox'), who: document.getElementById('m9cWho'),
+    role: document.getElementById('m9cRole'), tx: document.getElementById('m9cTx'), nx: document.getElementById('m9cNx'),
+    opts: document.getElementById('m9cOpts'), fr: document.getElementById('m9cFrame'), cv: document.getElementById('m9cPt') };
 }
+function hsdOpen(pid) {
+  const e = hsd$(); if (!e.ov || !e.box) return false;
+  HSD.open = true; HSD.pid = pid;
+  try { if (typeof closeDialog === 'function') closeDialog(); } catch (x) { }
+  try { if (typeof closeSheet === 'function') closeSheet(); } catch (x) { }
+  e.ov.classList.remove('hidden'); e.ov.classList.add('on');
+  const card = document.getElementById('m9cCard'); if (card) card.classList.add('hidden');
+  const tap = document.getElementById('m9cTap'); if (tap) tap.classList.add('hidden');
+  const cg = document.getElementById('m9cCg'); if (cg) cg.classList.add('hidden');
+  if (e.box) { e.box.classList.remove('hidden', 'narr', 'ch', 'cut', 'noimg'); e.box.classList.add('haspt'); }
+  if (e.fr) e.fr.classList.remove('hidden');
+  e.who.textContent = hostessName(pid);
+  e.role.textContent = hostessRole(pid, hostessLv(pid));
+  try { if (typeof m9FitName === 'function') m9FitName(); } catch (x) { }
+  try { requestAnimationFrame(() => { try { if (typeof m9FitName === 'function') m9FitName(); } catch (x2) { } }); } catch (x) { }
+  const ptid = 'hostess_' + pid;
+  try { if (typeof ptScale === 'function') ptScale(); } catch (x) { }
+  try { if (typeof ptImg === 'function') ptImg(ptid); } catch (x) { }
+  try { if (typeof ptPaint === 'function') ptPaint(e.cv, ptid); } catch (x) { }
+  try { if (typeof PT !== 'undefined' && PT) PT.storyId = ptid; } catch (x) { }
+  try { if (typeof m9Stage === 'function') m9Stage(true); else { const st = document.getElementById('stage'); if (st) st.classList.add('m9cut'); } } catch (x) { }
+  return true;
+}
+function hsdClose() {
+  const e = hsd$(); if (!e.ov) return;
+  clearInterval(HSD.ty); HSD.typing = false; HSD.open = false; HSD.btns = []; HSD.pages = []; HSD.text = '';
+  if (e.opts) e.opts.innerHTML = '';
+  if (e.nx) { e.nx.classList.add('off'); e.nx.classList.remove('typing'); }
+  if (e.box) e.box.classList.add('hidden');
+  e.ov.classList.add('hidden'); e.ov.classList.remove('on');
+  try { if (typeof PT !== 'undefined' && PT) PT.storyId = null; } catch (x) { }
+  try { if (typeof m9Stage === 'function') m9Stage(false); else { const st = document.getElementById('stage'); if (st) st.classList.remove('m9cut'); } } catch (x) { }
+  try { window.__m9ClickGuardUntil = performance.now() + 320; } catch (x) { }
+}
+function hsdOpts() {
+  const e = hsd$(); if (!e.opts) return;
+  e.opts.innerHTML = '';
+  (HSD.btns || []).forEach((b, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt' + (i === 0 ? ' pri' : '');
+    btn.type = 'button';
+    btn.innerHTML = '<span>▸</span><b></b>';
+    btn.querySelector('b').textContent = b.label;
+    btn.addEventListener('pointerdown', ev => { try { ev.stopPropagation(); } catch (x) { } });
+    btn.onclick = ev => { try { ev.stopPropagation(); } catch (x) { } try { if (typeof sfx === 'function') sfx('click', .22); } catch (x) { } if (typeof b.fn === 'function') b.fn(); };
+    e.opts.appendChild(btn);
+  });
+  try { const bb = e.opts.querySelector('b'); if (bb) { /* keep */ } } catch (x) { }
+}
+function hsdType() {
+  const e = hsd$();
+  const pg = HSD.pages[HSD.pi] || '';
+  const isLast = (HSD.pi >= HSD.pages.length - 1);
+  HSD.full = pg; HSD.typing = true;
+  clearInterval(HSD.ty);
+  e.tx.textContent = ''; e.opts.innerHTML = '';
+  e.nx.classList.remove('off'); e.nx.classList.add('typing'); e.nx.textContent = T('탭해서 계속 ▼', 'Tap to continue ▼');
+  let i = 0;
+  const finish = () => { clearInterval(HSD.ty); HSD.typing = false; e.nx.classList.remove('typing'); if (isLast) hsdOpts(); };
+  let spd = 1; try { spd = (typeof m9TextSpd === 'function') ? m9TextSpd() : 1; } catch (x) { spd = 1; }
+  const br = (t) => (typeof brHtml === 'function') ? brHtml(t) : String(t).replace(/\n/g, '<br>');
+  if (spd >= 3) { e.tx.innerHTML = br(pg); finish(); return; }
+  const stepN = spd === 2 ? 4 : 2, iv = spd === 2 ? 10 : 14;
+  HSD.ty = setInterval(() => {
+    i += stepN;
+    e.tx.innerHTML = br(pg.slice(0, i));
+    if (i >= pg.length) finish();
+  }, iv);
+}
+function hsdTap() {
+  if (!HSD.open) return;
+  const e = hsd$();
+  if (HSD.typing) {                     /* 타이핑 중이면 먼저 다 보여 준다 */
+    clearInterval(HSD.ty); HSD.typing = false;
+    e.tx.innerHTML = (typeof brHtml === 'function') ? brHtml(HSD.full) : String(HSD.full).replace(/\n/g, '<br>');
+    e.nx.classList.remove('typing');
+    if (HSD.pi >= HSD.pages.length - 1) hsdOpts();
+    return;
+  }
+  if (HSD.pi < HSD.pages.length - 1) { HSD.pi++; hsdType(); return; }
+  /* 마지막 페이지·선택지 표시 중 — 선택은 버튼으로만 */
+}
+(function hsdBind() {
+  const ov = document.getElementById('m9c');
+  if (ov && !ov._hsdBound) {
+    ov._hsdBound = 1;
+    ov.addEventListener('pointerdown', e => { if (!HSD.open) return; try { e.preventDefault(); } catch (x) { } hsdTap(); }, { passive: false });
+  }
+})();
+function hostessClose() { hsdClose(); }
+function hostessSay(pid, body, btns) {
+  hsdOpen(pid);
+  HSD.text = String(body == null ? '' : body);
+  let pages;
+  try { pages = (typeof m9Paginate === 'function') ? m9Paginate(HSD.text) : [HSD.text]; } catch (x) { pages = [HSD.text]; }
+  HSD.pages = (pages && pages.length) ? pages : [HSD.text];
+  HSD.pi = 0;
+  HSD.btns = (btns || []).map(b => ({ label: b.label, fn: b.fn }));
+  if (!HSD.btns.length) HSD.btns = [{ label: T('닫기', 'Close'), fn: hostessClose }];
+  hsdType();
+}
+window.hostessClose = hostessClose;
 function hostessStatus(pid) {
   /* 1.1.29 (#57) — 하트·단계는 역할 줄(hostessRole)에 한 번만 표시한다. 본문에는 '다음 조건'만. */
   const lv = hostessLv(pid);
@@ -554,16 +666,17 @@ function hostessStatus(pid) {
 function hostessTradeTip(gid) {
   try {
     if (typeof trInit === 'function') trInit();
-    const ids = (typeof TR_PORTS !== 'undefined') ? Object.keys(TR_PORTS) : [];
+    const ids = (typeof TR_PORT_IDS !== 'undefined') ? TR_PORT_IDS : [];
     let best = null;
     for (const p of ids) { const pr = trSellPrice(p, gid); if (pr > 0 && (!best || pr > best.price)) best = { pid: p, price: pr }; }
     if (!best) return '';
-    /* trGoodName 은 상품 객체를 받는다(id 아님) — 1.1.29(#57)에서 id 로 넘겨 'undefined'가 나오던 것 수정 */
     const g = (typeof trGood === 'function') ? trGood(gid) : null;
     const gn = g ? trGoodName(g) : gid;
     const pn = (typeof trPortName === 'function') ? trPortName(best.pid) : best.pid;
-    return T('📈 ' + gn + ' — 오늘은 ' + pn + '에서 개당 ' + best.price + ' G로 가장 비싸게 쳐 줍니다.',
-             '📈 ' + gn + ' — today it fetches its best price at ' + pn + ': ' + best.price + ' G apiece.');
+    /* 1.1.29 Phase5 (#51, 사용자 확정) — 정확한 도착지 가격 대신 시세 등급(높음/보통/낮음) 안내 */
+    let gr = T('높음', 'High');
+    try { if (typeof trGrade === 'function') { const k = trGrade(best.pid, gid); gr = T(k === 'high' ? '높음' : (k === 'mid' ? '보통' : '낮음'), k === 'high' ? 'High' : (k === 'mid' ? 'Mid' : 'Low')); } } catch (e) { }
+    return T('📈 ' + gn + ' — 오늘은 ' + pn + ' 쪽 시세가 가장 좋습니다 (높음).', '📈 ' + gn + ' — today the best price is on the ' + pn + ' side (High).');
   } catch (e) { return ''; }
 }
 function hostessBoonLine() {
@@ -585,40 +698,40 @@ function hostessTalk(pid) {
       { label: T('이야기를 더 듣는다', 'Hear her out'), fn: () => {
           if (hostessLv(pid) < 1) hostessSetLv(pid, 1);
           hostessSay(pid, T(L1[1][0], L1[1][1]), [
-            { label: T('고맙다 — 다음에 또 오지', 'Thanks — I’ll be back'), fn: closeDialog }
+            { label: T('고맙다 — 다음에 또 오지', 'Thanks — I’ll be back'), fn: hostessClose }
           ]);
           try { toast(T('♥ ' + D.sko + '와 안면을 텄습니다 — 친밀도 1/4 (안면)', '♥ You are acquainted with ' + D.sen + ' — affinity 1/4 (Acquainted)'), 2600); } catch (e) { }
         } },
-      { label: T('닫기', 'Close'), fn: closeDialog }
+      { label: T('닫기', 'Close'), fn: hostessClose }
     ]);
     return;
   }
   if (lv === 1) {
     hostessSay(pid, T(D.again[0], D.again[1]), [
       { label: T('🍶 한 잔 대접하기 (' + HOSTESS_GIFT + ' G)', '🍶 Treat her to a drink (' + HOSTESS_GIFT + ' G)'), fn: () => hostessGift(pid) },
-      { label: T('닫기', 'Close'), fn: closeDialog }
+      { label: T('닫기', 'Close'), fn: hostessClose }
     ]);
     return;
   }
   if (lv === 2) {
     hostessSay(pid, T(D.again[0], D.again[1]), [
       { label: T('이야기를 더 듣는다', 'Hear more of her story'), fn: () => hostessStory(pid) },
-      { label: T('닫기', 'Close'), fn: closeDialog }
+      { label: T('닫기', 'Close'), fn: hostessClose }
     ]);
     return;
   }
   if (lv === 3) {
     hostessSay(pid, T(D.again[0], D.again[1]), [
       { label: T('마음을 나눈다', 'Share what is on her mind'), fn: () => hostessBond(pid) },
-      { label: T('닫기', 'Close'), fn: closeDialog }
+      { label: T('닫기', 'Close'), fn: hostessClose }
     ]);
     return;
   }
   hostessSay(pid, T(D.again[0], D.again[1]), [
     { label: T('후일담을 떠올린다', 'Recall her afterword'), fn: () => {
-        hostessSay(pid, T(L4[2][0], L4[2][1]), [{ label: T('닫기', 'Close'), fn: closeDialog }]);
+        hostessSay(pid, T(L4[2][0], L4[2][1]), [{ label: T('닫기', 'Close'), fn: hostessClose }]);
       } },
-    { label: T('닫기', 'Close'), fn: closeDialog }
+    { label: T('닫기', 'Close'), fn: hostessClose }
   ]);
 }
 function hostessGift(pid) {
@@ -629,7 +742,7 @@ function hostessGift(pid) {
     { label: T('잔을 기울인다', 'Drink together'), fn: () => {
         if (hostessLv(pid) < 2) hostessSetLv(pid, 2);
         hostessSay(pid, T(D.l2[1][0], D.l2[1][1]), [
-          { label: T('기쁘게 받아들인다', 'Gladly accept'), fn: closeDialog }
+          { label: T('기쁘게 받아들인다', 'Gladly accept'), fn: hostessClose }
         ]);
         try { toast(T('♥ ' + D.sko + '와 단골이 되었습니다 — 이 항구 여관·보급·수수료 할인 (친밀도 2/4)', '♥ You are now a regular of ' + D.sen + ' — lodging, supplies and fee discounts in this port (2/4)'), 3000); } catch (e) { }
       } }
@@ -644,7 +757,7 @@ function hostessStory(pid) {
         if (L3[2] && L3[2].trade) { const tip = hostessTradeTip(L3[2].trade); if (tip) clue += '\n' + tip; }
         hostessSay(pid, clue, [
           { label: T('고맙다, 새겨 듣겠다', 'Thank you — I’ll remember it'), fn: () => {
-            closeDialog();
+            hostessClose();
             /* 세계 유적 소문이면 해도에 수색 구역이 열린다(자유 항해 전용).
                소문 토스트·부관 한마디 팝업이 대화창을 덮지 않도록 창을 닫은 뒤에 부른다. */
             if (L3[2] && L3[2].wonder) {
@@ -662,7 +775,7 @@ function hostessBond(pid) {
     { label: T('손을 마주 잡는다', 'Take her hand'), fn: () => {
         if (hostessLv(pid) < 4) hostessSetLv(pid, 4);
         hostessSay(pid, T(L4[1][0], L4[1][1]), [
-          { label: T('벗으로서 다음 항해를 약속한다', 'Promise the next voyage as friends'), fn: closeDialog }
+          { label: T('벗으로서 다음 항해를 약속한다', 'Promise the next voyage as friends'), fn: hostessClose }
         ]);
         try { toast(T('🏮 ' + D.sko + '와 벗이 되었습니다 — 자유 항해 엔딩 후일담에 그녀의 이야기가 이어집니다 (친밀도 4/4)', '🏮 You and ' + D.sen + ' are friends now — her story joins the free-sail ending (4/4)'), 3200); } catch (e) { }
       } }

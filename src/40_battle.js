@@ -16,7 +16,10 @@ const BAT = {
   lastFlee: null, lastFire: null, lastBoard: null, captureInfo: null, test: null,
   /* 1.0.9 — 해전 손맛 개편: 적 행동 예고 · 조준 타이밍 1탭 · 자동 토글 · 히트스톱 */
   enemyIntent: null, intentBlocked: false, timing: null, hitstop: 0, auto: false, lastTiming: null,
+  /* 1.1.29 Phase5 (#50 · 사용자 확정) — 긴급 수리: 전투당 최대 2회 · 회복량 기존의 60% */
+  repairLeft: 2,
 };
+const BAT_REPAIR_MAX = 2, BAT_REPAIR_RATE = 0.18;   /* 0.30 × 0.60 = 0.18 (hullMax 대비) */
 const BAT_AUTO_KEY = 'cac.batAuto';
 function batAutoLoad() {
   try { return localStorage.getItem(BAT_AUTO_KEY) === '1'; } catch (e) { return false; }
@@ -197,6 +200,7 @@ function batInit(target, opt) {
   BAT.escorts = []; BAT.trail = []; BAT.lastSupport = null;
   /* 1.0.9 — 예고·조준 타이밍·자동 토글 상태 초기화 (자동 토글 설정은 localStorage 유지) */
   BAT.enemyIntent = null; BAT.intentBlocked = false; BAT.timing = null; BAT.hitstop = 0; BAT.lastTiming = null;
+  BAT.repairLeft = BAT_REPAIR_MAX;
   BAT.auto = batAutoLoad();
   BAT.pirate = pirate; BAT.test = res.test ? target : null; BAT.enemyDef = def;
   /* 2026-12-23(4차) — 스토리 해전(해전에서 물러설 수 없다)은 도주 자체를 막는다:
@@ -273,7 +277,7 @@ function batSnap() {
     const P = BAT.P, E = BAT.E, def = E.def || {};
     return {
       v: 1, turn: BAT.turn, fireMode: BAT.fireMode, ammo: BAT.ammo, ammoN: Object.assign({}, BAT.ammoN || {}),
-      seed: BAT.seed, log: (BAT.log || []).slice(-6),
+      seed: BAT.seed, log: (BAT.log || []).slice(-6), repairLeft: (BAT.repairLeft == null ? BAT_REPAIR_MAX : BAT.repairLeft),
       enemyIntent: BAT.enemyIntent, dist: BAT.dist, tdist: BAT.tdist, bearing: BAT.bearing, tbearing: BAT.tbearing,
       P: { x: P.x, y: P.y, a: P.a, ta: P.ta, hull: P.hull, hullMax: P.hullMax, crew: P.crew, crewMax: P.crewMax,
         sailHp: P.sailHp, sailMax: P.sailMax, reload: P.reload, reloadMax: P.reloadMax, evadeNext: P.evadeNext, evade: P.evade,
@@ -298,6 +302,7 @@ function batResume(snap) {
     BAT.over = false; BAT.result = null; BAT.banner = 0.9;
     BAT.fireMode = snap.fireMode || 'volley'; BAT.ammo = snap.ammo || 'ball';
     BAT.ammoN = Object.assign({}, snap.ammoN || BAT.ammoN);
+    BAT.repairLeft = (snap.repairLeft == null ? BAT_REPAIR_MAX : snap.repairLeft);
     batSetSeed(snap.seed);
     BAT.log = (snap.log || []).slice(-6);
     BAT.dist = snap.dist; BAT.tdist = snap.tdist; BAT.bearing = snap.bearing; BAT.tbearing = snap.tbearing;
@@ -445,6 +450,9 @@ function batFireSpec(mode, ammo) {
   /* M6 — 거리 보정: 가까울수록 잘 맞고 세게 들어간다 */
   const rg = (typeof batRangeInfo === 'function') ? batRangeInfo() : { acc: 1, dmg: 1, ko: '', en: '' };
   hitChance = clamp(hitChance * rg.acc, 0.06, 0.97);
+  /* 1.1.29 Phase5 (#50) — 원거리 명중률 하한: 6발 중 1발만 맞는 극단값을 막는다(일제 38% · 집중 46% 밑으로 안 내려간다) */
+  const _hfloor = (md === 'focus') ? 0.46 : 0.38;
+  hitChance = clamp(hitChance, _hfloor, 0.97);
   perHit = perHit * rg.dmg;
   /* 포도탄은 접현에서 갑판을 쓸어버리고, 원거리에서는 효과가 뚝 떨어진다 */
   let amMul = 1;
@@ -462,6 +470,57 @@ function batFleeChance() {
   let ch = 0.48 + 0.45 * (spd - es) + windFavor + (P.evadeNext ? 0.12 : 0) + (E.sailHp <= 0 ? 0.20 : 0);
   ch += (typeof batRangeInfo === 'function') ? batRangeInfo().flee : 0;
   return clamp(ch, 0.08, 0.92);
+}
+/* 1.1.29 Phase5 (#50) — 다음 적 행동(예고된 intent)으로 받을 예상 선체 피해 범위.
+   접근(접현) 버튼에 미리 보여 주고, 회피 기동의 '다음 피격 -50%' 등도 반영한다. */
+function batIncomingPreview() {
+  const P = BAT.P, E = BAT.E; if (!P || !E || E.surrendered) return null;
+  try {
+    const int = BAT.enemyIntent || 'fire';
+    if (int === 'evade') return { lo: 0, hi: 0, kind: 'evade', hits: 0 };
+    if (int === 'board') {
+      /* 적의 돌진(접현) — 성공 시 내 선원 14% · 내 선체 = 적 선원 × 0.25 (랜덤 없음) */
+      const dmg = Math.round(E.crew * 0.25);
+      return { lo: Math.min(dmg, Math.round(dmg * 0.9)), hi: dmg, kind: 'board', hits: 0 };
+    }
+    if (E.reload > 0) return { lo: 0, hi: 0, kind: 'reload', hits: 0 };
+    const rge = batRangeInfo();
+    const hc = clamp((E.def.acc - P.evade - (P.evadeNext ? 0.20 : 0)) * rge.enemyAcc, 0.08, 0.92);
+    const per = E.def.gun * 24;
+    const expHits = E.def.shots * hc;
+    let mul = (P.evadeNext ? (P.evadeMul || 0.5) : 1);
+    try { if (typeof regIncomingMul === 'function') mul *= regIncomingMul(); } catch (e) { }
+    /* 변동 폭 완화(#50) 반영: 명중 수 0.6~1.4배 · 탄당 0.93~1.07배 */
+    const lo = Math.max(0, Math.round(expHits * 0.6 * per * 0.93 * mul));
+    const hi = Math.max(lo + 1, Math.round(Math.min(E.def.shots, Math.ceil(expHits * 1.4)) * per * 1.07 * mul));
+    return { lo: lo, hi: hi, kind: 'fire', hits: Math.round(expHits * 10) / 10 };
+  } catch (e) { return null; }
+}
+/* 1.1.29 Phase5 (#52) — 전리품 골드 40~60% 하향(50%) + 비금전 보상(명성) + 침몰/나포 균형 */
+const BAT_LOOT_MUL = 0.50;             /* 기존 전리품의 50% */
+const BAT_SUNK_SALVAGE = 1.30;         /* 침몰 잔해 인양 보너스 — 침몰 보상이 나포 약탈의 70~80% 수준까지 오른다 */
+const BAT_CAPTURE_PRIZE_SHARE = 0.12;  /* 나포 약탈에 얹던 선체 몫(옛 0.35 → 0.12) */
+const BAT_PRIZE_SELL = 0.50;           /* 조선소 매각(옛 0.70 → 0.50) */
+function batLootFame(def, mode) {
+  try {
+    const k = (def && def.kind) || '';
+    let f = 2;
+    if (/^convoy_|^merchant$/.test(k)) f = 2;
+    else if (k === 'patrol') f = 1;
+    else if (k === 'sloop') f = 2;
+    else if (k === 'brig') f = 3;
+    else if (k === 'galleon') f = 4;
+    else if (k === 'boss' || /^blackanchor|black_anchor/.test(k)) f = 5;
+    if (mode === 'sunk') f = Math.max(1, f - 1);      /* 침몰: 명성 +1~4 · 나포 처리: +2~5 */
+    return f;
+  } catch (e) { return 0; }
+}
+function batAddFame(def, mode) {
+  try {
+    const f = batLootFame(def, mode);
+    if (f > 0) { S.fame = (S.fame || 0) + f; }
+    return f;
+  } catch (e) { return 0; }
 }
 function batSetAmmo(id) {
   if (!BAT_AMMO_BY_ID[id]) return false;
@@ -781,9 +840,9 @@ function batPlayerBoard() {
     else batSchedule('enemy', 0.85);
     batUpdateCmd(); return true;
   }
-  const atk = P.crew * P.boardMul * batRand(0.88, 1.14);
+  const atk = P.crew * P.boardMul * batRand(0.94, 1.06);
   const hullPen = clamp(0.62 + 0.38 * (frac / 0.72), 0.62, 1);   /* 선체가 낮을수록 갑판이 어수선해 수비가 약해진다 */
-  const def = Math.max(1, E.crew * E.def.board * batRand(0.88, 1.14) * hullPen);
+  const def = Math.max(1, E.crew * E.def.board * batRand(0.94, 1.06) * hullPen);
   const win = atk >= def;
   /* 1.0.9 — 적이 회피 기동을 예고한 턴에 백병전 → 회피 무효 + 피해 +25% */
   const evadeFoiled = (BAT.enemyIntent === 'evade');
@@ -852,17 +911,20 @@ function batPlayerEvade() {
 function batPlayerRepair() {
   const P = BAT.P, E = BAT.E;
   if (!P || !E || BAT.over || BAT.state !== 'choose') return false;
+  /* 1.1.29 Phase5 (#50 · 사용자 확정) — 긴급 수리는 전투당 최대 2회 */
+  if ((BAT.repairLeft == null ? BAT_REPAIR_MAX : BAT.repairLeft) <= 0) { toast(T('긴급 수리 한도(' + BAT_REPAIR_MAX + '회)를 다 썼습니다 — 이 싸움에서는 더 고칠 수 없습니다', 'Emergency repairs used up (' + BAT_REPAIR_MAX + ' this battle)'), 2200); return false; }
   if ((S.planks || 0) <= 0) { toast(T('예비 목재가 없습니다 — 항구 조선소에서 채우세요', 'No spare timber — refill at a shipyard')); return false; }
   if (P.hull >= P.hullMax) { toast(T('선체가 이미 성합니다', 'The hull is already sound')); return false; }
   BAT.state = 'anim';
+  BAT.repairLeft = Math.max(0, (BAT.repairLeft == null ? BAT_REPAIR_MAX : BAT.repairLeft) - 1);
   S.planks = Math.max(0, (S.planks || 0) - 1);
-  const gain = (typeof p4BattleRepairGain === 'function') ? p4BattleRepairGain() : Math.round(P.hullMax * 0.30);
+  const gain = (typeof p4BattleRepairGain === 'function') ? p4BattleRepairGain() : Math.round(P.hullMax * BAT_REPAIR_RATE);
   const _h0 = P.hull;
   P.hull = Math.min(P.hullMax, P.hull + gain);
   const real = Math.round(P.hull - _h0);   /* 2026-12-23(4차) — 상한에 걸린 몫을 빼고 실제 회복량만 표시(전투 HUD 수치와 일치) */
-  bLog('긴급 수리 — 예비 목재 1을 써서 선체 +' + real + ' → ' + Math.round(P.hull) + '/' + P.hullMax + ' (남은 목재 ' + (S.planks || 0) + ')', 'Emergency repair — 1 spare timber for hull +' + real + ' → ' + Math.round(P.hull) + '/' + P.hullMax + ' (' + (S.planks || 0) + ' left)');
+  bLog('긴급 수리 — 예비 목재 1을 써서 선체 +' + real + ' → ' + Math.round(P.hull) + '/' + P.hullMax + ' (남은 목재 ' + (S.planks || 0) + ' · 남은 수리 ' + BAT.repairLeft + '/' + BAT_REPAIR_MAX + ')', 'Emergency repair — 1 spare timber for hull +' + real + ' → ' + Math.round(P.hull) + '/' + P.hullMax + ' (' + (S.planks || 0) + ' timber · repair ' + BAT.repairLeft + '/' + BAT_REPAIR_MAX + ')');
   batFxText(T('수리 +', 'Repair +') + real, P.x, P.y - 92, '#8ee39a');
-  BAT.lastRepair = { gain: real, planks: S.planks, hull: P.hull };
+  BAT.lastRepair = { gain: real, planks: S.planks, hull: P.hull, left: BAT.repairLeft };
   syncHUD();
   batHUD();
   batSchedule('enemy', 0.85);
@@ -951,11 +1013,11 @@ function batEnemyTurn(counter) {
       batFxText(T('돌진 저지!', 'Charge stopped!'), E.x, E.y - 92, '#ffd54a', { size: 26, weight: 800 });
       BAT.lastEnemy = { turn: BAT.turn, intent: 'board', counter: !!counter, blocked: true };
     } else {
-      const atk = E.crew * (E.def.board || 1) * batRand(0.88, 1.14);
-      const def = Math.max(1, P.crew * P.boardMul * batRand(0.88, 1.14));
+      const atk = E.crew * (E.def.board || 1) * batRand(0.94, 1.06);
+      const def = Math.max(1, P.crew * P.boardMul * batRand(0.94, 1.06));
       if (atk >= def) {
         const loss = Math.max(1, Math.round(Math.ceil(P.crew * 0.14) * (typeof m6CrewLossMul === 'function' ? m6CrewLossMul() : 1)));
-        const hd = Math.max(2, Math.round(E.crew * 0.25 * (counter ? 1.25 : 1)));
+        const hd = Math.max(2, Math.round(E.crew * 0.25 * (counter ? 1.25 : 1) * batRand(0.94, 1.06)));
         const _pc0 = P.crew, _ph0 = P.hull;
         P.crew = Math.max(1, P.crew - loss);
         P.hull = Math.max(0, P.hull - hd);
@@ -993,10 +1055,16 @@ function batEnemyTurn(counter) {
     const rge = (typeof batRangeInfo === 'function') ? batRangeInfo() : { enemyAcc: 1 };
     const hitChance = clamp((E.def.acc - P.evade - (P.evadeNext ? 0.20 : 0)) * rge.enemyAcc, 0.08, 0.92);
     const per = E.def.gun * 24 * (counter ? 1.25 : 1);
-    let hits = 0, dmg = 0;
-    for (let i = 0; i < shots; i++) {
-      if (batRand() < hitChance) { hits++; dmg += per * batRand(0.86, 1.12); }
+    /* 1.1.29 Phase5 (#50) — 적 반격 피해 변동 폭 완화: 명중 수를 기대값의 0.6~1.4배 안으로 묶고, 탄당 굴림도 ±7%로 줄인다(억울한 폭사 방지) */
+    const expHits = shots * hitChance;
+    let hits = 0;
+    for (let i = 0; i < shots; i++) if (batRand() < hitChance) hits++;
+    if (expHits >= 0.4) {
+      const hLo = Math.max(0, Math.floor(expHits * 0.6)), hHi = Math.max(hLo + 1, Math.ceil(expHits * 1.4));
+      hits = clamp(hits, hLo, Math.min(shots, hHi));
     }
+    let dmg = 0;
+    for (let i = 0; i < hits; i++) dmg += per * batRand(0.93, 1.07);
     dmg = Math.round(dmg * (P.evadeNext ? (P.evadeMul || 0.5) : 1));
     if (typeof regIncomingMul === 'function') { try { dmg = Math.round(dmg * regIncomingMul()); } catch (e) { } }
     if (S.cheat && S.cheat.inv) dmg = 0;
@@ -1062,10 +1130,12 @@ function batWinSunk() {
   try { if (typeof haptic === 'function') haptic([28, 22, 48]); } catch (e) { }   /* 적선 격침 — 강렬한 [28,22,48] */
   const E = BAT.E, def = E.def;
   batEndCommon();
-  let gold = Math.round(batRand(def.loot[0], def.loot[1]));
+  /* 1.1.29 Phase5 (#52) — 전리품 50% 하향 + 침몰 잔해 인양 보너스(×1.30) */
+  let gold = Math.round(batRand(def.loot[0], def.loot[1]) * BAT_LOOT_MUL * BAT_SUNK_SALVAGE);
   if (def.bountyId) gold = Math.round(gold * 0.5);
   if (typeof m6MarqueLootMul === 'function') { try { gold = Math.round(gold * m6MarqueLootMul()); } catch (e) { } }
   S.gold += gold; try { if (typeof goldWhy === 'function') goldWhy('전투 격파 보상', 'battle reward'); } catch (e) { }
+  const _fame = batAddFame(def, 'sunk');   /* 비금전 보상 — 명성 */
   let _dFood = 0, _dWater = 0;
   const _getsStores = (def.kind === 'sloop' || def.kind === 'brig' || def.kind === 'galleon' || def.kind === 'boss' || def.kind === 'black_anchor_final');
   if (_getsStores) {
@@ -1079,7 +1149,7 @@ function batWinSunk() {
   let bounty = null;
   if (def.bountyId && typeof m5GrantBountyReward === 'function') bounty = m5GrantBountyReward(def.bountyId);
   if (BAT.pirate && BAT.pirate.alive != null) BAT.pirate.alive = false;
-  BAT.lastReward = { gold: gold, bounty: bounty, noto: noto, mode: 'sunk' };
+  BAT.lastReward = { gold: gold, bounty: bounty, noto: noto, fame: _fame, mode: 'sunk' };
   syncHUD();
   let h = '<p><b class="gold">' + num(gold) + ' G</b>' + T('를 획득했습니다.', ' taken from the wreck.') + '</p>';
   const _dv = (v) => String(Math.max(0, Math.round(v)));
@@ -1089,6 +1159,7 @@ function batWinSunk() {
     'Bounty “' + bounty.en + '” taken — <b class="gold">+' + num(bounty.gold) + ' G</b> · fame <b class="gold">+' + bounty.fame + '</b>') + '</p>';
   if (bounty && bounty.gear) h += upBountyGearLineHTML(bounty.gear);
   if (noto) h += '<p>' + T('악명', 'Notoriety') + ' <b style="color:' + (noto > 0 ? '#ff9d7a' : '#8ee39a') + '">' + (noto > 0 ? '+' : '') + noto + '</b></p>';
+  if (_fame) h += '<p>' + T('명성', 'Fame') + ' <b style="color:#ffd980">+' + _fame + '</b></p>';
   h += '<div class="sep"></div><p style="font-size:calc(var(--u)*16);color:#a99a76">' +
     T('적선은 천천히 가라앉고 있습니다. 선원들이 노를 젓기 시작합니다.', 'The enemy ship slides beneath the waves. The crew takes up the oars.') + '</p>';
   openSheet(T('전투 승리 · 적선 격침', 'Victory — enemy sunk'), h,
@@ -1104,8 +1175,9 @@ function batCapturePrompt() {
   try { if (typeof haptic === 'function') haptic([28, 22, 48]); } catch (e) { }   /* 적선 항복·나포 — 강렬한 [28,22,48] */
   const E = BAT.E, P = BAT.P, def = E.def;
   batEndCommon();
-  let lootGold = Math.round(batRand(def.loot[0], def.loot[1]) + def.prize * 0.35);
-  let sellGold = Math.round(def.prize * 0.70);
+  /* 1.1.29 Phase5 (#52) — 나포 약탈·매각도 50% 하향, 선체 몫 0.35→0.12 · 매각 0.70→0.50 으로 침몰과 균형 */
+  let lootGold = Math.round((batRand(def.loot[0], def.loot[1]) + def.prize * BAT_CAPTURE_PRIZE_SHARE) * BAT_LOOT_MUL);
+  let sellGold = Math.round(def.prize * BAT_PRIZE_SELL * BAT_LOOT_MUL);
   if (typeof m6MarqueLootMul === 'function') {
     try { const m = m6MarqueLootMul(); lootGold = Math.round(lootGold * m); sellGold = Math.round(sellGold * m); } catch (e) { }
   }
@@ -1189,8 +1261,10 @@ function batCaptureChoose(mode) {
   if (bounty && bounty.gear && typeof upBountyGearLineHTML === 'function') h += upBountyGearLineHTML(bounty.gear);
   const noto = (typeof m5CombatNotoriety === 'function') ? m5CombatNotoriety(def, mode) : 0;
   if (noto) h += '<p>' + T('악명', 'Notoriety') + ' <b style="color:' + (noto > 0 ? '#ff9d7a' : '#8ee39a') + '">' + (noto > 0 ? '+' : '') + noto + '</b></p>';
+  if (_cfame) h += '<p>' + T('명성', 'Fame') + ' <b style="color:#ffd980">+' + _cfame + '</b></p>';
   if (BAT.pirate && BAT.pirate.alive != null) BAT.pirate.alive = false;
-  BAT.lastReward = { gold: (mode === 'loot' ? ci.lootGold : mode === 'sell' ? ci.sellGold : 0), bounty: bounty, noto: noto, mode: mode };
+  const _cfame = batAddFame(def, mode === 'loot' ? 'sunk' : mode);   /* 비금전 보상 — 명성 */
+  BAT.lastReward = { gold: (mode === 'loot' ? ci.lootGold : mode === 'sell' ? ci.sellGold : 0), bounty: bounty, noto: noto, fame: _cfame, mode: mode };
   syncHUD();
   openSheet(T('나포 완료', 'Prize taken'), h,
     [[T('계속 항해', 'Sail on'), () => { closeSheet(); fadeTo(() => SCENES.sea.enter({ keep: true })); }, 'primary'],
@@ -1205,18 +1279,27 @@ function batDefeat() {
   /* 2026-12-25(10차) — 최종전 패배: 대본의 재도전 루프(꺼진 선체 182/520 로 즉시 재시작)를 끊고 항구 귀환으로 */
   try { if (BAT.p4Boss && typeof p4BossOnDefeat === 'function') p4BossOnDefeat(); } catch (e) { }
   const P = BAT.P;
-  const fee = Math.min(S.gold, 150 + Math.round(S.gold * 0.04));
+  /* 1.1.29 Phase5 (#53) — 최종전 패배는 재도전 비용을 낮춘다: 수리비 0 · 화물 손실 0 · 선체 55% 정비 · 예비 목재 +1 */
+  const _boss = !!BAT.p4Boss;
+  const fee = _boss ? 0 : Math.min(S.gold, 150 + Math.round(S.gold * 0.04));
   S.gold -= fee;
   let lostQty = 0;
-  if (S.cargo) for (const gid of Object.keys(S.cargo)) {
+  if (!_boss && S.cargo) for (const gid of Object.keys(S.cargo)) {
     const c = S.cargo[gid]; if (!c || c.qty <= 0) continue;
     const nq = Math.floor(c.qty * 0.7);
     lostQty += c.qty - nq;
     if (nq <= 0) delete S.cargo[gid]; else c.qty = nq;
   }
-  S.hull = Math.max(80, Math.round(S.hullMax * 0.35));
-  S.sailHp = Math.max(40, Math.round((S.sailMax || 200) * 0.4));
-  S.crew = Math.max(6, Math.round((P.crewMax || 40) * 0.5));
+  if (_boss) {
+    S.hull = Math.max(80, Math.round(S.hullMax * 0.55));
+    S.sailHp = Math.max(60, Math.round((S.sailMax || 200) * 0.6));
+    S.crew = Math.max(8, Math.round((P.crewMax || 40) * 0.65));
+    try { const pmax = S.planksMax || 5; S.planks = Math.min(pmax, (S.planks || 0) + 1); } catch (e) { }
+  } else {
+    S.hull = Math.max(80, Math.round(S.hullMax * 0.35));
+    S.sailHp = Math.max(40, Math.round((S.sailMax || 200) * 0.4));
+    S.crew = Math.max(6, Math.round((P.crewMax || 40) * 0.5));
+  }
   try { SEA._resumeTarget = null; } catch (e) { }   /* 1.1.14 — 패배·난파 귀환은 자동항해를 이어가지 않는다 */
   const np = m5NearestHomePort();
   SEA.lastPort = np.id; SEA.departPort = np.id;
@@ -1227,6 +1310,23 @@ function batDefeat() {
   if (BAT.pirate && BAT.pirate.x != null) BAT.pirate.cool = performance.now() + 15000;
   syncHUD();
   const portName = (np.id === 'london') ? T('런던', 'London') : (np.id === 'plymouth') ? T('플리머스', 'Plymouth') : (np.id === 'lisbon') ? T('리스본', 'Lisbon') : np.name;
+  if (_boss) {
+    const hb = '<p style="color:#ff9d7a">' + T('「검은 닻」의 포문 앞에서 배를 잃었습니다. 그러나 이번 패배의 대가는 가볍습니다 — 정비만 하면 곧바로 다시 겨룰 수 있습니다.',
+      'You lost the ship before “Black Anchor”’s guns. But this defeat costs little — refit and challenge her again at once.') + '</p>' +
+      '<div class="sep"></div>' +
+      '<p>' + T('수리비', 'Repair fee') + ' <b class="gold">0 G</b> (' + T('면제', 'waived') + ')</p>' +
+      '<p>' + T('화물 손실', 'Cargo lost') + ' <b class="gold">' + T('없음', 'none') + '</b></p>' +
+      '<p>' + T('선체', 'Hull') + ' <b class="gold">' + Math.round(S.hull) + ' / ' + S.hullMax + '</b> · ' + T('선원', 'Crew') + ' <b class="gold">' + Math.round(S.crew) + '</b> · ' + T('예비 목재', 'Spare timber') + ' <b class="gold">' + (S.planks || 0) + '</b> · ' + T('금화', 'Gold') + ' <b class="gold">' + num(S.gold) + ' G</b></p>' +
+      '<div class="sep"></div><p style="font-size:calc(var(--u)*16);color:#a99a76">' +
+      T('항구로 돌아가면 마틴의 전술 한 줄과 함께 다시 출전할 수 있습니다. 패배의 원인을 돌아보고 다시 나서세요.', 'Once back in port, Martin’s one line of tactics will bring you to the fight again. Study what went wrong and sail once more.') + '</p>';
+    BAT.lastDefeat = { fee: 0, lostQty: 0, port: np.id, gold: S.gold, boss: true };
+    bLog('「검은 닻」에게 패했습니다 — 재도전 비용 없음 (선체 ' + Math.round(S.hull) + '/' + S.hullMax + ')', 'Defeated by “Black Anchor” — no retry cost (hull ' + Math.round(S.hull) + '/' + S.hullMax + ')');
+    openSheet(T('후퇴 — 그러나 다시 겨룰 수 있습니다', 'Withdrawn — but the fight is yours to retake'), hb,
+      [[T('항구로 돌아가 다시 출항', 'Back to port and sail out again'), () => { closeSheet(); fadeTo(() => { seaReturnPort(); setTimeout(() => { try { if (window.m9AutoSave) window.m9AutoSave(); } catch (e) { } }, 1500); }); }, 'primary']]);
+    if (typeof m5SyncPatrols === 'function') m5SyncPatrols();
+    batUpdateCmd();
+    return;
+  }
   const h = '<p style="color:#ff9d7a">' + T('선체가 부서져 표류했습니다. 구조선이 선원들을 건져 올려 ' + portName + ' 근해에 내려 주었습니다.',
     'Your hull broke up and you drifted. A rescue ship hauled the crew aboard and set you down off ' + portName + '.') + '</p>' +
     '<div class="sep"></div>' +
@@ -1474,12 +1574,16 @@ function batUpdateCmd() {
     const L0 = (def.loot && def.loot[0]) || 0, L1 = (def.loot && def.loot[1]) || 0;
     /* 2026-12-24(8차) — 격파·나포 실제 지급식과 같은 순서로 끝값을 계산한다.
        격파: round(round(rand×현상금0.5)×전리품배수) / 나포: round(round(rand+상금×0.35)×배수×(1+나포보너스)) */
-    const _sunkG = (L) => Math.round(Math.round(L * bMul) * lootMul);
+    /* 1.1.29 Phase5 (#52) — 실제 지급식과 같은 순서(전리품 50% · 침몰 인양 ×1.30 · 나포 선체 몫 0.12 · 매각 0.50) */
+    const _sunkG = (L) => Math.round(Math.round(L * bMul) * BAT_LOOT_MUL * BAT_SUNK_SALVAGE * lootMul);
     const lootLo = _sunkG(L0), lootHi = _sunkG(L1);
     const prize = def.prize || 0;
     let _pBonus = 0; try { if (typeof m6PrizeBonus === 'function') _pBonus = m6PrizeBonus(); } catch (e) { }
-    const _capG = (L) => Math.round(Math.round(Math.round(L + prize * 0.35) * lootMul) * (1 + _pBonus));
+    const _capG = (L) => Math.round(Math.round(Math.round((L + prize * BAT_CAPTURE_PRIZE_SHARE) * BAT_LOOT_MUL) * lootMul) * (1 + _pBonus));
     const capLo = _capG(L0), capHi = _capG(L1);   /* 나포 약탈은 현상금 0.5배가 붙지 않는다 */
+    const sellLo = Math.round(prize * BAT_PRIZE_SELL * BAT_LOOT_MUL * lootMul * (1 + _pBonus));
+    const inc = (typeof batIncomingPreview === 'function') ? batIncomingPreview() : null;
+    const incTxt = (inc && inc.hi > 0) ? ('-' + inc.lo + '~-' + inc.hi) : '';
     let notoFire = 0, notoBoard = 0;
     try {
       if (typeof m5NotorietyPreview === 'function') {
@@ -1488,8 +1592,9 @@ function batUpdateCmd() {
       }
     } catch (e) { }
     const notoAdd = (n) => n ? (en ? (' · Noto ' + (n > 0 ? '+' : '') + n) : (' · 악명 ' + (n > 0 ? '+' : '') + n)) : '';
-    const rGainFull = (typeof p4BattleRepairGain === 'function') ? p4BattleRepairGain() : Math.round(P.hullMax * 0.30);
+    const rGainFull = (typeof p4BattleRepairGain === 'function') ? p4BattleRepairGain() : Math.round(P.hullMax * BAT_REPAIR_RATE);
     const rGain = Math.min(rGainFull, Math.max(0, Math.round(P.hullMax - P.hull)));
+    const rLeft = (BAT.repairLeft == null ? BAT_REPAIR_MAX : BAT.repairLeft);
     const far = BAT.dist > 470;
     /* 1.1.29 (#37·#45·#49) — 기본 행동 4개(포격·접근·수리·도주)로 줄이고,
        탄종은 「포격」을 누르면 나타난다. 회피 기동은 별도 행(#bcExtra)으로 분리한다. */
@@ -1502,11 +1607,16 @@ function batUpdateCmd() {
         rw: '💰 ' + num(lootLo) + '–' + num(lootHi) + ' G',
         rk: '⚠ ' + T('반격 · 재장전 ' + P.reloadMax + '턴', 'return fire · reload ' + P.reloadMax) + notoAdd(notoFire) },
       { a: 'board', img: iconURI('swords'), label: T('접근', 'Close in'), small: far ? T('접근 기동', 'Close the range') : T('갈고리 나포', 'Grapple & take'), dis: !can,
-        rw: far ? ('➤ ' + T('다음 턴 접현', 'Grapple next turn')) : ('💰 ' + T('약탈 ', 'loot ') + num(capLo) + '–' + num(capHi) + ' G' + (_intent === 'evade' ? ' · ' + T('회피 무효 +25%', 'evade foiled +25%') : '')),
-        rk: far ? ('⚠ ' + T('접근 중 적 포격', 'hit while closing')) : ('⚠ ' + T('선체·선원 손실', 'hull & crew loss') + notoAdd(notoBoard)) },
-      { a: 'repair', img: iconURI('chest'), label: T('수리', 'Repair'), small: T('긴급 수리', 'Emergency repair'), dis: !can || (S.planks || 0) <= 0 || P.hull >= P.hullMax,
-        rw: (() => { const _pn = Math.max(0, Math.floor(S.planks || 0)); return '🛠 ' + T('선체 +' + rGain + ' · 목재 ' + _pn + '/1' + (_pn <= 0 ? ' (부족)' : ''), 'hull +' + rGain + ' · timber ' + _pn + '/1' + (_pn <= 0 ? ' (none)' : '')); })(),
-        rk: '⚠ ' + T('이번 턴 공격 없음', 'no attack this turn') },
+        rw: far ? ('➤ ' + T('다음 턴 접현', 'Grapple next turn')) : ('💰 ' + T('약탈 ', 'loot ') + num(capLo) + '–' + num(capHi) + ' G · ' + T('매각 ', 'sale ') + num(sellLo) + ' G' + (_intent === 'evade' ? ' · ' + T('회피 무효 +25%', 'evade foiled +25%') : '')),
+        /* 1.1.29 Phase5 (#50) — 접근(접현) 전에 예상 피해를 미리 보여 준다 */
+        rk: far
+          ? (incTxt ? ('⚠ ' + T('접근 중 예상 피해 ' + incTxt, 'est. damage while closing ' + incTxt)) : ('⚠ ' + T('접근 중 적 포격', 'hit while closing')))
+          : (E.hull / E.hullMax > 0.72 && !E.surrendered
+              ? ('⚠ ' + T('접현 실패 시 반격 ' + (() => { const g = E.def.gun || 1; return '-' + Math.round(g * 8 * 1.9) + '~-' + Math.round(g * 14 * 1.9); })(), 'if repelled: ' + (() => { const g = E.def.gun || 1; return '-' + Math.round(g * 8 * 1.9) + '~-' + Math.round(g * 14 * 1.9); })()) + notoAdd(notoBoard))
+              : ('⚠ ' + T('내 선원 -7% · 선체·선원 손실', 'our crew −7% · hull & crew loss') + notoAdd(notoBoard))) },
+      { a: 'repair', img: iconURI('chest'), label: T('수리 ' + rLeft + '/' + BAT_REPAIR_MAX, 'Repair ' + rLeft + '/' + BAT_REPAIR_MAX), small: T('긴급 수리', 'Emergency repair'), dis: !can || (S.planks || 0) <= 0 || P.hull >= P.hullMax || rLeft <= 0,
+        rw: (() => { const _pn = Math.max(0, Math.floor(S.planks || 0)); return '🛠 ' + T('선체 +' + rGain + ' · 목재 ' + _pn + '/1' + (rLeft <= 0 ? ' · 한도 소진' : (_pn <= 0 ? ' (부족)' : '')), 'hull +' + rGain + ' · timber ' + _pn + '/1' + (rLeft <= 0 ? ' · none left' : (_pn <= 0 ? ' (none)' : ''))); })(),
+        rk: (rLeft <= 0 ? '⛔ ' + T('전투당 ' + BAT_REPAIR_MAX + '회 한도', 'limit ' + BAT_REPAIR_MAX + ' per battle') : '⚠ ' + T('이번 턴 공격 없음', 'no attack this turn')) },
       (BAT.story
         ? { a: 'flee', img: BSVG_FLEE, label: T('도주', 'Flee'), small: T('불가 — 이 싸움', 'Not here'), dis: true,
             rw: '⛔ ' + T('이 싸움에서는 물러설 수 없다', 'There is no retreat from this fight'),
@@ -1546,9 +1656,15 @@ function batUpdateCmd() {
       if (sp0) {
         const hc = Math.round(sp0.hitChance * 100);
         const exp = Math.max(0, sp0.expectedHull || 0);
-        const lo = Math.max(1, Math.round(exp * 0.62)), hi = Math.max(lo + 1, Math.round(exp * 1.38));
+        const lo = Math.max(sp0.shots >= 3 ? 1 : 0, Math.round(exp * 0.62)), hi = Math.max(lo + 1, Math.round(exp * 1.38));
         line += ' · 🎯 ' + T('명중률 ' + hc + '%', 'Hit ' + hc + '%') + ' (' + sp0.shots + T('발', ' shots') + ')' +
           ' · 💥 ' + T('예상 피해 ' + lo + '–' + num(hi), 'Est. dmg ' + lo + '–' + num(hi));
+      }
+      /* 1.1.29 Phase5 (#50) — 이번 턴 적이 예고한 반격의 예상 피해도 함께 보여 준다 */
+      if (inc) {
+        if (incTxt) line += ' · 🛡 ' + T('적 반격 ' + incTxt, 'Incoming ' + incTxt);
+        else if (inc.kind === 'evade') line += ' · 🛡 ' + T('적 회피 기동', 'enemy evading');
+        else if (inc.kind === 'reload') line += ' · 🛡 ' + T('적 재장전', 'enemy reloading');
       }
       if (reloading) line += ' · ⏳ ' + T('재장전 ' + P.reload + '턴', 'Reload ' + P.reload);
       fiEl.innerHTML = line;

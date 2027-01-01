@@ -248,6 +248,17 @@ function roomTick(k, dt) {
   }
 }
 
+/* 1.1.29 Phase5 — 실내 인물 발밑 접지 그림자: 바깥은 넓고 옅게, 중심은 진하게 두 겹으로 찍어 바닥에 붙어 보이게 */
+function roomContactShadow(cx, cy, rx, ry) {
+  try {
+    ctx.save(); ctx.fillStyle = '#000';
+    ctx.globalAlpha = .26;
+    ctx.beginPath(); ctx.ellipse(cx, cy + ry * 0.25, rx * 1.28, ry * 1.55, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = .46;
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+  } catch (e) { }
+}
 function roomDraw(k, t) {
   const R = ROOMS[k], p = ROOMST[k], sc = R.map.sc, pad = ROOMCFG.psc;
   const bgi = IMG[R.bg];
@@ -306,17 +317,9 @@ function roomDraw(k, t) {
     const cx = rmX(R, n.x), cy = rmY(R, n.y);
     items.push({ y: cy, f: () => {
       const bob = n.bob ? Math.sin(t * 1.5 + n.x * .07) * 1.2 : 0;
-      ctx.save(); ctx.globalAlpha = .34; ctx.fillStyle = '#000';
-      ctx.beginPath(); ctx.ellipse(cx, cy - 1, w * .30, Math.max(4, 4.5 * z / 2), 0, 0, TAU); ctx.fill(); ctx.restore();
+      /* 1.1.29 Phase5(사용자 지적: NPC 가 허공에 떠 보임) — 발밑 접지 그림자를 두 겹(부드러운 바깥 + 진한 중심)으로 또렷하게 */
+      roomContactShadow(cx, cy - 1, Math.max(12, w * .32), Math.max(4.5, w * .085));
       ctx.drawImage(ni, Math.round(cx - w / 2), Math.round(cy - h + bob + (n.dy || 0)), w, h);
-      /* 1.1.29 (#57) — 접객원 반신 초상화 아래 잘린 자리를 가리는 작은 접객대 */
-      if (n.stand) {
-        const si = IMG[n.stand];
-        if (si && si.complete) {
-          const ss = n.standSc || 1, sw2 = si.width * ss, sh2 = si.height * ss;
-          ctx.drawImage(si, Math.round(cx - sw2 / 2), Math.round(cy - sh2 + (n.standDy != null ? n.standDy : 6)), Math.round(sw2), Math.round(sh2));
-        }
-      }
     } });
   }
   const wf = p.mv ? heroWalkKey((p.dir === 'left' || p.dir === 'right' ? 'side' : p.dir), Math.floor(p.ph))
@@ -328,8 +331,8 @@ function roomDraw(k, t) {
     const w = 36 * pad, h = 54 * pad;
     const cx = rmX(R, p.x), cy = rmY(R, p.y);
     items.push({ y: cy, f: () => {
-      ctx.save(); ctx.globalAlpha = .34; ctx.fillStyle = '#000';
-      ctx.beginPath(); ctx.ellipse(cx, cy - 1, w * .30, 5, 0, 0, TAU); ctx.fill(); ctx.restore();
+      /* 1.1.29 Phase5(사용자 지적: 주인공이 허공에 떠 보임) — 발밑 접지 그림자(두 겹)를 또렷하게 */
+      roomContactShadow(cx, cy - 1, Math.max(14, w * .32), 5.8);
       const x = cx - w / 2, y = cy - h + (p.mv && Math.floor(p.ph) % 2 ? 1 : 0);
       if (p.dir === 'left') {
         ctx.save(); ctx.translate(x + w / 2, 0); ctx.scale(-1, 1); ctx.translate(-(x + w / 2), 0);

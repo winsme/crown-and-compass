@@ -2853,17 +2853,55 @@ function freeOpenContinuePicker() {
 function freeConqueredCountIn(d) {
   try { const f = d && d.free; if (!f || !f.out) return 0; let n = 0; for (const tid of FREE_ORDER) if (f.out[tid]) n++; return n; } catch (e) { return 0; }
 }
-function freeTitleContinue() {
+/* 1.1.29 Phase5(사용자 지시 #4) — 타이틀 기본 화면은 저장 카드 없이 깔끔하게(새 항해 시작·이어서 하기·챕터 선택).
+   「이어서 하기」를 누르면 저장 슬롯 카드(스토리/자유)가 담긴 팝업(#tsavePop)이 열리고, 카드를 누르면 바로 이어한다. */
+function tsaveCardHTML(kind, icon, name, sub, when) {
+  return '<button type="button" class="tsvcard ' + kind + '" data-tsave="' + kind + '">' +
+    '<span class="ic">' + icon + '</span><span class="tx"><b>' + name + '</b><small>' + sub + '</small><i>' + when + '</i></span>' +
+    '<span class="go">' + T('이어하기 ›', 'Resume ›') + '</span></button>';
+}
+function tsavePopEl() {
+  let el = document.getElementById('tsavePop');
+  if (el) return el;
+  const tt = document.getElementById('title'); if (!tt) return null;
+  el = document.createElement('div'); el.id = 'tsavePop'; el.className = 'hidden';
+  el.innerHTML = '<div class="tsp-box"><button type="button" class="tsp-x" id="tSavePopX" aria-label="닫기">×</button>' +
+    '<div class="tsp-hd">' + T('이어서 하기', 'Continue') + '</div><div class="tsp-list" id="tSavePopList"></div>' +
+    '<div class="tsp-note">' + T('이어할 저장을 고르세요 · 두 저장은 따로 보관됩니다', 'Pick a save to resume · the two saves are kept apart') + '</div></div>';
+  tt.appendChild(el);
+  el.addEventListener('click', (ev) => { if (ev.target === el) tsavePopClose(); });
+  const x = el.querySelector('#tSavePopX'); if (x) x.onclick = (ev) => { ev.stopPropagation(); tsavePopClose(); };
+  const list = el.querySelector('#tSavePopList');
+  list.addEventListener('click', (ev) => {
+    const b = ev.target && ev.target.closest ? ev.target.closest('[data-tsave]') : null;
+    if (!b) return;
+    ev.stopPropagation();
+    const k = b.getAttribute('data-tsave');
+    try { sfx('click', .3); } catch (e) { }
+    tsavePopClose();
+    setTimeout(() => { try { if (k === 'story') m9Continue(); else if (k === 'free') freeContinue(); } catch (e) { } }, 60);
+  });
+  return el;
+}
+function tsavePopClose() { const el = document.getElementById('tsavePop'); if (el) el.classList.add('hidden'); }
+function tsavePopOpen() {
   const si = (typeof m9SaveInfo === 'function') ? m9SaveInfo() : null;
   const fi = freeSaveInfo();
-  if (!si && !fi) { toast(T('저장된 항해가 없습니다 — 새 항해를 시작합니다', 'No saved voyage — starting anew'), 2200); return; }
-  /* 1.1.29 (#38) — 중복 선택 창 없이 가장 최근 저장을 원탭으로 이어한다(다른 저장은 타이틀의 저장 카드를 누르면 된다) */
-  if (si && fi) {
-    if ((fi.d.t || 0) > (si.d.t || 0)) { freeContinue(); return; }
-    m9Continue(); return;
-  }
-  if (fi) { freeContinue(); return; }
-  m9Continue();
+  if (!si && !fi) { toast(T('저장된 항해가 없습니다 — 새 항해를 시작합니다', 'No saved voyage — starting anew'), 2200); return false; }
+  const el = tsavePopEl(); if (!el) return false;
+  const list = el.querySelector('#tSavePopList');
+  let h = '';
+  if (si) h += tsaveCardHTML('story', '📖', T('스토리', 'Story'), m9SaveSceneName(si.d), si.when);
+  if (fi) h += tsaveCardHTML('free', '🏴', T('자유 항해', 'Free sail'), T(freeWhereTxt(fi.d) + ' · 해역 제압 ' + freeConqueredCountIn(fi.d) + ' / 5', freeWhereTxt(fi.d) + ' · seas held ' + freeConqueredCountIn(fi.d) + ' / 5'), fi.when);
+  list.innerHTML = h;
+  el.classList.remove('hidden');
+  try { sfx('click', .25); } catch (e) { }
+  return true;
+}
+window.tsavePopOpen = tsavePopOpen; window.tsavePopClose = tsavePopClose;
+function freeTitleContinue() {
+  /* 1.1.29 Phase5(사용자 지시 #4) — 「이어서 하기」 = 저장 슬롯 카드 팝업을 연다(가장 최근 저장을 조용히 이어하지 않는다) */
+  tsavePopOpen();
 }
 function freeUpdateTitleSaveStat() {
   try {
@@ -2871,16 +2909,10 @@ function freeUpdateTitleSaveStat() {
     const tt = document.getElementById('title'); if (tt && tt.classList.contains('hidden')) return;
     const si = (typeof m9SaveInfo === 'function') ? m9SaveInfo() : null;
     const fi = freeSaveInfo();
-    /* 1.1.29 (#38·#42) — 타이틀에 저장 슬롯 카드를 바로 보여 주고, 카드를 누르면 원탭으로 이어한다(중복 선택 창 없음) */
-    const card = (kind, icon, name, sub, when) =>
-      '<button type="button" class="tsvcard ' + kind + '" data-tsave="' + kind + '">' +
-      '<span class="ic">' + icon + '</span><span class="tx"><b>' + name + '</b><small>' + sub + '</small><i>' + when + '</i></span>' +
-      '<span class="go">' + T('이어하기 ›', 'Resume ›') + '</span></button>';
-    let h = '';
-    if (si) h += card('story', '📖', T('스토리', 'Story'), m9SaveSceneName(si.d), si.when);
-    if (fi) h += card('free', '🏴', T('자유 항해', 'Free sail'), T(freeWhereTxt(fi.d) + ' · 해역 제압 ' + freeConqueredCountIn(fi.d) + ' / 5', freeWhereTxt(fi.d) + ' · seas held ' + freeConqueredCountIn(fi.d) + ' / 5'), fi.when);
-    if (el._h !== h) { el._h = h; el.innerHTML = h; el.classList.toggle('has', !!h); }
+    /* 1.1.29 Phase5(사용자 지시 #4) — 타이틀 기본 화면에는 저장 카드를 꺼내 두지 않는다(팝업에서만). */
+    if (el._h !== '') { el._h = ''; el.innerHTML = ''; el.classList.remove('has'); }
     const bc = document.getElementById('btnCont'); if (bc) bc.style.display = (si || fi) ? '' : 'none';
+    if (!si && !fi) tsavePopClose();
   } catch (e) { }
 }
 setInterval(freeUpdateTitleSaveStat, 900);

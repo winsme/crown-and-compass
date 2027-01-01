@@ -64,7 +64,8 @@ const P4_BOSS_PHASES = [
     ko: '연맹 최종 기함 「검은 닻」 — 코르넬리스 비트', en: 'League final flagship “Black Anchor” — Cornelis Witt',
     /* 2026-12-25(10차) — 전투 HUD 이름표는 한 줄에 들어가는 짧은 이름(잘림 방지) */
     short: { ko: '「검은 닻」 코르넬리스 비트', en: '“Black Anchor” · Cornelis Witt' },
-    hull: 900, crew: 140, gun: 1.44, speed: 0.92, evade: 0.08, acc: 0.61, shots: 6, reload: 2, sailHp: 270,
+    /* 1.1.29 Phase5 (#50·#53) — 긴급 수리 2회×18%(옛 5회×30%)로 너프된 만큼 최종전 포문·명중을 소폭 낮춰 완주 가능선 유지: gun 1.44→1.34 · acc 0.61→0.59 */
+    hull: 900, crew: 140, gun: 1.34, speed: 0.92, evade: 0.08, acc: 0.59, shots: 6, reload: 2, sailHp: 270,
     prize: 5200, loot: [2000, 3100], board: 1.24, capClass: 'ship_of_line', p4boss: true,
     look: { paint: 'black', sail: 'anchor', figure: 'sea_god', flag: 'royal' } };
 })();
@@ -75,12 +76,12 @@ const P4_BOSS_PHASES = [
         → 2페이즈 27턴에 선체 65/적 441 로 엔딩 도달 불가.
    10차: 페이즈별 적 선체 비율↓ · 적 장전은 2턴 유지 · 페이즈 전환 때 아군 선체 일부 회복 + 예비 목재 +1. */
 const P4_BOSS_TUNE = {
-  phaseFrac: { 2: 0.36, 3: 0.28 },      /* 페이즈 시작 시 적 선체 = 최대치 × 비율 (9차 0.62 / 0.50 → 324 / 252) */
-  allyHeal: 0.25,                        /* 페이즈 전환 시 아군 선체 회복 = 최대치 × 비율 (+130) */
+  phaseFrac: { 2: 0.34, 3: 0.26 },      /* 페이즈 시작 시 적 선체 = 최대치 × 비율 (36%→34% · 28%→26%) */
+  allyHeal: 0.28,                        /* 페이즈 전환 시 아군 선체 회복 = 최대치 × 비율 (25%→28%) */
   allyPlank: 1,                          /* 페이즈 전환 시 예비 목재 +1 (최대치까지) */
   pm: { 1: { gun: 1.00, acc: 1.00, shots: 0, reload: 0 },
-        2: { gun: 0.88, acc: 0.95, shots: -1, reload: 0 },   /* 9차: gun .94 · acc .98 · reload -1(매턴 발사) → 완화 */
-        3: { gun: 0.95, acc: 1.00, shots: 0, reload: 0 } }    /* 9차: gun 1.12 · acc 1.06 · shots +2 · reload -1 → 완화 */
+        2: { gun: 0.86, acc: 0.93, shots: -1, reload: 0 },   /* Phase5: 긴급 수리 2회·60% 너프에 맞춰 2페이즈 0.88/0.95→0.86/0.93 */
+        3: { gun: 0.92, acc: 0.98, shots: 0, reload: 0 } }    /* Phase5: 3페이즈 0.95/1.00→0.92/0.98 */
 };
 /* 최종전 패배 — 대본 재도전 루프를 끊고 항구 귀환·재출항으로 (10차 P0) */
 function p4BossOnDefeat() {
@@ -97,9 +98,144 @@ function p4BossOnDefeat() {
     return true;
   } catch (e) { return false; }
 }
+/* ---------------- 1.1.29 Phase5 (#53) — 최종전 「검은 닻」 시작 전 예상 승률 브리핑 ----------------
+   실제 전투 수식(일제 6발·중거리 · 적 2턴 장전 · 페이즈별 1.44→.88→.95 포문 · 아군 페이즈 회복 25% +
+   긴급 수리 2회×18% · 결산 ①②③ · 남극 증거 완화)을 그대로 옮긴 500판 몬테카를로. */
+function p4BossEstStats() {
+  try {
+    const def = (typeof BAT_ENEMY_TYPES !== 'undefined' && BAT_ENEMY_TYPES.black_anchor_final) ? Object.assign({}, BAT_ENEMY_TYPES.black_anchor_final) : null;
+    if (!def) return null;
+    def.hullMax = def.hullMax || def.hull || 900; def.crewMax = def.crewMax || def.crew || 140;
+    const cls = shipClassNow(), cb = (typeof SHIP_CLASS_BATTLE !== 'undefined' && SHIP_CLASS_BATTLE[cls]) ? SHIP_CLASS_BATTLE[cls] : SHIP_CLASS_BATTLE.caravel;
+    const gunsMod = (typeof shipGunBonus === 'function') ? shipGunBonus(cls) : 0;
+    const spd = (typeof shipSpeedFactor === 'function') ? shipSpeedFactor() : 1;
+    const m = p4BossMods();
+    const hullMax = S.hullMax || 520;
+    return {
+      cls: cls, gunsMod: gunsMod,
+      hull: Math.max(1, Math.min(hullMax, Math.round(S.hull == null ? hullMax : S.hull))), hullMax: hullMax,
+      gun: cb.gun * (1 + gunsMod) * ((typeof storesEmpty === 'function' && storesEmpty()) ? 0.70 : 1),
+      evade: clamp(cb.evade + Math.max(0, spd - (cb.speed || 1)) * 0.25, 0.03, 0.40),
+      reloadMax: Math.max(1, cb.reload - (gunsMod >= 0.20 ? 1 : 0)),
+      planks: Math.max(0, Math.floor(S.planks || 0)), planksMax: (S.planksMax || 5),
+      polar: !!p4PolarEvidence(), mods: m,
+      fin: { testimony: (typeof p2TestCount === 'function' && p2TestCount() >= 5), charter: (typeof p2ClauseCount === 'function' && p2ClauseCount() >= 5), compass: !!p4PolarEvidence() },
+      def: def, heroEv: (typeof M9 !== 'undefined' && M9 && M9.hero === 'evelyn')
+    };
+  } catch (e) { return null; }
+}
+function p4BossWinEstimate(trials) {
+  const I = p4BossEstStats(); if (!I) return null;
+  const N = Math.max(60, trials || 500);
+  const TN = (typeof P4_BOSS_TUNE !== 'undefined') ? P4_BOSS_TUNE : { phaseFrac: { 2: 0.36, 3: 0.28 }, allyHeal: 0.25, allyPlank: 1, pm: { 1: {}, 2: { gun: 0.88, acc: 0.95, shots: -1, reload: 0 }, 3: { gun: 0.95, acc: 1.0, shots: 0, reload: 0 } } };
+  const rnd = Math.random;
+  const CFG = Object.assign({ repairs: 2, repairRate: 0.18, allyHeal: null }, (typeof window !== 'undefined' && window.__p4EstCfg) || {});
+  const _heal = (CFG.allyHeal != null) ? CFG.allyHeal : TN.allyHeal;
+  let wins = 0, turnsSum = 0;
+  for (let ti = 0; ti < N; ti++) {
+    let pHull = I.hull, pReload = 0, repairLeft = CFG.repairs, planks = I.planks;
+    const eHullMax = Math.round(I.def.hullMax * I.mods.hull);
+    let eHull = eHullMax, eCrew = I.def.crew;
+    const eBase = { gun: +(I.def.gun * I.mods.gun).toFixed(3), acc: Math.min(0.95, +(I.def.acc * I.mods.acc).toFixed(3)), shots: I.def.shots, reloadTurns: I.def.reload || 2 };
+    let phase = 1, eGun = eBase.gun, eAcc = eBase.acc, eShots = eBase.shots, eReloadTurns = eBase.reloadTurns, eReload = 0;
+    const finUsed = {}; let accDown = 0, win = false;
+    if (I.fin.compass) eShots = Math.max(3, eShots - 2);   /* 결산 ③ 나침반 약점 노출: 적 포문 -2 */
+    for (let t = 1; t <= 140; t++) {
+      /* ---- 아군 턴 ---- */
+      let acted = false;
+      if (!finUsed.charter && I.fin.charter) { finUsed.charter = 1; accDown = 4; }   /* 결산 ②: 적 명중 -25% (2턴 → 여유 있게 4턴) */
+      if (!finUsed.testimony && I.fin.testimony && eHull > eHullMax * 0.30 && pReload <= 0) {
+        finUsed.testimony = 1; eHull -= Math.round(eHullMax * 0.22); pReload = I.reloadMax; acted = true;
+      }
+      if (!acted) {
+        /* 실제 규칙: 발사로 P.reload = reloadMax, 턴 끝에 1 감소 → reloadMax 가 1이면 매턴, 2면 두 턴마다 발사 */
+        if (pReload > 1) { pReload--; }
+        else if (pHull < I.hullMax * 0.50 && repairLeft > 0 && planks > 0 && pHull < I.hullMax * 0.85) {
+          pHull = Math.min(I.hullMax, pHull + Math.round(I.hullMax * CFG.repairRate)); planks--; repairLeft--;
+        } else {
+          let hc = clamp(0.74 - (I.def.evade || 0) + I.gunsMod * 0.08, 0.15, 0.95);
+          hc = clamp(hc * (I.heroEv ? 1 : 1.05), 0.06, 0.97);
+          hc = clamp(hc, 0.38, 0.97);
+          let hits = 0; for (let q = 0; q < 6; q++) if (rnd() < hc) hits++;
+          eHull -= hits * 13.5 * I.gun;
+          pReload = I.reloadMax;
+        }
+      }
+      if (eHull <= 0) {
+        if (phase >= 3) { win = true; turnsSum += t; break; }
+        phase++;
+        const pm = TN.pm[phase] || TN.pm[1];
+        eHull = Math.max(1, Math.round(eHullMax * (phase === 2 ? TN.phaseFrac[2] : TN.phaseFrac[3])));
+        eCrew = Math.min(I.def.crew, Math.max(eCrew, Math.round(I.def.crew * (phase === 2 ? 0.62 : 0.42))));
+        eGun = +(eBase.gun * pm.gun).toFixed(3); eAcc = Math.min(0.95, +(eBase.acc * pm.acc).toFixed(3));
+        eShots = Math.max(3, eShots + pm.shots); eReloadTurns = Math.max(1, eBase.reloadTurns + (pm.reload || 0)); eReload = (phase === 2 ? 0 : 1);
+        pHull = Math.min(I.hullMax, pHull + Math.round(I.hullMax * _heal));
+        if (TN.allyPlank > 0) planks = Math.min(I.planksMax, planks + TN.allyPlank);
+        pReload = 0;
+      }
+      /* ---- 적 턴 ---- */
+      if (eReload > 0) eReload--;
+      else {
+        const hc = clamp((eAcc * (accDown > 0 ? 0.75 : 1) - I.evade), 0.08, 0.92);
+        const expHits = eShots * hc;
+        let hits = 0; for (let q = 0; q < eShots; q++) if (rnd() < hc) hits++;
+        if (expHits >= 0.4) { const lo = Math.max(0, Math.floor(expHits * 0.6)), hi = Math.max(lo + 1, Math.ceil(expHits * 1.4)); hits = clamp(hits, lo, Math.min(eShots, hi)); }
+        pHull -= hits * eGun * 24;
+        eReload = Math.max(0, eReloadTurns - 1);
+      }
+      if (accDown > 0) accDown--;
+      if (pHull <= 0) break;
+    }
+    if (win) wins++;
+  }
+  return { pct: Math.round(wins / N * 100), trials: N, turns: wins ? Math.round(turnsSum / wins) : 0, inputs: I };
+}
+function p4BossFightNow(kind) {
+  M9.awaitBattle = { kind: kind || 'black_anchor_final' };
+  M9.battleDone = 0;
+  try { if (M9.flags) delete M9.flags.p4_boss_retry; } catch (e) { }
+  try { m9Close(); } catch (e) { }
+  try { toast(T('해전 — 「검은 닻」이 포문을 연다', 'Battle — “Black Anchor” opens her ports'), 1800); } catch (e) { }
+  setTimeout(() => { try { fadeTo(() => SCENES.battle.enter({ testKind: M9.awaitBattle.kind })); } catch (e) { } }, 500);
+}
+/* 최종전 출전 직전 브리핑 시트 — 예상 승률·구성 요소·남은 페이즈/회복 안내 */
+function p4BossBriefOpen(kind) {
+  let est = null; try { est = p4BossWinEstimate(500); } catch (e) { est = null; }
+  if (!est) { p4BossFightNow(kind); return; }
+  const I = est.inputs;
+  const col = est.pct >= 70 ? '#8ee39a' : est.pct >= 45 ? '#ffd980' : '#ff9d7a';
+  const lvl = est.pct >= 70 ? T('충분히 이길 만합니다', 'A favourable fight')
+    : est.pct >= 45 ? T('해볼 만합니다 — 방심은 금물', 'Winnable — no carelessness')
+      : est.pct >= 20 ? T('불리합니다 — 할 수 있는 준비를 더 하세요', 'Unfavourable — prepare what you can')
+        : T('매우 불리합니다 — 이대로 나서면 위험합니다', 'Very unfavourable — risky as you stand');
+  const kv = (k, v, c) => '<div class="trkv"><span>' + k + '</span><b style="color:' + (c || '#ffe6ab') + '">' + v + '</b></div>';
+  let h = '<div class="trcard" style="display:block;text-align:center;padding:calc(var(--u)*10) calc(var(--u)*12)">' +
+    '<div style="font-size:calc(var(--u)*17);color:#c98cff;letter-spacing:calc(var(--u)*1);font-weight:700">' + T('예상 승률 (500판 모의)', 'Estimated win chance (500 runs)') + '</div>' +
+    '<div style="font-size:calc(var(--u)*54);font-weight:900;color:' + col + ';line-height:1.1">' + est.pct + '%</div>' +
+    '<div style="font-size:calc(var(--u)*19);color:#ffe6ab">' + lvl + (est.turns ? T(' · 이길 때 평균 ' + est.turns + '턴', ' · avg ' + est.turns + ' turns to win') : '') + '</div></div>';
+  h += '<div class="trsec">' + T('출전 구성', 'Your line-up') + '</div><div class="trcard">' +
+    kv(T('내 선체', 'Hull'), I.hull + ' / ' + I.hullMax) +
+    kv(T('함급 · 포문', 'Ship · guns'), I.cls + ' · ×' + (Math.round(I.gun * 100) / 100) + ' · ' + T('장전 ' + (I.reloadMax + 1) + '턴', 'reload ' + (I.reloadMax + 1) + 't')) +
+    kv(T('동료 · 개조 보너스', 'Bonuses'), T('포문 개조 +' + Math.round(I.gunsMod * 100) + '% · 회피 ' + Math.round(I.evade * 100) + '%', 'gun mod +' + Math.round(I.gunsMod * 100) + '% · evade ' + Math.round(I.evade * 100) + '%')) +
+    kv(T('예비 목재 · 긴급 수리', 'Timber · repairs'), T('목재 ' + I.planks + ' · 수리 ' + BAT_REPAIR_MAX + '회 × 선체 ' + Math.round(I.hullMax * BAT_REPAIR_RATE), 'timber ' + I.planks + ' · ' + BAT_REPAIR_MAX + ' repairs × hull ' + Math.round(I.hullMax * BAT_REPAIR_RATE))) +
+    kv(T('결산', 'Reckonings'), [I.fin.testimony ? '①' : null, I.fin.charter ? '②' : null, I.fin.compass ? '③' : null].filter(Boolean).join(' ') || T('없음', 'none'), I.fin.testimony || I.fin.charter || I.fin.compass ? '#ffd980' : '#ff9d7a') +
+    kv(T('남극 나침반 증거', 'Antarctic compass'), I.polar ? T('있음 — 「검은 닻」 장갑·포문 -14%/-8%', 'yes — Black Anchor hull −14%, guns −8%') : T('없음', 'no'), I.polar ? '#8ee39a' : '#cbb37d') +
+    '</div>';
+  h += '<div class="trnote">' +
+    T('「검은 닻」은 3페이즈입니다. 페이즈가 넘어갈 때마다 내 선체 28% 회복 + 예비 목재 +1 · 적 선체는 다시 34% → 26% 로 오릅니다. 패배해도 수리비·화물 손실 없이 다시 겨룰 수 있습니다.',
+      '“Black Anchor” has 3 phases. At each turn of phase your hull recovers 28% and you gain +1 timber; her hull rises again to 34% → 26%. If you lose, you can fight again with no repair fee and no cargo loss.') +
+    '</div>';
+  openSheet(T('최종전 — 「검은 닻」', 'Final battle — “Black Anchor”'), h, [
+    [T('⚔ 출전한다', '⚔ Sail into battle'), () => { closeSheet(); p4BossFightNow(kind); }, 'primary'],
+    [T('한 번 더 돌아본다', 'Look over the plan again'), () => { closeSheet(); try { M9.on = true; M9.si = Math.max(0, (M9.si || 1) - 1); m9Open(); setTimeout(() => m9Step(), 260); } catch (e) { } }, 'ghost']
+  ]);
+  try { window.__p4Est = { pct: est.pct, inputs: { hull: I.hull, hullMax: I.hullMax, cls: I.cls, gun: I.gun, gunsMod: I.gunsMod, evade: I.evade, planks: I.planks, polar: I.polar, fin: I.fin } }; } catch (e) { }
+}
+window.p4BossWinEstimate = p4BossWinEstimate; window.p4BossBriefOpen = p4BossBriefOpen; window.p4BossFightNow = p4BossFightNow;
 /* 남극 증거(얼어붙은 나침반) → 보스 방어력·난이도 완화 (실제 수식) */
 function p4BossMods() {
-  if (p4PolarEvidence()) return { hull: 0.80, gun: 0.86, acc: 0.90, label: { ko: '남극의 나침반 증거 — 「검은 닻」 장갑·포문 -20%/-14%', en: 'Antarctic compass evidence — Black Anchor hull −20%, guns −14%' } };
+  /* 1.1.29 Phase5 (#50·#53) — 긴급 수리 너프로 완화 폭을 조정: 장갑 -14% · 포문 -8% · 조준 -6% (옛 -20%·-14%·-10%) */
+  if (p4PolarEvidence()) return { hull: 0.86, gun: 0.92, acc: 0.94, label: { ko: '남극의 나침반 증거 — 「검은 닻」 장갑·포문 -14%/-8%', en: 'Antarctic compass evidence — Black Anchor hull −14%, guns −8%' } };
   return { hull: 1.00, gun: 1.00, acc: 1.00, label: null };
 }
 function p4BossHud(on, txt) {
@@ -114,7 +250,7 @@ function p4BossHud(on, txt) {
     el.textContent = txt; el.style.display = 'block';
   } catch (e) { }
 }
-function p4BossPhaseBanner(phase, ph) {
+function p4BossPhaseBanner(phase, ph, info) {
   try {
     /* 9차 — 결산 배너가 떠 있으면 즉시 지워 두 배너가 겹치지 않게 한다(결산으로 페이즈가 넘어가는 순간) */
     document.querySelectorAll('.p4finbanner,.p4phasebanner').forEach(x => x.remove());
@@ -123,10 +259,17 @@ function p4BossPhaseBanner(phase, ph) {
     const el = document.createElement('div');
     el.className = 'p4phasebanner';
     el.style.cssText = 'position:absolute;left:0;right:0;top:calc(var(--u)*480);text-align:center;z-index:30;pointer-events:none;transition:opacity .35s;opacity:0';
+    /* 1.1.29 Phase5 (#53) — 페이즈 전환 안내: 회복량(내 선체 · 적 선체)과 남은 페이즈를 분명히 */
+    const _inf = info || {};
+    const _rem = Math.max(0, 3 - phase);
+    const _line2 = (_inf.healed != null || _inf.ehRec != null)
+      ? ('<div style="font-size:calc(var(--u)*20);color:#ffe6ab;margin-top:calc(var(--u)*4);font-weight:700">' +
+        T('내 선체 +' + (_inf.healed || 0) + (_inf.pl || 0 ? ' · 예비 목재 +' + _inf.pl : '') + ' · 적 선체 ' + (_inf.eh || 0) + ' 회복(+' + (_inf.ehRec || 0) + ') · 남은 페이즈 ' + _rem,
+          'Our hull +' + (_inf.healed || 0) + (_inf.pl || 0 ? ' · spare timber +' + _inf.pl : '') + ' · enemy hull to ' + (_inf.eh || 0) + ' (+' + (_inf.ehRec || 0) + ') · phases left ' + _rem) + '</div>') : '';
     el.innerHTML = '<div style="font-size:calc(var(--u)*19);color:#c98cff;letter-spacing:calc(var(--u)*2);font-weight:700">' +
-      T('페이즈 ' + phase + ' / 3', 'PHASE ' + phase + ' / 3') + '</div>' +
+      T('페이즈 ' + phase + ' / 3', 'PHASE ' + phase + ' / 3') + ' · ' + T('남은 페이즈 ' + _rem, _rem + ' left') + '</div>' +
       '<div style="font-size:calc(var(--u)*42);color:#ffd980;font-weight:900;text-shadow:0 2px 0 #3a1a00,0 0 18px #ff9d3a">' + m9L(ph.short) + '</div>' +
-      '<div style="font-size:calc(var(--u)*19);color:#ffe6ab;margin-top:calc(var(--u)*3)">' + m9L(ph.line) + '</div>';
+      '<div style="font-size:calc(var(--u)*19);color:#ffe6ab;margin-top:calc(var(--u)*3)">' + m9L(ph.line) + '</div>' + _line2;
     st.appendChild(el);
     try { batP4Layout(); } catch (e) { }
     requestAnimationFrame(() => { el.style.opacity = '1'; try { batP4Layout(); } catch (e) { } });
@@ -305,23 +448,23 @@ function p4BossNextPhase() {
   BAT.over = false; BAT.result = null; BAT.state = 'anim'; BAT.lock = 1.25; BAT.pending = null;
   if (BAT.P) { BAT.P.reload = 0; BAT.P.evadeNext = false; BAT.P.maneuver = false; BAT.P.evadeMul = 0; BAT.P.burn = 0; }
   /* 2026-12-25(10차) — 페이즈 전환 때 아군도 한숨을 돌린다: 선체 일부 회복 + 예비 목재 +1 */
+  let _healed = 0, _pl = 0;
   try {
     const P2 = BAT.P;
     if (P2 && TN.allyHeal > 0 && P2.hullMax > 0) {
       const h0 = P2.hull;
       P2.hull = Math.min(P2.hullMax, P2.hull + Math.round(P2.hullMax * TN.allyHeal));
-      const healed = Math.round(P2.hull - h0);
-      let pl = 0;
-      if (TN.allyPlank > 0) { const pmax = (S.planksMax || 5); pl = Math.min(TN.allyPlank, Math.max(0, pmax - (S.planks || 0))); S.planks = Math.min(pmax, (S.planks || 0) + pl); try { syncHUD(); } catch (e) { } }
-      if (healed > 0 || pl > 0) bLog('선원들이 급히 배를 땜질한다 — 내 선체 +' + healed + (pl ? ' · 예비 목재 +' + pl : ''),
-        'The crew patch her up in haste — our hull +' + healed + (pl ? ' · spare timber +' + pl : ''));
+      _healed = Math.round(P2.hull - h0);
+      if (TN.allyPlank > 0) { const pmax = (S.planksMax || 5); _pl = Math.min(TN.allyPlank, Math.max(0, pmax - (S.planks || 0))); S.planks = Math.min(pmax, (S.planks || 0) + _pl); try { syncHUD(); } catch (e) { } }
+      if (_healed > 0 || _pl > 0) bLog('선원들이 급히 배를 땜질한다 — 내 선체 +' + _healed + (_pl ? ' · 예비 목재 +' + _pl : '') + ' · 남은 페이즈 ' + Math.max(0, 3 - B.phase),
+        'The crew patch her up in haste — our hull +' + _healed + (_pl ? ' · spare timber +' + _pl : '') + ' · phases left ' + Math.max(0, 3 - B.phase));
     }
   } catch (e) { }
   BAT.shake = 0.75;
   batSchedule('next', 1.25);
   B.trans = (B.trans || 0) + 1;
   B.phaseLog.push({ phase: B.phase, hull: E.hull, hullMax: E.hullMax, gun: E.def.gun, acc: E.def.acc, shots: E.def.shots, reload: E.def.reloadTurns });
-  p4BossPhaseBanner(B.phase, ph);
+  p4BossPhaseBanner(B.phase, ph, { healed: _healed, pl: _pl, eh: Math.round(E.hull), ehRec: _ehRec });
   try { batFxText(m9L(ph.short), E.x, E.y - 120, '#ffd980'); } catch (e) { }
   try { bLog('「검은 닻」 ' + ph.ko + ' — 적 선체 ' + Math.round(E.hull) + '/' + E.hullMax + ' 회복 (+' + _ehRec + ')', '“Black Anchor” ' + ph.en + ' — her hull recovers to ' + Math.round(E.hull) + '/' + E.hullMax + ' (+' + _ehRec + ')'); } catch (e) { }   /* 2026-12-24(8차) — 해전 로그 한 줄을 넘겨 잘리던 긴 문장을 짧은 페이즈 이름으로(안내는 배너·토스트가 맡는다) */
   /* 2026-12-25(11차) — 페이즈 2·3 적 선체 회복(324·252)을 로그로 분명히 알린다 */
@@ -357,7 +500,7 @@ function p4BossNextPhase() {
         try {
           bLog('「검은 닻」 — ' + P4_BOSS_PHASES[0].ko + (B.polar ? ' · 남극의 얼어붙은 나침반이 약점을 가리킨다 (장갑·포문 완화)' : ''),
             '“Black Anchor” — ' + P4_BOSS_PHASES[0].en + (B.polar ? ' · the frozen compass points to her weakness (armour & guns eased)' : ''));
-          if (B.polar) toast(T('❄ 얼어붙은 나침반의 증거 — 「검은 닻」 장갑·화력 -20%/-14%', '❄ Frozen compass evidence — Black Anchor hull −20%, guns −14%'), 3000);
+          if (B.polar) toast(T('❄ 얼어붙은 나침반의 증거 — 「검은 닻」 장갑·화력 완화', '❄ Frozen compass evidence — Black Anchor armour & guns eased'), 3000);
         } catch (e) { }
         try { batUpdateCmd(); batHUD(); } catch (e) { }
       }
@@ -706,10 +849,15 @@ function p4Stats() {
   };
 }
 /* 엔딩 조건 판정 — 4대 멀티 엔딩 + 공통(이름 없는 선장) */
+/* 1.1.29 Phase5 (#54) — 엔딩 조건 총량 재계산(전리품 50% 하향·긴급 수리 너프 반영):
+   · 증언·단서는 10-4·본편 보상으로 자동 충족(증언 21 · 단서 27) → 문턱 유지
+   · 왕실 평판 50 → 45 (본편 선택지만으로 도달: 본편 긍정 상한 ≈ 81)
+   · 총자산 40,000 → 32,000 (함선·투자 평가액 포함: 전리품 하향 뒤 반복 교역/약탈 부담 경감)
+   · 악명 45 → 38 (3부 장부 소각 +10 · 수송선 약탈 +10~14 · 장물 처분 +2 로 도달 가능하게) */
 const P4_ENDING_RULES = {
-  admiral: (s) => s.att === 'break' && s.royalAccept && s.royal >= 50 && s.testimony >= 5,
-  merchant: (s) => s.att === 'bid' && s.testimony >= 4 && s.assets >= 40000 && s.invest >= 2,
-  pirate: (s) => s.att === 'burn' && s.notoriety >= 45 && s.testimony >= 5 && s.clues >= 20,
+  admiral: (s) => s.att === 'break' && s.royalAccept && s.royal >= 45 && s.testimony >= 5,
+  merchant: (s) => s.att === 'bid' && s.testimony >= 4 && s.assets >= 32000 && s.invest >= 2,
+  pirate: (s) => s.att === 'burn' && s.notoriety >= 38 && s.testimony >= 5 && s.clues >= 20,
   explorer: (s) => s.att === 'open' && s.testimony >= 5 && s.clues >= 20 && s.polarDone
 };
 function p4EvalEnding() {
@@ -792,20 +940,20 @@ function p4EndingBoardHTML() {
       items: [
         { ok: st.att === 'break', label: st.att === 'break' ? T('4부 선택: 봉쇄선 돌파', 'Part 4: break the blockade') : T('4부 최종 선택', 'Part 4 final choice'), cur: st.att === 'break' ? T('선택함', 'done') : (st.att ? T('다른 길', 'other') : T('미정', 'not yet')) },
         { ok: !!st.royalAccept, label: T('왕실 감찰 수락', 'Accept royal inspection'), cur: st.royalAccept ? T('수락', 'yes') : T('아직', 'no') },
-        { ok: st.royal >= 50, label: T('왕실 평판 50+', 'Crown standing 50+'), cur: st.royal + '/50' },
+        { ok: st.royal >= 45, label: T('왕실 평판 45+', 'Crown standing 45+'), cur: st.royal + '/45' },
         { ok: st.testimony >= 5, label: T('증언 5+', 'Testimony 5+'), cur: st.testimony + '/5' }
       ] },
     { id: 'merchant', ko: '② 상인 계열', en: '② Merchant line', nko: '세계 거상', nen: 'World Merchant',
       items: [
         { ok: st.att === 'bid', label: st.att === 'bid' ? T('4부 선택: 청산 입찰', 'Part 4: bid in the clearing') : T('4부 최종 선택', 'Part 4 final choice'), cur: st.att === 'bid' ? T('선택함', 'done') : (st.att ? T('다른 길', 'other') : T('미정', 'not yet')) },
         { ok: st.testimony >= 4, label: T('증언 4+', 'Testimony 4+'), cur: st.testimony + '/4' },
-        { ok: st.assets >= 40000, label: T('총자산 40,000+', 'Assets 40,000+'), cur: num(st.assets) + ' G' },
+        { ok: st.assets >= 32000, label: T('총자산 32,000+', 'Assets 32,000+'), cur: num(st.assets) + ' G' },
         { ok: st.invest >= 2, label: T('항구 투자 2등급+', 'Port investment 2+'), cur: st.invest + '/2' }
       ] },
     { id: 'pirate', ko: '③ 자유 계열', en: '③ Free line', nko: '자유 해적왕', nen: 'Free Pirate King',
       items: [
         { ok: st.att === 'burn', label: st.att === 'burn' ? T('4부 선택: 장부 소각', 'Part 4: burn the ledger') : T('4부 최종 선택', 'Part 4 final choice'), cur: st.att === 'burn' ? T('선택함', 'done') : (st.att ? T('다른 길', 'other') : T('미정', 'not yet')) },
-        { ok: st.notoriety >= 45, label: T('악명 45+', 'Notoriety 45+'), cur: st.notoriety + '/45' },
+        { ok: st.notoriety >= 38, label: T('악명 38+', 'Notoriety 38+'), cur: st.notoriety + '/38' },
         { ok: st.testimony >= 5, label: T('증언 5+', 'Testimony 5+'), cur: st.testimony + '/5' },
         { ok: st.clues >= 20, label: T('단서 20+', 'Clues 20+'), cur: st.clues + '/20' }
       ] },
@@ -1058,7 +1206,9 @@ function p4EarlyTradeHint(pid) {
 function p4RepairTurnCost() { return 1; }
 function p4BattleRepairGain() {
   const P = BAT.P; if (!P) return 0;
-  return Math.max(1, Math.round(P.hullMax * 0.30));
+  /* 1.1.29 Phase5 (#50 · 사용자 확정) — 긴급 수리 회복량을 기존(30%)의 60% = 18% 로 낮춘다(전투당 2회 한도) */
+  const rate = (typeof BAT_REPAIR_RATE === 'number') ? BAT_REPAIR_RATE : 0.18;
+  return Math.max(1, Math.round(P.hullMax * rate));
 }
 function p4BattleGuideHTML() {
   try {
@@ -1109,9 +1259,9 @@ function p4EndingBodyHTML(id) {
   const ev = p4EvalEnding();
   const st = ev.stats;
   const fates = [];
-  fates.push(T('① 왕실 대제독 — 봉쇄선 돌파 · 왕실 감찰 수락 · 왕실 평판 50+ · 증언 5+', '① Royal Grand Admiral — break the blockade · accept royal inspection · Crown standing 50+ · testimony 5+'));
-  fates.push(T('② 세계 거상 — 청산 입찰 · 증언 4+ · 총자산 40,000+ · 항구 투자 2등급+', '② World Merchant — bid in the clearing · testimony 4+ · assets 40,000+ · port investment 2+'));
-  fates.push(T('③ 자유 해적왕 — 장부 소각 · 악명 45+ · 증언 5+ · 단서 20+', '③ Free Pirate King — burn the ledger · notoriety 45+ · testimony 5+ · clues 20+'));
+  fates.push(T('① 왕실 대제독 — 봉쇄선 돌파 · 왕실 감찰 수락 · 왕실 평판 45+ · 증언 5+', '① Royal Grand Admiral — break the blockade · accept royal inspection · Crown standing 45+ · testimony 5+'));
+  fates.push(T('② 세계 거상 — 청산 입찰 · 증언 4+ · 총자산 32,000+ · 항구 투자 2등급+', '② World Merchant — bid in the clearing · testimony 4+ · assets 32,000+ · port investment 2+'));
+  fates.push(T('③ 자유 해적왕 — 장부 소각 · 악명 38+ · 증언 5+ · 단서 20+', '③ Free Pirate King — burn the ledger · notoriety 38+ · testimony 5+ · clues 20+'));
   fates.push(T('④ 세계 일주 대탐험가 — 항로 공개 · 증언 5+ · 단서 20+ · 남극 「얼어붙은 나침반」 완료', '④ World Circumnavigator — open the lanes · testimony 5+ · clues 20+ · Antarctic “Frozen Compass” complete'));
   /* 2026-12-24(7차) — 항목이 줄 중간에서 갈라져 「함대 1 / 척」처럼 숫자·단위가 따로 떨어지지 않게 항목별 nowrap */
   const w1 = (m9HeroName ? m9HeroName() : '');

@@ -875,6 +875,8 @@ function m9Step() {
       m9HeroPick();
       break;
     case 'b':
+      /* 1.1.29 Phase5 (#53) — 최종전은 시작 전에 예상 승률 브리핑 시트를 먼저 보여 주고, 「출전한다」를 누르면 전투로 */
+      if ((st.kind || '') === 'black_anchor_final' && typeof p4BossBriefOpen === 'function') { try { m9Close(); } catch (e) { } p4BossBriefOpen(st.kind); break; }
       M9.awaitBattle = { kind: st.kind || 'sloop' };
       M9.battleDone = 0;
       try { if (M9.flags) delete M9.flags.p4_boss_retry; } catch (e) { }   /* 10차 — 재도전 표시는 실제로 해전에 들어갈 때 지운다 */

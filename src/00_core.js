@@ -969,11 +969,29 @@ const TOAST_Q = [];
 /* 2026-12-24(9차) — 방 입장 안내 토스트(「… — 안내인에게 다가가 대화하기」)는 대화창·시트가 열리면 즉시 숨긴다.
    (대화창 초상화·이름 위를 잠깐 스치던 현상 — 이 토스트에만 표식을 달아 구분한다) */
 function toastRoomHint(msg, ms) {
+  /* 1.1.29 Phase5(보너스) — 스토리 튜토리얼 카드(#m9tut)가 열려 있으면 방 안내 토스트가 카드를 가리지 않게 잠시 보류한다 */
+  try { if (toastHeldByTut()) { window.__toastTutQ = { msg: msg, ms: ms, roomHint: 1 }; return; } } catch (e) { }
   const t = $('#toast');
   if (t && t.classList.contains('show')) { if (TOAST_Q.length < 5) TOAST_Q.push({ msg: msg, ms: ms, roomHint: 1 }); return; }
   toastShowNow(msg, ms);
   try { if (t) t._roomHint = 1; } catch (e) { }
 }
+/* 1.1.29 Phase5(보너스) — 튜토리얼 카드가 화면에 떠 있는 동안의 토스트 보류 · 카드가 닫히면 이어서 표시 */
+function toastHeldByTut() {
+  const tu = document.getElementById('m9tut');
+  return !!(tu && !tu.classList.contains('hidden') && tu.offsetHeight > 0);
+}
+(function toastTutWatch() {
+  try {
+    const tu = document.getElementById('m9tut');
+    if (!tu || typeof MutationObserver === 'undefined') return;
+    new MutationObserver(() => {
+      if (toastHeldByTut()) return;
+      const q = window.__toastTutQ; if (!q) return; window.__toastTutQ = null;
+      setTimeout(() => { try { if (q.roomHint) toastRoomHint(q.msg, q.ms); else toast(q.msg, q.ms); } catch (e) { } }, 180);
+    }).observe(tu, { attributes: true, attributeFilter: ['class', 'style'] });
+  } catch (e) { }
+})();
 function toastRoomHintDismiss() {
   try { const t = $('#toast'); if (t && t._roomHint && t.classList.contains('show')) toastClear(); } catch (e) { }
 }
@@ -994,6 +1012,8 @@ function toastRetranslate() {
 function toast(msg, ms) {
   /* 2026-12-24(8차) — 부 선택 시작 준비 중(이전 부 fx 재생)에는 토스트를 띄우지 않는다 */
   try { if (window.__m9QuietUntil && performance.now() < window.__m9QuietUntil) return; } catch (e) { }
+  /* 1.1.29 Phase5(보너스) — 스토리 튜토리얼 카드가 열려 있으면 토스트를 잠시 보류(카드 위를 가리지 않게) */
+  try { if (toastHeldByTut()) { window.__toastTutQ = { msg: msg, ms: ms }; return; } } catch (e) { }
   const t = $('#toast'); if (!t) return;
   /* 2026-12-25(11차) — 이미 떠 있으면 바로 갈아치우지 않고 큐에 쌓아 한 번에 하나씩 보여 준다 */
   if (t.classList.contains('show')) {
