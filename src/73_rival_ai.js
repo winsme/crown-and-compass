@@ -69,6 +69,36 @@
     idle: { ic: '⚓', ko: '정박', en: 'Idle' }
   };
 
+  /* ---------------- 1.2 Phase 2 설정 — 시세 영향(±18%) · 바다 조우 · 소문 피드 ---------------- */
+  const RA_P2 = {
+    IMPACT_CAP: 0.18,        /* 라이벌 시세 영향 절대 상한 ±18% */
+    IMPACT_DECAY: 0.82,      /* 하루마다 남는 비율 — 10일 뒤 약 14%, 14일 뒤 약 6% */
+    IMPACT_MIN: 0.006,       /* 이보다 작아지면 삭제 */
+    ENC_RANGE: 520,          /* 조우 인식 거리(세계 좌표 px) */
+    ENC_COOL_DAYS: 2,        /* 같은 상단 재조우 쿨타임(게임 일) */
+    ENC_COOL_MS: 60000,      /* 같은 상단 재조우 최소 실제 시간(ms) */
+    ENC_ANY_MS: 25000        /* 조우 1회 뒤 전역 실제 시간 쿨타임(ms) */
+  };
+  /* 상단 고유 포인트 색 — 한스 청색 · 비앙카 금색 · 코피 사암빛 · 진명 청록 · 카르멘 로즈 */
+  const RA_ENC_ACCENT = { europe: '#4f9dff', med: '#ffd166', afro_ind: '#e2a85c', east_asia: '#2dd4bf', americas: '#ff6f91' };
+  /* 조우 협상·회피 성향 — 카르멘(공격형)·진명(경계)만 확률 회피, 나머지는 깔끔한 회피 */
+  const RA_ENC_CFG = {
+    europe:    { evade: 1,    kind: 'truce', tollRate: 0,     tollMin: 0,   tollMax: 0 },
+    med:       { evade: 1,    kind: 'info',  tollRate: 0,     tollMin: 0,   tollMax: 0 },
+    afro_ind:  { evade: 1,    kind: 'toll',  tollRate: 0.018, tollMin: 60,  tollMax: 420 },
+    east_asia: { evade: 0.55, kind: 'toll',  tollRate: 0.028, tollMin: 120, tollMax: 900 },
+    americas:  { evade: 0.40, kind: 'toll',  tollRate: 0.055, tollMin: 180, tollMax: 1500 }
+  };
+  /* 첫 조우 한 페이지 대사 — 2~3줄 안에 들어가도록 짧고 자연스럽게(어절 단위 줄바꿈 · 말줄임 없음) */
+  const RA_ENC_LINE = {
+    europe:    { ko: '한스가 손을 흔듭니다. “북해에서 또 만났군. 오늘은 싸우지 않겠나?”', en: 'Hans waves from his rail. “Met again in the North Sea. Truce today?”' },
+    med:       { ko: '비앙카가 장부를 덮습니다. “싸우기 전에, 시세 이야기 하나 들으실래요?”', en: 'Bianca shuts her ledger, smiling. “Before we fight, want a price tip?”' },
+    afro_ind:  { ko: '코피가 호탕하게 웃습니다. “통행세만 내면 향신료 길을 비켜 주지.”', en: 'Kofi laughs heartily. “Pay the toll and I’ll clear the spice lane.”' },
+    east_asia: { ko: '진명이 장부를 덮습니다. “이 바다는 내 장부에 적혀 있소. 물러서겠소?”', en: 'Jin Myeong closes his ledger. “These waters are mine. Withdraw, or pay?”' },
+    americas:  { ko: '카르멘이 웃습니다. “지나려면 통행료를 내. 아니면 내 포탄을 맞던가.”', en: 'Carmen grins over her gunports. “Pay a steep toll, or eat my broadside.”' }
+  };
+  const RA_ENC = { open: false, tid: '', page: null, mode: 'choice', busy: false, key: 0, rollOverride: null, failTimer: 0, last: null };
+
   const RA = { perf: { ticks: 0, days: 0, totalMs: 0, lastMs: 0, maxMsPerDay: 0 }, lastDraw: { mini: 0, sea: 0, chart: 0, panel: 0 }, panelOpen: true, timer: 0 };
 
   /* ---------------- 공통 유틸 ---------------- */
@@ -238,10 +268,12 @@
     if (!ai || typeof ai !== 'object' || ai._v !== 1 || !ai.europe) {
       ai = F.rivalAI = { _v: 1, _lastDay: today, _hooks: [] };
       for (const tid of RA_ORDER) ai[tid] = raNewRival(tid, today);
+      raEnsureP2(ai);
       return ai;
     }
     if (typeof ai._lastDay !== 'number') ai._lastDay = today;
     if (!Array.isArray(ai._hooks)) ai._hooks = [];
+    raEnsureP2(ai);
     for (const tid of RA_ORDER) {
       if (!ai[tid] || typeof ai[tid] !== 'object') ai[tid] = raNewRival(tid, today);
       else raRepairRival(tid, ai[tid], today);
@@ -395,6 +427,11 @@
         raLog(st, r.name.ko + ', ' + raPortKo(to) + ' 앞바다에 나타나 내 깃발을 노려본다 — 방어를 확인하라',
           r.name.en + ' prowls off ' + raPortEn(to) + ', eyeing your flag — check its defence', day);
       }
+      try {
+        raPushRumor(raStateRO(), 'raid', tid,
+          r.name.ko + ', ' + raPortKo(to) + ' 앞바다에서 내 깃발을 압박한다',
+          r.name.en + ' prowls off ' + raPortEn(to) + ', pressing your flag', day);
+      } catch (e) { }
       return;
     }
     const rng = raDayRng(tid, day, 'loot|' + to);
@@ -402,6 +439,11 @@
     st.gold += loot;
     raLog(st, r.name.ko + ', ' + raPortKo(to) + ' 앞바다 수송선을 습격해 ' + raNum(loot) + ' G를 챙겼다',
       r.name.en + ' raids a convoy off ' + raPortEn(to) + ' for ' + raNum(loot) + ' G', day);
+    try {
+      raPushRumor(raStateRO(), 'raid', tid,
+        r.name.ko + ', ' + raPortKo(to) + ' 앞바다 수송선을 습격해 ' + raNum(loot) + ' G를 챙겼다',
+        r.name.en + ' raids a convoy off ' + raPortEn(to) + ' for ' + raNum(loot) + ' G', day);
+    } catch (e) { }
   }
 
   function raStepDay(ai, day) {
@@ -428,6 +470,15 @@
             raLog(st,
               nmK + ', ' + raPortKo(to) + '에서 ' + g.ko + ' ' + cg.qty + '개 매각 (' + (profit >= 0 ? '+' : '') + raNum(profit) + ' G)',
               nmE + ' sells ' + cg.qty + ' ' + g.en + ' at ' + raPortEn(to) + ' (' + (profit >= 0 ? '+' : '') + raNum(profit) + ' G)', day);
+            /* 1.2 Phase 2 — 매각은 그 항구 시세를 밀어 내린다(최대 -18%) + 큰 거래는 소문으로 */
+            try {
+              raMarketImpact(tid, to, cg.goodId, 'sell', cg.qty);
+              if (cg.qty >= 12) {
+                raPushRumor(raStateRO(), 'trade', tid,
+                  nmK + ', ' + raPortKo(to) + '에 ' + g.ko + ' ' + cg.qty + '개를 팔아 시세를 내렸다',
+                  nmE + ' sells ' + cg.qty + ' ' + g.en + ' at ' + raPortEn(to) + ', easing prices', day);
+              }
+            } catch (e) { }
           } else if (act === 'raid') {
             raResolveRaid(tid, st, day, to);
           } else if (act === 'defend') {
@@ -471,6 +522,15 @@
           raLog(st,
             nmK + ', ' + raPortKo(st.port) + '에서 ' + g.ko + ' ' + plan.qty + '개 매입 → ' + raPortKo(plan.dest) + ' (' + plan.days + '일)',
             nmE + ' buys ' + plan.qty + ' ' + g.en + ' at ' + raPortEn(st.port) + ' → ' + raPortEn(plan.dest) + ' (' + plan.days + 'd)', day);
+          /* 1.2 Phase 2 — 매입은 그 항구 시세를 밀어 올린다(최대 +18%) · 장거리 출항은 소문으로 */
+          try {
+            raMarketImpact(tid, st.port, plan.gid, 'buy', plan.qty);
+            if (plan.days >= 8) {
+              raPushRumor(raStateRO(), 'sail', tid,
+                nmK + ', ' + raPortKo(st.port) + '에서 ' + g.ko + ' ' + plan.qty + '개를 싣고 ' + raPortKo(plan.dest) + '로 장거리 항로 (' + plan.days + '일)',
+                nmE + ' loads ' + plan.qty + ' ' + g.en + ' at ' + raPortEn(st.port) + ' for a long haul to ' + raPortEn(plan.dest) + ' (' + plan.days + 'd)', day);
+            }
+          } catch (e) { }
         } else if (act === 'invest') {
           raInvestAt(tid, st, day, st.port);
         } else if (act === 'raid' && raid) {
@@ -512,6 +572,11 @@
     st.dest = null; st.departDay = day; st.eta = day; st.totalDays = 0;
     raLog(st, r.name.ko + ', ' + raPortKo(pid) + ' 항구 발전에 ' + raNum(cost) + ' G를 투자했다',
       r.name.en + ' invests ' + raNum(cost) + ' G in the development of ' + raPortEn(pid), day);
+    try {
+      raPushRumor(raStateRO(), 'invest', tid,
+        r.name.ko + ', ' + raPortKo(pid) + ' 항구 발전에 ' + raNum(cost) + ' G를 투자했다',
+        r.name.en + ' invests ' + raNum(cost) + ' G in ' + raPortEn(pid), day);
+    } catch (e) { }
   }
 
   /* ---------------- 하루 진행 (멱등: 같은 날 두 번 해도 한 번만) ---------------- */
@@ -522,7 +587,7 @@
       const ai = raEnsureIn(F); const today = raToday();
       if (ai._lastDay > today) ai._lastDay = today;
       let n = 0; const t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
-      while (ai._lastDay < today && n < 400) { ai._lastDay++; raStepDay(ai, ai._lastDay); n++; }
+      while (ai._lastDay < today && n < 400) { ai._lastDay++; raDecayMarket(ai); raStepDay(ai, ai._lastDay); n++; }
       if (n > 0) {
         const dt = ((typeof performance !== 'undefined' && performance.now) ? performance.now() : 0) - t0;
         RA.perf.ticks += n; RA.perf.days++; RA.perf.totalMs += dt; RA.perf.lastMs = dt / n;
@@ -533,8 +598,8 @@
   }
   window.rivalAIDayTick = rivalAIDayTick;
 
-  /* Phase 2 훅 — 플레이어 교역/조우가 발생했을 때 상단 AI 가 받아 적을 자리 (P1 은 기록만) */
-  window.rivalAIOnTrade = function rivalAIOnTrade(tid, portId, goodId, qty) {
+  /* Phase 2 훅 — 플레이어 교역/조우가 발생했을 때 상단 AI 가 받아 적고(기록), side 가 오면 그 상단의 시세 영향도 반영한다 */
+  window.rivalAIOnTrade = function rivalAIOnTrade(tid, portId, goodId, qty, side) {
     try {
       if (typeof freeOn !== 'function' || !freeOn()) return false;
       if (!tid || RA_ORDER.indexOf(tid) < 0) return false;
@@ -543,6 +608,8 @@
       if (!Array.isArray(ai._hooks)) ai._hooks = [];
       ai._hooks.push({ kind: 'trade', tid: tid, portId: portId || '', goodId: goodId || '', qty: Math.max(0, Math.round(qty || 0)), day: raToday() });
       if (ai._hooks.length > 20) ai._hooks.splice(0, ai._hooks.length - 20);
+      const sd = (side === 'buy' || side === 'sell' || side === 'up' || side === 'down') ? side : 'buy';
+      if (qty > 0) raMarketImpact(tid, portId, goodId, sd, qty);
       return true;
     } catch (e) { return false; }
   };
@@ -552,6 +619,8 @@
 
   /* ---------------- 위치 보간 (항구 ↔ 목적지, 세계 좌표) ---------------- */
   function raPos(tid, st, frac) {
+    /* 검수용 — 테스트가 상단 위치를 잠시 지정할 때만(_qaPos) */
+    if (st && st._qaPos && isFinite(st._qaPos.x) && isFinite(st._qaPos.y)) return { x: st._qaPos.x, y: st._qaPos.y, k: 0.5, sailing: true };
     const W = (typeof SEA !== 'undefined' && SEA.W) || 1;
     const A = raPortInfo(st.port);
     if (!st.dest) return { x: A.x, y: A.y, k: 0, sailing: false };
@@ -606,7 +675,45 @@
       '.frai-log{margin-top:calc(var(--u)*3);font-size:calc(var(--u)*17.5);color:#f0e2b6;line-height:1.45}',
       '.frai-stat{margin-top:calc(var(--u)*2.5);font-size:calc(var(--u)*15.5);color:#a99a76;line-height:1.4}',
       '.frai-stat b{color:#d9c9a2;font-weight:700}',
-      '.frai-hint{margin-top:calc(var(--u)*5);font-size:calc(var(--u)*15.5);color:#8f866f;line-height:1.4}'
+      '.frai-hint{margin-top:calc(var(--u)*5);font-size:calc(var(--u)*15.5);color:#8f866f;line-height:1.4}',
+      /* 1.2 Phase 2 — 상단 동향 소문 피드 */
+      '.frai-rums{margin-top:calc(var(--u)*8);padding:calc(var(--u)*7) calc(var(--u)*8);border-radius:calc(var(--u)*8);border:calc(var(--u)*1.2) solid rgba(201,163,83,.32);background:rgba(9,15,27,.74)}',
+      '.frai-rumhd{font-size:calc(var(--u)*16.5);font-weight:800;color:#ffe6ab;line-height:1.35;margin-bottom:calc(var(--u)*4)}',
+      '.frai-rumhd span{font-weight:600;color:#a99a76;margin-left:calc(var(--u)*4)}',
+      '.frai-rum{display:flex;align-items:flex-start;gap:calc(var(--u)*5);font-size:calc(var(--u)*16.5);line-height:1.42;color:#efe2bd;padding:calc(var(--u)*2.5) 0;word-break:keep-all;overflow-wrap:break-word}',
+      '.frai-rum i{flex:0 0 auto;width:calc(var(--u)*7);height:calc(var(--u)*7);border-radius:50%;background:var(--hc,#c9a353);margin-top:calc(var(--u)*7)}',
+      '.frai-rum span{flex:1 1 auto;min-width:0;white-space:normal;overflow:visible;text-overflow:clip}',
+      '.frai-rum em{font-style:normal;color:#a99a76;font-size:calc(var(--u)*14.5);white-space:nowrap;margin-left:calc(var(--u)*3)}',
+      '.frai-rum.none{color:#a99a76;font-size:calc(var(--u)*15.5)}',
+      /* 1.2 Phase 2 — 교역소 시세 영향 배지 */
+      '.raimp{display:flex;flex-direction:column;gap:calc(var(--u)*3);margin:calc(var(--u)*6) 0 calc(var(--u)*2);padding:calc(var(--u)*6) calc(var(--u)*8)}',
+      '.raimp-it{display:block;font-size:calc(var(--u)*17);line-height:1.4;color:#efe2bd;padding:calc(var(--u)*3) calc(var(--u)*8);border-radius:calc(var(--u)*6);border:calc(var(--u)*1.1) solid rgba(201,163,83,.34);border-left:calc(var(--u)*4) solid var(--hc,#c9a353);background:rgba(9,15,27,.78);word-break:keep-all;overflow-wrap:break-word}',
+      '.raimp-it b{color:var(--hc,#ffe08a);font-weight:800}',
+      '.raimp-it i{font-style:normal;color:#a99a76;font-size:calc(var(--u)*14.5);white-space:nowrap;margin-left:calc(var(--u)*3)}',
+      /* 1.2 Phase 2 — 바다 위 상단 조우 : 살아 있는 바다 캔버스 위 하단 오버레이 카드(단색 배경 금지) */
+      '#raEnc{position:absolute;inset:0;z-index:71;background:transparent;pointer-events:auto}',
+      '#raEnc.hidden{display:none}',
+      '#raEncBox{position:absolute;left:calc(var(--u)*12);right:calc(var(--u)*12);bottom:calc(var(--u)*26);pointer-events:auto;box-sizing:border-box;',
+      '  padding:calc(var(--u)*15) calc(var(--u)*16) calc(var(--u)*12);border:calc(var(--u)*1.7) solid rgba(214,180,116,.92);border-top:calc(var(--u)*4.5) solid var(--ac,#d6b474);',
+      '  border-radius:calc(var(--u)*8);',
+      '  background-image:radial-gradient(circle at calc(var(--u)*9) calc(var(--u)*9),rgba(255,238,196,.16) 0 calc(var(--u)*2),rgba(0,0,0,0) calc(var(--u)*5)),linear-gradient(180deg,rgba(24,34,54,.97) 0%,rgba(9,14,26,.985) 60%,rgba(5,9,17,.99) 100%);',
+      '  box-shadow:0 calc(var(--u)*8) calc(var(--u)*26) rgba(0,0,0,.7),inset 0 0 calc(var(--u)*30) rgba(201,163,83,.07);color:#f2e6c8}',
+      '#raEncBox .raenc-bar{position:absolute;left:calc(var(--u)*16);right:calc(var(--u)*16);top:calc(var(--u)*-4.5);height:calc(var(--u)*4.5);background:linear-gradient(90deg,var(--ac,#d6b474),rgba(255,240,200,.15) 55%,rgba(0,0,0,0));display:block}',
+      '.raenc-row{display:flex;align-items:flex-start;gap:calc(var(--u)*12)}',
+      '.raenc-pt{flex:0 0 auto}',
+      '.raenc-main{flex:1 1 auto;min-width:0}',
+      '.raenc-nm{display:flex;align-items:baseline;gap:calc(var(--u)*8);row-gap:calc(var(--u)*1);flex-wrap:wrap;min-width:0;padding-bottom:calc(var(--u)*5);border-bottom:calc(var(--u)*1) solid rgba(201,163,83,.28)}',
+      '.raenc-nm span{font-family:"Hahmlet",serif;font-weight:700;font-size:calc(var(--u)*28);color:#ffdf9d;letter-spacing:calc(var(--u)*.2);white-space:nowrap;flex:0 0 auto;max-width:100%;line-height:1.2}',
+      '.raenc-nm i{font-style:normal;font-size:calc(var(--u)*16.5);color:var(--ac,#c8b58b);white-space:normal;overflow:visible;text-overflow:clip;min-width:0;max-width:100%;flex:0 1 auto;line-height:1.3}',
+      '.raenc-tag{display:inline-block;font-size:calc(var(--u)*15);font-weight:800;color:#0d1119;background:var(--ac,#d6b474);border-radius:calc(var(--u)*999);padding:calc(var(--u)*1.5) calc(var(--u)*8);margin-top:calc(var(--u)*5);line-height:1.35;white-space:nowrap}',
+      '.raenc-tx{font-family:"Hahmlet",serif;font-weight:500;font-size:calc(var(--u)*27);line-height:1.58;color:#f8efd8;word-break:keep-all;overflow-wrap:break-word;margin-top:calc(var(--u)*6);letter-spacing:calc(var(--u)*.1);text-shadow:0 calc(var(--u)*1) calc(var(--u)*2) rgba(0,0,0,.45);white-space:normal;overflow:visible;text-overflow:clip}',
+      '.raenc-opts{display:flex;flex-direction:column;gap:calc(var(--u)*6);margin-top:calc(var(--u)*9)}',
+      '.raenc-opts:empty{display:none}',
+      '.raenc-opts .ropt{display:flex;align-items:center;gap:calc(var(--u)*8);width:100%;text-align:left;cursor:pointer;padding:calc(var(--u)*8) calc(var(--u)*11);border-radius:calc(var(--u)*6);border:calc(var(--u)*1.2) solid rgba(201,163,83,.45);background:rgba(255,240,200,.045);color:#f6ebce;font-family:"Hahmlet",serif;font-size:calc(var(--u)*24);font-weight:500;min-height:calc(var(--u)*54);line-height:1.3;box-sizing:border-box}',
+      '.raenc-opts .ropt:active{background:rgba(255,240,200,.12)}',
+      '.raenc-opts .ropt.pri{border-color:var(--ac,#ffd98a);background:rgba(255,217,138,.12);color:#ffe9b8}',
+      '.raenc-opts .ropt.fight{border-color:rgba(255,120,110,.75);color:#ffd9d0}',
+      '.raenc-opts .ropt.evade{border-color:rgba(140,210,255,.55);color:#dbeeff}'
     ].join('\n');
     document.head.appendChild(st);
   })();
@@ -744,6 +851,7 @@
       '<div id="fraiBody">' +
         '<div class="frai-mapwrap"><canvas id="fraiMap" class="frai-map" width="660" height="338"></canvas></div>' +
         '<div class="frai-rows" id="fraiRows"></div>' +
+        '<div class="frai-rums" id="fraiRums"></div>' +
         '<div class="frai-hint">' + raT('표식 번호 = 해역 번호(1~5) · 색 = 상단 · 점선 = 항해 중 항로', 'Marker number = sea (1–5) · colour = house · dotted line = voyage in progress') + '</div>' +
       '</div></div>';
   }
@@ -752,6 +860,11 @@
     const ai = raStateRO(); if (!ai) return;
     const html = raRowsHTML(ai);
     if (box._raiLast !== html) { box._raiLast = html; box.innerHTML = html; }
+    const rb = document.getElementById('fraiRums');
+    if (rb) {
+      const rh = raRumorsHTML(ai);
+      if (rb._raiLast !== rh) { rb._raiLast = rh; rb.innerHTML = rh; }
+    }
   }
   function raStopTimer() { if (RA.timer) { clearInterval(RA.timer); RA.timer = 0; } }
   function raStartTimer() {
@@ -978,6 +1091,652 @@
     }
   } catch (e) { }
 
+  /* =========================================================================
+     1.2 Phase 2 — 시세 영향(±18%) · 바다 조우 · 소문 피드
+     · 자유 항해 전용 · 100% 오프라인 · 스토리 모드 무침범
+     ========================================================================= */
+
+  /* ---------- 시세 영향 : 상단 매입은 +, 매도는 −, 하루마다 감쇠 ---------- */
+  function raEnsureP2(ai) {
+    if (!ai) return ai;
+    if (!ai.market || typeof ai.market !== 'object') ai.market = {};
+    if (!Array.isArray(ai._rumors)) ai._rumors = [];
+    if (!ai._enc || typeof ai._enc !== 'object') ai._enc = { map: {}, lastAny: 0 };
+    if (!ai._enc.map || typeof ai._enc.map !== 'object') ai._enc.map = {};
+    if (typeof ai._enc.lastAny !== 'number') ai._enc.lastAny = 0;
+    if (typeof ai._encSeq !== 'number') ai._encSeq = 0;
+    if (!ai._encCount || typeof ai._encCount !== 'object') ai._encCount = {};
+    return ai;
+  }
+  function raClampImp(v) {
+    if (typeof v !== 'number' || !isFinite(v)) v = 0;
+    return Math.max(-RA_P2.IMPACT_CAP, Math.min(RA_P2.IMPACT_CAP, v));
+  }
+  function raDaysAgoTxt(day) {
+    const ago = Math.max(0, raToday() - (day == null ? raToday() : day));
+    return ago <= 0 ? raT('오늘', 'today') : raT(ago + '일 전', ago + 'd ago');
+  }
+  function raMarketImpact(tid, pid, gid, side, qty) {
+    try {
+      if (typeof freeOn !== 'function' || !freeOn() || !pid || !gid) return 0;
+      if (RA_ORDER.indexOf(tid) < 0) return 0;
+      if (typeof TR_GOOD_BY_ID !== 'undefined' && !TR_GOOD_BY_ID[gid]) return 0;
+      const F = (typeof freeSt === 'function') ? freeSt() : null; if (!F) return 0;
+      const ai = raEnsureP2(raEnsureIn(F)); if (!ai) return 0;
+      const q = Math.max(1, Math.round(qty || 1));
+      const dir = (side === 'sell' || side === 'down' || side === -1) ? -1 : 1;
+      const mag = Math.min(0.075, 0.012 + q * 0.0016);        /* 1회 거래 1.2% ~ 7.5% */
+      const key = pid + '|' + gid;
+      const cur = ai.market[key] || (ai.market[key] = { pid: pid, gid: gid, tid: tid, v: 0, day: raToday() });
+      cur.v = raClampImp((cur.v || 0) + dir * mag);
+      cur.tid = tid; cur.day = raToday();
+      const keys = Object.keys(ai.market);
+      if (keys.length > 32) {
+        keys.sort((a, b) => Math.abs(ai.market[a].v || 0) - Math.abs(ai.market[b].v || 0));
+        for (let i = 0; i < keys.length - 32; i++) delete ai.market[keys[i]];
+      }
+      return cur.v;
+    } catch (e) { return 0; }
+  }
+  function raDecayMarket(ai) {
+    try {
+      if (!ai || !ai.market) return;
+      for (const key in ai.market) {
+        const e = ai.market[key]; if (!e) continue;
+        e.v = (e.v || 0) * RA_P2.IMPACT_DECAY;
+        if (Math.abs(e.v) < RA_P2.IMPACT_MIN) delete ai.market[key];
+      }
+    } catch (e) { }
+  }
+  function raMktDelta(pid, gid) {
+    try {
+      const ai = raStateRO(); const m = ai && ai.market;
+      if (!m) return 0;
+      const e = m[pid + '|' + gid];
+      return e ? raClampImp(e.v || 0) : 0;
+    } catch (e) { return 0; }
+  }
+  function raMktMult(pid, gid) { return 1 + raMktDelta(pid, gid); }
+  /* 반올림까지 포함해 가격 비율이 절대 ±18% 를 넘지 않게(위로는 내림, 아래로는 올림) */
+  function raMktPrice(base, pid, gid) {
+    const v = raMktDelta(pid, gid);
+    if (!v || !(base > 0)) return base;
+    let p = Math.round(base * (1 + v));
+    if (v > 0) p = Math.min(p, Math.floor(base * (1 + RA_P2.IMPACT_CAP)));
+    else p = Math.max(p, Math.ceil(base * (1 - RA_P2.IMPACT_CAP)));
+    return Math.max(1, p);
+  }
+  function raMarketList() {
+    try {
+      const ai = raStateRO(); const m = ai && ai.market; if (!m) return [];
+      const out = [];
+      for (const key in m) { const e = m[key]; if (e) out.push({ pid: e.pid, gid: e.gid, tid: e.tid, v: Math.round((e.v || 0) * 10000) / 10000, day: e.day }); }
+      out.sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
+      return out;
+    } catch (e) { return []; }
+  }
+  function raPushRumor(ai, kind, tid, ko, en, day) {
+    try {
+      if (!ai) return;
+      raEnsureP2(ai);
+      const d = (day == null) ? raToday() : day;
+      const top = ai._rumors[0];
+      if (top && top.ko === ko) return;
+      ai._rumors.unshift({ kind: kind || 'note', tid: tid || '', ko: ko, en: en, day: d });
+      if (ai._rumors.length > 5) ai._rumors.length = 5;
+    } catch (e) { }
+  }
+  function raRumorsHTML(ai) {
+    const list = (ai && Array.isArray(ai._rumors)) ? ai._rumors : [];
+    if (!list.length) return '<div class="frai-rum none">📣 ' + raT('아직 들려온 소문이 없습니다 — 하루가 지나면 상단의 움직임이 소문으로 흐릅니다.', 'No rumours yet — rival moves will travel as word as days pass.') + '</div>';
+    let h = '<div class="frai-rumhd">📣 ' + raT('최근 소문', 'Latest word') + ' <span>' + list.length + ' / 5</span></div>';
+    for (const e of list) {
+      const acc = RA_ENC_ACCENT[e.tid] || (RA_CFG[e.tid] && RA_CFG[e.tid].color) || '#c9a353';
+      h += '<div class="frai-rum" data-kind="' + (e.kind || '') + '" data-tid="' + (e.tid || '') + '" style="--hc:' + acc + '"><i></i><span>' +
+        raT(e.ko, e.en) + ' <em>· ' + raDaysAgoTxt(e.day) + '</em></span></div>';
+    }
+    return h;
+  }
+  /* 교역소 시트 상단 — 최근 이 항구 시세를 움직인 상단 배지 */
+  function raInjectTradeImpact(pid) {
+    try {
+      if (typeof freeOn !== 'function' || !freeOn() || !pid) return;
+      const mb = document.getElementById('modalBody'); if (!mb) return;
+      const old = document.getElementById('raImpBadge'); if (old) old.remove();
+      const ai = raStateRO(); if (!ai || !ai.market) return;
+      const list = [];
+      for (const key in ai.market) { const e = ai.market[key]; if (e && e.pid === pid && Math.abs(e.v || 0) >= 0.008) list.push(e); }
+      if (!list.length) return;
+      list.sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
+      const shown = list.slice(0, 2);
+      const div = document.createElement('div');
+      div.id = 'raImpBadge'; div.className = 'raimp'; div.setAttribute('data-raimp', '1');
+      let h = '';
+      for (const e of shown) {
+        const r = FREE_RIVALS[e.tid], c = RA_CFG[e.tid], g = raGoodInfo(e.gid);
+        if (!r || !c) continue;
+        const acc = RA_ENC_ACCENT[e.tid] || c.color;
+        const pct = Math.max(1, Math.round(Math.abs(e.v) * 100));
+        const up = (e.v || 0) > 0;
+        const head = up ? raT(r.house.ko + ' 매입 영향 ↑', r.house.en + ' buying pressure ↑')
+          : raT(r.house.ko + ' 매도 영향 ↓', r.house.en + ' selling pressure ↓');
+        h += '<span class="raimp-it" data-tid="' + e.tid + '" data-gid="' + e.gid + '" data-dir="' + (up ? 'up' : 'dn') + '" style="--hc:' + acc + '">' +
+          '<b>⚖ ' + head + '</b> ' + raT(g.ko + ' ' + (up ? '+' : '−') + pct + '%', g.en + ' ' + (up ? '+' : '−') + pct + '%') +
+          ' <i>· ' + raDaysAgoTxt(e.day) + '</i></span>';
+      }
+      if (!h) return;
+      div.innerHTML = h;
+      const sep = mb.querySelector(':scope > .sep');
+      if (sep && sep.parentNode) sep.parentNode.insertBefore(div, sep.nextSibling);
+      else mb.insertBefore(div, mb.firstChild);
+    } catch (e) { }
+  }
+
+  /* ---------- 바다 조우 : 쿨타임 · 판정 준비 ---------- */
+  function raEncCanMeet(ai, tid) {
+    try {
+      const now = Date.now();
+      if (now < (ai._enc.lastAny || 0)) return false;
+      const rec = ai._enc.map && ai._enc.map[tid];
+      if (rec) {
+        if (now < (rec.real || 0)) return false;
+        if (raDayFrac() < (rec.until || 0)) return false;
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+  function raEncSetCool(ai, tid) {
+    try {
+      if (!ai) return;
+      raEnsureP2(ai);
+      const now = Date.now();
+      ai._enc.map[tid] = { until: raDayFrac() + RA_P2.ENC_COOL_DAYS, real: now + RA_P2.ENC_COOL_MS, day: raToday() };
+      ai._enc.lastAny = now + RA_P2.ENC_ANY_MS;
+      ai._encSeq = (ai._encSeq || 0) + 1;
+      ai._encCount[tid] = (ai._encCount[tid] || 0) + 1;
+    } catch (e) { }
+  }
+  function raEncResetCool(tid) {
+    try {
+      const ai = raStateRO(); if (!ai) return false;
+      raEnsureP2(ai);
+      if (tid) delete ai._enc.map[tid]; else ai._enc.map = {};
+      ai._enc.lastAny = 0;
+      return true;
+    } catch (e) { return false; }
+  }
+  function raTollFor(tid) {
+    const ec = RA_ENC_CFG[tid];
+    const g = Math.max(0, Math.round((typeof S !== 'undefined' && S && S.gold) || 0));
+    if (!(ec && ec.tollRate > 0)) return 0;
+    let t = Math.round(g * ec.tollRate / 10) * 10;
+    t = Math.max(ec.tollMin, Math.min(ec.tollMax, t));
+    return Math.max(0, Math.min(g, t));
+  }
+  /* 비앙카의 시세 쪽지 — 내 화물(없으면 그녀의 선호 품목) 중 오늘 가장 비싸게 팔리는 항구 */
+  function raInfoTip(tid) {
+    try {
+      if (typeof trSellPrice !== 'function') return null;
+      const gids = [];
+      if (S.cargo) for (const gid in S.cargo) if (S.cargo[gid] && S.cargo[gid].qty > 0) gids.push(gid);
+      const fav = (RA_CFG[tid] && RA_CFG[tid].fav) || [];
+      for (const g of fav) if (gids.indexOf(g) < 0) gids.push(g);
+      const ports = raTradePorts();
+      for (let gi = 0; gi < Math.min(gids.length, 3); gi++) {
+        const gid = gids[gi];
+        if (typeof TR_GOOD_BY_ID !== 'undefined' && !TR_GOOD_BY_ID[gid]) continue;
+        let best = null;
+        for (const p of ports) {
+          let pr = 0; try { pr = trSellPrice(p.id, gid); } catch (e) { pr = 0; }
+          if (pr > 0 && (!best || pr > best.price)) best = { pid: p.id, price: pr };
+        }
+        if (best) {
+          const pn = raPortName(best.pid), g = raGoodInfo(gid);
+          return { gid: gid, pid: best.pid, price: best.price, g: g.ko, ge: g.en, p: pn.ko, pe: pn.en };
+        }
+      }
+    } catch (e) { }
+    return null;
+  }
+
+  /* ---------- 바다 조우 : 오버레이 카드(살아 있는 바다 위 하단 카드) ---------- */
+  function raEncEl() {
+    let ov = document.getElementById('raEnc');
+    if (ov) return ov;
+    ov = document.createElement('div');
+    ov.id = 'raEnc'; ov.className = 'hidden';
+    ov.innerHTML =
+      '<div id="raEncBox" role="dialog" aria-label="rival encounter">' +
+        '<i class="raenc-bar"></i>' +
+        '<div class="raenc-row">' +
+          '<div class="raenc-pt ptfr"><canvas id="raEncPt" width="120" height="160"></canvas></div>' +
+          '<div class="raenc-main">' +
+            '<div class="raenc-nm"><span id="raEncWho"></span><i id="raEncRole"></i></div>' +
+            '<div class="raenc-tag" id="raEncTag"></div>' +
+            '<div class="raenc-tx" id="raEncTx"></div>' +
+            '<div class="raenc-opts" id="raEncOpts"></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    (document.getElementById('stage') || document.body).appendChild(ov);
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) {
+      ov.addEventListener(t, function (ev) { try { ev.stopPropagation(); } catch (e) { } }, { passive: true });
+    });
+    return ov;
+  }
+  function raEncPaintPortrait(tid) {
+    try {
+      const r = FREE_RIVALS[tid]; if (!r || !r.pt) return;
+      const cv = document.getElementById('raEncPt'); if (!cv) return;
+      if (typeof ptScale === 'function') ptScale();
+      if (typeof ptImg === 'function') {
+        const im = ptImg(r.pt);
+        if (im && !im.complete) im.addEventListener('load', function () { try { if (RA_ENC.open && RA_ENC.tid === tid && typeof ptPaint === 'function') ptPaint(cv, r.pt); } catch (e) { } }, { once: true });
+      }
+      if (typeof ptPaint === 'function') ptPaint(cv, r.pt);
+    } catch (e) { }
+  }
+  function raEncRender(mode, page, btns) {
+    const ov = raEncEl(); if (!ov) return;
+    const tid = RA_ENC.tid, r = FREE_RIVALS[tid]; if (!r) return;
+    const c = RA_CFG[tid], ec = RA_ENC_CFG[tid];
+    const acc = RA_ENC_ACCENT[tid] || c.color;
+    const box = document.getElementById('raEncBox');
+    if (box) { box.style.setProperty('--ac', acc); box.setAttribute('data-tid', tid); box.setAttribute('data-accent', acc); box.setAttribute('data-mode', mode); box.setAttribute('data-kind', RA_ENC.kind || 'choice'); }
+    const who = document.getElementById('raEncWho'), role = document.getElementById('raEncRole'), tag = document.getElementById('raEncTag');
+    const tx = document.getElementById('raEncTx'), opts = document.getElementById('raEncOpts');
+    if (who) who.textContent = raT(r.name.ko, r.name.en);
+    if (role) role.textContent = raT(r.house.ko + ' · ' + c.tag.ko, r.house.en + ' — ' + c.tag.en);
+    if (tag) tag.textContent = RA_ENC.kind === 'evade-fail' ? raT('💨 회피 실패', '💨 Evade failed')
+      : (mode === 'choice' ? raT('⚔ 상단 조우', '⚔ Rival encounter') : raT('🤝 통행 협상', '🤝 Passage parley'));
+    if (tx) tx.textContent = page ? raT(page.ko, page.en) : '';
+    if (opts) {
+      opts.innerHTML = '';
+      (btns || []).forEach(function (b) {
+        const el = document.createElement('button');
+        el.type = 'button'; el.className = 'ropt' + (b.cls ? ' ' + b.cls : '');
+        el.setAttribute('data-raenc', b.id);
+        el.textContent = raT(b.ko, b.en);
+        el.addEventListener('pointerdown', function (ev) { try { ev.stopPropagation(); } catch (e) { } });
+        el.onclick = function (ev) { try { ev.stopPropagation(); } catch (e) { } try { if (typeof sfx === 'function') sfx('click', .2); } catch (e) { } raEncAct(b.id); };
+        opts.appendChild(el);
+      });
+    }
+    ov.classList.remove('hidden');
+    try { requestAnimationFrame(function () { try { if (typeof ptScale === 'function') ptScale(); } catch (e) { } }); } catch (e) { }
+  }
+  function raEncOpen(tid, source) {
+    try {
+      if (RA_ORDER.indexOf(tid) < 0) return false;
+      if (typeof freeOn !== 'function' || !freeOn()) return false;
+      const F = (typeof freeSt === 'function') ? freeSt() : null;
+      const ai = raEnsureP2(raEnsureIn(F)); if (!ai) return false;
+      if (RA_ENC.failTimer) { clearTimeout(RA_ENC.failTimer); RA_ENC.failTimer = 0; }
+      RA_ENC.open = true; RA_ENC.tid = tid; RA_ENC.mode = 'choice'; RA_ENC.kind = 'choice'; RA_ENC.busy = false; RA_ENC.key++; RA_ENC.tip = null;
+      try { if (typeof freeAdvisorHide === 'function') freeAdvisorHide(false); } catch (e) { }
+      try { const adv = document.getElementById('frvadv'); if (adv) { adv.classList.remove('show'); adv.classList.add('hidden'); } } catch (e) { }
+      const line = RA_ENC_LINE[tid] || { ko: '낯선 상단이 다가옵니다.', en: 'A rival company closes in.' };
+      RA_ENC.page = line;
+      raEncSetCool(ai, tid);
+      /* 자동항해·배속을 기억해 두고 카드 동안만 배를 멈춘다 — 닫으면 그대로 이어 간다(seaBattleKeepAuto/ResumeAuto) */
+      try { if (typeof seaBattleKeepAuto === 'function') seaBattleKeepAuto(); } catch (e) { }
+      try { if (typeof SEA !== 'undefined' && SEA) { SEA.auto = false; if (typeof NAV !== 'undefined' && NAV) NAV.path = null; } } catch (e) { }
+      try { if (typeof SEA !== 'undefined' && SEA) SEA.pirateCalmUntil = Math.max(SEA.pirateCalmUntil || 0, performance.now() + 15000); } catch (e) { }
+      const ec = RA_ENC_CFG[tid];
+      const btns = [
+        { id: 'fight', ko: '⚔️ 교전', en: '⚔️ Engage', cls: 'fight' },
+        { id: 'talk', ko: '🤝 통행 협상', en: '🤝 Negotiate passage', cls: '' },
+        { id: 'evade', ko: ec.evade < 1 ? ('💨 회피 (성공 ' + Math.round(ec.evade * 100) + '%)') : '💨 회피',
+          en: ec.evade < 1 ? ('💨 Evade (' + Math.round(ec.evade * 100) + '%)') : '💨 Evade', cls: 'evade' }
+      ];
+      raEncRender('choice', line, btns);
+      raEncPaintPortrait(tid);
+      RA_ENC.last = { tid: tid, source: source || 'sea', at: Date.now() };
+      return true;
+    } catch (e) { return false; }
+  }
+  function raEncClose(noResume) {
+    try {
+      if (RA_ENC.failTimer) { clearTimeout(RA_ENC.failTimer); RA_ENC.failTimer = 0; }
+      RA_ENC.open = false; RA_ENC.busy = false; RA_ENC.tid = ''; RA_ENC.page = null;
+      const ov = document.getElementById('raEnc'); if (ov) ov.classList.add('hidden');
+      const opts = document.getElementById('raEncOpts'); if (opts) opts.innerHTML = '';
+      if (!noResume) { try { if (typeof seaBattleResumeAuto === 'function' && typeof SEA !== 'undefined' && SEA && SEA._resumeTarget) seaBattleResumeAuto(); } catch (e) { } }
+    } catch (e) { }
+  }
+  function raEncShowResult(tid, page, kind) {
+    RA_ENC.tid = tid; RA_ENC.page = page; RA_ENC.mode = 'result'; RA_ENC.kind = kind || 'parley'; RA_ENC.busy = false;
+    raEncRender('result', page, [{ id: 'sail', ko: '계속 항해', en: 'Sail on', cls: 'pri' }]);
+  }
+  function raEncAct(id) {
+    if (!RA_ENC.open) return;
+    const tid = RA_ENC.tid;
+    if (id === 'fight') { raEncStartBattle(tid, 'engage'); return; }
+    if (id === 'talk') { raEncNegotiate(tid); return; }
+    if (id === 'evade') { raEncEvade(tid); return; }
+    if (id === 'sail') { raEncClose(); return; }
+  }
+  function raEncNegotiate(tid) {
+    try {
+      const r = FREE_RIVALS[tid], ec = RA_ENC_CFG[tid];
+      const ai = raStateRO(); raEnsureP2(ai);
+      let page = null, gold = 0;
+      if (ec.kind === 'truce') {
+        page = { ko: '한스가 길을 비켜 줍니다. “친구에게 통행료는 없지. 좋은 항해를!”', en: 'Hans makes way. “No toll for a friend. Fair winds!”' };
+      } else if (ec.kind === 'info') {
+        const tip = raInfoTip(tid);
+        page = tip
+          ? { ko: '비앙카가 쪽지를 건넵니다. “' + tip.g + '은 오늘 ' + tip.p + '가 제일 비싸요.”', en: 'Bianca slips you a note. “' + tip.ge + ' sells best at ' + tip.pe + ' today.”' }
+          : { ko: '비앙카가 쪽지를 건넵니다. “적어 둔 항구에서 값을 잘 쳐줄 거예요.”', en: 'Bianca slips you a note. “You’ll get a good price at the port on this slip.”' };
+        RA_ENC.tip = tip || null;
+      } else {
+        const toll = raTollFor(tid);
+        gold = toll;
+        if (toll > 0) { try { S.gold = Math.max(0, (S.gold || 0) - toll); if (typeof goldWhy === 'function') goldWhy('통행세', 'passage toll'); syncHUD(); } catch (e) { } }
+        const n = raNum(toll);
+        if (tid === 'afro_ind') page = { ko: '코피가 ' + n + ' G를 받고 길을 비켜 줍니다. “향신료나 싣고 또 오게.”', en: 'Kofi takes ' + n + ' G toll and clears the lane. “Bring spice next time.”' };
+        else if (tid === 'east_asia') page = { ko: '진명이 ' + n + ' G를 받고 장부에 적습니다. “질서는 값이 있지요.”', en: 'Jin Myeong takes ' + n + ' G and notes it. “Order has its price.”' };
+        else page = { ko: '카르멘이 ' + n + ' G를 챙기고 비켜 줍니다. “현명한 선택이야.”', en: 'Carmen pockets ' + n + ' G and lets you pass. “Smart choice.”' };
+      }
+      try {
+        raPushRumor(ai, 'encounter', tid,
+          r.name.ko + '와 바다에서 조우 — 통행 협상으로 빠져나왔다' + (gold > 0 ? ' (' + raNum(gold) + ' G)' : ''),
+          'Encountered ' + r.name.en + ' at sea — talked your way past' + (gold > 0 ? ' (' + raNum(gold) + ' G)' : ''), raToday());
+      } catch (e) { }
+      try { if (typeof sfx === 'function') sfx('coin', .25); } catch (e) { }
+      raEncShowResult(tid, page, 'parley');
+    } catch (e) { raEncClose(); }
+  }
+  function raEncEvade(tid) {
+    try {
+      const r = FREE_RIVALS[tid], ec = RA_ENC_CFG[tid];
+      const ai = raStateRO(); raEnsureP2(ai);
+      if (ec.evade >= 1) {
+        try {
+          raPushRumor(ai, 'encounter', tid,
+            r.name.ko + '와 바다에서 마주쳤지만 조용히 돛을 돌려 빠져나왔다',
+            'Slipped quietly past ' + r.name.en + ' at sea', raToday());
+        } catch (e) { }
+        raEncClose();
+        try { toast(raT('돛을 돌려 조용히 빠져나왔습니다', 'You turn your sails and slip away quietly'), 2200); } catch (e) { }
+        return;
+      }
+      const pct = Math.round(ec.evade * 100);
+      let roll = Math.random();
+      if (RA_ENC.rollOverride != null) { roll = RA_ENC.rollOverride; RA_ENC.rollOverride = null; }
+      if (roll < ec.evade) {
+        try {
+          raPushRumor(ai, 'encounter', tid,
+            r.name.ko + '의 추격을 뿌리치고 회피에 성공했다 (' + pct + '%)',
+            'Outran ' + r.name.en + ' and broke away (' + pct + '%)', raToday());
+        } catch (e) { }
+        raEncClose();
+        try { toast(raT('회피 성공 (' + pct + '%) — ' + r.name.ko + '가 뒤따르지 않습니다', 'Evaded (' + pct + '%) — ' + r.name.en + ' holds back'), 2400); } catch (e) { }
+        return;
+      }
+      /* 회피 실패 → 교전 */
+      RA_ENC.busy = true; RA_ENC.kind = 'evade-fail';
+      const page = { ko: '회피 실패 — ' + r.name.ko + '의 포문이 열립니다!', en: 'Evade failed — ' + r.name.en + ' opens her gunports!' };
+      raEncRender('result', page, []);
+      if (RA_ENC.failTimer) clearTimeout(RA_ENC.failTimer);
+      RA_ENC.failTimer = setTimeout(function () { RA_ENC.failTimer = 0; raEncStartBattle(tid, 'evade-fail'); }, 750);
+    } catch (e) { raEncClose(); }
+  }
+
+  /* ---------- 상단 교전 : 플레이어 성장·함대에 맞춘 스케일 ---------- */
+  function raEncKindTid(kind) { return (typeof kind === 'string' && kind.indexOf('ra_enc_') === 0) ? kind.slice(7) : ''; }
+  function raEncScale(tid) {
+    const b = FREE_RIVAL_BAT[tid], r = FREE_RIVALS[tid];
+    let pp = 1, pGun = 1, pCrew = 40, pHull = 520;
+    try {
+      const cls = (typeof shipClassNow === 'function') ? shipClassNow() : 'caravel';
+      const cb = (typeof SHIP_CLASS_BATTLE !== 'undefined' && SHIP_CLASS_BATTLE[cls]) || { gun: 1, crew: 40 };
+      pGun = (cb.gun || 1) * (1 + (typeof shipGunBonus === 'function' ? shipGunBonus() : 0));
+      pCrew = Math.max(16, (S.crewMax || cb.crew || 40));
+      pHull = Math.max(1, (S.hullMax || 520));
+      const hullK = Math.min(1.8, Math.max(0.8, pHull / 520));
+      const gunK = Math.max(0.8, pGun);
+      const crewK = Math.min(2.4, Math.max(0.7, (cb.crew || 40) / 40));
+      const escK = 1 + 0.30 * Math.max(0, ((typeof fleetSize === 'function') ? fleetSize() : 1) - 1);
+      const fameK = 1 + Math.min(0.35, (S.fame || 0) / 300);
+      pp = Math.max(0.55, Math.min(2.0, (0.30 * hullK + 0.35 * gunK + 0.15 * crewK + 0.20 * escK) * fameK));
+    } catch (e) { pp = 1; }
+    const stars = (r && r.stars) || 1;
+    const tierMul = 0.86 + (stars - 1) * 0.065;
+    const scale = Math.max(0.40, Math.min(1.22, (0.52 + 0.42 * (pp - 1)) * tierMul));
+    /* 초반 원킬 방지 — 적 선체·포문·선원이 내 배를 넘지 않게 상한 */
+    const hull = Math.max(120, Math.min(Math.round(b.hull * scale), Math.round(pHull * 0.95)));
+    const crew = Math.max(18, Math.min(Math.round(b.crew * scale), Math.round(pCrew * 1.15)));
+    const gun = Math.max(0.62, Math.min(+(b.gun * (0.80 + 0.22 * Math.min(1.2, scale))).toFixed(3), Math.floor(pGun * 0.96 * 1000) / 1000));
+    const shots = Math.max(3, Math.min(b.shots, Math.round(b.shots * (0.70 + 0.30 * Math.min(1, scale)))));
+    return {
+      kind: 'ra_enc_' + tid, ko: b.ko, en: b.en, short: b.short,
+      hull: hull, crew: crew, gun: gun, speed: b.speed, evade: b.evade, acc: Math.max(0.46, b.acc - 0.02),
+      shots: shots, reload: b.reload, sailHp: Math.max(60, Math.round(b.sailHp * scale)),
+      prize: Math.max(200, Math.round(b.prize * scale)), loot: [Math.max(80, Math.round(b.loot[0] * scale)), Math.max(140, Math.round(b.loot[1] * scale))],
+      board: b.board, capClass: b.capClass, look: b.look,
+      scale: +scale.toFixed(3), pp: +pp.toFixed(3)
+    };
+  }
+  function raEncMakePirate(tid) {
+    const def = raEncScale(tid);
+    try { if (typeof BAT_ENEMY_TYPES !== 'undefined') BAT_ENEMY_TYPES[def.kind] = def; } catch (e) { }
+    let x = 0, y = 0, a = 0;
+    try { if (typeof SEA !== 'undefined' && SEA.ship) { x = SEA.ship.x; y = SEA.ship.y; a = SEA.ship.a || 0; } } catch (e) { }
+    RA_ENC.battleDef = def;
+    return { kind: def.kind, x: x, y: y, a: a, alive: true, cool: 0, encounter: true, rivalTid: tid };
+  }
+  function raEncStartBattle(tid, how) {
+    try {
+      const r = FREE_RIVALS[tid]; if (!r) { raEncClose(); return; }
+      const ai = raStateRO(); raEnsureP2(ai); if (ai) raEncSetCool(ai, tid);
+      const pirate = raEncMakePirate(tid);
+      RA_ENC.battleHow = how || 'engage';
+      try { if (typeof seaBattleKeepAuto === 'function') seaBattleKeepAuto(); } catch (e) { }
+      raEncClose(true);
+      try { if (typeof SEA !== 'undefined' && SEA) SEA.why = 'rival-encounter'; } catch (e) { }
+      try { if (typeof SEA !== 'undefined' && SEA) SEA.auto = false; if (typeof NAV !== 'undefined' && NAV) NAV.path = null; } catch (e) { }
+      try { toast(raT('⚔ ' + r.name.ko + '와 교전 — ' + r.cls.ko + ' ' + r.flag.ko, '⚔ Battle with ' + r.name.en + ' — ' + r.cls.en + ' ' + r.flag.en), 2400); } catch (e) { }
+      if (typeof startBattle === 'function') startBattle(pirate);
+    } catch (e) { try { raEncClose(); } catch (x) { } }
+  }
+  function raEncVictoryReward(tid) {
+    const r = FREE_RIVALS[tid], cfg = RA_CFG[tid], stars = (r && r.stars) || 1;
+    const out = { tid: tid, cargo: null, cargoGid: '', cargoQty: 0, goldAlt: 0 };
+    try {
+      const gid = (cfg.fav || []).find(g => typeof TR_GOOD_BY_ID !== 'undefined' && TR_GOOD_BY_ID[g]) || 'wheat';
+      const g = raGoodInfo(gid);
+      const want = 2 + (stars >= 3 ? 1 : 0);
+      let can = want;
+      try {
+        const used = (typeof trCargoUsed === 'function') ? trCargoUsed() : 0;
+        const max = (typeof trCargoMax === 'function') ? trCargoMax() : 48;
+        const vol = Math.max(1, g.vol || 1);
+        can = Math.max(0, Math.min(want, Math.floor((max - used) / vol)));
+      } catch (e) { can = want; }
+      if (can > 0) {
+        if (!S.cargo) S.cargo = {};
+        const c = S.cargo[gid] || (S.cargo[gid] = { qty: 0, avg: 0 });
+        c.avg = c.qty > 0 ? (c.avg * c.qty) / (c.qty + can) : 0;
+        c.qty += can;
+        out.cargo = g; out.cargoGid = gid; out.cargoQty = can;
+      } else {
+        const alt = 90 + stars * 40; S.gold = (S.gold || 0) + alt; out.goldAlt = alt;
+      }
+      const ai = raStateRO(); raEnsureP2(ai);
+      raEncSetCool(ai, tid);
+      raPushRumor(ai, 'encounter', tid,
+        r.name.ko + '와의 교전에서 이겨 ' + (out.cargoQty ? g.ko + ' ' + out.cargoQty + '개' : raNum(out.goldAlt) + ' G') + '를 챙겼다',
+        'Beat ' + r.name.en + ' in a sea skirmish and seized ' + (out.cargoQty ? out.cargoQty + ' ' + g.en : raNum(out.goldAlt) + ' G'), raToday());
+      try { syncHUD(); } catch (e) { }
+    } catch (e) { }
+    return out;
+  }
+  function raEncAppendVictoryLine(extra) {
+    try {
+      if (!extra) return;
+      const mb = document.getElementById('modalBody'); if (!mb) return;
+      const btns = mb.querySelector('#mbtns');
+      let line = '';
+      if (extra.cargoQty) line += '📦 ' + raT('전리품 화물 — ' + extra.cargo.ko + ' ' + extra.cargoQty + '개', 'Prize cargo — ' + extra.cargo.en + ' ×' + extra.cargoQty);
+      if (extra.goldAlt) line += (line ? ' · ' : '') + '🪙 ' + raT('금화 +' + raNum(extra.goldAlt) + ' G', 'Gold +' + raNum(extra.goldAlt) + ' G');
+      if (!line) return;
+      const old = mb.querySelector('[data-raenc-extra]'); if (old) old.remove();
+      const p = document.createElement('p');
+      p.className = 'raenc-extra'; p.setAttribute('data-raenc-extra', '1');
+      p.style.cssText = 'font-size:calc(var(--u)*18);color:#ffe08a;margin-top:calc(var(--u)*6)';
+      p.textContent = line;
+      if (btns && btns.parentNode) btns.parentNode.insertBefore(p, btns);
+      else mb.appendChild(p);
+    } catch (e) { }
+  }
+  function raEncAfterDefeat(tid) {
+    try {
+      const r = FREE_RIVALS[tid]; if (!r) return;
+      const ai = raStateRO(); raEnsureP2(ai);
+      raEncSetCool(ai, tid);
+      raPushRumor(ai, 'encounter', tid,
+        r.name.ko + '와 교전했지만 밀려 가까운 항구로 구조되었다',
+        'Lost a skirmish to ' + r.name.en + ' and was towed to a nearby port', raToday());
+    } catch (e) { }
+  }
+  /* 해상 조우 감지 — 바다 틱마다 가볍게 거리만 본다 */
+  function raEncounterTick() {
+    try {
+      if (RA_ENC.open) return false;
+      if (typeof freeOn !== 'function' || !freeOn()) return false;
+      if (typeof S === 'undefined' || !S || S.mode !== 'sea') return false;
+      if (typeof SEA === 'undefined' || !SEA.ship) return false;
+      if (typeof document !== 'undefined' && document.querySelector('.modal:not(.hidden)')) return false;
+      const now = performance.now();
+      if (now < (SEA.pirateCalmUntil || 0) || now < (SEA.immune || 0)) return false;
+      try { if (typeof seaSafeZone === 'function' && seaSafeZone(SEA.ship.x, SEA.ship.y)) return false; } catch (e) { }
+      const ai = raStateRO(); if (!ai) return false;
+      raEnsureP2(ai);
+      if (Date.now() < (ai._enc.lastAny || 0)) return false;
+      const frac = raDayFrac();
+      let best = null, bd = RA_P2.ENC_RANGE;
+      for (const tid of RA_ORDER) {
+        const st = ai[tid]; if (!st) continue;
+        if (typeof freeRivalOut === 'function' && freeRivalOut(tid)) continue;
+        if (!raEncCanMeet(ai, tid)) continue;
+        const pos = raPos(tid, st, frac);
+        const d = raDist(SEA.ship, pos);
+        if (d < bd) { bd = d; best = tid; }
+      }
+      if (!best) return false;
+      return raEncOpen(best, 'sea');
+    } catch (e) { return false; }
+  }
+
+  /* ---------- 실제 시장 · 교역소 · 해전 · 바다 틱에 갈고리 ---------- */
+  try {
+    if (typeof trBuyPrice === 'function' && !trBuyPrice._raiMktWrapped) {
+      const _p = trBuyPrice;
+      trBuyPrice = function (pid, gid) {
+        const base = _p.apply(this, arguments);
+        try {
+          if (base > 0 && typeof freeOn === 'function' && freeOn()) return raMktPrice(base, pid, gid);
+        } catch (e) { }
+        return base;
+      };
+      trBuyPrice._raiMktWrapped = true;
+    }
+  } catch (e) { }
+  try {
+    if (typeof trSellPrice === 'function' && !trSellPrice._raiMktWrapped) {
+      const _p = trSellPrice;
+      trSellPrice = function (pid, gid) {
+        const base = _p.apply(this, arguments);
+        try {
+          if (base > 0 && typeof freeOn === 'function' && freeOn()) return raMktPrice(base, pid, gid);
+        } catch (e) { }
+        return base;
+      };
+      trSellPrice._raiMktWrapped = true;
+    }
+  } catch (e) { }
+  try {
+    if (typeof openTradeSheet === 'function' && !openTradeSheet._raiMktWrapped) {
+      const _o = openTradeSheet;
+      openTradeSheet = function (pid, tab) {
+        const r = _o.apply(this, arguments);
+        try { raInjectTradeImpact(pid); } catch (e) { }
+        return r;
+      };
+      openTradeSheet._raiMktWrapped = true;
+    }
+  } catch (e) { }
+  try {
+    if (typeof trMarketRumor === 'function' && !trMarketRumor._raiWrapped) {
+      const _rm = trMarketRumor;
+      trMarketRumor = function () {
+        const orig = _rm.apply(this, arguments);
+        try {
+          if (typeof freeOn === 'function' && freeOn()) {
+            const ai = raStateRO(); const list = (ai && Array.isArray(ai._rumors)) ? ai._rumors : [];
+            if (list.length) {
+              const top = list[0];
+              const line = raT(top.ko, top.en);
+              if (!orig) return line;
+              if (Math.random() < 0.5) return line;
+            }
+          }
+        } catch (e) { }
+        return orig;
+      };
+      trMarketRumor._raiWrapped = true;
+    }
+  } catch (e) { }
+  try {
+    if (typeof batWinSunk === 'function' && !batWinSunk._raiEncWrapped) {
+      const _bw = batWinSunk;
+      batWinSunk = function () {
+        let tid = '';
+        try { if (typeof BAT !== 'undefined' && BAT && BAT.E && BAT.E.def) tid = raEncKindTid(BAT.E.def.kind); } catch (e) { }
+        if (!tid) return _bw.apply(this, arguments);
+        let extra = null;
+        try { extra = raEncVictoryReward(tid); } catch (e) { }
+        const r = _bw.apply(this, arguments);
+        try { if (extra) raEncAppendVictoryLine(extra); } catch (e) { }
+        return r;
+      };
+      batWinSunk._raiEncWrapped = true;
+    }
+  } catch (e) { }
+  try {
+    if (typeof batDefeat === 'function' && !batDefeat._raiEncWrapped) {
+      const _bd = batDefeat;
+      batDefeat = function () {
+        let tid = '';
+        try { if (typeof BAT !== 'undefined' && BAT && BAT.E && BAT.E.def) tid = raEncKindTid(BAT.E.def.kind); } catch (e) { }
+        const r = _bd.apply(this, arguments);
+        try { if (tid) raEncAfterDefeat(tid); } catch (e) { }
+        return r;
+      };
+      batDefeat._raiEncWrapped = true;
+    }
+  } catch (e) { }
+  try {
+    if (typeof SCENES !== 'undefined' && SCENES.sea && typeof SCENES.sea.tick === 'function' && !SCENES.sea.tick._raiWrapped) {
+      const _st = SCENES.sea.tick;
+      SCENES.sea.tick = function () {
+        const r = _st.apply(this, arguments);
+        try { if (typeof S !== 'undefined' && S && S.mode === 'sea') raEncounterTick(); } catch (e) { }
+        return r;
+      };
+      SCENES.sea.tick._raiWrapped = true;
+    }
+  } catch (e) { }
+  /* 조우 카드가 떠 있는 동안에는 부관 팝업이 그 위를 가리지 않게 */
+  try {
+    if (typeof freeAdvisorShow === 'function' && !freeAdvisorShow._raiEncWrapped) {
+      const _fas = freeAdvisorShow;
+      freeAdvisorShow = function () { try { if (RA_ENC.open) return false; } catch (e) { } return _fas.apply(this, arguments); };
+      freeAdvisorShow._raiEncWrapped = true;
+    }
+  } catch (e) { }
+
   /* ---------------- 검수용 공개 API ---------------- */
   function raSnapshot() {
     if (typeof freeOn !== 'function' || !freeOn()) return { active: false, initialized: false };
@@ -1002,7 +1761,9 @@
     }
     return { active: true, initialized: true, lastDay: ai._lastDay, today: today, dayFrac: frac,
       perf: { ticks: RA.perf.ticks, days: RA.perf.days, totalMs: RA.perf.totalMs, lastMs: RA.perf.lastMs, maxMsPerDay: RA.perf.maxMsPerDay },
-      lastDraw: Object.assign({}, RA.lastDraw), hooks: (ai._hooks || []).length, rivals: rivals };
+      lastDraw: Object.assign({}, RA.lastDraw), hooks: (ai._hooks || []).length,
+      rumorCount: Array.isArray(ai._rumors) ? ai._rumors.length : 0, marketCount: ai.market ? Object.keys(ai.market).length : 0,
+      encounterOpen: !!(RA_ENC && RA_ENC.open), rivals: rivals };
   }
   window.rivalAIState = raSnapshot;
   window.rivalAIQA = {
@@ -1028,8 +1789,59 @@
     lastDraw() { return Object.assign({}, RA.lastDraw); },
     perf() { return Object.assign({}, RA.perf); },
     resetPerf() { RA.perf = { ticks: 0, days: 0, totalMs: 0, lastMs: 0, maxMsPerDay: 0 }; return true; },
-    onTrade(tid, portId, goodId, qty) { return window.rivalAIOnTrade(tid, portId, goodId, qty); },
+    onTrade(tid, portId, goodId, qty, side) { return window.rivalAIOnTrade(tid, portId, goodId, qty, side); },
     openSheet() { try { freeOpenRivalsSheet(); return true; } catch (e) { return String(e); } },
-    seaMap() { try { openSeaMap(); return true; } catch (e) { return String(e); } }
+    seaMap() { try { openSeaMap(); return true; } catch (e) { return String(e); } },
+    /* ---- Phase 2 검수 API ---- */
+    market() { return { cap: RA_P2.IMPACT_CAP, decay: RA_P2.IMPACT_DECAY, entries: raMarketList() }; },
+    mktDelta(pid, gid) { return raMktDelta(pid, gid); },
+    impact(tid, pid, gid, side, qty) { return raMarketImpact(tid, pid, gid, side, qty); },
+    resetMarket() { try { const ai = raStateRO(); if (ai) { raEnsureP2(ai).market = {}; return true; } } catch (e) { } return false; },
+    rumors() { try { const ai = raStateRO(); return (ai && Array.isArray(ai._rumors)) ? ai._rumors.map(e => ({ kind: e.kind, tid: e.tid, ko: e.ko, en: e.en, day: e.day })) : []; } catch (e) { return []; } },
+    panelRumors() { return Array.from(document.querySelectorAll('#fraiRums .frai-rum')).map(e => e.innerText.replace(/\s+/g, ' ').trim()); },
+    forceEncounter(tid) { return raEncOpen(tid, 'qa'); },
+    closeEncounter() { raEncClose(); return true; },
+    resetEncounter(tid) { return raEncResetCool(tid); },
+    setEncounterRoll(v) { RA_ENC.rollOverride = (v == null) ? null : +v; return true; },
+    placeRivalNear(tid, dx, dy) {
+      try {
+        const ai = raStateRO(); if (!ai || !ai[tid] || typeof SEA === 'undefined' || !SEA.ship) return false;
+        const ox = (dx == null ? 260 : +dx), oy = (dy == null ? 0 : +dy);
+        ai[tid]._qaPos = { x: seaWx(SEA.ship.x + ox), y: SEA.ship.y + oy };
+        return true;
+      } catch (e) { return false; }
+    },
+    clearRivalNear(tid) { try { const ai = raStateRO(); if (ai && ai[tid]) delete ai[tid]._qaPos; return true; } catch (e) { return false; } },
+    encounterTick() { return raEncounterTick(); },
+    encounter() {
+      const ov = document.getElementById('raEnc'), box = document.getElementById('raEncBox'), tx = document.getElementById('raEncTx'), cv = document.getElementById('raEncPt');
+      if (!ov || ov.classList.contains('hidden') || !RA_ENC.open) return { open: false };
+      const r = FREE_RIVALS[RA_ENC.tid] || {};
+      const br = box ? box.getBoundingClientRect() : null;
+      let lines = 0, lh = 0, th = 0;
+      if (tx) {
+        const cs = getComputedStyle(tx);
+        lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.4;
+        th = tx.getBoundingClientRect().height;
+        lines = lh > 0 ? Math.round(th / lh * 100) / 100 : 0;
+      }
+      let pt = { id: r.pt || '', loaded: false, w: 0, h: 0 };
+      try { const im = (typeof PT !== 'undefined' && PT.imgs && r.pt) ? PT.imgs[r.pt] : null; if (im) { pt.loaded = !!(im.complete && im.naturalWidth > 0); pt.w = im.naturalWidth; pt.h = im.naturalHeight; } } catch (e) { }
+      return {
+        open: true, tid: RA_ENC.tid, mode: RA_ENC.mode, kind: RA_ENC.kind,
+        accent: box ? (box.style.getPropertyValue('--ac') || '').trim() : '', accentAttr: box ? box.getAttribute('data-accent') : '',
+        who: (document.getElementById('raEncWho') || {}).innerText || '',
+        role: (document.getElementById('raEncRole') || {}).innerText || '',
+        tag: (document.getElementById('raEncTag') || {}).innerText || '',
+        text: tx ? tx.innerText : '',
+        lines: lines, textH: Math.round(th), lineH: Math.round(lh), clipped: tx ? (tx.scrollWidth > tx.clientWidth + 1 || tx.scrollHeight > tx.clientHeight + 1) : false,
+        ellipsis: tx ? /(\.\.\.|…)/.test(tx.innerText || '') : false,
+        opts: Array.from(document.querySelectorAll('#raEncOpts .ropt')).map(b => ({ id: b.getAttribute('data-raenc'), label: b.innerText.trim() })),
+        portrait: pt, portraitPainted: !!(cv && cv.width > 0),
+        rect: br ? [Math.round(br.left), Math.round(br.top), Math.round(br.width), Math.round(br.height)] : null,
+        overlayBg: ov ? getComputedStyle(ov).backgroundColor : '', boxBg: box ? getComputedStyle(box).backgroundColor : '',
+        tip: RA_ENC.tip || null
+      };
+    }
   };
 })();
